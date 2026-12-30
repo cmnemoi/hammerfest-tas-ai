@@ -1,8 +1,8 @@
 [tools]
-rust = "latest"
-java = "21" # Ruffle needs it to build its ActionScript library
-python = "3.14"
-uv = "latest"
+rust = "1.100.1"
+java = "21.0.2" # Ruffle needs it to build its ActionScript library
+python = "3.14.11"
+uv = "0.14.0"
 
 [env]
 _.python.venv = { path = ".venv", create = true }
@@ -12,7 +12,7 @@ description = "Fetch the submodules, download the game and build the simulator (
 dir = "{{config_root}}"
 run = [
   "git submodule update --init --recursive",
-  "uv pip install numpy",
+  "uv sync --locked",
   "python simulator/setup.py",
 ]
 
@@ -20,6 +20,14 @@ run = [
 description = "Check that the simulator replays level 0 exactly as recorded"
 dir = "{{config_root}}"
 run = "python tas/replay_level0.py"
+
+[tasks.check-python]
+description = "Lint and test the Python code"
+dir = "{{config_root}}"
+run = [
+  "ruff check routing video/compare_with_record.py video/film_real_level10.py video/test_compare_with_record.py",
+  "pytest",
+]
 
 [tasks.check-fast-game]
 description = "Check that the fast game moves exactly like the recordings of the real one"
