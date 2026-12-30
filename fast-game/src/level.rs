@@ -73,14 +73,6 @@ impl Level {
         self.tile_at(cell) == Tile::Ground
     }
 
-    pub fn is_wall(&self, cell: Cell) -> bool {
-        self.tile_at(cell) == Tile::Wall
-    }
-
-    pub fn is_platform(&self, cell: Cell) -> bool {
-        self.is_ground(cell) || self.is_wall(cell)
-    }
-
     pub fn is_solid(&self, cell: Cell) -> bool {
         self.tile_at(cell).is_solid()
     }

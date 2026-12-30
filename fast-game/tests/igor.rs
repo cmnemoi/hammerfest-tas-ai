@@ -13,6 +13,16 @@ fn igor_jumps_like_in_the_real_game() {
 }
 
 #[test]
+fn igor_bumps_into_the_side_of_a_ledge_like_in_the_real_game() {
+    replay_of("jumping_against_a_ledge").igor_moves_like_in_the_real_game();
+}
+
+#[test]
+fn igor_lands_on_top_of_a_ledge_he_was_crossing_like_in_the_real_game() {
+    replay_of("landing_through_a_ledge").igor_moves_like_in_the_real_game();
+}
+
+#[test]
 fn igor_dies_when_he_falls_out_of_the_level_before_its_last_enemy() {
     let replay = replay_of("falling_out");
 
