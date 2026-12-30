@@ -3,8 +3,17 @@
 //! The names follow the domain, not the original source. The tests compare every frame with
 //! recordings of the real game, so a rule that differs from it is a bug here.
 
+mod body;
+mod clock;
+mod game;
 mod geometry;
+mod igor;
+mod keys;
 mod level;
 
-pub use geometry::{Cell, Position};
+pub use clock::Clock;
+pub use game::Game;
+pub use geometry::{Cell, Position, Velocity};
+pub use igor::Arrival;
+pub use keys::{Direction, Keys, UnknownKey};
 pub use level::{EnemyKind, EnemySpawn, Level, LevelError, Tile};

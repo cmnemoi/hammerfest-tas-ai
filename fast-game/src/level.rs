@@ -3,8 +3,8 @@ mod file;
 use crate::geometry::Cell;
 use std::{fmt, path::Path};
 
-pub const COLUMNS: usize = 20;
-pub const ROWS: usize = 25;
+const COLUMNS: usize = 20;
+const ROWS: usize = 25;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Tile {
@@ -67,6 +67,22 @@ impl Level {
             return if self.tiles[column][0].is_solid() { Tile::Wall } else { Tile::Open };
         }
         self.tiles[column].get(cell.row as usize).copied().unwrap_or(Tile::Outside)
+    }
+
+    pub fn is_ground(&self, cell: Cell) -> bool {
+        self.tile_at(cell) == Tile::Ground
+    }
+
+    pub fn is_wall(&self, cell: Cell) -> bool {
+        self.tile_at(cell) == Tile::Wall
+    }
+
+    pub fn is_platform(&self, cell: Cell) -> bool {
+        self.is_ground(cell) || self.is_wall(cell)
+    }
+
+    pub fn is_solid(&self, cell: Cell) -> bool {
+        self.tile_at(cell).is_solid()
     }
 }
 

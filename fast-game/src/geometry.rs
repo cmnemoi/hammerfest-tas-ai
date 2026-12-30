@@ -60,3 +60,10 @@ impl Cell {
         Cell { column: self.column + columns, row: self.row + rows }
     }
 }
+
+/// Speed in pixels per cycle.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Velocity {
+    pub x: f64,
+    pub y: f64,
+}
