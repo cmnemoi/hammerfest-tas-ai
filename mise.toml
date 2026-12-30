@@ -20,3 +20,12 @@ run = [
 description = "Check that the simulator replays level 0 exactly as recorded"
 dir = "{{config_root}}"
 run = "python tas/replay_level0.py"
+
+[tasks.check-fast-game]
+description = "Check that the fast game moves exactly like the recordings of the real one"
+dir = "{{config_root}}/fast-game"
+run = [
+  "cargo fmt --check",
+  "cargo clippy --all-targets -- -D warnings",
+  "cargo test",
+]

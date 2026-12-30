@@ -22,7 +22,7 @@ flowchart LR
 
 1. `video/` reads the keys shown on screen in the record video, the level number and the enemy deaths.
 2. `analysis/` holds the result: one file per level with the map, the runner's keys and the level script.
-3. `tas/fast/` replays the game rules in C++ to search quickly. It is an approximation and uses its own random numbers.
+3. `tas/fast/` replays the game rules in C++ to search quickly. It is an approximation and uses its own random numbers. `fast-game/` is its replacement in Rust, tested frame by frame against recordings of the real game. For now it only knows how Igor moves.
 4. `simulator/` runs the real game in a patched Ruffle without a screen. Each savestate is a forked process.
 
 A level ends when Igor crosses the bottom line, one frame after the last enemy at the earliest.
