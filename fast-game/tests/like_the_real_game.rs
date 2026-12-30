@@ -82,6 +82,11 @@ fn a_teleporter_rolls_the_dice_when_igor_lights_it_up() {
 }
 
 #[test]
+fn a_teleporter_rolls_the_dice_again_when_igor_lands_near_it() {
+    replay_of("landing_near_a_teleporter").is_exactly_like_the_real_game();
+}
+
+#[test]
 fn igor_loses_his_speed_in_a_teleporter() {
     replay_of("igor_falling_into_a_teleporter").is_exactly_like_the_real_game();
 }

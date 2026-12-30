@@ -160,6 +160,7 @@ impl Traveller for Igor {
         if fallen_height >= DUSTY_FALL {
             raise_dust(&mut stage.dice);
         }
+        stage.level.light_teleporters_up(self.body.position, &mut stage.dice);
     }
 
     fn enter_a_cell(&mut self, stage: &mut Stage) {
