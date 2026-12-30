@@ -58,6 +58,11 @@ impl G {
         let r = <dyn std::any::Any>::downcast_mut::<WgpuRenderBackend<TextureTarget>>(p.renderer_mut()).unwrap();
         r.capture_frame().unwrap().save(f).unwrap();
     }
+    /// Calls a method of the game, such as `...::goto` with `13`.
+    fn call(&self, map: &std::collections::HashMap<String, String>, path: &str, numbers: &str) -> String {
+        let numbers: Vec<f64> = numbers.split(',').filter(|n| !n.is_empty()).map(|n| n.parse().unwrap()).collect();
+        self.p.lock().unwrap().tas_call(&tree::path(map, path), &numbers)
+    }
     fn get(&self, s: &str) -> String { self.p.lock().unwrap().tas_get(s) }
     fn ev(&self, e: PlayerEvent) { self.p.lock().unwrap().handle_event(e); }
     fn key(&self, c: char, down: bool) {
@@ -72,7 +77,7 @@ impl G {
 mod tree;
 fn main() {
     tracing_subscriber::fmt().with_max_level(tracing_subscriber::filter::LevelFilter::ERROR).with_writer(std::io::stderr).init();
-    // args: www us gfx script...  script: N=step N, cX,Y=click, +K/-K=key, ?path=query, !file=screenshot
+    // args: www us gfx script...  script: N=step N, cX,Y=click, +K/-K=key, ?path=query, !file=screenshot, =path=numbers calls a method
     let a: Vec<String> = std::env::args().collect();
     let mut g = G::new(&a[1], a[2].parse().unwrap(), a[3] == "1");
     let map: std::collections::HashMap<String, String> = serde_json::from_slice(&std::fs::read(format!("{}/../map.json", a[1])).unwrap()).unwrap();
@@ -85,6 +90,7 @@ fn main() {
             b'c' => { let (x, y) = r.split_once(',').unwrap(); g.click(x.parse().unwrap(), y.parse().unwrap()); }
             b'?' => { let q: Vec<&str> = r.split("::").map(|x| map.get(x).map(|s| s.as_str()).unwrap_or(x)).collect(); println!("[{}] {r} = {}", g.f, g.get(&q.join("\t"))); }
             b'!' => g.shot(r),
+            b'=' => { let (path, numbers) = r.split_once('=').unwrap(); println!("[{}] {r} = {}", g.f, g.call(&map, path, numbers)); }
             _ => { let t0 = Instant::now(); let n: u32 = t.parse().unwrap(); for _ in 0..n { g.step(); } eprintln!("[{}] {n} frames in {:?}", g.f, t0.elapsed()); }
         }
     }

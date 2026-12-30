@@ -25,10 +25,10 @@ index e2713e04..99b16aff 100644
 +/// Virtual clock for headless TAS search.
 +pub static TAS_CLOCK_MS: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
 diff --git a/core/src/player.rs b/core/src/player.rs
-index 5566a440..72327276 100644
+index 5566a440..dcd97b91 100644
 --- a/core/src/player.rs
 +++ b/core/src/player.rs
-@@ -1991,6 +1991,48 @@ impl Player {
+@@ -1991,6 +1991,82 @@ impl Player {
          })
      }
  
@@ -67,6 +67,40 @@ index 5566a440..72327276 100644
 +                };
 +            }
 +            v.coerce_to_string(&mut act).map(|s| s.to_string()).unwrap_or_else(|_| "ERR".into())
++        })
++    }
++
++    /// TAS: calls the method at the end of the path with numbers, to put the game in a chosen situation.
++    pub fn tas_call(&mut self, path: &str, arguments: &[f64]) -> String {
++        use crate::display_object::TDisplayObject;
++        self.mutate_with_update_context(|context| {
++            let mut act = crate::avm1::Activation::from_stub(
++                context,
++                crate::avm1::ActivationIdentifier::root("[TAS]"),
++            );
++            let Some(root) = act.context.stage.root_clip() else { return "NOROOT".into() };
++            let mut parts: Vec<&str> = path.split('\t').collect();
++            let method = parts.pop().unwrap_or_default();
++            let mut owner = root.object1_or_undef();
++            for part in parts {
++                let Ok(object) = owner.coerce_to_object_or_bare(&mut act) else { return "ERR".into() };
++                let next = if let Some(n) = part.strip_prefix('#').and_then(|n| n.parse::<usize>().ok()) {
++                    use crate::display_object::TDisplayObjectContainer;
++                    object.as_display_object().and_then(|d| d.as_container())
++                        .and_then(|c| c.iter_render_list().nth(n)).map(|c| c.object1_or_undef())
++                } else {
++                    object.get(crate::string::AvmString::new_utf8(act.gc(), part), &mut act).ok()
++                };
++                let Some(next) = next else { return "ERR".into() };
++                owner = next;
++            }
++            let Ok(object) = owner.coerce_to_object_or_bare(&mut act) else { return "ERR".into() };
++            let name = crate::string::AvmString::new_utf8(act.gc(), method);
++            let arguments: Vec<crate::avm1::Value<'_>> = arguments.iter().map(|&n| n.into()).collect();
++            match object.call_method(name, &arguments, &mut act, crate::avm1::ExecutionReason::Special) {
++                Ok(value) => value.coerce_to_string(&mut act).map(|s| s.to_string()).unwrap_or_else(|_| "ERR".into()),
++                Err(error) => format!("ERR {error:?}"),
++            }
 +        })
 +    }
 +

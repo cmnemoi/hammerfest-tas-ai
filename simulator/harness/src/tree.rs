@@ -1,8 +1,8 @@
 //! Each node is a forked process (copy-on-write savestate) connected to the driver.
-//! Driver sends `E <id> <keys> <frames>` (fork a child that plays it) or `Q`; every node first sends its state.
+//! Driver sends `E <id> <keys> <frames>` (fork a child that plays it) `C <id> <path> <numbers>` (fork a child that calls a method of the game) or `Q`; every node first sends its state.
 use crate::G;
 use std::{collections::HashMap, io::{BufRead, BufReader, Write}, os::unix::net::UnixStream};
-fn path(m: &HashMap<String, String>, p: &str) -> String {
+pub fn path(m: &HashMap<String, String>, p: &str) -> String {
     p.split("::").map(|x| m.get(x).map(|s| s.as_str()).unwrap_or(x)).collect::<Vec<_>>().join("\t")
 }
 /// args: socket, boot script frames, then the paths reported by every node; a path starting with `~` is reported after each frame of a move.
@@ -25,6 +25,11 @@ pub fn serve(mut g: G, m: &HashMap<String, String>, a: &[String]) {
             if f[0] == "Q" { unsafe { libc::_exit(0) } }
             if unsafe { libc::fork() } == 0 {
                 id = f[1].parse().unwrap();
+                if f[0] == "C" {
+                    g.call(m, f[2], f[3]);
+                    rows = vec![row(&g, &paths)];
+                    continue 'node;
+                }
                 let k = if f[2] == "-" { "" } else { f[2] };
                 for c in "LRUDS".chars() {
                     match (held.contains(c), k.contains(c)) { (false, true) => g.key(c, true), (true, false) => g.key(c, false), _ => {} }
