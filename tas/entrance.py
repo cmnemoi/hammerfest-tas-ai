@@ -4,7 +4,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from itertools import pairwise
 
-from real_game import Picture
+from real_game import Picture, Value
 
 ROLLS_FOR_THE_ITEMS = 4
 ROLLS_FOR_THE_WARP = 1
@@ -34,26 +34,31 @@ def find_entrance(pictures: Sequence[Picture], *, level: int) -> Entrance:
     raise NeverEntered(f"level {level} has not started after {len(pictures)} frames")
 
 
-def describe_entrance(entrance: Entrance) -> str:
+def describe_entrance(entrance: Entrance, options: Sequence[str]) -> str:
     before = entrance.just_before_the_level
     rolls = ROLLS_FOR_THE_ITEMS + (ROLLS_FOR_THE_WARP if entrance.level == LEVEL_AFTER_THE_WARP else 0)
     return (
         f"level {entrance.level}"
+        f" options {','.join(options) or '-'}"
         f" igor {before['igor_x']} {before['igor_y']}"
         f" speed {before['igor_speed_x']} {before['igor_speed_y']}"
         f" facing {before['igor_direction']}"
         f" falling_from {'-' if before['igor_fall_start'] is None else before['igor_fall_start']}"
-        f" shield {before['igor_shield']}"
+        f" shield {_or_zero(before['igor_shield'])}"
         f" cycles {before['cycles_per_frame']}"
         f" friction {entrance.exit_from_the_previous_level['cycles_per_frame']}"
         f" dice {before['dice']}"
         f" letters {letters_to_draw(entrance)}"
         f" rolls {rolls}"
-        f" shake {before['shake_left']} {before['shake_power']} {before['shake_total']}"
+        f" shake {' '.join(str(_or_zero(before[f'shake_{part}'])) for part in ('left', 'power', 'total'))}"
     )
 
 
 def letters_to_draw(entrance: Entrance) -> int:
     """The letters of CRYSTAL that the level may give: more of them after many enemies died of the same bomb."""
-    best_combo = entrance.just_before_the_level["best_combo"]
-    return max(1, int(best_combo or 0))
+    return max(1, int(_or_zero(entrance.just_before_the_level["best_combo"])))
+
+
+def _or_zero(value: Value) -> Value:
+    """A counter that the game has not used yet does not exist."""
+    return 0.0 if value is None else value

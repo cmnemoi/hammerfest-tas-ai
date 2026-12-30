@@ -1,12 +1,13 @@
-use fast_game::{Direction, Entrance};
+use fast_game::{Direction, Entrance, Options};
 
-const LINE: &str = "level 11 igor 20.0 -201.0 speed 6.5 5.7 facing 1.0 falling_from 160.0 shield 1.0 \
+const LINE: &str = "level 11 options nightmare,boost,noeffect igor 20.0 -201.0 speed 6.5 5.7 facing 1.0 falling_from 160.0 shield 1.0 \
                     cycles 0.8 friction 0.9 dice 1928837256 letters 2 rolls 4 shake 0.0 0.0 11.2";
 
 #[test]
 fn an_entrance_is_read_from_the_first_line_of_a_recording() {
     let entrance: Entrance = LINE.parse().unwrap();
 
+    assert_eq!(entrance.options, Options { nightmare: true, boost: true });
     assert_eq!((entrance.position.x, entrance.position.y), (20.0, -201.0));
     assert_eq!((entrance.velocity.x, entrance.velocity.y), (6.5, 5.7));
     assert_eq!(entrance.facing, Direction::Right);
@@ -34,4 +35,18 @@ fn an_entrance_cut_short_is_refused() {
     let error = LINE.replace(" 0.0 11.2", "").parse::<Entrance>().unwrap_err();
 
     assert_eq!(error.to_string(), "the entrance has no readable shake");
+}
+
+#[test]
+fn an_entrance_that_does_not_tell_the_options_is_refused() {
+    let error = LINE.replace("options nightmare,boost,noeffect", "").parse::<Entrance>().unwrap_err();
+
+    assert_eq!(error.to_string(), "the entrance has no readable options");
+}
+
+#[test]
+fn an_entrance_with_refused_options_tells_why() {
+    let error = LINE.replace("noeffect", "mirror").parse::<Entrance>().unwrap_err();
+
+    assert_eq!(error.to_string(), "the rules of the option mirror are not known");
 }

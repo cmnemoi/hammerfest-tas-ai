@@ -33,9 +33,12 @@ impl<'level> Game<'level> {
         let mut dice = Dice::with_state(entrance.dice);
         letters::draw(entrance.letters_to_draw, &mut dice);
         dice.skip(entrance.rolls_for_the_items);
-        let enemies = enemy::appear(level.enemies(), &mut dice);
+        let enemies =
+            enemy::appear(level.enemies(), entrance.options.anger_of_the_enemies_at_first(), &mut dice);
         let stage = Stage {
             level,
+            options: entrance.options,
+            cycles_before_the_hurry_up: entrance.options.cycles_before_the_hurry_up(),
             clock,
             dice,
             shaking: entrance.shaking,
@@ -56,6 +59,8 @@ impl<'level> Game<'level> {
         if stage.is_clear() {
             stage.level = stage.level.once_cleared();
         }
+        stage.cycles_before_the_hurry_up -= stage.clock.cycles_per_frame();
+        stage.breaks_an_unknown_rule |= stage.cycles_before_the_hurry_up <= 0.0;
         stage.breaks_an_unknown_rule |= stage.level.has_a_secret_near(stage.igor.body.position.cell());
         bomb::forget_old_kicks(&mut stage.bombs, stage.clock.cycles_per_frame());
         let mut igor = stage.igor;

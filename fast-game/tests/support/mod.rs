@@ -3,7 +3,8 @@
 mod recording;
 
 use fast_game::{
-    BombKind, Condition, Direction, Entrance, Game, Keys, Level, Outcome, Position, Shaking, Velocity,
+    BombKind, Condition, Direction, Entrance, Game, Keys, Level, Options, Outcome, Position, Shaking,
+    Velocity,
 };
 use recording::{Frame, Recording, Sighting};
 use std::fmt::Debug;
@@ -158,6 +159,7 @@ impl EmptyLevel {
 
 fn some_entrance() -> Entrance {
     Entrance {
+        options: Options::default(),
         position: Position { x: 70.0, y: 139.0 },
         velocity: Velocity { x: 0.0, y: 0.0 },
         falling_from: Some(380.0),

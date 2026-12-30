@@ -7,7 +7,6 @@ plan is reached.
 Usage: check_plans.py [--follow]
 """
 
-import json
 import subprocess
 import sys
 from collections.abc import Sequence
@@ -16,10 +15,11 @@ from pathlib import Path
 from xml.etree import ElementTree
 
 from plan import LAST_ROW, Plan, PlanError, WhatHappens, WhatTheLevelHas, find_mistakes, read_plan
+from real_game import Hold
+from run import ROUTE, read_run
 
 ROOT = Path(__file__).resolve().parents[1]
 PLANS = ROOT / "analysis/plans"
-ROUTES = ROOT / "tas/route.json"
 LEVELS = ROOT / "hammerfest-tas/games/hammerfest-deluxe/src/levels/adventure"
 FOLLOW_ROUTE = ROOT / "fast-game/target/release/follow_route"
 BOMBS_OF_THE_RAYS = {"noir": "black", "bleu": "blue", "vert": "green"}
@@ -78,8 +78,8 @@ def _tell_when(frame: int | None, planned: int) -> str:
     return f"frame {frame}, {planned - frame} frames early"
 
 
-def follow_route(level: int, entrance: str, holds: Sequence[tuple[str, int]]) -> FollowedRoute:
-    keys = " ".join(f"{keys or '-'}*{frames}" for keys, frames in holds)
+def follow_route(level: int, entrance: str, holds: Sequence[Hold]) -> FollowedRoute:
+    keys = " ".join(f"{hold.keys or '-'}*{hold.frames}" for hold in holds)
     command = [str(FOLLOW_ROUTE), str(level_file(level))]
     told = subprocess.run(command, input=f"{entrance}\n{keys}\n", capture_output=True, text=True, check=True)
     *frames, outcome = told.stdout.splitlines()
@@ -101,15 +101,15 @@ def _read_frame(line: str) -> WhatHappens:
 def main(*, follows_routes: bool) -> int:
     mistakes = [f"{file.name}: {mistake}" for file in sorted(PLANS.glob("*.toml")) for mistake in check_plan(file)]
     if follows_routes and not mistakes:
-        for part in json.loads(ROUTES.read_text()):
-            file = PLANS / f"{part['level']:03}.toml"
+        for part in read_run(ROUTE).levels:
+            file = PLANS / f"{part.level:03}.toml"
             if not file.exists():
                 continue
-            route = follow_route(part["level"], part["entrance"], part["holds"])
-            print(f"level {part['level']}: {route.outcome} at frame {len(route.frames)}")
+            route = follow_route(part.level, part.entrance, part.holds)
+            print(f"level {part.level}: {route.outcome} at frame {len(route.frames)}")
             print("\n".join(f"  {line}" for line in compare(read_plan(file.read_text()), route)))
             if route.outcome != "left":
-                mistakes.append(f"level {part['level']}: the route does not leave the level")
+                mistakes.append(f"level {part.level}: the route does not leave the level")
     for mistake in mistakes:
         print(mistake, file=sys.stderr)
     return 1 if mistakes else 0

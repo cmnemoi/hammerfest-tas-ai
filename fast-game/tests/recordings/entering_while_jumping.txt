@@ -1,4 +1,4 @@
-level 13 igor 170.0 -201.0 speed 0.0 0.0 facing -1.0 falling_from - shield 1.0 cycles 0.800001429495582 friction 0.800042210924907 dice 2058911432 letters 1 rolls 4 shake 0.0 0.0 11.2
+level 13 options nightmare,boost,noeffect igor 170.0 -201.0 speed 0.0 0.0 facing -1.0 falling_from - shield 1.0 cycles 0.800001429495582 friction 0.800042210924907 dice 2058911432 letters 1 rolls 4 shake 0.0 0.0 11.2
 - dice 1950864835 igor 170.0 -200.366397849 enemy 250.0 379.0 healthy enemy 30.0 79.0 healthy enemy 350.0 99.0 healthy enemy 310.0 219.0 healthy
 RU dice 1950864835 igor 170.0 -199.171214551 enemy 250.0 379.576001858 healthy enemy 30.0 79.576001858 healthy enemy 350.0 99.576001858 healthy enemy 310.0 219.576001858 healthy
 RU dice 1950864835 igor 170.0 -197.478278012 enemy 250.0 380.662535102 healthy enemy 30.0 80.0 healthy enemy 350.0 100.0 healthy enemy 310.0 220.0 healthy

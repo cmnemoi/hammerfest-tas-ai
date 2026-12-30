@@ -4,6 +4,8 @@ import pytest
 from chain import Arrival, Chain, RouteRefusedByTheRealGame, read_routes
 from real_game import Hold, Played
 
+OPTIONS = ("nightmare", "boost")
+
 
 @dataclass(eq=False)
 class FakeMoment:
@@ -64,7 +66,7 @@ def test_each_level_starts_where_the_real_game_left_the_previous_one():
         asked.append((level, entrance.split()[:2]))
         return [[Hold("L", 5)]]
 
-    chain = Chain(FakeRealGame(), find_routes, arrivals_kept=1)
+    chain = Chain(FakeRealGame(), find_routes, options=OPTIONS, arrivals_kept=1)
     start = Arrival(level=10, entrance="level 10 …", moment=FakeMoment(10), frames=0, routes=())
 
     end = chain.play_until(12, [start])[0]
@@ -74,7 +76,7 @@ def test_each_level_starts_where_the_real_game_left_the_previous_one():
 
 
 def test_the_frames_between_two_levels_count():
-    chain = Chain(FakeRealGame(), lambda level, entrance: [[Hold("L", 5)]], arrivals_kept=1)
+    chain = Chain(FakeRealGame(), lambda level, entrance: [[Hold("L", 5)]], options=OPTIONS, arrivals_kept=1)
     start = Arrival(level=10, entrance="", moment=FakeMoment(10), frames=100, routes=())
 
     end = chain.play_until(11, [start])[0]
@@ -83,7 +85,12 @@ def test_the_frames_between_two_levels_count():
 
 
 def test_a_route_that_does_not_leave_the_real_game_when_it_says_is_refused():
-    chain = Chain(FakeRealGame(frames_added_to_leave=1), lambda level, entrance: [[Hold("L", 5)]], arrivals_kept=1)
+    chain = Chain(
+        FakeRealGame(frames_added_to_leave=1),
+        lambda level, entrance: [[Hold("L", 5)]],
+        options=OPTIONS,
+        arrivals_kept=1,
+    )
     start = Arrival(level=10, entrance="", moment=FakeMoment(10), frames=0, routes=())
 
     with pytest.raises(RouteRefusedByTheRealGame):

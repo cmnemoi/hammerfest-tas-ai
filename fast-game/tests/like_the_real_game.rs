@@ -47,6 +47,13 @@ fn igor_enters_a_level_with_the_speed_of_his_last_jump() {
 }
 
 #[test]
+fn the_options_change_how_fast_igor_and_his_enemies_are() {
+    replay_of("calm_enemies_without_options").is_exactly_like_the_real_game();
+    replay_of("nightmare_only").is_exactly_like_the_real_game();
+    replay_of("boost_only").is_exactly_like_the_real_game();
+}
+
+#[test]
 fn a_combo_in_the_previous_level_changes_the_dice_of_this_one() {
     replay_of("entering_after_a_combo").is_exactly_like_the_real_game();
 }

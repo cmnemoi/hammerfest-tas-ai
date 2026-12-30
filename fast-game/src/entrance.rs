@@ -3,12 +3,14 @@ use std::{fmt, str::FromStr};
 use crate::bomb::BombKind;
 use crate::geometry::{Position, Velocity};
 use crate::keys::Direction;
+use crate::options::{Options, RefusedOptions};
 use crate::shaking::Shaking;
 
 /// What a level inherits from the one before it. With the same entrance and the same keys, a
 /// level is always played the same way.
 #[derive(Clone, Copy, Debug)]
 pub struct Entrance {
+    pub options: Options,
     /// Igor enters where he left the previous level, above the screen.
     pub position: Position,
     pub velocity: Velocity,
@@ -28,11 +30,12 @@ pub struct Entrance {
 }
 
 /// The first line of the recordings, without the number of the level:
-/// `igor X Y speed X Y facing SIGN falling_from Y shield CYCLES …`. A dash means nothing.
+/// `options NAMES igor X Y speed X Y facing SIGN falling_from Y shield CYCLES …`. A dash means nothing.
 impl FromStr for Entrance {
     type Err = UnreadableEntrance;
 
     fn from_str(text: &str) -> Result<Entrance, UnreadableEntrance> {
+        let [options] = words_after("options", text)?;
         let [x, y] = numbers_after("igor", text)?;
         let [speed_x, speed_y] = numbers_after("speed", text)?;
         let [facing] = numbers_after("facing", text)?;
@@ -45,6 +48,7 @@ impl FromStr for Entrance {
         let [rolls] = numbers_after("rolls", text)?;
         let [left, power, total] = numbers_after("shake", text)?;
         Ok(Entrance {
+            options: options.parse().map_err(UnreadableEntrance::RefusedOptions)?,
             position: Position { x, y },
             velocity: Velocity { x: speed_x, y: speed_y },
             facing: if facing < 0.0 { Direction::Left } else { Direction::Right },
@@ -69,18 +73,24 @@ fn read_bombs(text: &str) -> Result<BombKind, UnreadableEntrance> {
         "black" => Ok(BombKind::Black),
         "blue" => Ok(BombKind::Blue),
         "green" => Ok(BombKind::Green),
-        _ => Err(UnreadableEntrance { label: "bombs" }),
+        _ => Err(UnreadableEntrance::Unreadable("bombs")),
     }
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub struct UnreadableEntrance {
-    label: &'static str,
+pub enum UnreadableEntrance {
+    Unreadable(&'static str),
+    RefusedOptions(RefusedOptions),
 }
 
 impl fmt::Display for UnreadableEntrance {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(formatter, "the entrance has no readable {}", self.label)
+        match self {
+            UnreadableEntrance::Unreadable(label) => {
+                write!(formatter, "the entrance has no readable {label}")
+            }
+            UnreadableEntrance::RefusedOptions(refusal) => refusal.fmt(formatter),
+        }
     }
 }
 
@@ -103,9 +113,9 @@ fn words_after<'text, const COUNT: usize>(
 ) -> Result<[&'text str; COUNT], UnreadableEntrance> {
     let words: Vec<&str> =
         text.split_whitespace().skip_while(|&word| word != label).skip(1).take(COUNT).collect();
-    words.try_into().map_err(|_| UnreadableEntrance { label })
+    words.try_into().map_err(|_| UnreadableEntrance::Unreadable(label))
 }
 
 fn read(label: &'static str, word: &str) -> Result<f64, UnreadableEntrance> {
-    word.parse().map_err(|_| UnreadableEntrance { label })
+    word.parse().map_err(|_| UnreadableEntrance::Unreadable(label))
 }

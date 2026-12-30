@@ -25,5 +25,5 @@ target-version = "py314"
 extend-exclude = ["hammerfest-tas"]
 
 [tool.pytest]
-testpaths = ["routing", "tas", "video"]
-pythonpath = ["tas"]
+testpaths = ["routing", "simulator", "tas", "video"]
+pythonpath = ["simulator", "tas"]

@@ -9,8 +9,6 @@ use crate::particle::raise_dust;
 use crate::pip;
 use crate::stage::Stage;
 
-/// Two unlocked options of the game, nightmare and boost, make Igor faster.
-const WALKING_SPEED: f64 = 4.3 * 1.6;
 const JUMP_SPEED: f64 = 18.7;
 const LIFT_OF_A_DROPPED_BOMB: f64 = 7.0;
 const BRAKING_FRICTION: f64 = 0.70;
@@ -94,7 +92,7 @@ impl Igor {
     fn obey(&mut self, keys: Keys, stage: &mut Stage) {
         match keys.direction {
             Some(direction) => {
-                self.body.velocity.x = direction.sign() * WALKING_SPEED;
+                self.body.velocity.x = direction.sign() * stage.options.igor_speed();
                 self.facing = direction;
             }
             None => self.body.velocity.x *= stage.clock.friction(BRAKING_FRICTION) * BRAKING_FACTOR,

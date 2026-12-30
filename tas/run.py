@@ -11,6 +11,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
+from game_files import prepare
 from real_game import Hold, Picture, RealGame
 
 ROUTE = Path(__file__).with_name("route.json")
@@ -34,28 +35,38 @@ class LevelRoute:
         return sum(hold.frames for hold in self.holds)
 
 
-def read_run(file: Path) -> list[LevelRoute]:
-    return [
+@dataclass(frozen=True)
+class Run:
+    options: tuple[str, ...]
+    """The options of the game, chosen before the run: nightmare, boost, noeffect..."""
+    levels: tuple[LevelRoute, ...]
+
+
+def read_run(file: Path) -> Run:
+    content = json.loads(file.read_text())
+    levels = [
         LevelRoute(part["level"], part["entrance"], tuple(Hold(*hold) for hold in part["holds"]), part["wait"])
-        for part in json.loads(file.read_text())
+        for part in content["levels"]
     ]
+    return Run(tuple(content["options"]), tuple(levels))
 
 
-def write_run(run: Sequence[LevelRoute], file: Path) -> None:
-    parts = [
+def write_run(run: Run, file: Path) -> None:
+    levels = [
         {
             "level": route.level,
             "wait": route.wait,
             "entrance": route.entrance,
             "holds": [[hold.keys, hold.frames] for hold in route.holds],
         }
-        for route in run
+        for route in run.levels
     ]
-    file.write_text("[\n" + ",\n".join(f"  {json.dumps(part)}" for part in parts) + "\n]\n")
+    one_level_per_line = ",\n".join(f"    {json.dumps(level)}" for level in levels)
+    file.write_text(f'{{\n  "options": {json.dumps(run.options)},\n  "levels": [\n{one_level_per_line}\n  ]\n}}\n')
 
 
-def keys_of_the_run(run: Sequence[LevelRoute]) -> list[Hold]:
-    return [hold for route in run for hold in (*route.holds, Hold("", route.wait))]
+def keys_of(levels: Sequence[LevelRoute]) -> list[Hold]:
+    return [hold for route in levels for hold in (*route.holds, Hold("", route.wait))]
 
 
 def first_frames(holds: Sequence[Hold], frames: int) -> list[Hold]:
@@ -67,11 +78,11 @@ def first_frames(holds: Sequence[Hold], frames: int) -> list[Hold]:
     return first_ones
 
 
-def check_run(run: Sequence[LevelRoute], pictures: Sequence[Picture]) -> None:
+def check_run(levels: Sequence[LevelRoute], pictures: Sequence[Picture]) -> None:
     """The first picture is the one after the first frame of the run."""
     start = 0
-    next_levels = [route.level for route in run[1:]] + [run[-1].level + 1]
-    for route, next_level in zip(run, next_levels, strict=True):
+    next_levels = [route.level for route in levels[1:]] + [levels[-1].level + 1]
+    for route, next_level in zip(levels, next_levels, strict=True):
         exit_frame = start + route.frames
         before, after = pictures[exit_frame - 2], pictures[exit_frame - 1]
         if before["level"] != route.level or after["level"] == route.level:
@@ -91,10 +102,10 @@ def main() -> None:
     game = "#0::#0::GameManager::SELF::current"
     watched = {"level": f"{game}::world::currentId", "igor_x": f"{game}::lists::4::0::x"}
     run = read_run(ROUTE)
-    with RealGame(watched=watched) as real_game:
-        pictures = real_game.play(real_game.beginning, keys_of_the_run(run)).pictures
-    check_run(run, pictures)
-    for route in run:
+    with RealGame(prepare(run.options), watched=watched) as real_game:
+        pictures = real_game.play(real_game.beginning, keys_of(run.levels)).pictures
+    check_run(run.levels, pictures)
+    for route in run.levels:
         print(f"level {route.level}: left after {route.frames} frames, then {route.wait} frames of transition")
     print(f"the real game plays the whole run in one go: {len(pictures)} frames from the menu")
 

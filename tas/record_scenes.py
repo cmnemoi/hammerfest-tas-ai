@@ -1,22 +1,23 @@
 """Records random games of a level in the real game, to compare the fast game with them.
 
-Usage: record_scenes.py LEVEL GAMES OUTPUT_FOLDER [classic|black|blue|green]
+Usage: record_scenes.py LEVEL GAMES OUTPUT_FOLDER [--bombs classic|black|blue|green] [--options nightmare,boost,noeffect]
 
-The last word is the kind of bombs that Igor has from the beginning, as if a ray had given them.
+Igor has these bombs from the beginning, as if a ray had given them.
 """
 
-import json
+import argparse
 import random
-import sys
 from collections.abc import Iterator, Sequence
 from pathlib import Path
 
 from entrance import describe_entrance, find_entrance
+from game_files import prepare
 from real_game import Continuation, Hold, Moment, RealGame
+from run import ROUTE, keys_of, read_run
 from scene import GAME, IGOR, WATCHED, describe
 
-ROUTE = Path(__file__).parent / "route.json"
-FIRST_LEVEL_REACHED = 10
+LEVEL_REACHED_BY_THE_WARP = 10
+FRAMES_TO_LET_LEVEL_0_START = 60
 FRAMES_IN_A_SCENE = 260
 LONGEST_TRANSITION = 80
 JUST_ABOVE_THE_BOTTOM = 390
@@ -29,22 +30,19 @@ SPARKLE_KIND = 1
 BOMBS = {"classic": 1, "black": 2, "blue": 3, "green": 4}
 
 
-def holds_of_the_route(level: int) -> list[Hold]:
-    part = next(part for part in json.loads(ROUTE.read_text()) if part["level"] == level)
-    return [Hold(keys, frames) for keys, frames in part["holds"]]
+def enter_level_10(game: RealGame, options: Sequence[str]) -> tuple[Moment, str]:
+    """Takes the warp of level 0, which only the route of the run knows how to do."""
+    run = read_run(ROUTE)
+    if set(options) != set(run.options):
+        raise ValueError(f"the run only knows how to reach level 10 with the options {', '.join(run.options)}")
+    level_0 = run.levels[:1]
+    return game.play(game.beginning, keys_of(level_0)).end, run.levels[1].entrance
 
 
-def enter_level_10(game: RealGame) -> tuple[Moment, str]:
-    route = holds_of_the_route(0)
-    played = game.play(game.beginning, route)
-    entrance = find_entrance(played.pictures, level=FIRST_LEVEL_REACHED)
-    if entrance.frames_before_the_level != len(played.pictures) - 1:
-        raise ValueError("the route of level 0 must end on the first frame of level 10")
-    return played.end, describe_entrance(entrance)
-
-
-def enter_another_level(game: RealGame, start: Moment, level: int, dice: random.Random) -> tuple[Moment, str]:
-    """Jumps to a level from level 10, at a random place and with random dice."""
+def enter_another_level(
+    game: RealGame, start: Moment, level: int, dice: random.Random, options: Sequence[str]
+) -> tuple[Moment, str]:
+    """Jumps to a level from level 0, at a random place and with random dice."""
     walking = Hold(dice.choice("LR"), dice.choice(FRAMES_BEFORE_THE_JUMP))
     before = game.play(start, [walking]).end
     for _ in range(dice.choice(SPARKLES_TO_CHANGE_THE_DICE)):
@@ -54,7 +52,7 @@ def enter_another_level(game: RealGame, start: Moment, level: int, dice: random.
     arrived = game.call(moved, f"{GAME}::goto", level)
     pictures = [arrived.picture, *game.play(arrived, [Hold("", LONGEST_TRANSITION)]).pictures]
     entrance = find_entrance(pictures, level=level)
-    return game.play(arrived, [Hold("", entrance.frames_before_the_level)]).end, describe_entrance(entrance)
+    return game.play(arrived, [Hold("", entrance.frames_before_the_level)]).end, describe_entrance(entrance, options)
 
 
 def random_holds(dice: random.Random) -> Iterator[Hold]:
@@ -65,7 +63,7 @@ def random_holds(dice: random.Random) -> Iterator[Hold]:
         yield hold
 
 
-def keys_of(holds: Sequence[Hold]) -> list[str]:
+def keys_at_each_frame(holds: Sequence[Hold]) -> list[str]:
     return [hold.keys for hold in holds for _ in range(hold.frames)]
 
 
@@ -73,27 +71,40 @@ def give_bombs(game: RealGame, start: Moment, kind: str) -> Moment:
     return game.call(start, f"{IGOR}::changeWeapon", BOMBS[kind])
 
 
-def record(level: int, games: int, folder: Path, bombs: str) -> None:
+def record(level: int, games: int, folder: Path, bombs: str, options: Sequence[str]) -> None:
     folder.mkdir(parents=True, exist_ok=True)
-    with RealGame(watched=WATCHED) as game:
-        level_10, entrance_of_level_10 = enter_level_10(game)
+    with RealGame(prepare(options), watched=WATCHED) as game:
+        level_0 = game.play(game.beginning, [Hold("", FRAMES_TO_LET_LEVEL_0_START)]).end
         starts, scripts = [], []
         for number in range(games):
             dice = random.Random(f"{level} {number}" if bombs == "classic" else f"{level} {number} {bombs}")
-            if level == FIRST_LEVEL_REACHED:
-                moment, entrance = level_10, entrance_of_level_10
+            if level == LEVEL_REACHED_BY_THE_WARP:
+                moment, entrance = enter_level_10(game, options)
             else:
-                moment, entrance = enter_another_level(game, level_10, level, dice)
+                moment, entrance = enter_another_level(game, level_0, level, dice, options)
             starts.append((give_bombs(game, moment, bombs), f"{entrance} bombs {bombs}"))
             scripts.append(list(random_holds(dice)))
         scenes = [Continuation(moment, holds) for (moment, _), holds in zip(starts, scripts, strict=True)]
         for number, played in enumerate(game.play_all(scenes)):
             moment, entrance = starts[number]
-            lines = describe([moment.picture, *played.pictures], keys=["", *keys_of(scripts[number])], level=level)
-            (folder / f"level_{level}_{bombs}_{number:02}.txt").write_text("\n".join([entrance, *lines]) + "\n")
+            lines = describe(
+                [moment.picture, *played.pictures], keys=["", *keys_at_each_frame(scripts[number])], level=level
+            )
+            name = "_".join(["level", str(level), bombs, *options, f"{number:02}"])
+            (folder / f"{name}.txt").write_text("\n".join([entrance, *lines]) + "\n")
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("level", type=int)
+    parser.add_argument("games", type=int)
+    parser.add_argument("folder", type=Path)
+    parser.add_argument("--bombs", choices=BOMBS, default="classic")
+    parser.add_argument("--options", default="", help="separated by commas")
+    chosen = parser.parse_args()
+    options = [option for option in chosen.options.split(",") if option]
+    record(chosen.level, chosen.games, chosen.folder, chosen.bombs, options)
 
 
 if __name__ == "__main__":
-    record(
-        level=int(sys.argv[1]), games=int(sys.argv[2]), folder=Path(sys.argv[3]), bombs=(sys.argv[4:] or ["classic"])[0]
-    )
+    main()

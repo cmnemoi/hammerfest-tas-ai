@@ -15,7 +15,6 @@ from typing import Self, TextIO
 
 BUILD = Path(__file__).resolve().parents[1] / "build"
 SIMULATOR = [str(BUILD / "tasprobe")]
-GAME_FILES = str(BUILD / "www")
 
 START_TIME_OF_THE_RECORD = 1791142419001000
 """When the game starts, in microseconds since 1970. The dice of the game depend on it."""
@@ -70,12 +69,13 @@ class _Ongoing:
 class RealGame:
     def __init__(
         self,
-        simulator: Sequence[str] = SIMULATOR,
+        game_files: Path,
         *,
         watched: Mapping[str, str],
+        simulator: Sequence[str] = SIMULATOR,
         start_time: int = START_TIME_OF_THE_RECORD,
     ) -> None:
-        """Starts a game. `watched` maps the names given in the pictures to paths in the game."""
+        """Starts a game. `game_files` comes from prepare(), with the options of the run. `watched` maps the names given in the pictures to paths in the game."""
         self._names = ["frame", "dice", *watched]
         self._folder = tempfile.TemporaryDirectory()
         address = f"{self._folder.name}/moments"
@@ -84,7 +84,7 @@ class RealGame:
         self._arrivals.listen(4 * CONTINUATIONS_AT_ONCE)
         self._last_number = 0
         without_pictures = "0"
-        command = [*simulator, GAME_FILES, str(start_time), without_pictures, "tree", address]
+        command = [*simulator, str(game_files), str(start_time), without_pictures, "tree", address]
         command += [str(FRAMES_BEFORE_THE_MENU), str(FRAMES_AFTER_THE_CLICK), *watched.values()]
         self._process = subprocess.Popen(command, stderr=subprocess.DEVNULL)
         _, _, self.beginning = self._wait_for_a_moment()

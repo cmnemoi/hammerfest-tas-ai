@@ -9,7 +9,7 @@ FAKE_SIMULATOR = [sys.executable, str(Path(__file__).parent / "fake_simulator.py
 
 @pytest.fixture
 def game():
-    with RealGame(FAKE_SIMULATOR, watched={"level": "level", "x": "x", "is_dead": "is_dead"}) as game:
+    with RealGame(Path(), simulator=FAKE_SIMULATOR, watched={"level": "level", "x": "x", "is_dead": "is_dead"}) as game:
         yield game
 
 
@@ -28,7 +28,7 @@ def test_every_picture_carries_the_frame_and_the_state_of_the_dice(game):
 
 
 def test_what_does_not_exist_yet_is_absent():
-    with RealGame(FAKE_SIMULATOR, watched={"bomb": "no_such_thing"}) as game:
+    with RealGame(Path(), simulator=FAKE_SIMULATOR, watched={"bomb": "no_such_thing"}) as game:
         assert game.beginning.picture["bomb"] is None
 
 

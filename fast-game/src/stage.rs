@@ -4,6 +4,7 @@ use crate::dice::Dice;
 use crate::enemy::Enemy;
 use crate::igor::Igor;
 use crate::level::Level;
+use crate::options::Options;
 use crate::particle::Particle;
 use crate::pip::Pip;
 use crate::shaking::Shaking;
@@ -15,8 +16,11 @@ use crate::shaking::Shaking;
 #[derive(Clone, Debug)]
 pub struct Stage<'level> {
     pub level: &'level Level,
+    pub options: Options,
     pub clock: Clock,
     pub dice: Dice,
+    /// Then the enemies get angrier, in a way that has not been written yet.
+    pub cycles_before_the_hurry_up: f64,
     pub shaking: Shaking,
     pub igor: Igor,
     pub enemies: Vec<Enemy>,

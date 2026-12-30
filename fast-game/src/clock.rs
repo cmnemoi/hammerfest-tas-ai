@@ -1,4 +1,4 @@
-const CYCLES_PER_SECOND: f64 = 32.0;
+pub const CYCLES_PER_SECOND: f64 = 32.0;
 const SECONDS_PER_FRAME: f64 = 0.025;
 const SMOOTHING: f64 = 0.95;
 

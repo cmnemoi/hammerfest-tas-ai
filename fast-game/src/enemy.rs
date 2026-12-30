@@ -17,8 +17,6 @@ use look::{Gesture, Look};
 
 const WALKING_SPEED: f64 = 2.0;
 const EXTRA_SPEED_PER_ANGER: f64 = 0.7;
-/// Nightmare, one of the unlocked options, makes the enemies angry from the start.
-const ANGER_AT_FIRST: u32 = 1;
 const MOST_ANGER: u32 = 3;
 const CLOSE_TO_IGOR: f64 = 110.0;
 const TOUCHING_IGOR: f64 = 20.0;
@@ -86,8 +84,8 @@ pub struct Enemy {
     pub is_gone: bool,
 }
 
-pub fn appear(spawns: &[EnemySpawn], dice: &mut Dice) -> Vec<Enemy> {
-    spawns.iter().enumerate().map(|(number, spawn)| Enemy::appear(number, *spawn, dice)).collect()
+pub fn appear(spawns: &[EnemySpawn], anger: u32, dice: &mut Dice) -> Vec<Enemy> {
+    spawns.iter().enumerate().map(|(number, spawn)| Enemy::appear(number, *spawn, anger, dice)).collect()
 }
 
 pub fn update_all(stage: &mut Stage) {
@@ -109,17 +107,17 @@ pub fn meet_igor(igor: &mut Igor, stage: &Stage) {
 }
 
 impl Enemy {
-    fn appear(number: usize, spawn: EnemySpawn, dice: &mut Dice) -> Enemy {
+    fn appear(number: usize, spawn: EnemySpawn, anger: u32, dice: &mut Dice) -> Enemy {
         let facing = if dice.roll_a_side() < 0.0 { Direction::Left } else { Direction::Right };
         Enemy {
             number,
             habits: Habits::of(spawn.kind),
-            look: Look::of(spawn.kind),
+            look: Look::of(spawn.kind, anger > 0),
             body: Body::at(spawn.cell.standing_position().lowered(-1.0)),
             facing,
             condition: Condition::Healthy,
             plan: None,
-            anger: ANGER_AT_FIRST,
+            anger,
             has_looked_for_igor: false,
             is_near_igor: false,
             cycles_before_spitting: CYCLES_BEFORE_SPITTING,
@@ -200,6 +198,7 @@ impl Enemy {
 
     fn melt(&mut self) {
         self.anger = (self.anger + 1).min(MOST_ANGER);
+        self.look.get_angry();
         self.body.slides = false;
         self.wake_up();
     }
