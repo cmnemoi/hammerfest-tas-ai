@@ -16,13 +16,16 @@ mod keys;
 mod level;
 mod particle;
 mod pip;
+mod search;
 mod shaking;
 mod stage;
 
+pub use bomb::BombKind;
 pub use enemy::Condition;
-pub use entrance::Entrance;
+pub use entrance::{Entrance, UnreadableEntrance};
 pub use game::{Game, Outcome};
 pub use geometry::{Cell, Position, Velocity};
 pub use keys::{Direction, Keys, UnknownKey};
 pub use level::{EnemyKind, EnemySpawn, Level, LevelError, Ray, Tile};
+pub use search::{Effort, Route, find_routes};
 pub use shaking::Shaking;

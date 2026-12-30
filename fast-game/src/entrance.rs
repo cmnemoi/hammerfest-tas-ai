@@ -1,3 +1,6 @@
+use std::{fmt, str::FromStr};
+
+use crate::bomb::BombKind;
 use crate::geometry::{Position, Velocity};
 use crate::keys::Direction;
 use crate::shaking::Shaking;
@@ -19,4 +22,86 @@ pub struct Entrance {
     /// The items of the level roll dice before its enemies appear.
     pub rolls_for_the_items: usize,
     pub shaking: Shaking,
+    pub bombs: BombKind,
+}
+
+/// The first line of the recordings, without the number of the level:
+/// `igor X Y speed X Y facing SIGN falling_from Y shield CYCLES …`. A dash means nothing.
+impl FromStr for Entrance {
+    type Err = UnreadableEntrance;
+
+    fn from_str(text: &str) -> Result<Entrance, UnreadableEntrance> {
+        let [x, y] = numbers_after("igor", text)?;
+        let [speed_x, speed_y] = numbers_after("speed", text)?;
+        let [facing] = numbers_after("facing", text)?;
+        let [falling_from] = words_after("falling_from", text)?;
+        let [shield_left] = numbers_after("shield", text)?;
+        let [cycles_per_frame] = numbers_after("cycles", text)?;
+        let [cycles_per_frame_before_transition] = numbers_after("friction", text)?;
+        let [dice] = numbers_after("dice", text)?;
+        let [rolls] = numbers_after("rolls", text)?;
+        let [left, power, total] = numbers_after("shake", text)?;
+        Ok(Entrance {
+            position: Position { x, y },
+            velocity: Velocity { x: speed_x, y: speed_y },
+            facing: if facing < 0.0 { Direction::Left } else { Direction::Right },
+            falling_from: if falling_from == "-" { None } else { Some(read("falling_from", falling_from)?) },
+            shield_left,
+            cycles_per_frame,
+            cycles_per_frame_before_transition,
+            dice: dice as u32,
+            rolls_for_the_items: rolls as usize,
+            shaking: Shaking { left, power, total },
+            bombs: read_bombs(text)?,
+        })
+    }
+}
+
+/// Igor has classic bombs unless the entrance says otherwise.
+fn read_bombs(text: &str) -> Result<BombKind, UnreadableEntrance> {
+    let Ok([name]) = words_after("bombs", text) else { return Ok(BombKind::Classic) };
+    match name {
+        "classic" => Ok(BombKind::Classic),
+        "black" => Ok(BombKind::Black),
+        "blue" => Ok(BombKind::Blue),
+        "green" => Ok(BombKind::Green),
+        _ => Err(UnreadableEntrance { label: "bombs" }),
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct UnreadableEntrance {
+    label: &'static str,
+}
+
+impl fmt::Display for UnreadableEntrance {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(formatter, "the entrance has no readable {}", self.label)
+    }
+}
+
+impl std::error::Error for UnreadableEntrance {}
+
+fn numbers_after<const COUNT: usize>(
+    label: &'static str,
+    text: &str,
+) -> Result<[f64; COUNT], UnreadableEntrance> {
+    let mut numbers = [0.0; COUNT];
+    for (number, word) in numbers.iter_mut().zip(words_after::<COUNT>(label, text)?) {
+        *number = read(label, word)?;
+    }
+    Ok(numbers)
+}
+
+fn words_after<'text, const COUNT: usize>(
+    label: &'static str,
+    text: &'text str,
+) -> Result<[&'text str; COUNT], UnreadableEntrance> {
+    let words: Vec<&str> =
+        text.split_whitespace().skip_while(|&word| word != label).skip(1).take(COUNT).collect();
+    words.try_into().map_err(|_| UnreadableEntrance { label })
+}
+
+fn read(label: &'static str, word: &str) -> Result<f64, UnreadableEntrance> {
+    word.parse().map_err(|_| UnreadableEntrance { label })
 }

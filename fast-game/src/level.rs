@@ -2,6 +2,7 @@ mod file;
 mod teleporter;
 mod terrain;
 
+use crate::bomb::BombKind;
 use crate::dice::Dice;
 use crate::geometry::{COLUMNS, Cell, Position, ROWS};
 use std::{fmt, path::Path};
@@ -26,10 +27,10 @@ pub enum Tile {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Ray {
     Teleporter,
-    /// Gives Igor the bombs that he already has.
-    ClassicBombs,
-    /// Gives Igor bombs whose rules have not been written yet.
-    OtherBombs,
+    /// Gives Igor another kind of bombs, until the end of the level.
+    Bombs(BombKind),
+    /// Its rules have not been written yet.
+    Unknown,
 }
 
 impl Tile {
@@ -116,6 +117,14 @@ impl Level {
 
     pub fn teleporter_at(&self, cell: Cell) -> Option<Teleporter> {
         self.teleporters.iter().copied().find(|teleporter| teleporter.contains(cell))
+    }
+
+    /// The cells of the other teleporters that may lead to this cell of a teleporter.
+    pub fn ways_into(&self, exit: Teleporter, cell: Cell) -> impl Iterator<Item = Cell> {
+        let others = self.teleporters.iter().filter(move |&&other| other != exit);
+        others
+            .map(move |&other| exit.leads(cell, other))
+            .filter(|&entrance| self.teleporter_at(entrance).is_some())
     }
 
     /// The game chooses where each lit teleporter leads, only to light the other one up too.

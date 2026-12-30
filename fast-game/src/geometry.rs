@@ -44,7 +44,7 @@ pub struct Size {
     pub height: f64,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct Cell {
     pub column: i32,
     pub row: i32,

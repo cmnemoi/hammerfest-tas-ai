@@ -3,8 +3,9 @@ mod look;
 mod moves;
 
 use crate::body::{Body, Traveller, advance};
+use crate::bomb;
 use crate::dice::Dice;
-use crate::geometry::{Cell, Position, Velocity};
+use crate::geometry::{CELL_SIZE, Cell, Position, Size, Velocity};
 use crate::igor::Igor;
 use crate::keys::Direction;
 use crate::level::{EnemySpawn, Tile};
@@ -22,6 +23,10 @@ const MOST_ANGER: u32 = 3;
 const CLOSE_TO_IGOR: f64 = 110.0;
 const TOUCHING_IGOR: f64 = 20.0;
 const FREEZE: f64 = 160.0;
+const KNOCK_OF_A_BLAST: f64 = KNOCK * 0.75;
+const DRIFT_LEFT_BY_A_BLUE_BOMB: f64 = 0.3;
+const LEAP_BEFORE_THE_DROP: f64 = 6.0;
+const MOST_EXTRA_LEAP: i32 = 20;
 const KNOCK: f64 = 120.0;
 const FALL_FACTOR_OF_ICE: f64 = 2.3;
 const FALL_FACTOR_WHEN_KNOCKED: f64 = 1.5;
@@ -76,6 +81,8 @@ pub struct Enemy {
     is_near_igor: bool,
     cycles_before_spitting: f64,
     cycles_before_next_crack: f64,
+    /// After a blue bomb, the enemy falls through platforms down to this height.
+    lands_only_below: Option<f64>,
     pub is_gone: bool,
 }
 
@@ -117,6 +124,7 @@ impl Enemy {
             is_near_igor: false,
             cycles_before_spitting: CYCLES_BEFORE_SPITTING,
             cycles_before_next_crack: 0.0,
+            lands_only_below: None,
             is_gone: false,
         }
     }
@@ -125,6 +133,7 @@ impl Enemy {
         self.condition == Condition::Dying
     }
 
+    /// Whoever is knocked is not knocked any more once frozen.
     pub fn freeze(&mut self) {
         if self.is_dying() {
             return;
@@ -154,6 +163,10 @@ impl Enemy {
             self.is_gone = true;
         }
         self.body.stay_inside_the_borders();
+        if self.lands_only_below.is_some_and(|height| self.body.position.y >= height) && !self.is_dying() {
+            self.body.lands_on_platforms = true;
+            self.lands_only_below = None;
+        }
         self.leave_a_trail(stage);
         self.face_the_way();
         self.look_like_falling();
@@ -305,8 +318,12 @@ impl Enemy {
         matches!(self.condition, Condition::Frozen { .. } | Condition::Knocked { .. })
     }
 
+    pub fn overlaps(&self, position: Position, size: Size) -> bool {
+        self.body.position.overlaps(self.look.size(), position, size)
+    }
+
     /// Enemies occupy one more cell than the others, under their feet.
-    fn occupies(&self, cell: Cell) -> bool {
+    pub fn occupies(&self, cell: Cell) -> bool {
         let feet = self.body.position.cell();
         !self.is_gone
             && cell.is_on_the_screen()
@@ -324,7 +341,7 @@ impl Enemy {
             let is_touching = other.occupies(cell)
                 && !other.is_dying()
                 && !self.is_dying()
-                && self.body.position.overlaps(self.look.size(), other.body.position, other.look.size());
+                && self.overlaps(other.body.position, other.look.size());
             if is_touching {
                 self.strike(other);
                 other.strike(self);
@@ -342,7 +359,40 @@ impl Enemy {
         if speed >= DEADLY_SPEED {
             other.die(x);
         } else if speed >= KNOCKING_SPEED {
-            other.knock();
+            other.knock(KNOCK);
+        }
+    }
+
+    pub fn die_in_a_blast(&mut self, stage: &mut Stage) {
+        if self.is_frozen() {
+            let count = stage.dice.roll(3) as usize + 2;
+            scatter(Splinters::OfABomb, self.body.position, count, stage);
+        }
+        if !self.is_dying() {
+            self.die(0.0);
+        }
+    }
+
+    pub fn leap_out_of_the_blast(&mut self, dice: &mut Dice) {
+        self.body.velocity.y = -LEAP_OF_THE_DEAD - f64::from(dice.roll(MOST_EXTRA_LEAP));
+    }
+
+    pub fn knock_with_a_blast(&mut self) {
+        if self.is_dying() {
+            return;
+        }
+        if self.is_frozen() {
+            self.melt();
+        }
+        self.knock(KNOCK_OF_A_BLAST);
+    }
+
+    pub fn drop_through_the_platform(&mut self) {
+        self.body.velocity.x *= DRIFT_LEFT_BY_A_BLUE_BOMB;
+        self.body.velocity.y = -LEAP_BEFORE_THE_DROP;
+        if !self.is_dying() {
+            self.body.lands_on_platforms = false;
+            self.lands_only_below = Some(self.body.position.y + CELL_SIZE * 1.5);
         }
     }
 
@@ -354,8 +404,8 @@ impl Enemy {
         self.plan = None;
     }
 
-    fn knock(&mut self) {
-        self.condition = Condition::Knocked { left: KNOCK };
+    fn knock(&mut self, cycles: f64) {
+        self.condition = Condition::Knocked { left: cycles };
         self.body.fall_factor = FALL_FACTOR_WHEN_KNOCKED;
         self.body.bumps_into_platform_sides = true;
         self.body.ignores_next_platform = false;
@@ -419,6 +469,9 @@ impl Traveller for Enemy {
                 stage.igor.die();
             }
             self.meet_other_enemies(stage);
+            stage.enemies[self.number] = *self;
+            bomb::meet_enemy(self.number, stage);
+            *self = stage.enemies[self.number];
         }
         self.jump_up_if_wanted(stage);
         self.jump_down_if_wanted(stage);

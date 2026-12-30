@@ -1,6 +1,7 @@
 //! Reads the `.lvl` files of the game.
 
 use super::{EnemyKind, EnemySpawn, LevelError, Ray, Script, Tile};
+use crate::bomb::BombKind;
 use crate::geometry::{COLUMNS, Cell, ROWS};
 
 pub fn read_tiles(text: &str) -> Result<[[Tile; ROWS]; COLUMNS], LevelError> {
@@ -26,8 +27,11 @@ fn read_rays(text: &str) -> Vec<Option<Ray>> {
     text.match_indices("<r name")
         .map(|(start, _)| match attribute(&text[start..], "name").ok()? {
             "warp" => Some(Ray::Teleporter),
-            "blanc" => Some(Ray::ClassicBombs),
-            "vert" | "bleu" => Some(Ray::OtherBombs),
+            "blanc" => Some(Ray::Bombs(BombKind::Classic)),
+            "noir" => Some(Ray::Bombs(BombKind::Black)),
+            "bleu" => Some(Ray::Bombs(BombKind::Blue)),
+            "vert" => Some(Ray::Bombs(BombKind::Green)),
+            "rouge" | "portal" => Some(Ray::Unknown),
             _ => None,
         })
         .collect()

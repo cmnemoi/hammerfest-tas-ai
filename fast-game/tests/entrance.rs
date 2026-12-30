@@ -1,0 +1,36 @@
+use fast_game::{Direction, Entrance};
+
+const LINE: &str = "level 11 igor 20.0 -201.0 speed 6.5 5.7 facing 1.0 falling_from 160.0 shield 1.0 \
+                    cycles 0.8 friction 0.9 dice 1928837256 rolls 5 shake 0.0 0.0 11.2";
+
+#[test]
+fn an_entrance_is_read_from_the_first_line_of_a_recording() {
+    let entrance: Entrance = LINE.parse().unwrap();
+
+    assert_eq!((entrance.position.x, entrance.position.y), (20.0, -201.0));
+    assert_eq!((entrance.velocity.x, entrance.velocity.y), (6.5, 5.7));
+    assert_eq!(entrance.facing, Direction::Right);
+    assert_eq!(entrance.falling_from, Some(160.0));
+    assert_eq!(entrance.dice, 1_928_837_256);
+}
+
+#[test]
+fn igor_may_enter_without_having_fallen() {
+    let entrance: Entrance = LINE.replace("falling_from 160.0", "falling_from -").parse().unwrap();
+
+    assert_eq!(entrance.falling_from, None);
+}
+
+#[test]
+fn an_entrance_without_its_dice_is_refused() {
+    let error = LINE.replace("dice 1928837256", "").parse::<Entrance>().unwrap_err();
+
+    assert_eq!(error.to_string(), "the entrance has no readable dice");
+}
+
+#[test]
+fn an_entrance_cut_short_is_refused() {
+    let error = LINE.replace(" 0.0 11.2", "").parse::<Entrance>().unwrap_err();
+
+    assert_eq!(error.to_string(), "the entrance has no readable shake");
+}

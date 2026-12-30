@@ -1,7 +1,7 @@
 //! Recordings of the real game: how the level begins, then one line per frame with the keys, the
 //! state of the dice, and who is where.
 
-use fast_game::{Direction, Entrance, Keys, Outcome, Position, Shaking, Velocity};
+use fast_game::{Entrance, Keys, Outcome, Position};
 use std::str::{FromStr, SplitWhitespace};
 
 pub struct Recording {
@@ -33,7 +33,9 @@ impl Recording {
         let path = format!("tests/recordings/{name}.txt");
         let text = std::fs::read_to_string(&path).unwrap_or_else(|error| panic!("{path}: {error}"));
         let mut lines = text.lines();
-        let (level, entrance) = read_entrance(lines.next().expect("an empty recording"));
+        let first_line = lines.next().expect("an empty recording");
+        let level = read(&mut first_line.trim_start_matches("level").split_whitespace());
+        let entrance = first_line.parse().unwrap_or_else(|error| panic!("{path}: {error}"));
         let mut recording =
             Recording { level, entrance, keys: Vec::new(), frames: Vec::new(), outcome: Outcome::Playing };
         for line in lines {
@@ -60,31 +62,6 @@ impl Recording {
             self.frames.push(frame);
         }
     }
-}
-
-fn read_entrance(line: &str) -> (u32, Entrance) {
-    let numbers_after = |label: &str, count: usize| -> Vec<f64> {
-        let mut words = line.split_whitespace();
-        assert!(words.any(|word| word == label), "no {label} in {line}");
-        (0..count).map(|_| read(&mut words)).collect()
-    };
-    let number_for = |label: &str| numbers_after(label, 1)[0];
-    let [x, y] = numbers_after("igor", 2)[..] else { unreachable!() };
-    let [speed_x, speed_y] = numbers_after("speed", 2)[..] else { unreachable!() };
-    let [left, power, total] = numbers_after("shake", 3)[..] else { unreachable!() };
-    let entrance = Entrance {
-        position: Position { x, y },
-        velocity: Velocity { x: speed_x, y: speed_y },
-        falling_from: (!line.contains("falling_from -")).then(|| number_for("falling_from")),
-        shield_left: number_for("shield"),
-        cycles_per_frame: number_for("cycles"),
-        cycles_per_frame_before_transition: number_for("friction"),
-        facing: if number_for("facing") < 0.0 { Direction::Left } else { Direction::Right },
-        dice: number_for("dice") as u32,
-        rolls_for_the_items: number_for("rolls") as usize,
-        shaking: Shaking { left, power, total },
-    };
-    (number_for("level") as u32, entrance)
 }
 
 fn read_sighting(words: &mut SplitWhitespace) -> Sighting {

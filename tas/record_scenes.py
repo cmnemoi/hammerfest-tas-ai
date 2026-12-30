@@ -1,6 +1,8 @@
 """Records random games of a level in the real game, to compare the fast game with them.
 
-Usage: record_scenes.py LEVEL GAMES OUTPUT_FOLDER
+Usage: record_scenes.py LEVEL GAMES OUTPUT_FOLDER [classic|black|blue|green]
+
+The last word is the kind of bombs that Igor has from the beginning, as if a ray had given them.
 """
 
 import json
@@ -24,6 +26,7 @@ FRAMES_OF_A_MOVE = [1, 2, 3, 5, 9, 17, 30]
 FRAMES_BEFORE_THE_JUMP = range(1, 40)
 SPARKLES_TO_CHANGE_THE_DICE = range(1, 8)
 SPARKLE_KIND = 1
+BOMBS = {"classic": 1, "black": 2, "blue": 3, "green": 4}
 
 
 def holds_of_the_route(level: int) -> list[Hold]:
@@ -66,24 +69,31 @@ def keys_of(holds: Sequence[Hold]) -> list[str]:
     return [hold.keys for hold in holds for _ in range(hold.frames)]
 
 
-def record(level: int, games: int, folder: Path) -> None:
+def give_bombs(game: RealGame, start: Moment, kind: str) -> Moment:
+    return game.call(start, f"{IGOR}::changeWeapon", BOMBS[kind])
+
+
+def record(level: int, games: int, folder: Path, bombs: str) -> None:
     folder.mkdir(parents=True, exist_ok=True)
     with RealGame(watched=WATCHED) as game:
         level_10, entrance_of_level_10 = enter_level_10(game)
         starts, scripts = [], []
         for number in range(games):
-            dice = random.Random(f"{level} {number}")
+            dice = random.Random(f"{level} {number}" if bombs == "classic" else f"{level} {number} {bombs}")
             if level == FIRST_LEVEL_REACHED:
-                starts.append((level_10, entrance_of_level_10))
+                moment, entrance = level_10, entrance_of_level_10
             else:
-                starts.append(enter_another_level(game, level_10, level, dice))
+                moment, entrance = enter_another_level(game, level_10, level, dice)
+            starts.append((give_bombs(game, moment, bombs), f"{entrance} bombs {bombs}"))
             scripts.append(list(random_holds(dice)))
         scenes = [Continuation(moment, holds) for (moment, _), holds in zip(starts, scripts, strict=True)]
         for number, played in enumerate(game.play_all(scenes)):
             moment, entrance = starts[number]
             lines = describe([moment.picture, *played.pictures], keys=["", *keys_of(scripts[number])], level=level)
-            (folder / f"level_{level}_{number:02}.txt").write_text("\n".join([entrance, *lines]) + "\n")
+            (folder / f"level_{level}_{bombs}_{number:02}.txt").write_text("\n".join([entrance, *lines]) + "\n")
 
 
 if __name__ == "__main__":
-    record(level=int(sys.argv[1]), games=int(sys.argv[2]), folder=Path(sys.argv[3]))
+    record(
+        level=int(sys.argv[1]), games=int(sys.argv[2]), folder=Path(sys.argv[3]), bombs=(sys.argv[4:] or ["classic"])[0]
+    )

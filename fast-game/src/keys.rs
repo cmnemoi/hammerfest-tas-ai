@@ -42,6 +42,23 @@ impl fmt::Display for UnknownKey {
 
 impl std::error::Error for UnknownKey {}
 
+impl fmt::Display for Keys {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let mut text = String::new();
+        match self.direction {
+            Some(Direction::Left) => text.push('L'),
+            Some(Direction::Right) => text.push('R'),
+            None => {}
+        }
+        for (is_held, symbol) in [(self.jump, 'U'), (self.down, 'D'), (self.bomb, 'S')] {
+            if is_held {
+                text.push(symbol);
+            }
+        }
+        formatter.write_str(if text.is_empty() { "-" } else { &text })
+    }
+}
+
 impl FromStr for Keys {
     type Err = UnknownKey;
 

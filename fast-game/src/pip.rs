@@ -4,7 +4,7 @@ use crate::keys::Direction;
 use crate::stage::Stage;
 
 const SPEED: f64 = 5.0;
-const SIZE: Size = Size { width: 14.0, height: 10.0 };
+const SIZE: Size = Size { width: 14.3, height: 8.65 };
 
 /// What an apple spits. It flies straight through everything and kills Igor.
 #[derive(Clone, Copy, Debug)]

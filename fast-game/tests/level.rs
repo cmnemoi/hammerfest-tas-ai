@@ -1,4 +1,4 @@
-use fast_game::{Cell, EnemyKind, EnemySpawn, Level, LevelError, Ray, Tile};
+use fast_game::{BombKind, Cell, EnemyKind, EnemySpawn, Level, LevelError, Ray, Tile};
 use std::path::Path;
 
 const LEVELS: &str = "../hammerfest-tas/games/hammerfest-deluxe/src/levels/adventure";
@@ -80,7 +80,7 @@ fn the_rays_of_a_level_are_named_in_its_file() {
     let level = official_level(12).unwrap();
 
     assert_eq!(level.tile_at(Cell { column: 0, row: 17 }), Tile::Ray(Ray::Teleporter));
-    assert_eq!(level.tile_at(Cell { column: 14, row: 15 }), Tile::Ray(Ray::OtherBombs));
+    assert_eq!(level.tile_at(Cell { column: 14, row: 15 }), Tile::Ray(Ray::Bombs(BombKind::Blue)));
 }
 
 #[test]

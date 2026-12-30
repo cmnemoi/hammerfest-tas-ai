@@ -107,6 +107,26 @@ fn enemies_come_out_of_the_ice_angrier() {
 }
 
 #[test]
+fn blue_bombs_drop_enemies_through_their_platform() {
+    replay_of("blue_bombs_drop_enemies").is_exactly_like_the_real_game();
+}
+
+#[test]
+fn black_bombs_kill_enemies() {
+    replay_of("black_bombs_kill").is_exactly_like_the_real_game();
+}
+
+#[test]
+fn green_bombs_freeze_enemies_as_soon_as_they_touch_them() {
+    replay_of("green_bombs_freeze").is_exactly_like_the_real_game();
+}
+
+#[test]
+fn a_ray_gives_igor_other_bombs() {
+    replay_of("crossing_a_ray").is_exactly_like_the_real_game();
+}
+
+#[test]
 #[ignore = "needs the recordings made by tas/record_scenes.py in build/recordings"]
 fn random_games_are_all_the_same() {
     for name in recordings_of_the_build_folder() {

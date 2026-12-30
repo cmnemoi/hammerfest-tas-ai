@@ -18,3 +18,8 @@ must_use_candidate = "allow"
 return_self_not_must_use = "allow"
 missing_errors_doc = "allow"
 missing_panics_doc = "allow"
+
+[profile.release]
+lto = "fat"
+codegen-units = 1
+debug = "line-tables-only"

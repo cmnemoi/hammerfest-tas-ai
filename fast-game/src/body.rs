@@ -29,6 +29,7 @@ pub struct Body {
     /// Without substance, the body falls through platforms and walls.
     pub has_substance: bool,
     pub ignores_walls: bool,
+    pub lands_on_platforms: bool,
     pub ignores_next_gravity: bool,
     pub ignores_next_platform: bool,
     /// Whether the sides of a platform stop the body when it crosses them.
@@ -151,6 +152,7 @@ impl Body {
             ignores_friction: false,
             has_substance: true,
             ignores_walls: false,
+            lands_on_platforms: true,
             ignores_next_gravity: true,
             ignores_next_platform: false,
             bumps_into_platform_sides: false,
@@ -275,15 +277,19 @@ impl Body {
             && stage.level.tile_at(self.position.cell_under_feet()) == Tile::Wall
     }
 
+    fn can_land(&self) -> bool {
+        self.has_substance && self.lands_on_platforms
+    }
+
     fn reaches_a_platform(&self, origin: Position, stride: &Stride, stage: &Stage) -> bool {
-        self.has_substance
+        self.can_land()
             && stride.y >= 0.0
             && !stage.level.is_ground(origin.cell_under_feet())
             && stage.level.spot(self.position.cell_under_feet()).is_top_of_a_platform
     }
 
     fn falls_into_the_side_of_a_platform(&self, left: Cell, entered: Cell, stage: &Stage) -> bool {
-        self.has_substance
+        self.can_land()
             && self.bumps_into_platform_sides
             && left.row < entered.row
             && self.velocity.y > 0.0
@@ -293,7 +299,7 @@ impl Body {
     }
 
     fn falls_through_the_corner_of_a_platform(&self, left: Cell, entered: Cell, stage: &Stage) -> bool {
-        self.has_substance
+        self.can_land()
             && self.velocity.y >= 0.0
             && left.column != entered.column
             && left.row != entered.row

@@ -1,5 +1,5 @@
 use crate::body::{Body, Traveller, advance};
-use crate::bomb::Bomb;
+use crate::bomb::{Bomb, BombKind};
 use crate::enemy;
 use crate::entrance::Entrance;
 use crate::geometry::{Cell, Position, Size, Velocity};
@@ -21,6 +21,8 @@ const REACH_ON_THE_GROUND: f64 = 20.0;
 const REACH_IN_THE_AIR: f64 = 30.0;
 const MOST_BURNING_BOMBS: usize = 2;
 const HIGHEST_STEP: i32 = 1;
+const ROLLS_OF_THE_SHINE_AROUND_NEW_BOMBS: usize = 1;
+/// In the real game his size changes by a few pixels with his picture, so a graze may differ.
 const SIZE: Size = Size { width: 31.0, height: 44.0 };
 
 #[derive(Clone, Copy, Debug)]
@@ -29,6 +31,7 @@ pub struct Igor {
     facing: Direction,
     shield_left: f64,
     pub is_dead: bool,
+    bombs: BombKind,
     /// Igor does not obey until he is in the screen.
     is_above_the_screen: bool,
     is_bomb_key_released: bool,
@@ -50,6 +53,7 @@ impl Igor {
             facing: entrance.facing,
             shield_left: entrance.shield_left,
             is_dead: false,
+            bombs: entrance.bombs,
             is_above_the_screen: true,
             is_bomb_key_released: true,
             is_down_key_released: true,
@@ -122,7 +126,7 @@ impl Igor {
 
     /// In the air, dropping a bomb lifts Igor and throws the bomb.
     fn drop_a_bomb(&mut self, climbs_a_step: bool) -> Bomb {
-        let mut bomb = Bomb::dropped_at(self.body.position);
+        let mut bomb = Bomb::dropped_at(self.body.position, self.bombs);
         if !self.body.is_stable {
             let vertical_speed = self.body.velocity.y;
             if vertical_speed > -LIFT_OF_A_DROPPED_BOMB {
@@ -170,7 +174,14 @@ impl Traveller for Igor {
             self.body.velocity = Velocity { x: 0.0, y: 0.0 };
         }
         let cell = self.body.position.cell();
-        stage.breaks_an_unknown_rule |= stage.level.tile_at(cell) == Tile::Ray(Ray::OtherBombs);
+        match stage.level.tile_at(cell) {
+            Tile::Ray(Ray::Bombs(kind)) if kind != self.bombs => {
+                self.bombs = kind;
+                stage.dice.skip(ROLLS_OF_THE_SHINE_AROUND_NEW_BOMBS);
+            }
+            Tile::Ray(Ray::Unknown) => stage.breaks_an_unknown_rule = true,
+            _ => {}
+        }
         stage.level.light_teleporters_up(self.body.position, &mut stage.dice);
     }
 }

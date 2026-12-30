@@ -2,7 +2,9 @@
 
 mod recording;
 
-use fast_game::{Condition, Direction, Entrance, Game, Keys, Level, Outcome, Position, Shaking, Velocity};
+use fast_game::{
+    BombKind, Condition, Direction, Entrance, Game, Keys, Level, Outcome, Position, Shaking, Velocity,
+};
 use recording::{Frame, Recording, Sighting};
 use std::fmt::Debug;
 use std::path::PathBuf;
@@ -166,6 +168,7 @@ fn some_entrance() -> Entrance {
         dice: 1,
         rolls_for_the_items: 0,
         shaking: Shaking { left: 0.0, power: 0.0, total: 0.0 },
+        bombs: BombKind::Classic,
     }
 }
 
