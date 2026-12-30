@@ -1,0 +1,39 @@
+level = 17
+idea = "Quatre bananes. Le record passe par le téléporteur de gauche mais traite trop de bombes en série. Trois explosions bien placées peuvent suffire."
+record_frame = 393
+target_frame = 262
+
+[[steps]]
+name = "téléporteur"
+when = "enemies >= 1"
+columns = [16, 19]
+rows = [15, 16]
+before_frame = 84
+
+[[steps]]
+name = "deux bombes rangée 16"
+when = "bombs == 2"
+columns = [15, 19]
+rows = [14, 16]
+before_frame = 102
+
+[[steps]]
+name = "bombe rangée 19"
+when = "bombs >= 1"
+columns = [11, 17]
+rows = [15, 19]
+before_frame = 148
+
+[[steps]]
+name = "premiers gels"
+when = "frozen >= 1"
+columns = [1, 19]
+rows = [1, 19]
+before_frame = 150
+
+[[steps]]
+name = "sortie"
+when = "enemies == 0"
+columns = [0, 6]
+rows = [27, 27]
+before_frame = 262

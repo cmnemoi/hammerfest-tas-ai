@@ -1,0 +1,39 @@
+level = 14
+idea = "Quatre cerises, donc un niveau prévisible. Les bombes et Igor passent par le téléporteur central. Deux ou trois bombes suffisent, contre cinq."
+record_frame = 295
+target_frame = 194
+
+[[steps]]
+name = "bombe du bas"
+when = "bombs == 1"
+columns = [6, 11]
+rows = [1, 5]
+before_frame = 64
+
+[[steps]]
+name = "bombe du haut"
+when = "bombs == 2"
+columns = [8, 11]
+rows = [15, 19]
+before_frame = 76
+
+[[steps]]
+name = "bas nettoyé"
+when = "frozen >= 2"
+columns = [8, 11]
+rows = [4, 22]
+before_frame = 114
+
+[[steps]]
+name = "haut nettoyé"
+when = "frozen >= 1"
+columns = [8, 13]
+rows = [15, 24]
+before_frame = 134
+
+[[steps]]
+name = "finition et sortie"
+when = "enemies == 0"
+columns = [14, 19]
+rows = [27, 27]
+before_frame = 194

@@ -1,0 +1,32 @@
+level = 11
+idea = "Une seule bombe lâchée à l'arrivée peut gagner le niveau : la pomme du haut gèle, tombe et balaie tout le bas. Le record passe 3 s sur la dernière pomme."
+record_frame = 345
+target_frame = 210
+
+[[steps]]
+name = "bombe d'arrivée"
+when = "bombs == 1"
+columns = [0, 2]
+rows = [0, 4]
+before_frame = 58
+
+[[steps]]
+name = "gel de la pomme du haut"
+when = "frozen >= 1"
+columns = [0, 2]
+rows = [9, 14]
+before_frame = 115
+
+[[steps]]
+name = "balayage"
+when = "frozen >= 1"
+columns = [0, 3]
+rows = [16, 22]
+before_frame = 158
+
+[[steps]]
+name = "sortie"
+when = "enemies == 0"
+columns = [0, 3]
+rows = [27, 27]
+before_frame = 210

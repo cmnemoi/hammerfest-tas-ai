@@ -1,0 +1,39 @@
+level = 19
+idea = "Le plus gros gisement : ~5 s perdues par rapport au meilleur segment. Une fois gelée, la pomme du haut peut faire le tour par la droite et nettoyer le bas, mais il faut l'orange en même temps."
+record_frame = 485
+target_frame = 246
+
+[[steps]]
+name = "bombe au-dessus de la pomme"
+when = "bombs == 1"
+columns = [12, 15]
+rows = [-2, 2]
+before_frame = 62
+
+[[steps]]
+name = "bombe dans le puits droit"
+when = "bombs == 2 and bomb_kind == classic"
+columns = [17, 19]
+rows = [-1, 2]
+before_frame = 81
+
+[[steps]]
+name = "pomme du haut"
+when = "frozen >= 1 and bomb_kind == green"
+columns = [15, 19]
+rows = [8, 11]
+before_frame = 138
+
+[[steps]]
+name = "orange"
+when = "frozen >= 2"
+columns = [13, 17]
+rows = [8, 11]
+before_frame = 158
+
+[[steps]]
+name = "sortie"
+when = "enemies == 0"
+columns = [10, 14]
+rows = [27, 27]
+before_frame = 246

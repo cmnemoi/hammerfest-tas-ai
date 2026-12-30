@@ -1,0 +1,39 @@
+level = 13
+idea = "La cerise de gauche, une fois gelée, traverse l'écran et peut tuer celle de droite. Une bombe pré-posée en rangée 10 envoie la pomme. Le record traite les quatre ennemis un par un."
+record_frame = 358
+target_frame = 234
+
+[[steps]]
+name = "bombe cerise gauche"
+when = "bombs == 1"
+columns = [4, 8]
+rows = [0, 4]
+before_frame = 59
+
+[[steps]]
+name = "bombes pomme"
+when = "bombs >= 1"
+columns = [4, 9]
+rows = [7, 10]
+before_frame = 118
+
+[[steps]]
+name = "traversée"
+when = "frozen >= 1"
+columns = [0, 9]
+rows = [7, 12]
+before_frame = 134
+
+[[steps]]
+name = "chutes"
+when = "frozen >= 2"
+columns = [0, 3]
+rows = [15, 26]
+before_frame = 194
+
+[[steps]]
+name = "sortie"
+when = "enemies == 0"
+columns = [0, 7]
+rows = [27, 27]
+before_frame = 234

@@ -1,0 +1,39 @@
+level = 16
+idea = "Un bloc-cerise doit descendre quatre étages en zigzag puis balayer les cinq cerises du bas. Ma recherche ne bat pas le meilleur segment humain : le plan reste à prouver."
+record_frame = 479
+target_frame = 366
+
+[[steps]]
+name = "gel du haut"
+when = "frozen == 1"
+columns = [4, 17]
+rows = [3, 9]
+before_frame = 110
+
+[[steps]]
+name = "relance à droite"
+when = "frozen == 1"
+columns = [1, 8]
+rows = [10, 13]
+before_frame = 166
+
+[[steps]]
+name = "relance à gauche"
+when = "frozen == 1"
+columns = [3, 17]
+rows = [13, 16]
+before_frame = 222
+
+[[steps]]
+name = "relance finale"
+when = "frozen == 1"
+columns = [1, 8]
+rows = [18, 21]
+before_frame = 282
+
+[[steps]]
+name = "balayage et sortie"
+when = "enemies == 0"
+columns = [14, 17]
+rows = [27, 27]
+before_frame = 366

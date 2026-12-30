@@ -1,0 +1,32 @@
+level = 18
+idea = "Une seule bombe lâchée à l'arrivée peut geler trois bananes et tuer la quatrième. Le record gèle un bloc du mauvais côté et le poursuit 2,5 s."
+record_frame = 329
+target_frame = 198
+
+[[steps]]
+name = "bombe d'arrivée"
+when = "bombs == 1"
+columns = [14, 17]
+rows = [2, 6]
+before_frame = 65
+
+[[steps]]
+name = "appât"
+when = "bombs == 1"
+columns = [8, 14]
+rows = [8, 11]
+before_frame = 118
+
+[[steps]]
+name = "explosion"
+when = "frozen >= 2"
+columns = [6, 12]
+rows = [11, 15]
+before_frame = 121
+
+[[steps]]
+name = "sortie"
+when = "enemies == 0"
+columns = [7, 12]
+rows = [27, 27]
+before_frame = 198

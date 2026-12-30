@@ -1,0 +1,32 @@
+level = 15
+idea = "Une seule bombe peut suffire : deux bananes gelées partent en sens opposé et la première tue la troisième. Le record attend 1,5 s avant sa première bombe."
+record_frame = 350
+target_frame = 202
+
+[[steps]]
+name = "bombe d'arrivée"
+when = "bombs == 1"
+columns = [14, 17]
+rows = [3, 8]
+before_frame = 73
+
+[[steps]]
+name = "explosion"
+when = "frozen == 2"
+columns = [15, 19]
+rows = [13, 20]
+before_frame = 129
+
+[[steps]]
+name = "tir croisé"
+when = "frozen == 2"
+columns = [17, 19]
+rows = [19, 26]
+before_frame = 146
+
+[[steps]]
+name = "sortie"
+when = "enemies == 0"
+columns = [16, 19]
+rows = [27, 27]
+before_frame = 202

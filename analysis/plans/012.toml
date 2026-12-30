@@ -1,0 +1,39 @@
+level = 12
+idea = "Seul niveau où la sortie ne s'ouvre qu'une fois tous les ennemis morts. Il faut donc raccourcir la dernière mort, et attendre au-dessus du trou."
+record_frame = 369
+target_frame = 286
+
+[[steps]]
+name = "première bombe"
+when = "bombs == 1"
+columns = [13, 17]
+rows = [4, 6]
+before_frame = 84
+
+[[steps]]
+name = "deuxième bombe"
+when = "bombs == 2"
+columns = [12, 15]
+rows = [7, 9]
+before_frame = 98
+
+[[steps]]
+name = "double poussée"
+when = "frozen >= 1"
+columns = [8, 15]
+rows = [14, 19]
+before_frame = 170
+
+[[steps]]
+name = "perçage"
+when = "bomb_kind == blue"
+columns = [9, 14]
+rows = [14, 20]
+before_frame = 216
+
+[[steps]]
+name = "sortie"
+when = "enemies == 0"
+columns = [8, 9]
+rows = [27, 27]
+before_frame = 286

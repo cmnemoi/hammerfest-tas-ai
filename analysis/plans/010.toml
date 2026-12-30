@@ -1,0 +1,32 @@
+level = 10
+idea = "Une seule explosion au bout droit de la rangée tue les quatre ennemis. Le record en tue trois, puis perd 1,8 s sur la dernière cerise."
+record_frame = 204
+target_frame = 127
+
+[[steps]]
+name = "saut de pose"
+when = "bombs == 1"
+columns = [2, 4]
+rows = [5, 7]
+before_frame = 20
+
+[[steps]]
+name = "bombe tueuse"
+when = "bombs == 2"
+columns = [9, 12]
+rows = [8, 10]
+before_frame = 45
+
+[[steps]]
+name = "explosion"
+when = "frozen >= 1"
+columns = [0, 8]
+rows = [14, 20]
+before_frame = 86
+
+[[steps]]
+name = "sortie"
+when = "enemies == 0"
+columns = [0, 3]
+rows = [27, 27]
+before_frame = 127
