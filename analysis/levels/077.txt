@@ -1,0 +1,76 @@
+{
+ "niveau": 77,
+ "duree_wr": 14.4,
+ "meilleur_segment_gsk8": 12.29,
+ "perdu": 2.11,
+ "chrono_debut": 932.7,
+ "mort_igor_a": null,
+ "ennemis": {
+  "kiwi": 3,
+  "litchi": 2
+ },
+ "morts_ennemis_s": [
+  [
+   7.93,
+   228
+  ],
+  [
+   8.4,
+   272
+  ],
+  [
+   8.73,
+   244
+  ],
+  [
+   11.87,
+   29
+  ],
+  [
+   13.77,
+   29
+  ]
+ ],
+ "bombes_posees": 8,
+ "part_sans_touche": 0.49,
+ "rayons": [],
+ "hamm4all": [
+  "Faire exploser une bombe à l'endroit indiqué pour faire apparaître le portail."
+ ]
+}
+
+CARTE (@ Igor, # plateforme, lettre = rayon/champ ou initiale d ennemi, ^ pique)
+....................
+....................
+....................
+....................
+....................
+....................
+####................
+....................
+.........@..........
+..##################
+..#........K...K....
+..#.................
+..##................
+..#.................
+..#...K...........L.
+..#..####..####..##.
+..#.....#...........
+..#.....#...........
+..####..###..##..##.
+....................
+.............L......
+..##################
+..#.................
+..#.................
+..#.................
+
+TOUCHES (instant s, touche, duree s)
+2.93 DROITE 0.13; 3.33 GAUCHE 0.47; 4.67 DROITE 0.63; 5.3 BOMBE 0.07; 5.43 GAUCHE 0.2; 5.57 BOMBE 0.1; 5.67 GAUCHE 0.1; 6.17 DROITE 0.1; 6.23 HAUT 0.13; 6.27 GAUCHE 0.23; 6.7 DROITE 0.13; 6.83 BOMBE 0.1; 6.87 GAUCHE 1.0; 7.8 DROITE 0.97; 8.8 BOMBE 0.1; 8.93 BOMBE 0.1; 9.13 DROITE 0.1; 9.37 BAS 0.03; 9.57 BOMBE 0.07; 9.87 GAUCHE 0.43; 10.97 DROITE 0.17; 11.3 GAUCHE 0.17; 11.53 BOMBE 0.1; 11.93 GAUCHE 0.13; 12.13 DROITE 0.27; 12.47 GAUCHE 0.13; 12.8 BOMBE 0.03; 12.8 GAUCHE 0.63; 13.6 DROITE 0.17
+
+SCRIPT
+<$exp $x="3" $y="11">
+    <$e_openPortal $x="17" $y="6" $pid="0"/>
+</$exp>
+

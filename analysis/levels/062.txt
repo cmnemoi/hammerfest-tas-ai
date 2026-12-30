@@ -1,0 +1,107 @@
+{
+ "niveau": 62,
+ "duree_wr": 22.37,
+ "meilleur_segment_gsk8": 19.11,
+ "perdu": 3.26,
+ "chrono_debut": 675.14,
+ "mort_igor_a": null,
+ "ennemis": {
+  "abricot": 4
+ },
+ "morts_ennemis_s": [
+  [
+   7.83,
+   106
+  ],
+  [
+   9.53,
+   257
+  ],
+  [
+   10.1,
+   164
+  ],
+  [
+   12.8,
+   137
+  ],
+  [
+   14.3,
+   105
+  ],
+  [
+   16.07,
+   80
+  ],
+  [
+   16.37,
+   98
+  ],
+  [
+   16.87,
+   175
+  ],
+  [
+   21.47,
+   56
+  ],
+  [
+   21.87,
+   128
+  ]
+ ],
+ "bombes_posees": 15,
+ "part_sans_touche": 0.56,
+ "rayons": [],
+ "hamm4all": [
+  "La porte s'ouvre avec la clé piquante."
+ ]
+}
+
+CARTE (@ Igor, # plateforme, lettre = rayon/champ ou initiale d ennemi, ^ pique)
+....................
+....................
+....................
+.A................A.
+######........######
+....................
+.........@..........
+...####..##..####...
+.........##.........
+.........##.........
+####..########..####
+.........##.........
+.........##.........
+..#####..##..#####..
+..#..............#..
+..#.A..........A.#..
+..#######..#######..
+....................
+....................
+######..####..######
+....................
+....................
+....................
+....................
+....................
+
+TOUCHES (instant s, touche, duree s)
+2.83 BOMBE 0.1; 2.83 GAUCHE 0.93; 4.07 GAUCHE 0.13; 4.23 BOMBE 0.1; 4.4 BOMBE 0.07; 4.43 DROITE 0.13; 4.77 GAUCHE 0.03; 5.0 BOMBE 0.1; 5.13 GAUCHE 0.1; 5.33 GAUCHE 0.13; 5.67 DROITE 0.27; 6.13 DROITE 0.17; 6.43 DROITE 0.07; 6.63 GAUCHE 0.53; 6.97 BOMBE 0.13; 7.7 BOMBE 0.1; 8.57 HAUT 0.17; 8.67 DROITE 0.07; 8.93 DROITE 0.13; 9.5 HAUT 0.13; 9.53 GAUCHE 0.13; 9.67 BOMBE 0.1; 9.73 DROITE 0.13; 9.97 GAUCHE 0.1; 10.33 HAUT 0.2; 10.37 GAUCHE 0.17; 10.87 BOMBE 0.07; 11.03 DROITE 0.23; 11.4 GAUCHE 0.33; 11.73 BOMBE 0.1; 11.8 BAS 0.13; 12.4 DROITE 0.13; 12.9 GAUCHE 0.17; 13.1 DROITE 0.07; 13.33 BOMBE 0.13; 13.47 DROITE 0.33; 13.87 GAUCHE 0.27; 14.03 HAUT 0.2; 14.33 DROITE 0.07; 14.5 BOMBE 0.13; 14.5 GAUCHE 0.07; 14.63 DROITE 0.2; 14.87 GAUCHE 0.17; 15.03 DROITE 0.33; 15.9 GAUCHE 0.07; 16.13 BOMBE 0.1; 16.23 GAUCHE 0.33; 16.53 BOMBE 0.13; 16.53 DROITE 0.23; 16.93 GAUCHE 0.07; 17.13 DROITE 0.13; 17.23 GAUCHE 0.13; 17.37 BOMBE 0.13; 17.47 DROITE 0.13; 17.67 GAUCHE 0.23; 17.7 HAUT 0.2; 17.9 DROITE 0.23; 18.37 GAUCHE 0.07; 18.67 DROITE 0.07; 18.9 BOMBE 0.1; 20.57 GAUCHE 0.23; 21.13 GAUCHE 0.13; 21.43 DROITE 0.1
+
+SCRIPT
+<$attach $repeat="-1">
+    <$e_mc $n="$dimLock" $x="2" $y="2" $p="0" $sid="1" $back="1"/>
+    <$e_mc $n="$dimDoor" $x="16" $y="3" $p="0" $sid="2" $back="1"/>
+</$attach>
+
+<$t_pos $x="2" $y="2" $d="1" $key="8">
+    <$e_mc $n="$dimLockOpen" $x="2" $y="2" $p="0" $sid="1" $back="1"/>
+    <$e_mc $n="$dimDoorOpen" $x="16" $y="3" $p="0" $sid="2" $back="1"/>
+    <$e_mc $n="$explosion" $xr="350" $yr="50" $p="1"/>
+    <$end>
+        <$enter $x="17" $y="3">
+            <$e_portal $pid="0"/>
+        </$enter>
+    </$end>
+</$t_pos>
+

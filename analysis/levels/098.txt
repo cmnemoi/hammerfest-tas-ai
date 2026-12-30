@@ -1,0 +1,63 @@
+{
+ "niveau": 98,
+ "duree_wr": 13.2,
+ "meilleur_segment_gsk8": 7.01,
+ "perdu": 6.19,
+ "chrono_debut": 1350.27,
+ "mort_igor_a": null,
+ "ennemis": {
+  "pomme": 2,
+  "ananas": 1,
+  "abricot": 3,
+  "kiwi": 3
+ },
+ "morts_ennemis_s": [
+  [
+   6.3,
+   142
+  ],
+  [
+   12.6,
+   39
+  ]
+ ],
+ "bombes_posees": 12,
+ "part_sans_touche": 0.34,
+ "rayons": [
+  "<r name=\"blanc\"/>",
+  "<r name=\"noir\"/>"
+ ],
+ "hamm4all": []
+}
+
+CARTE (@ Igor, # plateforme, lettre = rayon/champ ou initiale d ennemi, ^ pique)
+#.....#.......######
+......#.............
+......#.............
+......#.............
+......#...@.........
+AA######..##..###...
+..#....#.......B....
+..#.A..#.......B....
+..######..##..######
+......#....#........
+.P....#....#........
+####..#..###..####..
+......#.............
+...A..#...........A.
+..##..#..######..###
+......#..#..........
+.P....#..#...A......
+##..###..######..###
+......#..........#..
+......#..........#..
+..##..###..##..###..
+....................
+.K...K......K.......
+##################..
+.................#..
+
+TOUCHES (instant s, touche, duree s)
+0.0 DROITE 0.4; 0.0 HAUT 0.3; 0.23 BOMBE 0.13; 1.87 GAUCHE 1.87; 1.97 HAUT 0.17; 2.27 HAUT 0.17; 2.53 HAUT 0.13; 3.07 BOMBE 0.17; 3.87 DROITE 0.67; 4.23 BOMBE 0.17; 4.33 BAS 0.1; 4.57 DROITE 0.87; 5.13 HAUT 0.2; 5.37 BOMBE 0.1; 5.5 DROITE 0.17; 6.27 GAUCHE 0.13; 6.53 DROITE 0.1; 6.83 DROITE 0.13; 7.0 BOMBE 0.17; 7.0 GAUCHE 0.17; 7.5 GAUCHE 0.13; 7.63 BAS 0.13; 7.63 DROITE 0.13; 7.97 DROITE 0.23; 8.2 BOMBE 0.07; 8.27 DROITE 0.17; 8.43 GAUCHE 0.17; 8.93 DROITE 0.13; 9.03 HAUT 0.13; 9.07 GAUCHE 0.17; 9.47 DROITE 0.07; 9.63 GAUCHE 0.13; 9.77 BOMBE 0.17; 10.17 BOMBE 0.13; 10.2 GAUCHE 0.07; 10.33 BOMBE 0.17; 10.53 GAUCHE 0.13; 10.73 BOMBE 0.13; 10.87 GAUCHE 0.13; 11.03 BOMBE 0.1; 11.23 BOMBE 0.1; 11.37 BOMBE 0.1; 11.6 DROITE 0.23; 11.8 HAUT 0.13; 12.13 HAUT 0.27; 12.23 DROITE 0.23; 12.6 HAUT 0.23; 13.07 HAUT 0.13
+
+SCRIPT

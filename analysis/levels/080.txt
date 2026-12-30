@@ -1,0 +1,87 @@
+{
+ "niveau": 80,
+ "duree_wr": 15.0,
+ "meilleur_segment_gsk8": 12.96,
+ "perdu": 2.04,
+ "chrono_debut": 965.07,
+ "mort_igor_a": null,
+ "ennemis": {
+  "baleine": 4,
+  "spear": 3
+ },
+ "morts_ennemis_s": [
+  [
+   11.07,
+   191
+  ],
+  [
+   13.97,
+   129
+  ]
+ ],
+ "bombes_posees": 12,
+ "part_sans_touche": 0.62,
+ "rayons": [
+  "<r name=\"vert\"/>",
+  "<r name=\"warp\"/>"
+ ],
+ "hamm4all": []
+}
+
+CARTE (@ Igor, # plateforme, lettre = rayon/champ ou initiale d ennemi, ^ pique)
+###########@.#######
+..^..^..^.#..#......
+....................
+....................
+....................
+....................
+..............######
+###########..##BB#BB
+..........#......#..
+..........#......#..
+#.......B.########..
+....................
+....................
+..##################
+..#....#.....A...#..
+..#....#.....A..B#..
+..###..#.....#####..
+.......#.........#..
+.................#..
+......###........#..
+.......#....B....#..
+####...#.........#..
+.......#.........#..
+..B....#.........#..
+..######.........#..
+
+TOUCHES (instant s, touche, duree s)
+3.63 DROITE 0.23; 3.9 BOMBE 0.1; 4.37 BOMBE 0.1; 4.37 DROITE 0.07; 4.5 BOMBE 0.1; 4.67 GAUCHE 0.17; 4.9 DROITE 0.13; 5.17 HAUT 0.1; 5.4 GAUCHE 1.37; 6.77 BOMBE 0.1; 7.97 BAS 0.1; 8.07 GAUCHE 0.3; 8.6 GAUCHE 0.1; 8.73 BOMBE 0.03; 8.87 BOMBE 0.1; 9.67 BOMBE 0.07; 9.8 BOMBE 0.1; 10.67 GAUCHE 0.27; 11.07 DROITE 0.77; 11.5 BOMBE 0.1; 11.93 DROITE 0.07; 12.07 BOMBE 0.03; 12.53 BOMBE 0.1; 12.63 BAS 0.03; 12.77 BOMBE 0.1; 13.67 DROITE 0.23; 14.03 GAUCHE 0.33
+
+SCRIPT
+<$t_timer $t="30">
+    <$e_msg $id="123"/>
+</$t_timer>
+
+<$t_timer $t="350">
+    <$e_killMsg />
+</$t_timer>
+
+<$end>
+    <$e_msg $id="124"/>
+    <$e_score $i="0" $si="3" $x="3" $y="6" $inf="1"/>
+    <$e_score $i="0" $si="3" $x="10" $y="12" $inf="1"/>
+    <$e_score $i="0" $si="3" $x="15" $y="14" $inf="1"/>
+    <$e_score $i="0" $si="3" $x="18" $y="10" $inf="1"/>
+    <$e_score $i="0" $si="3" $x="2" $y="23" $inf="1"/>
+    <$e_score $i="1183" $si="" $x="4" $y="15" $inf="1"/>
+</$end>
+
+<$t_timer $t="1">
+    <$e_music $id="1"/>
+</$t_timer>
+
+<$end>
+    <$e_music $id="0"/>
+</$end>
+

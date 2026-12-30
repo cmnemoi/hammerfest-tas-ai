@@ -1,0 +1,22 @@
+[tools]
+rust = "latest"
+java = "21" # Ruffle needs it to build its ActionScript library
+python = "3.14"
+uv = "latest"
+
+[env]
+_.python.venv = { path = ".venv", create = true }
+
+[tasks.setup]
+description = "Fetch the submodules, download the game and build the simulator (in build/)"
+dir = "{{config_root}}"
+run = [
+  "git submodule update --init --recursive",
+  "uv pip install numpy",
+  "python simulator/setup.py",
+]
+
+[tasks.check]
+description = "Check that the simulator replays level 0 exactly as recorded"
+dir = "{{config_root}}"
+run = "python tas/replay_level0.py"

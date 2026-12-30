@@ -1,0 +1,70 @@
+{
+ "niveau": 83,
+ "duree_wr": 17.23,
+ "meilleur_segment_gsk8": 14.59,
+ "perdu": 2.64,
+ "chrono_debut": 1010.14,
+ "mort_igor_a": null,
+ "ennemis": {
+  "fraise": 4
+ },
+ "morts_ennemis_s": [
+  [
+   16.13,
+   188
+  ],
+  [
+   16.73,
+   271
+  ]
+ ],
+ "bombes_posees": 8,
+ "part_sans_touche": 0.45,
+ "rayons": [
+  "<r name=\"warp\"/>",
+  "<r name=\"bleu\"/>"
+ ],
+ "hamm4all": [
+  "Deux bibelots en argent sont disposés à gauche et à droite du niveau, dans les structures au niveau de l'objet à points."
+ ]
+}
+
+CARTE (@ Igor, # plateforme, lettre = rayon/champ ou initiale d ennemi, ^ pique)
+....................
+....................
+.........@..........
+######...##...######
+.....#........#.....
+.....#........#.....
+#########BB#########
+A......#....#......A
+A......#....#......A
+####..##....##..####
+......#......#......
+...F..#......#..F...
+#######......#######
+A....#........#....A
+A....#........#....A
+#...##........##...#
+.....#........#.....
+..F..#........#..F..
+######........######
+A..................A
+A..................A
+######........######
+.....#........#.....
+.....#........#.....
+.....#........#.....
+
+TOUCHES (instant s, touche, duree s)
+1.27 GAUCHE 0.37; 1.73 DROITE 0.17; 2.0 GAUCHE 0.3; 2.53 GAUCHE 0.1; 2.7 GAUCHE 0.1; 2.93 GAUCHE 0.63; 3.57 BOMBE 0.07; 3.63 BAS 0.07; 3.8 HAUT 0.03; 4.27 BAS 0.1; 4.4 HAUT 0.03; 4.53 BAS 0.1; 4.6 GAUCHE 0.3; 5.3 BOMBE 0.03; 5.33 BAS 0.1; 5.53 HAUT 0.03; 5.6 BAS 0.17; 5.7 GAUCHE 0.67; 5.93 HAUT 0.2; 6.33 HAUT 0.17; 6.47 DROITE 0.13; 6.73 DROITE 0.7; 7.6 GAUCHE 0.1; 7.9 BOMBE 0.1; 8.07 HAUT 0.13; 8.2 GAUCHE 0.13; 9.57 HAUT 0.17; 9.6 DROITE 0.2; 9.93 DROITE 0.43; 9.93 HAUT 0.33; 10.53 DROITE 0.2; 10.97 GAUCHE 0.13; 11.23 GAUCHE 0.2; 11.6 GAUCHE 0.17; 11.9 GAUCHE 0.6; 12.5 BAS 0.13; 12.5 BOMBE 0.1; 12.73 GAUCHE 0.23; 13.03 BOMBE 0.1; 13.07 BAS 0.1; 13.2 DROITE 0.3; 14.0 BOMBE 0.13; 14.23 GAUCHE 0.3; 14.53 BOMBE 0.13; 15.4 BOMBE 0.1; 15.47 GAUCHE 0.23; 16.1 GAUCHE 0.57
+
+SCRIPT
+<$t_timer $t="10">
+    <$e_spec $i="28" $si="0" $x="2" $y="5" $inf="1"/>
+</$t_timer>
+
+<$t_timer $t="20">
+    <$e_spec $i="28" $si="0" $x="17" $y="5" $inf="1"/>
+</$t_timer>
+

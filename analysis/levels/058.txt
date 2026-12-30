@@ -1,0 +1,83 @@
+{
+ "niveau": 58,
+ "duree_wr": 15.33,
+ "meilleur_segment_gsk8": 13.64,
+ "perdu": 1.69,
+ "chrono_debut": 625.44,
+ "mort_igor_a": null,
+ "ennemis": {
+  "pomme": 2,
+  "citron": 2,
+  "litchi": 2
+ },
+ "morts_ennemis_s": [
+  [
+   8.3,
+   226
+  ],
+  [
+   8.87,
+   183
+  ],
+  [
+   9.47,
+   193
+  ],
+  [
+   11.43,
+   185
+  ],
+  [
+   13.93,
+   105
+  ],
+  [
+   14.77,
+   181
+  ]
+ ],
+ "bombes_posees": 13,
+ "part_sans_touche": 0.49,
+ "rayons": [
+  "<r name=\"warp\"/>"
+ ],
+ "hamm4all": [
+  "Une pièce apparaît en allant à gauche du point de respawn."
+ ]
+}
+
+CARTE (@ Igor, # plateforme, lettre = rayon/champ ou initiale d ennemi, ^ pique)
+..####AA####AA####..
+..#..............#..
+..#..............#..
+....................
+....................
+.............@......
+.............##.....
+....................
+....................
+.............#......
+....................
+......L.............
+.....###..####......
+....................
+...............P....
+........####..###...
+..P.................
+..........C.....L...
+#####..#..##..######
+....................
+....................
+..###............##.
+..#.................
+..#.......C.........
+..####AA####AA######
+
+TOUCHES (instant s, touche, duree s)
+2.77 DROITE 0.5; 3.57 DROITE 0.07; 3.97 BOMBE 0.07; 4.03 BAS 0.03; 4.1 BOMBE 0.1; 4.17 BAS 0.03; 4.3 HAUT 0.2; 4.33 DROITE 0.57; 5.0 GAUCHE 0.1; 5.4 BOMBE 0.07; 5.53 BOMBE 0.07; 5.67 DROITE 0.03; 6.1 BOMBE 0.03; 6.1 GAUCHE 0.07; 6.33 DROITE 0.27; 6.63 BOMBE 0.1; 6.83 GAUCHE 0.2; 7.1 DROITE 0.43; 7.6 GAUCHE 0.07; 7.87 DROITE 0.1; 8.3 BOMBE 0.07; 8.43 BOMBE 0.1; 8.63 BOMBE 0.07; 8.8 BOMBE 0.07; 9.03 GAUCHE 0.33; 9.63 DROITE 0.1; 9.93 DROITE 0.1; 10.2 BOMBE 0.1; 10.3 GAUCHE 0.43; 10.77 GAUCHE 0.07; 10.9 BOMBE 0.07; 11.7 BAS 0.1; 11.83 HAUT 0.1; 12.0 BAS 0.17; 12.1 DROITE 0.63; 12.73 BOMBE 0.13; 12.8 GAUCHE 0.5; 12.83 HAUT 0.2; 13.53 GAUCHE 0.93; 13.67 HAUT 0.2; 14.6 DROITE 0.3
+
+SCRIPT
+<$t_pos $x="6" $y="8" $d="2">
+    <$e_score $i="51" $si="" $x="11" $y="11"/>
+</$t_pos>
+

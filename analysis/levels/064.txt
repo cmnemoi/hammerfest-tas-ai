@@ -1,0 +1,82 @@
+{
+ "niveau": 64,
+ "duree_wr": 11.2,
+ "meilleur_segment_gsk8": 7.89,
+ "perdu": 3.31,
+ "chrono_debut": 713.74,
+ "mort_igor_a": null,
+ "ennemis": {
+  "orange": 8
+ },
+ "morts_ennemis_s": [
+  [
+   6.77,
+   71
+  ],
+  [
+   8.73,
+   178
+  ],
+  [
+   9.97,
+   59
+  ]
+ ],
+ "bombes_posees": 6,
+ "part_sans_touche": 0.47,
+ "rayons": [
+  "<r name=\"bleu\"/>"
+ ],
+ "hamm4all": [
+  "La porte s'ouvre avec le Furtok Glaciale.",
+  "La porte s'ouvre avec le furtok glacial."
+ ]
+}
+
+CARTE (@ Igor, # plateforme, lettre = rayon/champ ou initiale d ennemi, ^ pique)
+....................
+...............#....
+.......##..##.......
+........#..#.....#..
+...#....#O.#....#.#.
+......#.#..#.#...#..
+........#..#........
+....#...#..#..#@....
+........#.O#......#.
+#.......#AA#........
+........#..#...#....
+.......#....#.......
+...#...#....#.......
+......#....O.#......
+......#......#......
+......#......#......
+.....#........#.....
+....#...O......#....
+...#............#...
+..#..............#..
+.#................#.
+.#.O........O.....#.
+..#.....O......O.#..
+...##############...
+....................
+
+TOUCHES (instant s, touche, duree s)
+2.5 GAUCHE 0.57; 4.57 GAUCHE 0.13; 4.7 BOMBE 0.1; 4.73 DROITE 1.37; 4.87 BOMBE 0.13; 6.67 BOMBE 0.13; 6.9 GAUCHE 0.13; 6.93 BOMBE 0.13; 7.13 GAUCHE 0.1; 7.3 GAUCHE 0.53; 7.37 HAUT 0.23; 7.87 BOMBE 0.2; 8.03 DROITE 0.17; 8.33 DROITE 1.73; 8.77 HAUT 0.2; 9.0 BOMBE 0.13; 9.6 HAUT 0.17; 10.3 GAUCHE 0.07
+
+SCRIPT
+<$attach $repeat="-1">
+    <$e_mc $n="$dimLock" $x="3" $y="10" $p="0" $sid="1" $back="1"/>
+    <$e_mc $n="$dimDoor" $x="9" $y="22" $p="0" $sid="2" $back="1"/>
+</$attach>
+
+<$t_pos $x="3" $y="10" $d="1" $key="4">
+    <$e_mc $n="$dimLockOpen" $x="3" $y="10" $p="0" $sid="1" $back="1"/>
+    <$e_mc $n="$dimDoorOpen" $x="9" $y="22" $p="0" $sid="2" $back="1"/>
+    <$e_mc $n="$explosion" $xr="215" $yr="430" $p="1"/>
+    <$end>
+        <$enter $x="9" $y="22">
+            <$e_portal $pid="0"/>
+        </$enter>
+    </$end>
+</$t_pos>
+

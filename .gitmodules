@@ -1,0 +1,3 @@
+[submodule "hammerfest-tas"]
+	path = hammerfest-tas
+	url = https://github.com/cmnemoi/hammerfest-tas.git

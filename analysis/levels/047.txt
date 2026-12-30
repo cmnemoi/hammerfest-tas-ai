@@ -1,0 +1,81 @@
+{
+ "niveau": 47,
+ "duree_wr": 23.27,
+ "meilleur_segment_gsk8": 15.64,
+ "perdu": 7.63,
+ "chrono_debut": 460.6,
+ "mort_igor_a": null,
+ "ennemis": {
+  "bombe": 1,
+  "cerise": 4
+ },
+ "morts_ennemis_s": [
+  [
+   7.67,
+   244
+  ],
+  [
+   12.2,
+   86
+  ],
+  [
+   12.57,
+   143
+  ],
+  [
+   13.07,
+   132
+  ],
+  [
+   22.2,
+   272
+  ]
+ ],
+ "bombes_posees": 19,
+ "part_sans_touche": 0.64,
+ "rayons": [
+  "<r name=\"warp\"/>"
+ ],
+ "hamm4all": [
+  "Les carrés rouges correspondent aux cases susceptibles de faire apparaître quatre citrons au niveau de la cerise du haut."
+ ]
+}
+
+CARTE (@ Igor, # plateforme, lettre = rayon/champ ou initiale d ennemi, ^ pique)
+....................
+....................
+........####........
+.########AA########.
+.#................#.
+.#.......C........#.
+.#..############..#.
+.#................#.
+....................
+....................
+....C....C....C.....
+..################..
+....................
+.@..................
+####..............##
+...##............##.
+...#..............#.
+...#........B.....#.
+...#..###..####.....
+...#................
+...#..............#.
+...#..###AA#..##..#.
+........#..#........
+........#..#........
+...######..########.
+
+TOUCHES (instant s, touche, duree s)
+3.1 GAUCHE 0.1; 3.8 GAUCHE 0.7; 4.5 BOMBE 0.1; 4.67 BOMBE 0.07; 4.7 DROITE 0.2; 5.6 BOMBE 0.07; 6.2 BOMBE 0.1; 6.23 GAUCHE 0.4; 7.03 DROITE 0.93; 8.13 GAUCHE 0.17; 8.4 GAUCHE 1.27; 8.73 BOMBE 0.1; 9.87 DROITE 0.07; 10.13 BOMBE 0.1; 10.13 DROITE 0.77; 11.07 DROITE 0.1; 11.2 BOMBE 0.1; 11.4 BOMBE 0.03; 11.73 HAUT 0.2; 11.77 BOMBE 0.17; 12.63 BAS 0.07; 12.93 GAUCHE 0.17; 13.33 DROITE 0.1; 13.5 BOMBE 0.1; 13.67 BOMBE 0.13; 13.97 BOMBE 0.1; 14.13 BOMBE 0.13; 17.2 BOMBE 0.1; 17.5 BOMBE 0.1; 17.7 DROITE 0.13; 18.23 BOMBE 0.1; 19.47 BOMBE 0.13; 19.73 BOMBE 0.17; 19.8 DROITE 0.1; 20.03 DROITE 0.13; 20.27 GAUCHE 0.03; 21.0 GAUCHE 0.23; 21.53 HAUT 0.17; 21.57 GAUCHE 0.3; 22.1 BOMBE 0.07; 22.53 DROITE 0.13
+
+SCRIPT
+<$t_pos $x="10" $y="17" $d="6">
+    <$e_bad $i="11" $x="4" $y="4"/>
+    <$e_bad $i="11" $x="7" $y="5"/>
+    <$e_bad $i="11" $x="12" $y="4"/>
+    <$e_bad $i="11" $x="15" $y="4"/>
+</$t_pos>
+

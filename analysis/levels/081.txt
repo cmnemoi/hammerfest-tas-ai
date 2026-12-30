@@ -1,0 +1,85 @@
+{
+ "niveau": 81,
+ "duree_wr": 26.33,
+ "meilleur_segment_gsk8": 18.97,
+ "perdu": 7.36,
+ "chrono_debut": 980.07,
+ "mort_igor_a": null,
+ "ennemis": {
+  "citron": 2,
+  "banane": 2,
+  "litchi": 2
+ },
+ "morts_ennemis_s": [
+  [
+   11.63,
+   255
+  ],
+  [
+   15.2,
+   83
+  ],
+  [
+   19.0,
+   126
+  ],
+  [
+   20.07,
+   94
+  ],
+  [
+   22.7,
+   265
+  ]
+ ],
+ "bombes_posees": 21,
+ "part_sans_touche": 0.45,
+ "rayons": [
+  "<r name=\"blanc\"/>",
+  "<r name=\"bleu\"/>"
+ ],
+ "hamm4all": [
+  "En descendant dans le couloir de une case de longueur tout à droite, une pièce d'or apparaît. Sortir par la gauche du niveau fait apparaître un texte disant \"Vous avez découvert un passage secret !\" ",
+  "Sortir par la gauche du niveau fait apparaître un texte disant \"Vous avez découvert un passage secret !\" "
+ ]
+}
+
+CARTE (@ Igor, # plateforme, lettre = rayon/champ ou initiale d ennemi, ^ pique)
+....................
+....................
+###...##AA##########
+..##..#........#....
+...#..#......B.#....
+.#.##.########.####.
+.#.#..#......#.#..#.
+.#.#.B#......#.#..#.
+.###.###.....#.##.#.
+.#.#.........#....#.
+.#.#......@..#...L#.
+.#######..#..#.####.
+.#.....#.....#.#....
+.#.....#.....#.#....
+.#.##..#######.#.###
+.#.#...........#.#..
+.#.#.....C.....#.#..
+.#.#############.###
+.#........#.........
+.#.L......#.........
+.#######..#.####.###
+.#.#......B.#..#.#..
+.#.#....C.B.#..#.#..
+.#.##########..#.#..
+.#.............#.#..
+
+TOUCHES (instant s, touche, duree s)
+1.8 GAUCHE 0.1; 2.07 GAUCHE 0.1; 2.2 DROITE 0.07; 2.37 DROITE 0.8; 3.07 HAUT 0.17; 3.1 GAUCHE 0.63; 3.77 DROITE 0.13; 3.87 GAUCHE 0.47; 3.87 HAUT 0.23; 4.33 BOMBE 0.13; 4.37 DROITE 0.53; 5.17 DROITE 0.2; 5.73 DROITE 0.1; 5.87 DROITE 0.13; 6.33 GAUCHE 0.2; 7.37 GAUCHE 0.1; 7.6 BOMBE 0.1; 7.8 BOMBE 0.1; 7.93 GAUCHE 0.1; 8.17 BOMBE 0.13; 8.27 GAUCHE 0.1; 8.93 BOMBE 0.07; 9.1 BOMBE 0.1; 9.23 BOMBE 0.1; 9.33 GAUCHE 1.13; 9.67 BOMBE 0.13; 9.97 HAUT 0.13; 10.9 DROITE 0.37; 11.3 DROITE 0.3; 11.37 BAS 0.13; 11.4 BOMBE 0.1; 11.67 GAUCHE 0.3; 12.1 BOMBE 0.17; 12.2 BAS 0.07; 12.33 HAUT 0.07; 12.43 DROITE 0.37; 12.9 DROITE 0.13; 13.03 GAUCHE 0.1; 13.1 BOMBE 0.1; 13.23 BOMBE 0.13; 13.33 DROITE 0.17; 14.27 HAUT 0.13; 14.6 DROITE 0.03; 14.97 BOMBE 0.1; 15.17 BOMBE 0.03; 15.17 GAUCHE 0.07; 15.33 GAUCHE 0.6; 15.9 BOMBE 0.13; 16.03 BAS 0.07; 16.2 HAUT 0.03; 16.27 BAS 0.2; 16.27 DROITE 0.23; 16.77 GAUCHE 0.07; 16.93 BOMBE 0.1; 17.17 GAUCHE 0.33; 17.7 DROITE 0.3; 17.7 HAUT 0.27; 17.97 BOMBE 0.1; 18.07 DROITE 0.6; 18.77 HAUT 0.23; 18.8 DROITE 0.33; 19.27 BOMBE 0.1; 19.7 BOMBE 0.1; 19.73 DROITE 0.07; 20.07 BAS 0.1; 20.4 BOMBE 0.1; 21.33 BOMBE 0.07; 21.4 GAUCHE 1.17; 21.57 HAUT 0.17; 22.13 HAUT 0.2; 22.47 HAUT 0.2; 22.6 GAUCHE 0.2; 22.77 HAUT 0.73; 23.43 GAUCHE 0.3; 24.07 DROITE 0.1
+
+SCRIPT
+<$t_pos $x="0" $y="11" $d="1">
+    <$e_msg $id="103"/>
+</$t_pos>
+
+<$t_pos $x="19" $y="8" $d="1">
+    <$e_score $i="51" $si="" $x="17" $y="4"/>
+</$t_pos>
+

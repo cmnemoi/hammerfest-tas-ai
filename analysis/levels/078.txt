@@ -1,0 +1,66 @@
+{
+ "niveau": 78,
+ "duree_wr": 8.0,
+ "meilleur_segment_gsk8": 7.68,
+ "perdu": 0.32,
+ "chrono_debut": 947.1,
+ "mort_igor_a": null,
+ "ennemis": {
+  "spear": 21
+ },
+ "morts_ennemis_s": [],
+ "bombes_posees": 1,
+ "part_sans_touche": 0.73,
+ "rayons": [
+  "<r name=\"warp\"/>"
+ ],
+ "hamm4all": [
+  "La serrure, déverrouillée par la Méluzzine, fait apparaître une rangée de cristaux violets en haut du niveau."
+ ]
+}
+
+CARTE (@ Igor, # plateforme, lettre = rayon/champ ou initiale d ennemi, ^ pique)
+..#.................
+..#.................
+..#.............####
+AA#.............#..A
+###......#.^#...#..A
+............^...#..#
+................^#..
+..........##^....#..
+.................#..
+....^#........^..#..
+.........^#^.^#^.#..
+..........^...A..#..
+^#^...........A..#..
+##...........^####..
+.#...^..#....^#..#..
+.#^.##........#..#..
+###..............#..
+AA#.....###......#..
+..#..............#..
+..#..............#..
+..##^^############..
+.............#......
+........@....#.....^
+##############....^#
+.............#..####
+
+TOUCHES (instant s, touche, duree s)
+3.6 DROITE 0.1; 3.87 HAUT 0.17; 4.03 DROITE 0.53; 4.3 HAUT 0.17; 4.77 HAUT 0.23; 4.87 DROITE 0.5; 5.03 BOMBE 0.1; 5.37 GAUCHE 0.1; 7.23 GAUCHE 0.23
+
+SCRIPT
+<$t_pos $x="4" $y="2" $d="2">
+    <$e_score $i="51" $si="" $x="9" $y="16"/>
+</$t_pos>
+
+<$attach $repeat="-1">
+    <$e_mc $n="$dimLock" $x="15" $y="18" $p="0" $sid="1" $back="1"/>
+</$attach>
+
+<$t_pos $x="15" $y="18" $d="1" $key="2">
+    <$e_mc $n="$dimLockOpen" $x="15" $y="18" $p="0" $sid="1" $back="1"/>
+    <$e_mc $n="$explosion" $xr="320" $yr="370" $p="1"/>
+    <$e_itemLine $i="0" $si="4" $x1="3" $y="0" $x2="19" $t="5"/>
+</$t_pos>
+

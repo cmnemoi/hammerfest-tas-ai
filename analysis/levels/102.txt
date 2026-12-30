@@ -1,0 +1,81 @@
+{
+ "niveau": 102,
+ "duree_wr": 3.83,
+ "meilleur_segment_gsk8": 3.9,
+ "perdu": -0.07,
+ "chrono_debut": 1495.07,
+ "mort_igor_a": null,
+ "ennemis": {},
+ "morts_ennemis_s": [],
+ "bombes_posees": 0,
+ "part_sans_touche": 0.36,
+ "rayons": [],
+ "hamm4all": [
+  "Il y a 2 pièces d'or secrètes qui apparaissent en allant aux bords du niveau."
+ ]
+}
+
+CARTE (@ Igor, # plateforme, lettre = rayon/champ ou initiale d ennemi, ^ pique)
+....................
+....................
+..........########..
+..........#......#..
+..........#......#..
+..........#......#..
+..........#.@....#..
+..........#####..#..
+..........#......#..
+..........#......#..
+###########......###
+....................
+....................
+....................
+....................
+....................
+....#..#............
+#####..#############
+.#..#..#....#...#...
+..#.#..#...#.....#..
+...##..#..#.......#.
+....#..#.#.........#
+....#..##...........
+....#..#............
+....#..#............
+
+TOUCHES (instant s, touche, duree s)
+0.0 DROITE 0.03; 0.17 GAUCHE 0.1; 0.37 DROITE 0.1; 0.47 GAUCHE 0.07; 0.6 DROITE 0.17; 0.63 GAUCHE 0.03; 0.77 GAUCHE 0.1; 0.87 DROITE 0.07; 1.0 GAUCHE 0.1; 1.2 GAUCHE 0.07; 1.47 DROITE 0.07; 1.73 GAUCHE 0.07; 2.03 DROITE 0.07; 2.2 DROITE 0.4; 2.7 GAUCHE 0.9
+
+SCRIPT
+<$attach $repeat="-1">
+    <$e_mc $n="$door" $x="12" $y="6" $p="0" $back="1"/>
+    <$e_mc $n="$boss_hole" $x="5" $y="16" $back="1"/>
+</$attach>
+
+<$t_timer $t="1" $repeat="-1">
+    <$e_ctrigger $id="2"/>
+</$t_timer>
+
+<$t_pos $x="0" $y="16" $d="1">
+    <$e_score $i="51" $s="0" $x="1" $y="12" $inf="1"/>
+</$t_pos>
+
+<$t_option $n="deluxe" $inv="1"><$t_pos $x="19" $y="16" $d="1">
+    <$e_score $i="51" $si="0" $x="18" $y="12" $inf="1"/>
+</$t_pos></$t_option>
+
+<$t_option $n="deluxe">
+    <$e_add $x1="19" $x2="19" $y1="11" $y2="16"/>
+    <$e_mc $n="$sideRight" $x="19" $y="16"/>
+    <$e_mc $n="$dimLock" $x="2" $y="14" $back="1"/>
+</$t_option>
+
+<$t_option $n="deluxe"><$enter $x="2" $y="14" $key="15">
+    <$e_add $x1="19" $x2="19" $y1="13" $y2="16" $type="7"/>
+		<$e_mc $n="$explosion" $x="19" $y="13" $p="1"/>
+		<$e_mc $n="$explosion" $x="19" $y="15" $p="1"/>
+    <$e_mc $n="$dimLockOpen" $x="2" $y="14" $back="1"/>
+    <$attach $repeat="-1">
+      <$e_mc $n="$sideRight" $x="19" $y="16"/>
+      <$e_mc $n="$dimLockOpen" $x="2" $y="14" $back="1"/>
+    </$attach>
+</$enter></$t_option>

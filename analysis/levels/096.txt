@@ -1,0 +1,69 @@
+{
+ "niveau": 96,
+ "duree_wr": 43.33,
+ "meilleur_segment_gsk8": 36.69,
+ "perdu": 6.64,
+ "chrono_debut": 1282.57,
+ "mort_igor_a": null,
+ "ennemis": {
+  "abricot": 6
+ },
+ "morts_ennemis_s": [
+  [
+   37.87,
+   201
+  ],
+  [
+   38.23,
+   220
+  ],
+  [
+   41.03,
+   195
+  ],
+  [
+   41.83,
+   90
+  ],
+  [
+   42.83,
+   92
+  ]
+ ],
+ "bombes_posees": 3,
+ "part_sans_touche": 0.55,
+ "rayons": [],
+ "hamm4all": []
+}
+
+CARTE (@ Igor, # plateforme, lettre = rayon/champ ou initiale d ennemi, ^ pique)
+..#..............#..
+....................
+....................
+....................
+....................
+..............@.....
+.######......######.
+....#..........#....
+A...#..........#...A
+###.##........##.###
+....#....A.....#....
+....#..######..#....
+###.#...#..#...#.###
+....#..........#....
+....#.....A....#....
+###.#...####...#.###
+....#..#....#..#....
+....#..........#....
+###.#..........#.###
+....#..........#....
+....#..........#....
+###.#..........#.###
+....#..........#....
+.A..#..........#..A.
+#####..........#####
+
+TOUCHES (instant s, touche, duree s)
+2.57 GAUCHE 0.53; 3.43 DROITE 0.3; 4.93 GAUCHE 0.17; 5.33 HAUT 0.2; 5.57 DROITE 0.1; 5.77 GAUCHE 0.2; 6.2 GAUCHE 0.13; 6.37 DROITE 0.1; 6.5 GAUCHE 0.23; 7.03 DROITE 0.1; 7.73 HAUT 0.1; 8.17 GAUCHE 0.23; 8.43 DROITE 0.1; 8.57 GAUCHE 0.2; 9.23 DROITE 0.13; 9.47 GAUCHE 0.13; 10.03 DROITE 0.13; 10.23 GAUCHE 0.07; 10.77 DROITE 0.1; 10.97 GAUCHE 0.2; 11.53 HAUT 0.2; 11.77 DROITE 0.1; 12.0 GAUCHE 0.2; 12.27 DROITE 0.17; 12.7 GAUCHE 0.33; 13.03 DROITE 0.13; 13.23 GAUCHE 0.3; 13.6 GAUCHE 0.1; 13.77 HAUT 0.1; 13.97 DROITE 0.13; 14.2 GAUCHE 0.27; 14.53 DROITE 0.13; 14.8 GAUCHE 0.17; 15.03 HAUT 0.2; 15.27 DROITE 0.2; 16.37 GAUCHE 0.07; 16.5 DROITE 0.1; 16.73 GAUCHE 0.13; 17.17 DROITE 0.07; 17.57 DROITE 0.1; 18.23 DROITE 0.2; 18.57 GAUCHE 0.97; 19.53 HAUT 0.17; 20.23 DROITE 1.8; 20.9 BOMBE 0.13; 21.33 HAUT 0.23; 22.2 GAUCHE 0.33; 23.33 DROITE 0.23; 23.8 GAUCHE 0.17; 24.0 DROITE 0.23; 24.27 GAUCHE 0.2; 24.43 DROITE 0.13; 24.73 GAUCHE 0.17; 24.83 DROITE 0.13; 25.03 GAUCHE 0.2; 25.3 DROITE 0.2; 25.83 HAUT 0.13; 26.07 GAUCHE 0.17; 26.3 DROITE 0.2; 26.63 GAUCHE 0.13; 26.77 DROITE 0.17; 27.0 GAUCHE 0.13; 27.13 DROITE 0.23; 27.73 HAUT 0.2; 27.9 GAUCHE 0.17; 28.07 DROITE 0.13; 28.4 GAUCHE 0.13; 28.6 DROITE 0.23; 28.87 GAUCHE 0.13; 29.0 DROITE 0.17; 29.33 GAUCHE 0.13; 29.67 HAUT 0.13; 29.9 DROITE 0.13; 30.23 GAUCHE 0.13; 30.33 DROITE 0.17; 30.6 GAUCHE 0.13; 30.7 DROITE 0.2; 31.27 HAUT 0.17; 31.37 GAUCHE 0.13; 31.93 GAUCHE 0.07; 32.1 DROITE 0.1; 32.3 GAUCHE 0.1; 32.63 GAUCHE 0.07; 33.67 GAUCHE 0.17; 33.97 DROITE 0.77; 34.6 HAUT 0.17; 34.77 GAUCHE 0.3; 35.4 BOMBE 0.07; 35.43 DROITE 0.43; 38.4 GAUCHE 0.07; 38.67 BOMBE 0.13; 38.8 DROITE 0.23; 40.87 GAUCHE 0.13; 41.1 GAUCHE 0.1; 41.2 DROITE 0.23; 42.47 GAUCHE 0.67
+
+SCRIPT

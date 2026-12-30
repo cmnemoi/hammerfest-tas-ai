@@ -1,0 +1,79 @@
+diff --git a/core/src/avm1/activation.rs b/core/src/avm1/activation.rs
+index 9efee66d..b58aa826 100644
+--- a/core/src/avm1/activation.rs
++++ b/core/src/avm1/activation.rs
+@@ -1234,9 +1234,7 @@ impl<'a, 'gc> Activation<'a, 'gc> {
+             *self.context.time_offset += 1;
+         }
+ 
+-        let time = Instant::now()
+-            .duration_since(self.context.start_time)
+-            .as_millis() as u32;
++        let time = crate::TAS_CLOCK_MS.load(std::sync::atomic::Ordering::Relaxed);
+         let result = time.wrapping_add(*self.context.time_offset);
+         self.context.avm1.push(result.into());
+         Ok(FrameControl::Continue)
+diff --git a/core/src/lib.rs b/core/src/lib.rs
+index e2713e04..99b16aff 100644
+--- a/core/src/lib.rs
++++ b/core/src/lib.rs
+@@ -78,3 +78,6 @@ pub const DEFAULT_PLAYER_VERSION: u8 = 32;
+ 
+ /// Path to the raw playerglobal ABC, for use as an `asc.jar` import library.
+ pub const PLAYERGLOBAL_ABC_PATH: &str = env!("RUFFLE_PLAYERGLOBAL_ABC_PATH");
++
++/// Virtual clock for headless TAS search.
++pub static TAS_CLOCK_MS: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+diff --git a/core/src/player.rs b/core/src/player.rs
+index 5566a440..72327276 100644
+--- a/core/src/player.rs
++++ b/core/src/player.rs
+@@ -1991,6 +1991,48 @@ impl Player {
+         })
+     }
+ 
++    /// TAS: walks `a\tb\t0\tc` and returns the value as a string. `*` lists keys and children, `#n` picks a child.
++    pub fn tas_get(&mut self, path: &str) -> String {
++        use crate::display_object::{TDisplayObject, TDisplayObjectContainer};
++        self.mutate_with_update_context(|context| {
++            let mut act = crate::avm1::Activation::from_stub(
++                context,
++                crate::avm1::ActivationIdentifier::root("[TAS]"),
++            );
++            let mut v: crate::avm1::Value<'_> = match act.context.stage.root_clip() {
++                Some(r) => r.object1_or_undef(),
++                None => return "NOROOT".into(),
++            };
++            let parts = path.split('\t');
++            for part in parts {
++                let Ok(o) = v.coerce_to_object_or_bare(&mut act) else { return "ERR".into() };
++                if part == "*" {
++                    let mut r: Vec<String> = o.get_keys(&mut act, true).iter().map(|k| k.to_string()).collect();
++                    if let Some(c) = o.as_display_object().and_then(|d| d.as_container()) {
++                        r.extend(c.iter_render_list().map(|c| format!("#{:?}", c.name().map(|n| n.to_string()))));
++                    }
++                    return r.join("\n");
++                }
++                if let Some(n) = part.strip_prefix('#').and_then(|n| n.parse::<usize>().ok()) {
++                    let Some(c) = o.as_display_object().and_then(|d| d.as_container())
++                        .and_then(|c| c.iter_render_list().nth(n)) else { return "NOCHILD".into() };
++                    v = c.object1_or_undef();
++                    continue;
++                }
++                let name = crate::string::AvmString::new_utf8(act.gc(), part);
++                v = match o.get(name, &mut act) {
++                    Ok(v) => v,
++                    Err(_) => return "ERR".into(),
++                };
++            }
++            v.coerce_to_string(&mut act).map(|s| s.to_string()).unwrap_or_else(|_| "ERR".into())
++        })
++    }
++
++    pub fn tas_rng(&self) -> &AvmRng {
++        &self.rng
++    }
++
+     #[instrument(level = "debug", skip_all)]
+     pub fn run_frame(&mut self) {
+         let frame_time = self.frame_time(750_000_000.0);

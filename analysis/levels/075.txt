@@ -1,0 +1,78 @@
+{
+ "niveau": 75,
+ "duree_wr": 11.0,
+ "meilleur_segment_gsk8": 10.64,
+ "perdu": 0.36,
+ "chrono_debut": 903.64,
+ "mort_igor_a": 4.7,
+ "ennemis": {
+  "orange": 5
+ },
+ "morts_ennemis_s": [
+  [
+   8.7,
+   31
+  ]
+ ],
+ "bombes_posees": 4,
+ "part_sans_touche": 0.62,
+ "rayons": [
+  "<r name=\"bleu\"/>",
+  "<r name=\"noir\"/>",
+  "<r name=\"warp\"/>"
+ ],
+ "hamm4all": [
+  "Lorsque l'on arrive dans le niveau, le rayon noir est couvert par une plateforme. Elle disparaît en allant dessus. À la place, deux cases apparaissent juste au-dessus d'elle. Ces dernières disparaissent après avoir tué les ennemis.",
+  "Lorsque l'on arrive dans le niveau, le rayon noir est en fait une plateforme. Elle disparaît pour se faire remplacer par le rayon noir en allant dessus."
+ ]
+}
+
+CARTE (@ Igor, # plateforme, lettre = rayon/champ ou initiale d ennemi, ^ pique)
+........####........
+........#CC#........
+........#..#........
+.......##..##.......
+.......B....B.......
+.......B....B.......
+.......##@.##.......
+........#..#........
+...######BB######...
+...#.O........O.#...
+..##...........O##..
+..##............##..
+..#A............A#..
+..#AO..........OA#..
+..#######..#######..
+........#..#........
+........#..#........
+........####........
+........#CC#........
+....................
+....................
+....................
+....................
+....................
+....................
+
+TOUCHES (instant s, touche, duree s)
+2.3 GAUCHE 0.17; 2.53 GAUCHE 0.1; 2.7 GAUCHE 0.1; 2.87 GAUCHE 0.13; 3.1 GAUCHE 0.27; 3.87 GAUCHE 0.17; 4.07 BOMBE 0.1; 4.17 DROITE 0.13; 4.3 BOMBE 0.13; 4.4 DROITE 0.2; 5.0 HAUT 0.17; 5.4 DROITE 0.07; 5.57 DROITE 0.3; 5.93 DROITE 1.03; 5.93 HAUT 0.27; 6.6 BOMBE 0.13; 8.3 DROITE 0.27; 8.77 DROITE 0.1; 9.23 DROITE 0.1; 9.57 BOMBE 0.07
+
+SCRIPT
+<$do>
+    <$e_add $x1="9" $y1="7" $x2="10" $y2="7" $type="0"/>
+</$do>
+
+<$t_pos $x="10" $y="6" $d="1">
+    <$e_rem $x1="9" $y1="7" $x2="10" $y2="7"/>
+    <$e_mc $n="$explosion" $x="208" $y="172"/>
+</$t_pos>
+
+<$t_pos $x="10" $y="8" $d="1">
+    <$e_add $x1="9" $y1="6" $x2="10" $y2="6" $type="0"/>
+</$t_pos>
+
+<$end>
+    <$e_rem $x1="9" $y1="17" $x2="10" $y2="17"/>
+    <$e_mc $n="$explosion" $x="208" $y="350"/>
+</$end>
+

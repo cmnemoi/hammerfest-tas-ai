@@ -1,0 +1,80 @@
+{
+ "niveau": 43,
+ "duree_wr": 25.13,
+ "meilleur_segment_gsk8": 10.9,
+ "perdu": 14.23,
+ "chrono_debut": 386.14,
+ "mort_igor_a": 8.5,
+ "ennemis": {
+  "citron": 2,
+  "pomme": 3
+ },
+ "morts_ennemis_s": [
+  [
+   7.53,
+   17
+  ],
+  [
+   12.23,
+   16
+  ],
+  [
+   18.13,
+   245
+  ],
+  [
+   20.13,
+   196
+  ],
+  [
+   24.53,
+   189
+  ]
+ ],
+ "bombes_posees": 16,
+ "part_sans_touche": 0.51,
+ "rayons": [
+  "<r name=\"blanc\"/>",
+  "<r name=\"warp\"/>",
+  "<r name=\"noir\"/>"
+ ],
+ "hamm4all": [
+  "Igor doit atteindre la plateforme où il est sur l'image pour ouvrir le portail"
+ ]
+}
+
+CARTE (@ Igor, # plateforme, lettre = rayon/champ ou initiale d ennemi, ^ pique)
+....................
+....................
+....................
+....................
+....................
+....................
+....................
+....................
+.........@..##.#...#
+.......######..###..
+......##.#.......#..
+...###...#...P...#..
+...A....##########..
+...A.P.####CCCCC###.
+...######.........#.
+...#.###B.....P...#.
+...#...#B....######.
+......##B.C.........
+......#####.........
+.......##.#.........
+.......#..###.......
+....#......B#.......
+...........B#.......
+........C#.B#.......
+......#######.......
+
+TOUCHES (instant s, touche, duree s)
+2.13 DROITE 1.13; 3.33 GAUCHE 0.07; 4.03 DROITE 0.17; 4.2 GAUCHE 0.17; 4.37 DROITE 0.17; 4.6 GAUCHE 0.13; 5.0 GAUCHE 0.07; 5.07 BOMBE 0.07; 5.2 BOMBE 0.1; 5.23 GAUCHE 0.07; 5.53 BOMBE 0.1; 5.63 DROITE 0.23; 6.03 GAUCHE 0.2; 6.27 DROITE 0.23; 6.57 DROITE 0.17; 7.17 GAUCHE 0.1; 7.4 GAUCHE 0.1; 7.6 DROITE 0.13; 7.83 GAUCHE 0.13; 8.07 GAUCHE 0.17; 8.3 GAUCHE 0.17; 8.57 GAUCHE 0.2; 9.23 DROITE 0.1; 9.6 DROITE 0.13; 9.83 BOMBE 0.1; 9.97 BOMBE 0.1; 10.13 DROITE 0.07; 10.37 BOMBE 0.07; 10.37 DROITE 0.07; 10.87 BOMBE 0.1; 10.9 GAUCHE 0.23; 11.13 BOMBE 0.17; 12.0 GAUCHE 0.6; 12.8 DROITE 0.13; 13.07 GAUCHE 0.13; 13.37 DROITE 0.13; 13.43 GAUCHE 0.77; 14.67 DROITE 0.73; 15.33 BOMBE 0.13; 15.97 BOMBE 0.1; 16.13 BOMBE 0.13; 16.3 GAUCHE 0.2; 17.2 HAUT 0.1; 17.47 DROITE 0.57; 18.1 BOMBE 0.07; 18.23 BOMBE 0.13; 18.5 DROITE 0.1; 18.7 DROITE 0.57; 18.7 HAUT 0.23; 18.93 BOMBE 0.1; 19.4 GAUCHE 0.13; 19.73 BAS 0.13; 19.9 BOMBE 0.17; 20.3 BOMBE 0.13; 20.37 BAS 0.17; 21.27 GAUCHE 0.4; 21.83 GAUCHE 0.3; 21.93 HAUT 0.1; 22.27 GAUCHE 0.17; 24.33 GAUCHE 0.4; 24.8 DROITE 0.13
+
+SCRIPT
+<$t_pos $x="6" $y="16" $d="0">
+    <$e_openPortal $x="17" $y="6" $pid="0"/>
+</$t_pos>
+

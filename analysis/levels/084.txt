@@ -1,0 +1,80 @@
+{
+ "niveau": 84,
+ "duree_wr": 22.53,
+ "meilleur_segment_gsk8": 18.47,
+ "perdu": 4.06,
+ "chrono_debut": 1027.37,
+ "mort_igor_a": null,
+ "ennemis": {
+  "poire": 5
+ },
+ "morts_ennemis_s": [
+  [
+   12.9,
+   224
+  ],
+  [
+   14.6,
+   202
+  ],
+  [
+   17.3,
+   245
+  ],
+  [
+   18.47,
+   121
+  ],
+  [
+   21.7,
+   135
+  ]
+ ],
+ "bombes_posees": 22,
+ "part_sans_touche": 0.58,
+ "rayons": [
+  "<r name=\"warp\"/>",
+  "<r name=\"noir\"/>",
+  "<r name=\"vert\"/>",
+  "<r name=\"bleu\"/>"
+ ],
+ "hamm4all": [
+  "Si tous les ennemis sont morts avant d'aller dans l'endroit indiqué, le ig'or n'apparaît pas."
+ ]
+}
+
+CARTE (@ Igor, # plateforme, lettre = rayon/champ ou initiale d ennemi, ^ pique)
+######...@....######
+..#...........#AA#..
+..#..........##..#..
+..#..........C#.....
+..#..######..C#.....
+..#..........##.....
+..#P..........#.....
+..#####..#########..
+.....A#..#A.........
+.....A#..#A...P.....
+..#####AA#########..
+.....A#..#A......#..
+..P..A#..#A......#..
+#######..######..#..
+.....B...#.......#..
+.....B...#.......#..
+.....######..#####..
+.....A#AA#A.....D#..
+.....A#..#A..P..D#..
+#######..#########..
+#.....#..#.......#..
+#................#..
+#................#..
+#.........P......#..
+###############AA#..
+
+TOUCHES (instant s, touche, duree s)
+2.43 DROITE 0.47; 2.9 BOMBE 0.1; 3.0 GAUCHE 0.63; 3.77 DROITE 0.1; 4.0 BOMBE 0.1; 4.0 DROITE 0.7; 4.03 HAUT 0.13; 4.9 GAUCHE 0.3; 5.2 DROITE 0.2; 5.4 GAUCHE 0.1; 5.67 BOMBE 0.1; 5.83 BOMBE 0.07; 6.47 BOMBE 0.1; 6.63 BOMBE 0.07; 7.13 GAUCHE 0.13; 7.37 DROITE 0.1; 7.8 BOMBE 0.1; 8.43 GAUCHE 0.1; 8.63 GAUCHE 0.13; 8.83 BOMBE 0.1; 8.97 BOMBE 0.1; 9.0 GAUCHE 0.2; 9.3 DROITE 0.03; 9.77 BOMBE 0.1; 9.9 BOMBE 0.13; 10.27 BOMBE 0.07; 10.4 GAUCHE 0.07; 10.5 BOMBE 0.1; 10.8 HAUT 0.13; 10.83 DROITE 0.2; 11.73 GAUCHE 0.03; 11.73 HAUT 0.13; 11.83 DROITE 0.17; 12.43 GAUCHE 0.03; 12.47 BOMBE 0.1; 12.63 BOMBE 0.13; 12.77 DROITE 0.1; 12.9 BOMBE 0.1; 12.93 BAS 0.1; 13.47 BOMBE 0.13; 13.57 BAS 0.1; 13.83 GAUCHE 0.1; 15.9 GAUCHE 0.33; 16.1 HAUT 0.13; 16.47 GAUCHE 0.23; 16.5 HAUT 0.2; 17.03 DROITE 0.27; 17.37 GAUCHE 0.17; 17.5 DROITE 0.37; 17.63 HAUT 0.2; 17.87 BOMBE 0.1; 18.43 DROITE 0.17; 18.8 GAUCHE 0.1; 19.8 BOMBE 0.1; 19.93 BOMBE 0.13; 20.07 GAUCHE 0.07; 20.13 BOMBE 0.13; 20.3 DROITE 0.67; 21.47 DROITE 0.1; 21.77 BOMBE 0.1; 22.0 GAUCHE 0.23
+
+SCRIPT
+<$t_pos $x="1" $y="6" $d="1">
+    <$e_spec $i="36" $si="" $x="1" $y="1" $inf="1"/>
+</$t_pos>
+

@@ -1,0 +1,85 @@
+{
+ "niveau": 33,
+ "duree_wr": 10.23,
+ "meilleur_segment_gsk8": 8.09,
+ "perdu": 2.14,
+ "chrono_debut": 253.57,
+ "mort_igor_a": null,
+ "ennemis": {
+  "orange": 2,
+  "pomme": 2,
+  "spear": 2
+ },
+ "morts_ennemis_s": [
+  [
+   6.5,
+   194
+  ],
+  [
+   7.1,
+   24
+  ],
+  [
+   7.33,
+   18
+  ],
+  [
+   9.7,
+   48
+  ]
+ ],
+ "bombes_posees": 6,
+ "part_sans_touche": 0.54,
+ "rayons": [
+  "<r name=\"warp\"/>",
+  "<r name=\"portal\"/>"
+ ],
+ "hamm4all": [
+  "La porte s'ouvre avec la Clé du Bourru.",
+  "La porte s'ouvre avec la Clé du bourru."
+ ]
+}
+
+CARTE (@ Igor, # plateforme, lettre = rayon/champ ou initiale d ennemi, ^ pique)
+....................
+....................
+....................
+....................
+....................
+#..........##.......
+....................
+................@...
+#..#####......####..
+....A...........A...
+..O.A...........A.O.
+###########AA#######
+..........#..#......
+..........#^^#......
+..#####...####....##
+..........#AA#......
+....P.............P.
+########........####
+................#.B#
+................#.B#
+.......##########.B#
+.......#..........B#
+.......#.###########
+.......#.###########
+.......#.###########
+
+TOUCHES (instant s, touche, duree s)
+2.9 GAUCHE 0.2; 3.13 BOMBE 0.1; 3.27 DROITE 0.53; 4.17 DROITE 0.1; 5.0 BOMBE 0.17; 5.07 GAUCHE 0.37; 5.53 GAUCHE 0.17; 5.53 HAUT 0.13; 5.7 BOMBE 0.17; 6.03 GAUCHE 0.1; 6.43 DROITE 0.5; 7.03 DROITE 0.1; 7.2 BOMBE 0.1; 7.37 DROITE 0.03; 7.77 GAUCHE 0.17; 7.87 DROITE 0.13; 7.93 BOMBE 0.13; 8.07 GAUCHE 0.4; 8.67 GAUCHE 0.43; 9.23 BOMBE 0.1; 9.37 DROITE 0.2
+
+SCRIPT
+<$attach $repeat="-1">
+    <$e_mc $n="$dimLock" $x="9" $y="18" $p="0" $sid="1" $back="1"/>
+</$attach>
+
+<$t_pos $x="9" $y="18" $d="1" $key="3">
+    <$e_mc $n="$dimLockOpen" $x="9" $y="18" $p="0" $sid="1" $back="1"/>
+    <$end>
+        <$e_rem $x1="12" $y1="20" $x2="13" $y2="20"/>
+        <$e_mc $n="$explosion" $xr="270" $yr="400" $p="1"/>
+    </$end>
+</$t_pos>
+

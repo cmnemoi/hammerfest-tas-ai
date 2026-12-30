@@ -1,0 +1,88 @@
+{
+ "niveau": 103,
+ "duree_wr": 6.56,
+ "meilleur_segment_gsk8": 5.66,
+ "perdu": 0.9,
+ "chrono_debut": 1498.9,
+ "mort_igor_a": null,
+ "ennemis": {},
+ "morts_ennemis_s": [],
+ "bombes_posees": 1,
+ "part_sans_touche": 0.61,
+ "rayons": [],
+ "hamm4all": []
+}
+
+CARTE (@ Igor, # plateforme, lettre = rayon/champ ou initiale d ennemi, ^ pique)
+....#@.#............
+....#..#............
+....#..#............
+....#..#............
+....#..#............
+....#..#............
+....#..#............
+....#..#............
+....#..#............
+....#..#............
+..###..#########....
+..#............#....
+..#............#....
+..#............####.
+..#............#..#.
+..#....###.....#..#.
+..#.........##....#.
+.##.........##....#.
+.###############..#.
+.#...........##..##.
+.#...........##...#.
+.#........#####...#.
+.##################.
+....................
+....................
+
+TOUCHES (instant s, touche, duree s)
+0.3 DROITE 0.13; 4.33 DROITE 1.4; 5.97 DROITE 0.2; 6.13 BOMBE 0.07; 6.17 GAUCHE 0.4; 6.4 HAUT 0.17
+
+SCRIPT
+<$attach>
+    <$e_mc $n="$tuberculab" $x="3" $y="11" $back="1"/>
+    <$e_mc $n="$boss_hole" $xr="110" $yr="-10" $back="1"/>
+    <$e_mc $n="$jail" $x="2" $y="21" $back="1"/>
+    <$e_mc $n="$exit" $xr="51" $yr="439" $p="0" $back="1" $sid="100"/>
+    <$e_mc $n="$prison_loop" $xr="51" $yr="439" $p="0" $sid="101" $back="1"/>
+</$attach>
+
+<$t_timer $t="1" $repeat="50">
+    <$e_ctrigger $id="2"/>
+</$t_timer>
+
+<$t_timer $t="1">
+    <$e_score $i="220" $si="" $x="8" $y="14" $sid="666" $inf="1"/>
+</$t_timer>
+
+<$multi>
+    <$t_timer $t="10">
+        <$e_score $i="226" $si="" $x="8" $y="14" $sid="666" $inf="1"/>
+    </$t_timer>
+</$multi>
+
+<$night>
+    <$t_timer $t="1">
+        <$e_score $i="200" $si="" $x="4" $y="21" $inf="1"/>
+    </$t_timer>
+</$night>
+
+<$t_pos $x="4" $y="17" $d="0.5" $repeat="-1">
+    <$e_ctrigger $id="4"/>
+</$t_pos>
+
+<$t_timer $t="1">
+    <$e_spec $i="102" $si="" $x="13" $y="12" $inf="1"/>
+</$t_timer>
+
+<$exp $x="13" $y="20">
+    <$e_rem $x1="14" $y1="19" $x2="14" $y2="21"/>
+    <$e_rem $x1="13" $y1="19" $x2="13" $y2="21"/>
+    <$e_ctrigger $id="3"/>
+</$exp>
+

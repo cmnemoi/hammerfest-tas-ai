@@ -1,0 +1,54 @@
+{
+ "niveau": 95,
+ "duree_wr": 17.9,
+ "meilleur_segment_gsk8": 33.62,
+ "perdu": -15.72,
+ "chrono_debut": 1264.67,
+ "mort_igor_a": null,
+ "ennemis": {
+  "bombe": 5,
+  "citron": 4,
+  "cerise": 1
+ },
+ "morts_ennemis_s": [],
+ "bombes_posees": 9,
+ "part_sans_touche": 0.46,
+ "rayons": [
+  "<r name=\"warp\"/>",
+  "<r name=\"bleu\"/>",
+  "<r name=\"blanc\"/>"
+ ],
+ "hamm4all": []
+}
+
+CARTE (@ Igor, # plateforme, lettre = rayon/champ ou initiale d ennemi, ^ pique)
+#...................
+A...................
+A......@............
+####################
+..#....C.........#..
+..#..........C...#..
+..################..
+..#...#......#...#..
+..#...#..B...#...#..
+..################..
+..#....#....#....#..
+..#.CB.#....#.BC.#..
+..######.##.######..
+.......#....#....#..
+.......#.B..#....#..
+..################..
+..#AA#...#...C#AA#..
+..#..#.B.#....#..#..
+..#..#####.####..#..
+..#..#..#........#..
+..#..#..#........#..
+..#BB#########BBB#..
+..#.....C#C......#..
+..#.....C#C......#..
+..################..
+
+TOUCHES (instant s, touche, duree s)
+2.37 DROITE 0.63; 3.0 GAUCHE 0.23; 3.33 DROITE 0.37; 3.83 GAUCHE 0.2; 4.07 DROITE 0.23; 4.3 GAUCHE 0.43; 5.1 BOMBE 0.13; 5.2 DROITE 0.67; 6.4 BOMBE 0.1; 6.87 GAUCHE 0.23; 7.3 GAUCHE 0.1; 7.4 BOMBE 0.1; 7.53 BOMBE 0.1; 7.63 DROITE 0.03; 7.97 HAUT 0.13; 8.0 DROITE 1.13; 8.37 BOMBE 0.47; 9.4 GAUCHE 0.87; 9.4 HAUT 0.2; 9.8 BOMBE 0.13; 10.6 BOMBE 0.13; 11.23 DROITE 0.1; 11.6 DROITE 0.1; 12.03 GAUCHE 0.7; 12.1 HAUT 0.13; 12.97 GAUCHE 0.47; 13.97 BOMBE 0.13; 14.6 DROITE 0.4; 14.87 HAUT 0.63; 15.6 GAUCHE 0.7; 15.63 HAUT 0.23; 16.07 BOMBE 0.07; 16.53 DROITE 0.13
+
+SCRIPT

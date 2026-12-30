@@ -1,0 +1,83 @@
+{
+ "niveau": 50,
+ "duree_wr": 12.4,
+ "meilleur_segment_gsk8": 10.44,
+ "perdu": 1.96,
+ "chrono_debut": 515.47,
+ "mort_igor_a": null,
+ "ennemis": {
+  "poire": 2,
+  "spear": 2
+ },
+ "morts_ennemis_s": [
+  [
+   10.33,
+   148
+  ],
+  [
+   12.13,
+   221
+  ]
+ ],
+ "bombes_posees": 5,
+ "part_sans_touche": 0.53,
+ "rayons": [],
+ "hamm4all": []
+}
+
+CARTE (@ Igor, # plateforme, lettre = rayon/champ ou initiale d ennemi, ^ pique)
+.................#..
+.................#..
+.................#..
+.................#..
+.................#..
+.................#..
+..P...........P..#..
+.##..###..##..##.#..
+.................#..
+.................#..
+........#........#..
+.................#..
+..##........##...#..
+.................#..
+....................
+......#..#..........
+.................#..
+.................#..
+..##........##...#..
+.................#..
+..............@..#..
+########^^########..
+.......####......#..
+.................#..
+.................#..
+
+TOUCHES (instant s, touche, duree s)
+2.47 DROITE 0.1; 2.57 GAUCHE 0.13; 2.7 DROITE 0.17; 2.87 GAUCHE 0.13; 3.0 DROITE 0.13; 3.13 GAUCHE 0.13; 3.23 DROITE 0.13; 3.37 GAUCHE 0.13; 3.47 DROITE 0.13; 3.63 GAUCHE 0.17; 4.17 GAUCHE 0.47; 4.27 HAUT 0.17; 4.5 BOMBE 0.07; 4.77 HAUT 0.1; 4.8 GAUCHE 0.43; 5.47 BOMBE 0.1; 6.6 BAS 0.1; 6.63 DROITE 0.2; 7.03 GAUCHE 0.6; 7.87 GAUCHE 0.03; 7.97 BOMBE 0.03; 8.1 BOMBE 0.1; 8.2 DROITE 0.5; 8.3 HAUT 0.17; 8.9 DROITE 0.17; 9.23 DROITE 0.07; 9.37 BOMBE 0.23; 9.93 DROITE 0.1; 10.07 HAUT 0.13; 10.43 DROITE 0.57; 10.43 HAUT 0.2
+
+SCRIPT
+<$t_timer $t="1">
+    <$e_msg $id="108"/>
+</$t_timer>
+
+<$end>
+    <$e_msg $id="109"/>
+    <$e_score $i="0" $si="2" $x="3" $y="11" $inf="1"/>
+    <$e_score $i="0" $si="2" $x="17" $y="14" $inf="1"/>
+    <$e_score $i="0" $si="2" $x="1" $y="6" $inf="1"/>
+    <$e_score $i="0" $si="2" $x="9" $y="12" $inf="1"/>
+    <$e_score $i="0" $si="2" $x="1" $y="17" $inf="1"/>
+    <$e_score $i="1180" $si="" $x="8" $y="9" $inf="1"/>
+    <$night>
+        <$e_score $i="197" $si="" $x="7" $y="0" $inf="1"/>
+    </$night>
+</$end>
+
+<$t_timer $t="1">
+    <$e_music $id="1"/>
+</$t_timer>
+
+<$end>
+    <$e_music $id="0"/>
+</$end>
+

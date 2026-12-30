@@ -1,0 +1,77 @@
+{
+ "niveau": 82,
+ "duree_wr": 3.73,
+ "meilleur_segment_gsk8": 3.79,
+ "perdu": -0.06,
+ "chrono_debut": 1006.4,
+ "mort_igor_a": null,
+ "ennemis": {
+  "fraise": 4
+ },
+ "morts_ennemis_s": [],
+ "bombes_posees": 0,
+ "part_sans_touche": 1.0,
+ "rayons": [
+  "<r name=\"warp\"/>",
+  "<r name=\"bleu\"/>",
+  "<r name=\"blanc\"/>"
+ ],
+ "hamm4all": [
+  "En arrivant par la gauche du niveau, un parapluie rouge apparaît tout en bas. La porte s'ouvre avec la Clé des Mondes Ardus.",
+  "En arrivant par la gauche du niveau, un parapluie rouge apparaît tout en bas. La porte s'ouvre avec la Clé des Mondes Ardus."
+ ]
+}
+
+CARTE (@ Igor, # plateforme, lettre = rayon/champ ou initiale d ennemi, ^ pique)
+.#.............#.#..
+.#.............#.#..
+.#..................
+.#..................
+.#...........@......
+.#.........####..##.
+.#..................
+.#..................
+.####AA#####AA###CC#
+.#.....#...#..#.....
+.#.....#......#.....
+.#.....##.....##....
+.#.....A#.....#A....
+.#.F...A#..F..#A..F.
+.###################
+.#..#AA#........#...
+.#.....#........#...
+.##....#........#...
+.#.....B........#...
+.#.....B........#...
+.#######...#AA#.#...
+.......#............
+.......#....F.......
+.......##########...
+....................
+
+TOUCHES (instant s, touche, duree s)
+
+
+SCRIPT
+<$t_pos $x="0" $y="2" $d="1">
+    <$e_spec $i="11" $si="" $x="0" $y="21" $inf="1" $sid="10"/>
+    <$e_specAndMsgIfAlreadyTriggered $i="18" $si="" $x="0" $y="21" $inf="1" $sid="10" $id="704"/>
+    <$e_add $x1="0" $y1="23" $x2="1" $y2="23" $type="0"/>
+</$t_pos>
+
+<$attach $repeat="-1">
+    <$e_mc $n="$dimLock" $x="18" $y="12" $p="0" $sid="1" $back="1"/>
+    <$e_mc $n="$dimDoor" $x="10" $y="13" $p="0" $sid="2" $back="1"/>
+</$attach>
+
+<$t_pos $x="18" $y="12" $d="1" $key="7">
+    <$e_mc $n="$dimLockOpen" $x="18" $y="12" $p="0" $sid="1" $back="1"/>
+    <$e_mc $n="$dimDoorOpen" $x="10" $y="13" $p="0" $sid="2" $back="1"/>
+    <$e_mc $n="$explosion" $xr="230" $yr="245" $p="1"/>
+    <$end>
+        <$enter $x="10" $y="13" $repeat="-1">
+            <$e_portal $pid="0"/>
+        </$enter>
+    </$end>
+</$t_pos>
+

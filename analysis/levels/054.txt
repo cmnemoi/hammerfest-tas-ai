@@ -1,0 +1,74 @@
+{
+ "niveau": 54,
+ "duree_wr": 9.93,
+ "meilleur_segment_gsk8": 9.63,
+ "perdu": 0.3,
+ "chrono_debut": 574.84,
+ "mort_igor_a": null,
+ "ennemis": {
+  "bombe": 6
+ },
+ "morts_ennemis_s": [],
+ "bombes_posees": 5,
+ "part_sans_touche": 0.55,
+ "rayons": [],
+ "hamm4all": [
+  "Deux pièces sont présentes dans ce niveau : l'une apparaît en sautant tout en haut à droite du niveau, l'autre en sautant tout en haut à gauche. La dimension s'ouvre après avoir tué les ennemis. Petit Tips: Atterrir au milieu, sauter sur un coté par dessus le premier ennemi, puis, re-sauter pour revenir au milieu. Tous les ennemis viendront en même temps au milieu; poser une bombe au dernier moment en sautant sur un coté; cela tueras tous les ennemis d'un coup et permettra d'avoir le diamant géant.",
+  "Deux pièces sont présentes dans ce niveau : l'une apparaît en sautant tout en haut à droite du niveau, l'autre en sautant tout en haut à gauche. La dimension s'ouvre après avoir tué les ennemis."
+ ]
+}
+
+CARTE (@ Igor, # plateforme, lettre = rayon/champ ou initiale d ennemi, ^ pique)
+......B#....#B......
+......##....##......
+.....#.#....#.#.....
+#......#....#......#
+.#.....#....#.....#.
+..#....#..@.#....#..
+...#...#....#...#...
+....#..#....#..#....
+....B#.#....#.#B....
+#...#..#....#..#...#
+.#................#.
+..#..............#..
+...#............#...
+B...#..........#...B
+#..................#
+.#................#.
+..#..............#..
+....................
+....................
+....................
+....................
+....................
+.##################.
+....................
+....................
+
+TOUCHES (instant s, touche, duree s)
+2.27 DROITE 0.8; 3.57 GAUCHE 0.13; 3.8 BOMBE 0.13; 3.93 DROITE 0.17; 4.17 BOMBE 0.17; 4.23 DROITE 0.1; 4.5 DROITE 0.23; 5.3 BOMBE 0.13; 6.33 GAUCHE 0.67; 6.4 BOMBE 0.07; 6.47 BAS 0.07; 6.63 BAS 0.07; 7.03 BOMBE 0.1; 7.6 DROITE 0.83; 8.87 DROITE 0.23; 9.33 GAUCHE 0.2
+
+SCRIPT
+<$t_pos $x="16" $y="4" $d="2">
+    <$e_score $i="51" $si="" $x="14" $y="1"/>
+</$t_pos>
+
+<$t_pos $x="3" $y="4" $d="2">
+    <$e_score $i="51" $si="" $x="5" $y="1"/>
+</$t_pos>
+
+<$attach $repeat="-1">
+    <$e_mc $n="$hellDoor" $xr="160" $yr="440" $p="0" $back="1" $sid="1"/>
+</$attach>
+
+<$birth $repeat="-1">
+    <$e_mc $n="$torch" $x="6" $y="20" $p="0" $sid="1000" $back="1"/>
+    <$e_mc $n="$torch" $x="13" $y="20" $p="0" $sid="1001" $back="1"/>
+</$birth>
+
+<$t_option $n="bossrush" $inv="1"><$end>
+    <$e_mc $n="$hellDoorOpen" $xr="160" $yr="440" $p="0" $back="1" $sid="1"/>
+    <$enter $x="9" $y="21">
+        <$e_portal $pid="0"/>
+    </$enter>
+</$end></$t_option>

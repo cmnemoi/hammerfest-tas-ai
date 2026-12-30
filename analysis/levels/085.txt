@@ -1,0 +1,75 @@
+{
+ "niveau": 85,
+ "duree_wr": 26.27,
+ "meilleur_segment_gsk8": 16.42,
+ "perdu": 9.85,
+ "chrono_debut": 1049.9,
+ "mort_igor_a": null,
+ "ennemis": {
+  "poire": 3,
+  "spear": 3,
+  "litchi": 2
+ },
+ "morts_ennemis_s": [
+  [
+   8.43,
+   264
+  ],
+  [
+   16.53,
+   66
+  ],
+  [
+   19.87,
+   102
+  ],
+  [
+   23.27,
+   254
+  ]
+ ],
+ "bombes_posees": 22,
+ "part_sans_touche": 0.39,
+ "rayons": [
+  "<r name=\"warp\"/>",
+  "<r name=\"noir\"/>",
+  "<r name=\"bleu\"/>"
+ ],
+ "hamm4all": []
+}
+
+CARTE (@ Igor, # plateforme, lettre = rayon/champ ou initiale d ennemi, ^ pique)
+##...............#..
+.................#..
+#######.............
+##....#.............
+##....###...........
+#A..................
+#A......@...........
+##...########.......
+.#...#....P.#...##..
+.#^^^#......#.......
+.#####......#.......
+..#.....#####.....##
+..#.....L...#.......
+..#.........#.......
+..#..###############
+..#...B...L.#.P..C..
+..#...B.....#....C..
+..#..##..#########..
+..#......#AA#....#..
+..#......#..#....#..
+..#..#####.P#..###..
+..#..............#..
+..#..............#..
+..################..
+.................#..
+
+TOUCHES (instant s, touche, duree s)
+2.13 GAUCHE 2.07; 3.87 BOMBE 0.13; 4.13 DROITE 0.67; 4.8 BOMBE 0.13; 4.9 BAS 0.1; 5.03 HAUT 0.07; 5.17 BAS 0.17; 5.4 GAUCHE 0.23; 5.8 GAUCHE 0.57; 6.37 BOMBE 0.03; 6.5 BOMBE 0.1; 6.53 DROITE 0.13; 6.67 BOMBE 0.1; 6.83 DROITE 0.13; 7.0 GAUCHE 0.13; 7.43 BOMBE 0.1; 7.53 DROITE 0.63; 8.23 GAUCHE 0.1; 8.47 BOMBE 0.13; 8.7 GAUCHE 0.8; 9.3 HAUT 0.2; 9.67 HAUT 0.27; 9.83 DROITE 0.37; 10.23 BOMBE 0.1; 10.37 BAS 0.1; 10.57 HAUT 0.1; 10.7 BAS 0.17; 10.77 GAUCHE 0.6; 11.47 DROITE 0.33; 11.93 GAUCHE 0.03; 12.03 GAUCHE 0.03; 12.2 BOMBE 0.1; 12.4 BOMBE 0.03; 12.5 GAUCHE 0.1; 12.77 GAUCHE 0.67; 13.43 HAUT 0.17; 13.53 DROITE 0.07; 13.6 GAUCHE 0.43; 14.17 BOMBE 0.17; 14.17 DROITE 0.17; 14.7 BOMBE 0.1; 14.7 DROITE 0.03; 14.9 BOMBE 0.07; 15.03 BOMBE 0.1; 15.2 DROITE 0.3; 15.53 BOMBE 0.1; 15.63 GAUCHE 0.33; 15.97 BOMBE 0.13; 15.97 DROITE 0.13; 16.33 DROITE 0.1; 16.57 GAUCHE 0.2; 16.8 BAS 0.13; 16.9 DROITE 0.13; 17.23 BOMBE 0.03; 17.27 BAS 0.13; 17.37 GAUCHE 0.47; 18.17 GAUCHE 0.1; 18.2 HAUT 0.17; 18.3 DROITE 0.07; 18.43 GAUCHE 0.17; 19.0 DROITE 0.1; 19.1 BOMBE 0.03; 19.2 BOMBE 0.13; 19.87 BOMBE 0.07; 20.23 BOMBE 0.1; 20.63 DROITE 0.07; 20.73 DROITE 0.1; 20.87 BOMBE 0.07; 20.97 GAUCHE 0.3; 22.33 DROITE 0.13; 22.57 DROITE 0.13; 22.77 DROITE 0.03; 23.7 DROITE 0.63; 24.13 HAUT 0.17; 24.43 HAUT 0.33; 24.53 DROITE 0.4; 25.1 GAUCHE 0.33
+
+SCRIPT
+<$t_pos $x="17" $y="4" $d="1">
+    <$e_score $i="51" $si="" $x="18" $y="8"/>
+</$t_pos>
+

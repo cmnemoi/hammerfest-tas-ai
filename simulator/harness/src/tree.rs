@@ -1,0 +1,44 @@
+//! Each node is a forked process (copy-on-write savestate) connected to the driver.
+//! Driver sends `E <id> <keys> <frames>` (fork a child that plays it) or `Q`; every node first sends its state.
+use crate::G;
+use std::{collections::HashMap, io::{BufRead, BufReader, Write}, os::unix::net::UnixStream};
+fn path(m: &HashMap<String, String>, p: &str) -> String {
+    p.split("::").map(|x| m.get(x).map(|s| s.as_str()).unwrap_or(x)).collect::<Vec<_>>().join("\t")
+}
+/// args: socket, boot script frames, then the paths reported by every node; a path starting with `~` is reported after each frame of a move.
+pub fn serve(mut g: G, m: &HashMap<String, String>, a: &[String]) {
+    unsafe { libc::signal(libc::SIGCHLD, libc::SIG_IGN); }
+    let paths: Vec<String> = a[3..].iter().map(|p| path(m, p)).collect();
+    let (c, n): (u32, u32) = (a[1].parse().unwrap(), a[2].parse().unwrap());
+    for _ in 0..c { g.step(); }
+    g.click(210.0, 260.0);
+    for _ in 0..n { g.step(); }
+    let (mut id, mut held) = (0u64, String::new());
+    let mut rows: Vec<String> = vec![row(&g, &paths)];
+    'node: loop {
+        let mut s = UnixStream::connect(&a[0]).unwrap();
+        writeln!(s, "{id}|{}", rows.join(";")).unwrap();
+        let r = BufReader::new(s.try_clone().unwrap());
+        for l in r.lines() {
+            let Ok(l) = l else { unsafe { libc::_exit(0) } };
+            let f: Vec<&str> = l.split(' ').collect();
+            if f[0] == "Q" { unsafe { libc::_exit(0) } }
+            if unsafe { libc::fork() } == 0 {
+                id = f[1].parse().unwrap();
+                let k = if f[2] == "-" { "" } else { f[2] };
+                for c in "LRUDS".chars() {
+                    match (held.contains(c), k.contains(c)) { (false, true) => g.key(c, true), (true, false) => g.key(c, false), _ => {} }
+                }
+                held = k.into();
+                rows.clear();
+                for _ in 0..f[3].parse().unwrap() { g.step(); rows.push(row(&g, &paths)); }
+                continue 'node;
+            }
+        }
+        unsafe { libc::_exit(0) }
+    }
+}
+fn row(g: &G, p: &[String]) -> String {
+    let v: Vec<String> = p.iter().map(|p| g.get(p)).collect();
+    format!("{},{:?},{}", g.f, g.p.lock().unwrap().tas_rng(), v.join(","))
+}

@@ -1,0 +1,128 @@
+{
+ "niveau": 86,
+ "duree_wr": 20.87,
+ "meilleur_segment_gsk8": 14.56,
+ "perdu": 6.31,
+ "chrono_debut": 1076.17,
+ "mort_igor_a": null,
+ "ennemis": {},
+ "morts_ennemis_s": [
+  [
+   9.53,
+   108
+  ],
+  [
+   12.7,
+   111
+  ],
+  [
+   14.4,
+   94
+  ],
+  [
+   15.5,
+   82
+  ],
+  [
+   16.4,
+   110
+  ],
+  [
+   20.23,
+   121
+  ]
+ ],
+ "bombes_posees": 20,
+ "part_sans_touche": 0.44,
+ "rayons": [
+  "<r name=\"vert\"/>"
+ ],
+ "hamm4all": [
+  "Les carrés roses, orange, bleus et verts font apparaître des plateformes de leur couleur respective. Les carrés roses transparents font apparaître un cristal noir sous le rayon vert. Les carrés rouges, quant à eux, font apparaître des ennemis tout en faisant disparaître des cases en bas. Ces ennemis sont une poire au niveau de l'objet à effet, deux citrons au-dessous du cristal noir, et trois bondissantes en bas du niveau. Pour rentrer dans la dimension 86, il faut aller dans le miroir en mode \"miroir\" après avoir tué tous les ennemis.",
+  "Les carrés roses, orange, bleus et verts font apparaître des plateformes de leur couleur respective. Les carrés roses transparents font apparaître un cristal noir sous le rayon vert. Les carrés rouges, quant à eux, font apparaître des ennemis tout en faisant disparaître des cases en bas. Ces ennemis sont une poire au niveau de l'objet à effet, deux citrons au-dessous du cristal noir, et trois bondissantes en bas du niveau."
+ ]
+}
+
+CARTE (@ Igor, # plateforme, lettre = rayon/champ ou initiale d ennemi, ^ pique)
+##################.@
+###..##.....######..
+##...........#.###..
+.#..............##..
+.....#####.......#..
+....##...##......#..
+...###...###.....#..
+.................#..
+...###AAA###........
+....##...##.........
+.....#####..........
+....................
+....................
+....................
+....................
+....................
+....................
+....................
+....................
+....................
+....................
+####################
+#.###....#.#####.###
+##.##....##..##...##
+#..##....##........#
+
+TOUCHES (instant s, touche, duree s)
+2.67 GAUCHE 2.07; 3.63 BOMBE 0.13; 3.93 BOMBE 0.17; 4.73 DROITE 0.1; 5.2 BOMBE 0.17; 6.3 BAS 0.07; 6.43 HAUT 0.1; 6.53 DROITE 0.6; 6.57 BAS 0.13; 7.47 DROITE 0.03; 7.6 GAUCHE 0.2; 7.8 BOMBE 0.13; 7.93 GAUCHE 0.23; 8.2 DROITE 1.13; 8.4 HAUT 0.23; 9.57 DROITE 0.13; 9.8 DROITE 0.13; 10.0 BOMBE 0.1; 10.13 GAUCHE 0.13; 10.37 GAUCHE 0.1; 10.73 GAUCHE 0.43; 11.17 BOMBE 0.13; 11.2 BAS 0.13; 11.3 DROITE 0.43; 11.77 GAUCHE 0.13; 12.0 GAUCHE 0.13; 12.2 BOMBE 0.1; 12.33 BOMBE 0.1; 12.37 DROITE 0.2; 12.67 GAUCHE 0.1; 12.93 GAUCHE 0.23; 13.23 BOMBE 0.1; 13.27 BAS 0.07; 13.37 BOMBE 0.1; 13.4 BAS 0.07; 13.5 BOMBE 0.1; 13.57 BAS 0.03; 13.63 BOMBE 0.1; 13.7 BAS 0.03; 13.83 DROITE 0.6; 14.43 BOMBE 0.17; 14.5 GAUCHE 0.57; 15.3 GAUCHE 0.63; 15.53 BOMBE 0.1; 16.0 BOMBE 0.03; 16.03 BAS 0.13; 16.83 DROITE 0.13; 17.1 BOMBE 0.1; 17.2 BAS 0.1; 17.87 BOMBE 0.1; 17.9 BAS 0.1; 18.0 BOMBE 0.1; 18.07 BAS 0.03; 18.9 GAUCHE 0.13; 19.0 BOMBE 0.1; 19.13 BOMBE 0.1; 19.7 DROITE 0.23
+
+SCRIPT
+<$attach $repeat="-1">
+    <$e_mc $n="$mirror" $x="14" $y="19" $p="0" $back="1"/>
+</$attach>
+
+<$birth $repeat="-1">
+    <$e_mc $n="$torch" $x="13" $y="17" $p="0" $back="1" $sid="1000"/>
+    <$e_mc $n="$torch" $x="18" $y="17" $p="0" $back="1" $sid="1001"/>
+</$birth>
+
+<$t_pos $x="7" $y="9" $d="2">
+    <$e_rem $x1="5" $y1="21" $x2="8" $y2="21"/>
+    <$e_add $x1="2" $y1="18" $x2="12" $y2="18" $type="0"/>
+    <$e_add $x1="7" $y1="16" $x2="7" $y2="17" $type="0"/>
+    <$e_add $x1="2" $y1="17" $x2="2" $y2="17" $type="0"/>
+    <$e_add $x1="12" $y1="17" $x2="12" $y2="17" $type="0"/>
+    <$e_add $x1="17" $y1="10" $x2="17" $y2="10" $type="0"/>
+    <$e_add $x1="17" $y1="8" $x2="17" $y2="9" $type="2"/>
+    <$e_bad $i="11" $x="4" $y="16"/>
+    <$e_bad $i="11" $x="8" $y="15"/>
+    <$e_bad $i="12" $x="5" $y="22"/>
+    <$e_bad $i="12" $x="8" $y="23"/>
+    <$e_bad $i="12" $x="6" $y="24"/>
+    <$e_bad $i="7" $x="7" $y="3"/>
+    <$mirror>
+        <$end>
+            <$t_pos $x="15" $y="17" $d="1">
+                <$e_portal $pid="0"/>
+            </$t_pos>
+        </$end>
+    </$mirror>
+</$t_pos>
+
+<$t_pos $x="4" $y="7" $d="2">
+    <$e_score $i="0" $si="6" $x="7" $y="7" $inf="1"/>
+</$t_pos>
+
+<$t_pos $x="2" $y="16" $d="2">
+    <$e_add $x1="2" $y1="18" $x2="3" $y2="18" $type="0"/>
+</$t_pos>
+
+<$t_pos $x="5" $y="13" $d="2">
+    <$e_add $x1="5" $y1="15" $x2="6" $y2="15" $type="0"/>
+</$t_pos>
+
+<$t_pos $x="1" $y="11" $d="2">
+    <$e_add $x1="1" $y1="13" $x2="2" $y2="13" $type="0"/>
+</$t_pos>
+
+<$t_pos $x="0" $y="8" $d="2">
+    <$e_add $x1="0" $y1="10" $x2="1" $y2="10" $type="0"/>
+</$t_pos>
+

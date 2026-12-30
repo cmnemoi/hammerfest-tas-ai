@@ -1,0 +1,63 @@
+{
+ "niveau": 91,
+ "duree_wr": 21.2,
+ "meilleur_segment_gsk8": 14.26,
+ "perdu": 6.94,
+ "chrono_debut": 1178.54,
+ "mort_igor_a": 7.8,
+ "ennemis": {
+  "fraise": 1,
+  "ananas": 2,
+  "spear": 14
+ },
+ "morts_ennemis_s": [
+  [
+   8.57,
+   154
+  ],
+  [
+   11.43,
+   48
+  ],
+  [
+   20.63,
+   66
+  ]
+ ],
+ "bombes_posees": 14,
+ "part_sans_touche": 0.5,
+ "rayons": [],
+ "hamm4all": []
+}
+
+CARTE (@ Igor, # plateforme, lettre = rayon/champ ou initiale d ennemi, ^ pique)
+....................
+....................
+....................
+..........@.........
+.....##..##..##.....
+....................
+....................
+..##...######...##..
+......#......#......
+......#..F...#......
+.##..##..##..##..##.
+......#......#......
+......#......#......
+...##..##..##..##...
+....................
+....................
+.....##..##..##.....
+....................
+....^^........^^....
+..####........####..
+.....#........#.....
+...A.#^^^..^^^#.A...
+..#######..#######..
+^^#.....#..#.....#^^
+###.....#..#.....###
+
+TOUCHES (instant s, touche, duree s)
+2.63 DROITE 0.13; 2.97 DROITE 0.1; 3.3 DROITE 0.23; 3.73 DROITE 0.03; 4.03 BOMBE 0.1; 4.3 BOMBE 0.03; 4.43 HAUT 0.17; 4.47 DROITE 1.13; 5.83 GAUCHE 0.27; 6.2 BOMBE 0.07; 6.33 BOMBE 0.1; 6.4 DROITE 0.23; 6.43 HAUT 0.2; 6.73 GAUCHE 0.07; 6.77 BOMBE 0.1; 7.13 GAUCHE 0.3; 7.2 HAUT 0.23; 7.57 GAUCHE 0.23; 7.6 HAUT 0.2; 8.0 HAUT 0.17; 8.17 BOMBE 0.1; 8.23 DROITE 0.13; 8.7 GAUCHE 0.13; 8.87 GAUCHE 0.2; 9.2 BOMBE 0.13; 9.2 GAUCHE 0.2; 9.47 GAUCHE 0.53; 9.53 HAUT 0.17; 9.67 BOMBE 0.13; 10.8 GAUCHE 1.03; 11.97 GAUCHE 0.1; 12.17 GAUCHE 0.1; 12.57 GAUCHE 0.07; 12.77 BOMBE 0.2; 12.9 DROITE 0.13; 13.27 DROITE 0.17; 13.9 GAUCHE 0.6; 14.07 HAUT 0.2; 14.63 DROITE 0.3; 14.63 HAUT 0.23; 15.07 GAUCHE 0.23; 15.07 HAUT 0.2; 15.3 BOMBE 0.13; 16.13 GAUCHE 0.07; 16.23 BOMBE 0.1; 16.37 BOMBE 0.1; 16.5 GAUCHE 0.17; 17.0 DROITE 0.17; 17.53 GAUCHE 0.07; 17.73 GAUCHE 0.13; 18.0 DROITE 0.27; 18.3 BOMBE 0.03; 18.43 BOMBE 0.1; 18.87 GAUCHE 0.13; 18.97 HAUT 0.17; 19.03 DROITE 0.07; 19.3 DROITE 0.13; 19.33 HAUT 0.23; 19.5 DROITE 0.33; 20.13 DROITE 0.1; 20.6 DROITE 0.13
+
+SCRIPT

@@ -1,0 +1,79 @@
+{
+ "niveau": 57,
+ "duree_wr": 16.77,
+ "meilleur_segment_gsk8": 12.54,
+ "perdu": 4.23,
+ "chrono_debut": 608.67,
+ "mort_igor_a": null,
+ "ennemis": {
+  "abricot": 2,
+  "orange": 1
+ },
+ "morts_ennemis_s": [
+  [
+   8.33,
+   23
+  ],
+  [
+   11.67,
+   17
+  ],
+  [
+   14.43,
+   27
+  ],
+  [
+   15.03,
+   22
+  ],
+  [
+   16.47,
+   12
+  ]
+ ],
+ "bombes_posees": 5,
+ "part_sans_touche": 0.64,
+ "rayons": [
+  "<r name=\"blanc\"/>",
+  "<r name=\"vert\"/>"
+ ],
+ "hamm4all": [
+  "Une pièce apparaît lorsque l'on saute sur la plateforme tout en haut à gauche du niveau."
+ ]
+}
+
+CARTE (@ Igor, # plateforme, lettre = rayon/champ ou initiale d ennemi, ^ pique)
+....................
+....................
+....................
+....................
+.......@............
+......##....##......
+....................
+....................
+###..#####..###..###
+..#.................
+..#.............A...
+..#..##..###..######
+..#......B....#.....
+..#.O....B....#.....
+..###AA####AA##..###
+....................
+..........A.........
+..################..
+..#..............#..
+..#.....#...#....#..
+..#.......#......#..
+..#.......#......#..
+..#....#.....#...#..
+..#.....#####....#..
+..#..............#..
+
+TOUCHES (instant s, touche, duree s)
+2.5 DROITE 0.47; 3.57 DROITE 0.17; 3.9 GAUCHE 0.23; 4.2 DROITE 0.17; 4.67 GAUCHE 0.2; 4.67 HAUT 0.2; 4.9 DROITE 0.13; 5.07 GAUCHE 0.23; 5.4 DROITE 0.17; 5.6 BOMBE 0.1; 6.63 BOMBE 0.03; 6.67 GAUCHE 0.2; 7.07 GAUCHE 0.03; 7.3 DROITE 0.23; 7.83 HAUT 0.2; 7.9 GAUCHE 0.33; 8.57 DROITE 0.13; 9.83 BOMBE 0.07; 9.83 DROITE 0.23; 10.33 GAUCHE 0.13; 10.93 DROITE 0.1; 11.6 BOMBE 0.1; 11.97 DROITE 0.3; 13.37 GAUCHE 0.17; 13.57 GAUCHE 0.43; 14.03 BOMBE 0.1; 14.17 GAUCHE 0.53; 15.2 GAUCHE 0.33; 16.0 DROITE 0.23
+
+SCRIPT
+<$t_pos $x="13" $y="0" $d="2">
+    <$e_score $i="51" $si="" $x="13" $y="4"/>
+</$t_pos>
+

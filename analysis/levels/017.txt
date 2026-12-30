@@ -1,0 +1,69 @@
+{
+ "niveau": 17,
+ "duree_wr": 11.47,
+ "meilleur_segment_gsk8": 9.84,
+ "perdu": 1.63,
+ "chrono_debut": 73.94,
+ "mort_igor_a": null,
+ "ennemis": {
+  "banane": 4
+ },
+ "morts_ennemis_s": [
+  [
+   6.73,
+   61
+  ],
+  [
+   8.73,
+   30
+  ],
+  [
+   10.97,
+   14
+  ]
+ ],
+ "bombes_posees": 6,
+ "part_sans_touche": 0.45,
+ "rayons": [
+  "<r name=\"warp\"/>"
+ ],
+ "hamm4all": [
+  "Une pièce d'or secrète apparaît si on saute en haut à gauche du point de respawn."
+ ]
+}
+
+CARTE (@ Igor, # plateforme, lettre = rayon/champ ou initiale d ennemi, ^ pique)
+....................
+....................
+#...................
+A...................
+A...................
+######..####..##..##
+....................
+....................
+##..##..####..##..##
+....................
+........B...........
+############..######
+..............#.....
+............B.#...B.
+.......#############
+.#.................A
+.#..@..............A
+.##########.....####
+................#...
+..........B.....#...
+.......##########...
+....................
+....................
+....................
+....................
+
+TOUCHES (instant s, touche, duree s)
+1.87 GAUCHE 1.5; 3.93 BOMBE 0.13; 4.0 GAUCHE 0.5; 4.6 HAUT 0.2; 4.63 GAUCHE 0.2; 4.83 DROITE 0.27; 5.4 DROITE 0.2; 5.9 GAUCHE 0.17; 6.2 DROITE 0.1; 6.43 BOMBE 0.13; 6.77 GAUCHE 0.27; 7.0 DROITE 0.13; 7.27 BOMBE 0.1; 7.4 BOMBE 0.1; 7.5 GAUCHE 0.1; 7.8 HAUT 0.13; 8.53 DROITE 0.03; 8.9 BOMBE 0.1; 9.53 BOMBE 0.13; 9.53 DROITE 0.07; 9.8 GAUCHE 0.8; 10.7 DROITE 0.4
+
+SCRIPT
+<$t_pos $x="2" $y="13" $d="2">
+    <$e_score $i="51" $si="" $x="6" $y="16"/>
+</$t_pos>
+

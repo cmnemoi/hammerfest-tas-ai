@@ -1,0 +1,18 @@
+[package]
+name = "tasprobe"
+version = "0.1.0"
+edition = "2024"
+[dependencies]
+ruffle_core = { path = "../core", features = ["default_font"] }
+ruffle_render = { path = "../render" }
+chrono = { workspace = true }
+url = { workspace = true }
+libc = "0.2"
+futures = { workspace = true }
+encoding_rs = { workspace = true }
+indexmap = { workspace = true }
+async-channel = { workspace = true }
+serde_json = "1"
+tracing-subscriber = "0.3"
+ruffle_render_wgpu = { path = "../render/wgpu" }
+image = { workspace = true, features = ["png"] }
