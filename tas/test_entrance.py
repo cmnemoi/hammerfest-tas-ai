@@ -1,5 +1,4 @@
 import pytest
-
 from entrance import NeverEntered, describe_entrance, find_entrance
 from scene import WATCHED
 
