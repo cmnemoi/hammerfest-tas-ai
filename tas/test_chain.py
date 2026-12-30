@@ -70,14 +70,16 @@ def test_each_level_starts_where_the_real_game_left_the_previous_one():
     end = chain.play_until(12, [start])[0]
 
     assert asked == [(10, ["level", "10"]), (11, ["level", "11"])]
-    assert [level for level, _ in end.routes] == [10, 11]
+    assert [route.level for route in end.routes] == [10, 11]
 
 
 def test_the_frames_between_two_levels_count():
     chain = Chain(FakeRealGame(), lambda level, entrance: [[Hold("L", 5)]], arrivals_kept=1)
     start = Arrival(level=10, entrance="", moment=FakeMoment(10), frames=100, routes=())
 
-    assert chain.play_until(11, [start])[0].frames == 100 + 8
+    end = chain.play_until(11, [start])[0]
+
+    assert (end.frames, end.routes[0].wait) == (100 + 8, 3)
 
 
 def test_a_route_that_does_not_leave_the_real_game_when_it_says_is_refused():

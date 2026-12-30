@@ -7,7 +7,6 @@ which it arrives in the next level are then the start of the next search.
 Usage: chain.py FIRST_LEVEL LAST_LEVEL ROUNDS ARRIVALS_KEPT ROUTE_FILE
 """
 
-import json
 import subprocess
 import sys
 from collections.abc import Callable, Sequence
@@ -17,6 +16,7 @@ from typing import Protocol
 
 from entrance import NeverEntered, describe_entrance, find_entrance
 from real_game import Continuation, Hold, Moment, Picture, Played, RealGame
+from run import LevelRoute, first_frames, keys_of_the_run, read_run, write_run
 from scene import WATCHED
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -46,7 +46,7 @@ class Arrival:
     entrance: str
     moment: Moment
     frames: int
-    routes: tuple[tuple[int, Route], ...]
+    routes: tuple[LevelRoute, ...]
 
 
 class Chain:
@@ -100,7 +100,15 @@ class Chain:
                 entrance=describe_entrance(entrance),
                 moment=played.end,
                 frames=arrival.frames + entrance.frames_before_the_level,
-                routes=(*arrival.routes, (arrival.level, route)),
+                routes=(
+                    *arrival.routes,
+                    LevelRoute(
+                        level=arrival.level,
+                        entrance=arrival.entrance,
+                        holds=tuple(route),
+                        wait=entrance.frames_before_the_level - frames_of(route),
+                    ),
+                ),
             )
             for (route, entrance), played in zip(entrances, self._game.play_all(starts), strict=True)
         ]
@@ -134,34 +142,35 @@ def find_routes_with_the_fast_game(rounds: int) -> RouteFinder:
     return find_routes
 
 
-def save(arrival: Arrival, file: Path) -> None:
-    parts = [{"level": level, "holds": [[hold.keys, hold.frames] for hold in route]} for level, route in arrival.routes]
-    file.write_text("[\n" + ",\n".join(f"  {json.dumps(part)}" for part in parts) + "\n]\n")
-
-
 def arrive_in_level_10(game: RealGame, route: Route) -> Arrival:
-    """The route of level 0 ends on the first frame of level 10."""
-    pictures = game.play(game.beginning, route).pictures
+    """The route of level 0 goes on without keys until level 10."""
+    pictures = game.play(game.beginning, [*route, Hold("", LONGEST_TRANSITION)]).pictures
     entrance = find_entrance(pictures, level=10)
-    end = Hold(route[-1].keys, route[-1].frames - (len(pictures) - entrance.frames_before_the_level))
-    moment = game.play(game.beginning, [*route[:-1], end]).end
-    return Arrival(10, describe_entrance(entrance), moment, entrance.frames_before_the_level, ((0, route),))
+    exit_frame = next(frame for frame, picture in enumerate(pictures, start=1) if picture["level"] == 10)
+    level_0 = LevelRoute(
+        level=0,
+        entrance="",
+        holds=tuple(first_frames(route, exit_frame)),
+        wait=entrance.frames_before_the_level - exit_frame,
+    )
+    moment = game.play(game.beginning, keys_of_the_run([level_0])).end
+    return Arrival(10, describe_entrance(entrance), moment, entrance.frames_before_the_level, (level_0,))
 
 
 def main(first_level: int, last_level: int, rounds: int, arrivals_kept: int, route_file: Path) -> None:
-    known = {part["level"]: [Hold(*hold) for hold in part["holds"]] for part in json.loads(route_file.read_text())}
+    known = {route.level: route for route in read_run(route_file)}
 
     def play_the_known_routes_first(level: int, entrance: str) -> Sequence[Route]:
-        return [known[level]] if level < first_level else find_routes_with_the_fast_game(rounds)(level, entrance)
+        return [known[level].holds] if level < first_level else find_routes_with_the_fast_game(rounds)(level, entrance)
 
     def tell(arrival: Arrival) -> None:
-        level, route = arrival.routes[-1]
-        print(f"level {level}: {frames_of(route)} frames, {arrival.frames} since the start", flush=True)
-        save(arrival, route_file)
+        last = arrival.routes[-1]
+        print(f"level {last.level}: {last.frames} frames, {arrival.frames} since the start", flush=True)
+        write_run(arrival.routes, route_file)
 
     with RealGame(watched=WATCHED) as game:
         chain = Chain(game, play_the_known_routes_first, arrivals_kept=arrivals_kept)
-        chain.play_until(last_level + 1, [arrive_in_level_10(game, known[0])], tell)
+        chain.play_until(last_level + 1, [arrive_in_level_10(game, known[0].holds)], tell)
 
 
 if __name__ == "__main__":
