@@ -1,11 +1,13 @@
 use crate::clock::Clock;
+use crate::dice::Dice;
+use crate::enemy::{self, Condition, Enemy};
 use crate::entrance::Entrance;
 use crate::geometry::Position;
 use crate::igor::Igor;
 use crate::keys::Keys;
 use crate::level::Level;
-
-const BOTTOM_OF_THE_SCREEN: f64 = 550.0;
+use crate::stage::Stage;
+use crate::{bomb, particle, pip};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Outcome {
@@ -17,38 +19,84 @@ pub enum Outcome {
 
 #[derive(Clone, Debug)]
 pub struct Game<'level> {
-    level: &'level Level,
-    clock: Clock,
-    igor: Igor,
+    stage: Stage<'level>,
+    outcome: Outcome,
 }
 
 impl<'level> Game<'level> {
     pub fn start(level: &'level Level, entrance: Entrance) -> Game<'level> {
-        let clock = Clock::entering_a_level(
-            entrance.cycles_per_frame,
-            entrance.cycles_per_frame_before_transition,
-        );
-        Game { level, clock, igor: Igor::entering(entrance.position, entrance.velocity) }
+        let clock =
+            Clock::entering_a_level(entrance.cycles_per_frame, entrance.cycles_per_frame_before_transition);
+        let mut dice = Dice::with_state(entrance.dice);
+        dice.skip(entrance.rolls_for_the_items);
+        let enemies = enemy::appear(level.enemies(), &mut dice);
+        let stage = Stage {
+            level,
+            clock,
+            dice,
+            shaking: entrance.shaking,
+            igor: Igor::entering(&entrance),
+            enemies,
+            bombs: Vec::new(),
+            particles: Vec::new(),
+            pips: Vec::new(),
+        };
+        Game { stage, outcome: Outcome::Playing }
     }
 
     /// Plays one frame.
     pub fn play(&mut self, keys: Keys) {
-        self.clock.tick();
-        self.igor.obey(keys, self.clock);
-        self.igor.body.advance(self.level, self.clock);
-    }
-
-    pub fn outcome(&self) -> Outcome {
-        if self.igor.body.position.y < BOTTOM_OF_THE_SCREEN {
-            Outcome::Playing
-        } else if self.level.enemies().is_empty() {
-            Outcome::Left
-        } else {
-            Outcome::Died
+        let stage = &mut self.stage;
+        stage.clock.tick();
+        bomb::forget_old_kicks(&mut stage.bombs, stage.clock.cycles_per_frame());
+        let mut igor = stage.igor;
+        igor.update(keys, stage);
+        stage.igor = igor;
+        if igor.body.is_below_the_screen() {
+            self.outcome = if stage.is_clear() { Outcome::Left } else { Outcome::Died };
+            return;
+        }
+        enemy::update_all(stage);
+        bomb::update_all(stage);
+        pip::update_all(stage);
+        particle::update_all(stage);
+        bomb::clean_up(&mut stage.bombs);
+        pip::clean_up(&mut stage.pips);
+        particle::clean_up(&mut stage.particles);
+        stage.shaking.shake(stage.clock.cycles_per_frame(), &mut stage.dice);
+        if stage.igor.is_dead {
+            self.outcome = Outcome::Died;
         }
     }
 
+    pub fn outcome(&self) -> Outcome {
+        self.outcome
+    }
+
     pub fn igor_position(&self) -> Position {
-        self.igor.body.position
+        self.stage.igor.body.position
+    }
+
+    pub fn dice(&self) -> u32 {
+        self.stage.dice.state()
+    }
+
+    pub fn enemies(&self) -> &[Enemy] {
+        &self.stage.enemies
+    }
+
+    pub fn bombs(&self) -> &[bomb::Bomb] {
+        &self.stage.bombs
+    }
+}
+
+impl Enemy {
+    /// Where the enemy is, unless it has left the screen.
+    pub fn position(&self) -> Option<Position> {
+        (!self.is_gone).then_some(self.body.position)
+    }
+
+    pub fn condition(&self) -> Condition {
+        self.condition
     }
 }

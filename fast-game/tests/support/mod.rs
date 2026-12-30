@@ -2,7 +2,7 @@
 
 mod recording;
 
-use fast_game::{Entrance, Game, Keys, Level, Outcome, Position, Shaking, Velocity};
+use fast_game::{Condition, Direction, Entrance, Game, Keys, Level, Outcome, Position, Shaking, Velocity};
 use recording::{Frame, Recording, Sighting};
 use std::fmt::Debug;
 use std::path::PathBuf;
@@ -40,30 +40,64 @@ fn level(number: u32) -> Level {
 }
 
 fn look_at(game: &Game) -> Frame {
-    Frame { dice: 0, igor: Some(game.igor_position()), enemies: Vec::new(), bombs: Vec::new() }
+    Frame {
+        dice: game.dice(),
+        igor: Some(game.igor_position()),
+        enemies: game
+            .enemies()
+            .iter()
+            .map(|enemy| Sighting {
+                position: enemy.position(),
+                state: name_of(enemy.condition(), enemy.position()),
+            })
+            .collect(),
+        bombs: game
+            .bombs()
+            .iter()
+            .map(|bomb| Sighting {
+                position: Some(bomb.position()),
+                state: if bomb.is_exploding() { "exploding" } else { "burning" }.to_owned(),
+            })
+            .collect(),
+    }
+}
+
+fn name_of(condition: Condition, position: Option<Position>) -> String {
+    let name = match condition {
+        _ if position.is_none() => "gone",
+        Condition::Healthy => "healthy",
+        Condition::Frozen { .. } => "frozen",
+        Condition::Knocked { .. } => "knocked",
+        Condition::Dying => "dying",
+    };
+    name.to_owned()
 }
 
 impl Replay {
-    pub fn igor_moves_like_in_the_real_game(&self) {
-        self.compare("Igor", |frame| vec![Sighting { position: frame.igor, state: String::new() }]);
-        self.ends_like_in_the_real_game();
+    pub fn is_exactly_like_the_real_game(&self) {
+        for (number, (real, fast)) in self.real.frames.iter().zip(&self.frames).enumerate() {
+            compare(number, "Igor", &real.igor(), &fast.igor());
+            compare(number, "enemies", &real.enemies, &fast.enemies);
+            compare(number, "bombs", &real.bombs, &fast.bombs);
+            assert_eq!(real.dice, fast.dice, "frame {number}, dice");
+        }
+        assert_eq!(self.outcome, self.real.outcome);
+        assert_eq!(self.frames.len(), self.real.frames.len(), "frames played");
     }
 
     pub fn igor_dies(&self) {
         assert_eq!(self.outcome, Outcome::Died);
     }
+}
 
-    fn ends_like_in_the_real_game(&self) {
-        assert_eq!(self.outcome, self.real.outcome);
-        assert_eq!(self.frames.len(), self.real.frames.len(), "frames played");
-    }
+fn compare(number: usize, who: &str, real: &[Sighting], fast: &[Sighting]) {
+    let is_same = real.len() == fast.len() && real.iter().zip(fast).all(|(a, b)| a.is_like(b));
+    assert!(is_same, "frame {number}, {who}: {}", difference(&real, &fast));
+}
 
-    fn compare(&self, who: &str, look: impl Fn(&Frame) -> Vec<Sighting>) {
-        for (number, (real, fast)) in self.real.frames.iter().zip(&self.frames).enumerate() {
-            let (real, fast) = (look(real), look(fast));
-            let is_same = real.len() == fast.len() && real.iter().zip(&fast).all(|(a, b)| a.is_like(b));
-            assert!(is_same, "frame {number}, {who}: {}", difference(&real, &fast));
-        }
+impl Frame {
+    fn igor(&self) -> [Sighting; 1] {
+        [Sighting { position: self.igor, state: "healthy".to_owned() }]
     }
 }
 
@@ -111,10 +145,23 @@ fn some_entrance() -> Entrance {
     Entrance {
         position: Position { x: 70.0, y: 139.0 },
         velocity: Velocity { x: 0.0, y: 0.0 },
+        falling_from: Some(380.0),
         shield_left: 0.0,
         cycles_per_frame: 0.8,
         cycles_per_frame_before_transition: 0.8,
+        facing: Direction::Right,
         dice: 1,
+        rolls_for_the_items: 0,
         shaking: Shaking { left: 0.0, power: 0.0, total: 0.0 },
     }
+}
+
+pub fn recordings_of_the_build_folder() -> Vec<String> {
+    let folder = std::fs::read_dir("../build/recordings").expect("no recordings: run tas/record_scenes.py");
+    let mut names: Vec<String> = folder
+        .map(|file| file.unwrap().path().file_stem().unwrap().to_string_lossy().into_owned())
+        .map(|name| format!("../../../build/recordings/{name}"))
+        .collect();
+    names.sort();
+    names
 }

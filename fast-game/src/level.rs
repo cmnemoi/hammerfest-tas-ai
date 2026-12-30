@@ -1,10 +1,12 @@
 mod file;
+mod terrain;
 
-use crate::geometry::Cell;
+use crate::geometry::{COLUMNS, Cell, ROWS};
 use std::{fmt, path::Path};
+pub use terrain::Spot;
+use terrain::Terrain;
 
-const COLUMNS: usize = 20;
-const ROWS: usize = 25;
+const HIGHEST_CLIMB: i32 = 4;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Tile {
@@ -26,6 +28,7 @@ impl Tile {
 pub enum EnemyKind {
     Cherry,
     Orange,
+    Apple,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -36,9 +39,13 @@ pub struct EnemySpawn {
 
 #[derive(Clone, Debug)]
 pub struct Level {
-    tiles: [[Tile; ROWS]; COLUMNS],
+    tiles: Tiles,
+    terrain: Terrain,
     enemies: Vec<EnemySpawn>,
 }
+
+#[derive(Clone, Debug)]
+pub struct Tiles([[Tile; ROWS]; COLUMNS]);
 
 impl Level {
     pub fn load(path: &Path) -> Result<Level, LevelError> {
@@ -50,7 +57,8 @@ impl Level {
     pub fn parse(text: &str) -> Result<Level, LevelError> {
         let mut tiles = file::read_tiles(text)?;
         turn_covered_platforms_into_walls(&mut tiles);
-        Ok(Level { tiles, enemies: file::read_enemies(text)? })
+        let tiles = Tiles(tiles);
+        Ok(Level { terrain: Terrain::of(&tiles), tiles, enemies: file::read_enemies(text)? })
     }
 
     pub fn enemies(&self) -> &[EnemySpawn] {
@@ -58,15 +66,11 @@ impl Level {
     }
 
     pub fn tile_at(&self, cell: Cell) -> Tile {
-        let Ok(column) = usize::try_from(cell.column) else { return outside_unless_above(cell) };
-        if column >= COLUMNS {
-            return outside_unless_above(cell);
-        }
-        if cell.row <= 0 {
-            // The game never lets anyone stand on the top row.
-            return if self.tiles[column][0].is_solid() { Tile::Wall } else { Tile::Open };
-        }
-        self.tiles[column].get(cell.row as usize).copied().unwrap_or(Tile::Outside)
+        self.tiles.at(cell)
+    }
+
+    pub fn spot(&self, cell: Cell) -> Spot {
+        self.terrain.at(cell)
     }
 
     pub fn is_ground(&self, cell: Cell) -> bool {
@@ -75,6 +79,29 @@ impl Level {
 
     pub fn is_solid(&self, cell: Cell) -> bool {
         self.tile_at(cell).is_solid()
+    }
+
+    /// The number of solid cells above each other, unless the wall is too high to be climbed.
+    pub fn wall_height(&self, foot: Cell) -> Option<i32> {
+        self.tiles.wall_height(foot)
+    }
+}
+
+impl Tiles {
+    fn wall_height(&self, foot: Cell) -> Option<i32> {
+        (0..HIGHEST_CLIMB).find(|&height| !self.at(foot.shifted(0, -height)).is_solid())
+    }
+
+    pub fn at(&self, cell: Cell) -> Tile {
+        let Ok(column) = usize::try_from(cell.column) else { return outside_unless_above(cell) };
+        if column >= COLUMNS {
+            return outside_unless_above(cell);
+        }
+        if cell.row <= 0 {
+            // The game never lets anyone stand on the top row.
+            return if self.0[column][0].is_solid() { Tile::Wall } else { Tile::Open };
+        }
+        self.0[column].get(cell.row as usize).copied().unwrap_or(Tile::Outside)
     }
 }
 

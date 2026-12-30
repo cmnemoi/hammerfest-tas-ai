@@ -1,4 +1,6 @@
 pub const CELL_SIZE: f64 = 20.0;
+pub const COLUMNS: usize = 20;
+pub const ROWS: usize = 25;
 const HALF_CELL: f64 = CELL_SIZE / 2.0;
 
 /// A point of the screen. For a character it is the middle of its feet.
@@ -24,9 +26,22 @@ impl Position {
         Position { y: self.y + height, ..self }
     }
 
+    /// Whether two boxes standing on these points touch each other.
+    pub fn overlaps(self, own: Size, other: Position, others: Size) -> bool {
+        (other.x - self.x).abs() < f64::midpoint(own.width, others.width)
+            && self.y > other.y - others.height
+            && other.y > self.y - own.height
+    }
+
     pub fn distance_to(self, other: Position) -> f64 {
         (other.x - self.x).hypot(other.y - self.y)
     }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Size {
+    pub width: f64,
+    pub height: f64,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -38,6 +53,11 @@ pub struct Cell {
 impl Cell {
     pub fn standing_position(self) -> Position {
         Position { x: f64::from(self.column) * CELL_SIZE + HALF_CELL, y: f64::from(self.row + 1) * CELL_SIZE }
+    }
+
+    pub fn is_on_the_screen(self) -> bool {
+        usize::try_from(self.column).is_ok_and(|column| column < COLUMNS)
+            && usize::try_from(self.row).is_ok_and(|row| row < ROWS)
     }
 
     pub fn left(self) -> Cell {

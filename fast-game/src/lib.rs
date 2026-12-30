@@ -4,16 +4,25 @@
 //! recordings of the real game, so a rule that differs from it is a bug here.
 
 mod body;
+mod bomb;
 mod clock;
+mod dice;
+mod enemy;
 mod entrance;
 mod game;
 mod geometry;
 mod igor;
 mod keys;
 mod level;
+mod particle;
+mod pip;
+mod shaking;
+mod stage;
 
-pub use entrance::{Entrance, Shaking};
+pub use enemy::Condition;
+pub use entrance::Entrance;
 pub use game::{Game, Outcome};
 pub use geometry::{Cell, Position, Velocity};
 pub use keys::{Direction, Keys, UnknownKey};
 pub use level::{EnemyKind, EnemySpawn, Level, LevelError, Tile};
+pub use shaking::Shaking;

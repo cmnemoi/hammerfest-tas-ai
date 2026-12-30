@@ -1,0 +1,427 @@
+mod habits;
+mod look;
+mod moves;
+
+use crate::body::{Body, Traveller, advance};
+use crate::dice::Dice;
+use crate::geometry::{Cell, Position, Velocity};
+use crate::igor::Igor;
+use crate::keys::Direction;
+use crate::level::{EnemySpawn, Tile};
+use crate::particle::{Splinters, raise_dust, scatter};
+use crate::pip::Pip;
+use crate::stage::Stage;
+use habits::Habits;
+use look::{Gesture, Look};
+
+const WALKING_SPEED: f64 = 2.0;
+const EXTRA_SPEED_PER_ANGER: f64 = 0.7;
+/// Nightmare, one of the unlocked options, makes the enemies angry from the start.
+const ANGER_AT_FIRST: u32 = 1;
+const MOST_ANGER: u32 = 3;
+const CLOSE_TO_IGOR: f64 = 110.0;
+const TOUCHING_IGOR: f64 = 20.0;
+const FREEZE: f64 = 160.0;
+const KNOCK: f64 = 120.0;
+const FALL_FACTOR_OF_ICE: f64 = 2.3;
+const FALL_FACTOR_WHEN_KNOCKED: f64 = 1.5;
+const FALL_FACTOR_OF_THE_DEAD: f64 = 1.75;
+const LEAP_OF_THE_DEAD: f64 = 10.0;
+const DEADLY_SPEED: f64 = 4.0;
+const KNOCKING_SPEED: f64 = 2.0;
+const DUSTY_FALL: f64 = 80.0;
+const SPEED_THAT_CRACKS_ICE: f64 = 4.0;
+const CYCLES_BETWEEN_CRACKS: f64 = 10.0;
+const CRACK_SHAKING: (f64, f64) = (6.4, 2.0);
+const DEATH_SHAKING: (f64, f64) = (10.0, 3.0);
+const SPEED_THAT_LEAVES_A_TRAIL: f64 = 2.0;
+const ROLLS_PER_TRAIL_SPARK: usize = 5;
+const CYCLES_BEFORE_SPITTING: f64 = 96.0;
+const CHANCE_TO_SPIT: i32 = 20;
+const AIMING: f64 = 20.0;
+const REST_AFTER_SPITTING: f64 = 12.0;
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Condition {
+    Healthy,
+    Frozen {
+        left: f64,
+    },
+    Knocked {
+        left: f64,
+    },
+    /// Killed, but still falling out of the screen. The level is not over yet.
+    Dying,
+}
+
+/// What an enemy will do once its delay is over.
+#[derive(Clone, Copy, Debug)]
+enum Plan {
+    Move { velocity: Velocity, delay: f64 },
+    Spit { delay: f64 },
+    WalkAgain { delay: f64 },
+}
+
+#[derive(Clone, Copy, Debug)]
+pub struct Enemy {
+    number: usize,
+    habits: Habits,
+    look: Look,
+    pub body: Body,
+    facing: Direction,
+    pub condition: Condition,
+    plan: Option<Plan>,
+    anger: u32,
+    has_looked_for_igor: bool,
+    is_near_igor: bool,
+    cycles_before_spitting: f64,
+    cycles_before_next_crack: f64,
+    pub is_gone: bool,
+}
+
+pub fn appear(spawns: &[EnemySpawn], dice: &mut Dice) -> Vec<Enemy> {
+    spawns.iter().enumerate().map(|(number, spawn)| Enemy::appear(number, *spawn, dice)).collect()
+}
+
+pub fn update_all(stage: &mut Stage) {
+    for index in 0..stage.enemies.len() {
+        let mut enemy = stage.enemies[index];
+        if !enemy.is_gone {
+            enemy.update(stage);
+            stage.enemies[index] = enemy;
+        }
+    }
+}
+
+/// Things touch each other when one of them enters a cell that the other occupies.
+pub fn meet_igor(igor: &mut Igor, stage: &Stage) {
+    let cell = igor.body.position.cell();
+    if stage.enemies.iter().any(|enemy| enemy.occupies(cell) && enemy.is_deadly_at(igor.body.position)) {
+        igor.die();
+    }
+}
+
+impl Enemy {
+    fn appear(number: usize, spawn: EnemySpawn, dice: &mut Dice) -> Enemy {
+        let facing = if dice.roll_a_side() < 0.0 { Direction::Left } else { Direction::Right };
+        Enemy {
+            number,
+            habits: Habits::of(spawn.kind),
+            look: Look::of(spawn.kind),
+            body: Body::at(spawn.cell.standing_position().lowered(-1.0)),
+            facing,
+            condition: Condition::Healthy,
+            plan: None,
+            anger: ANGER_AT_FIRST,
+            has_looked_for_igor: false,
+            is_near_igor: false,
+            cycles_before_spitting: CYCLES_BEFORE_SPITTING,
+            cycles_before_next_crack: 0.0,
+            is_gone: false,
+        }
+    }
+
+    pub fn is_dying(&self) -> bool {
+        self.condition == Condition::Dying
+    }
+
+    pub fn freeze(&mut self) {
+        if self.is_dying() {
+            return;
+        }
+        self.condition = Condition::Frozen { left: FREEZE };
+        self.body.fall_factor = FALL_FACTOR_OF_ICE;
+        self.body.slides = true;
+        self.body.bumps_into_platform_sides = true;
+        self.plan = None;
+        self.look.change_to(Gesture::Frozen);
+    }
+
+    fn update(&mut self, stage: &mut Stage) {
+        let cycles = stage.clock.cycles_per_frame();
+        self.cycles_before_next_crack -= cycles;
+        self.spit_if_wanted(cycles, stage);
+        self.look_for_igor(stage);
+        self.recover(cycles);
+        self.follow_the_plan(cycles, stage);
+        self.look.animate(cycles);
+        advance(self, stage);
+        if self.body.is_below_the_screen() {
+            let (cycles, power) = DEATH_SHAKING;
+            stage.shaking.start(cycles, power);
+            self.condition = Condition::Dying;
+            self.is_gone = true;
+        }
+        self.body.stay_inside_the_borders();
+        self.leave_a_trail(stage);
+        self.face_the_way();
+        self.look_like_falling();
+    }
+
+    fn look_like_falling(&mut self) {
+        if self.is_healthy() && !self.body.is_stable && self.look.gesture() == Gesture::Walking {
+            self.look.change_to(Gesture::InTheAir);
+        }
+    }
+
+    fn look_for_igor(&mut self, stage: &mut Stage) {
+        if !self.has_looked_for_igor {
+            let _only_player = stage.dice.roll(1);
+            self.has_looked_for_igor = true;
+        }
+        let sight = CLOSE_TO_IGOR * f64::from(self.anger + 1);
+        self.is_near_igor =
+            self.is_healthy() && self.body.position.distance_to(stage.igor.body.position) <= sight;
+    }
+
+    fn recover(&mut self, cycles: f64) {
+        match self.condition {
+            Condition::Frozen { left } if left <= cycles => self.melt(),
+            Condition::Frozen { left } => self.condition = Condition::Frozen { left: left - cycles },
+            Condition::Knocked { left } if left <= cycles => self.wake_up(),
+            Condition::Knocked { left } => self.condition = Condition::Knocked { left: left - cycles },
+            Condition::Healthy | Condition::Dying => {}
+        }
+    }
+
+    fn melt(&mut self) {
+        self.anger = (self.anger + 1).min(MOST_ANGER);
+        self.body.slides = false;
+        self.wake_up();
+    }
+
+    fn wake_up(&mut self) {
+        self.condition = Condition::Healthy;
+        self.body.fall_factor = 1.0;
+        self.body.bumps_into_platform_sides = false;
+        self.plan = None;
+        self.walk();
+        if !self.body.is_stable {
+            self.look.change_to(Gesture::InTheAir);
+        }
+    }
+
+    fn follow_the_plan(&mut self, cycles: f64, stage: &mut Stage) {
+        let Some(plan) = &mut self.plan else { return };
+        let (Plan::Move { delay, .. } | Plan::Spit { delay } | Plan::WalkAgain { delay }) = plan;
+        *delay -= cycles;
+        if *delay > 0.0 {
+            return;
+        }
+        match self.plan.take() {
+            Some(Plan::Move { velocity, .. }) => self.start_moving(velocity),
+            Some(Plan::Spit { .. }) => {
+                self.plan = Some(Plan::WalkAgain { delay: REST_AFTER_SPITTING });
+                self.halt();
+                self.look.change_to(Gesture::Spitting);
+                stage.pips.push(Pip::spat_from(self.body.position, self.facing));
+            }
+            Some(Plan::WalkAgain { .. }) if self.is_ready() => self.start_moving(self.walking_velocity()),
+            Some(Plan::WalkAgain { .. }) | None => {}
+        }
+    }
+
+    fn start_moving(&mut self, velocity: Velocity) {
+        self.body.velocity = velocity;
+        if velocity.y == 0.0 {
+            self.look.change_to(Gesture::Walking);
+        } else {
+            self.body.is_stable = false;
+            self.look.change_to(Gesture::InTheAir);
+        }
+    }
+
+    fn spit_if_wanted(&mut self, cycles: f64, stage: &mut Stage) {
+        if self.cycles_before_spitting > 0.0 {
+            self.cycles_before_spitting -= cycles;
+        }
+        let can_spit = self.habits.spits_pips && self.cycles_before_spitting <= 0.0 && self.is_ready();
+        if can_spit && stage.dice.roll(1000) < CHANCE_TO_SPIT {
+            self.plan = Some(Plan::Spit { delay: AIMING });
+            self.halt();
+            self.look.change_to(Gesture::TakingAim);
+        }
+    }
+
+    fn walk(&mut self) {
+        if self.is_ready() {
+            self.plan = Some(Plan::Move { velocity: self.walking_velocity(), delay: 0.0 });
+            self.look.change_to(Gesture::Walking);
+        }
+    }
+
+    fn walking_velocity(&self) -> Velocity {
+        let speed = WALKING_SPEED * (1.0 + EXTRA_SPEED_PER_ANGER * f64::from(self.anger));
+        Velocity { x: self.facing.sign() * speed, y: 0.0 }
+    }
+
+    fn halt(&mut self) {
+        if !self.is_stunned() {
+            self.body.velocity.x = 0.0;
+        }
+        self.body.velocity.y = 0.0;
+    }
+
+    fn turn_back(&mut self) {
+        self.body.velocity.x = -self.body.velocity.x;
+        if !self.is_stunned() {
+            self.facing = self.facing.opposite();
+        }
+    }
+
+    fn face_the_way(&mut self) {
+        if self.is_stunned() {
+            return;
+        }
+        if self.body.velocity.x < 0.0 {
+            self.facing = Direction::Left;
+        } else if self.body.velocity.x > 0.0 {
+            self.facing = Direction::Right;
+        }
+    }
+
+    /// Sparks behind the ice: nobody touches them, but each one rolls dice.
+    fn leave_a_trail(&self, stage: &mut Stage) {
+        if self.is_frozen() && self.body.is_stable && self.body.velocity.x.abs() > SPEED_THAT_LEAVES_A_TRAIL {
+            let sparks = stage.dice.roll(5) as usize + 2;
+            stage.dice.skip(sparks * ROLLS_PER_TRAIL_SPARK);
+        }
+    }
+
+    fn is_ready(&self) -> bool {
+        self.is_healthy() && self.body.is_stable && self.plan.is_none()
+    }
+
+    fn is_healthy(&self) -> bool {
+        self.condition == Condition::Healthy
+    }
+
+    fn is_frozen(&self) -> bool {
+        matches!(self.condition, Condition::Frozen { .. })
+    }
+
+    fn is_stunned(&self) -> bool {
+        matches!(self.condition, Condition::Frozen { .. } | Condition::Knocked { .. })
+    }
+
+    /// Enemies occupy one more cell than the others, under their feet.
+    fn occupies(&self, cell: Cell) -> bool {
+        let feet = self.body.position.cell();
+        !self.is_gone
+            && cell.is_on_the_screen()
+            && [feet, feet.left(), feet.right(), feet.above(), feet.below()].contains(&cell)
+    }
+
+    fn is_deadly_at(&self, position: Position) -> bool {
+        self.is_healthy() && self.body.position.distance_to(position) <= TOUCHING_IGOR
+    }
+
+    fn meet_other_enemies(&mut self, stage: &mut Stage) {
+        let cell = self.body.position.cell();
+        let own_number = self.number;
+        for other in stage.enemies.iter_mut().filter(|other| other.number != own_number) {
+            let is_touching = other.occupies(cell)
+                && !other.is_dying()
+                && !self.is_dying()
+                && self.body.position.overlaps(self.look.size(), other.body.position, other.look.size());
+            if is_touching {
+                self.strike(other);
+                other.strike(self);
+            }
+        }
+    }
+
+    /// A block of ice kills or knocks what it runs into.
+    fn strike(&self, other: &mut Enemy) {
+        if !self.is_frozen() || other.is_frozen() {
+            return;
+        }
+        let Velocity { x, y } = self.body.velocity;
+        let speed = x.hypot(y);
+        if speed >= DEADLY_SPEED {
+            other.die(x);
+        } else if speed >= KNOCKING_SPEED {
+            other.knock();
+        }
+    }
+
+    fn die(&mut self, drift: f64) {
+        self.condition = Condition::Dying;
+        self.body.velocity = Velocity { x: drift, y: -LEAP_OF_THE_DEAD };
+        self.body.has_substance = false;
+        self.body.fall_factor = FALL_FACTOR_OF_THE_DEAD;
+        self.plan = None;
+    }
+
+    fn knock(&mut self) {
+        self.condition = Condition::Knocked { left: KNOCK };
+        self.body.fall_factor = FALL_FACTOR_WHEN_KNOCKED;
+        self.body.bumps_into_platform_sides = true;
+        self.plan = None;
+        self.look.change_to(Gesture::Knocked);
+    }
+
+    fn crack(&mut self, stage: &mut Stage) {
+        if !self.is_frozen() || self.body.velocity.x.abs() < SPEED_THAT_CRACKS_ICE {
+            return;
+        }
+        if self.cycles_before_next_crack <= 0.0 {
+            let (cycles, power) = CRACK_SHAKING;
+            stage.shaking.start(cycles, power);
+            let count = stage.dice.roll(4) as usize + 1;
+            scatter(Splinters::OfAnEnemy, self.body.position, count, stage);
+            self.cycles_before_next_crack = CYCLES_BETWEEN_CRACKS;
+        }
+        if self.body.is_stable {
+            raise_dust(&mut stage.dice);
+        }
+    }
+}
+
+impl Traveller for Enemy {
+    fn body(&mut self) -> &mut Body {
+        &mut self.body
+    }
+
+    fn hit_a_wall(&mut self, stage: &mut Stage) {
+        self.climb_if_possible(stage);
+        let is_inside_a_wall = stage.level.tile_at(self.body.position.cell()) == Tile::Wall;
+        let can_turn_back = !self.is_healthy() || self.body.is_stable;
+        if !self.body.ends_its_travel && !is_inside_a_wall && can_turn_back {
+            self.turn_back();
+        }
+        self.crack(stage);
+    }
+
+    fn land(&mut self, fallen_height: f64, stage: &mut Stage) {
+        self.body.settle_on_the_ground(stage);
+        if self.is_frozen() {
+            let count = stage.dice.roll(3) as usize + 2;
+            scatter(Splinters::OfAnEnemy, self.body.position, count, stage);
+            if fallen_height >= DUSTY_FALL {
+                raise_dust(&mut stage.dice);
+            }
+        }
+        self.halt();
+        self.walk();
+    }
+
+    fn enter_a_cell(&mut self, stage: &mut Stage) {
+        let spot = stage.level.spot(self.body.position.cell());
+        if self.body.is_stable && spot.is_next_to_an_edge {
+            self.reach_an_edge(stage);
+            self.body.ends_its_travel = true;
+        } else {
+            let igor = stage.igor.body.position;
+            if stage.igor.occupies(self.body.position.cell()) && self.is_deadly_at(igor) {
+                stage.igor.die();
+            }
+            self.meet_other_enemies(stage);
+        }
+        self.jump_up_if_wanted(stage);
+    }
+
+    fn end_the_travel(&mut self) {
+        self.body.ignores_friction = self.is_ready();
+    }
+}

@@ -1,32 +1,168 @@
-use crate::body::Body;
-use crate::clock::Clock;
-use crate::geometry::{Position, Velocity};
-use crate::keys::Keys;
+use crate::body::{Body, Traveller, advance};
+use crate::bomb::Bomb;
+use crate::enemy;
+use crate::entrance::Entrance;
+use crate::geometry::{Cell, Position, Size};
+use crate::keys::{Direction, Keys};
+use crate::particle::raise_dust;
+use crate::pip;
+use crate::stage::Stage;
 
 /// Two unlocked options of the game, nightmare and boost, make Igor faster.
 const WALKING_SPEED: f64 = 4.3 * 1.6;
 const JUMP_SPEED: f64 = 18.7;
+const LIFT_OF_A_DROPPED_BOMB: f64 = 7.0;
 const BRAKING_FRICTION: f64 = 0.70;
 const BRAKING_FACTOR: f64 = 0.8;
 const FALL_FACTOR: f64 = 1.1;
+const DUSTY_FALL: f64 = 80.0;
+const REACH_ON_THE_GROUND: f64 = 20.0;
+const REACH_IN_THE_AIR: f64 = 30.0;
+const MOST_BURNING_BOMBS: usize = 2;
+const HIGHEST_STEP: i32 = 1;
+const SIZE: Size = Size { width: 31.0, height: 44.0 };
 
 #[derive(Clone, Copy, Debug)]
 pub struct Igor {
     pub body: Body,
+    facing: Direction,
+    shield_left: f64,
+    pub is_dead: bool,
+    /// Igor does not obey until he is in the screen.
+    is_above_the_screen: bool,
+    is_bomb_key_released: bool,
+    is_down_key_released: bool,
 }
 
 impl Igor {
-    pub fn entering(position: Position, velocity: Velocity) -> Igor {
-        Igor { body: Body { position, velocity, fall_factor: FALL_FACTOR, is_stable: false } }
+    pub fn entering(entrance: &Entrance) -> Igor {
+        let body = Body {
+            velocity: entrance.velocity,
+            fall_factor: FALL_FACTOR,
+            ignores_next_gravity: false,
+            bumps_into_platform_sides: true,
+            fall_start: entrance.falling_from,
+            ..Body::at(entrance.position)
+        };
+        Igor {
+            body,
+            facing: entrance.facing,
+            shield_left: entrance.shield_left,
+            is_dead: false,
+            is_above_the_screen: true,
+            is_bomb_key_released: true,
+            is_down_key_released: true,
+        }
     }
 
-    pub fn obey(&mut self, keys: Keys, clock: Clock) {
+    pub fn update(&mut self, keys: Keys, stage: &mut Stage) {
+        if self.is_above_the_screen {
+            self.is_above_the_screen = self.body.position.cell().row < 0;
+        } else {
+            self.obey(keys, stage);
+        }
+        self.shield_left -= stage.clock.cycles_per_frame();
+        advance(self, stage);
+        self.body.stay_inside_the_borders();
+    }
+
+    pub fn die(&mut self) {
+        if self.shield_left <= 0.0 {
+            self.is_dead = true;
+        }
+    }
+
+    /// Characters are in the cell of their feet, but also occupy the ones around.
+    pub fn occupies(&self, cell: Cell) -> bool {
+        let feet = self.body.position.cell();
+        cell.is_on_the_screen() && [feet, feet.left(), feet.right(), feet.above()].contains(&cell)
+    }
+
+    pub fn overlaps(&self, position: Position, size: Size) -> bool {
+        self.body.position.overlaps(SIZE, position, size)
+    }
+
+    fn obey(&mut self, keys: Keys, stage: &mut Stage) {
         match keys.direction {
-            Some(direction) => self.body.velocity.x = direction.sign() * WALKING_SPEED,
-            None => self.body.velocity.x *= clock.friction(BRAKING_FRICTION) * BRAKING_FACTOR,
+            Some(direction) => {
+                self.body.velocity.x = direction.sign() * WALKING_SPEED;
+                self.facing = direction;
+            }
+            None => self.body.velocity.x *= stage.clock.friction(BRAKING_FRICTION) * BRAKING_FACTOR,
         }
         if self.body.is_stable && keys.jump {
             self.body.velocity.y = -JUMP_SPEED;
         }
+        self.is_bomb_key_released |= !keys.bomb;
+        self.is_down_key_released |= !keys.down;
+        if keys.bomb && self.is_bomb_key_released {
+            self.is_bomb_key_released = false;
+            self.drop_or_kick_a_bomb(stage);
+        } else if keys.down && self.is_down_key_released {
+            self.is_down_key_released = false;
+            for bomb in self.bombs_within_reach(stage) {
+                bomb.kick_upwards(self.facing);
+            }
+        }
+    }
+
+    fn drop_or_kick_a_bomb(&mut self, stage: &mut Stage) {
+        let climbs_a_step = self.faces_a_step(stage);
+        let mut has_kicked = false;
+        for bomb in self.bombs_within_reach(stage) {
+            bomb.kick(self.facing, climbs_a_step);
+            has_kicked = true;
+        }
+        let burning_bombs = stage.bombs.iter().filter(|bomb| !bomb.is_exploding()).count();
+        if !has_kicked && burning_bombs < MOST_BURNING_BOMBS {
+            stage.bombs.push(self.drop_a_bomb(climbs_a_step));
+        }
+    }
+
+    /// In the air, dropping a bomb lifts Igor and throws the bomb.
+    fn drop_a_bomb(&mut self, climbs_a_step: bool) -> Bomb {
+        let mut bomb = Bomb::dropped_at(self.body.position);
+        if !self.body.is_stable {
+            let vertical_speed = self.body.velocity.y;
+            if vertical_speed > -LIFT_OF_A_DROPPED_BOMB {
+                self.body.velocity.y = -LIFT_OF_A_DROPPED_BOMB;
+            }
+            bomb.kick(self.facing, climbs_a_step);
+        }
+        bomb
+    }
+
+    fn bombs_within_reach<'stage>(&self, stage: &'stage mut Stage) -> impl Iterator<Item = &'stage mut Bomb> {
+        let reach = if self.body.is_stable { REACH_ON_THE_GROUND } else { REACH_IN_THE_AIR };
+        let position = self.body.position;
+        stage.bombs.iter_mut().filter(move |bomb| bomb.body.position.distance_to(position) <= reach)
+    }
+
+    fn faces_a_step(&self, stage: &Stage) -> bool {
+        let spot = stage.level.spot(self.body.position.cell());
+        let cell = self.body.position.cell();
+        let (climb, wall) = match self.facing {
+            Direction::Left => (spot.climb_on_the_left, cell.left()),
+            Direction::Right => (spot.climb_on_the_right, cell.right()),
+        };
+        climb.is_some() && stage.level.wall_height(wall).is_none_or(|height| height <= HIGHEST_STEP)
+    }
+}
+
+impl Traveller for Igor {
+    fn body(&mut self) -> &mut Body {
+        &mut self.body
+    }
+
+    fn land(&mut self, fallen_height: f64, stage: &mut Stage) {
+        self.body.settle_on_the_ground(stage);
+        if fallen_height >= DUSTY_FALL {
+            raise_dust(&mut stage.dice);
+        }
+    }
+
+    fn enter_a_cell(&mut self, stage: &mut Stage) {
+        enemy::meet_igor(self, stage);
+        pip::meet_igor(self, stage);
     }
 }

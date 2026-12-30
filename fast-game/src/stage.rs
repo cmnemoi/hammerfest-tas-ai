@@ -1,0 +1,32 @@
+use crate::bomb::Bomb;
+use crate::clock::Clock;
+use crate::dice::Dice;
+use crate::enemy::Enemy;
+use crate::igor::Igor;
+use crate::level::Level;
+use crate::particle::Particle;
+use crate::pip::Pip;
+use crate::shaking::Shaking;
+
+/// Everything there is in a level being played.
+///
+/// Whoever is being updated is taken out of the stage, changed, then put back: until then the
+/// stage shows them as they were.
+#[derive(Clone, Debug)]
+pub struct Stage<'level> {
+    pub level: &'level Level,
+    pub clock: Clock,
+    pub dice: Dice,
+    pub shaking: Shaking,
+    pub igor: Igor,
+    pub enemies: Vec<Enemy>,
+    pub bombs: Vec<Bomb>,
+    pub particles: Vec<Particle>,
+    pub pips: Vec<Pip>,
+}
+
+impl Stage<'_> {
+    pub fn is_clear(&self) -> bool {
+        self.enemies.iter().all(|enemy| enemy.is_gone)
+    }
+}

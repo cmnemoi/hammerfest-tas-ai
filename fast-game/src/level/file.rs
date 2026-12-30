@@ -1,7 +1,7 @@
 //! Reads the `.lvl` files of the game.
 
-use super::{COLUMNS, EnemyKind, EnemySpawn, LevelError, ROWS, Tile};
-use crate::geometry::Cell;
+use super::{EnemyKind, EnemySpawn, LevelError, Tile};
+use crate::geometry::{COLUMNS, Cell, ROWS};
 
 pub fn read_tiles(text: &str) -> Result<[[Tile; ROWS]; COLUMNS], LevelError> {
     const SECTION: &str = "plateformes";
@@ -36,6 +36,7 @@ fn read_enemy(text: &str) -> Result<EnemySpawn, LevelError> {
     let kind = match attribute(text, "id")? {
         "bad_cerise" => EnemyKind::Cherry,
         "bad_orange" => EnemyKind::Orange,
+        "bad_pomme" => EnemyKind::Apple,
         other => return Err(LevelError::NotSupported(format!("enemy {other}"))),
     };
     let cell = Cell { column: read_coordinate(text, "x")?, row: read_coordinate(text, "y")? };

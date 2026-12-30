@@ -13,6 +13,13 @@ impl Direction {
             Direction::Right => 1.0,
         }
     }
+
+    pub fn opposite(self) -> Direction {
+        match self {
+            Direction::Left => Direction::Right,
+            Direction::Right => Direction::Left,
+        }
+    }
 }
 
 /// The keys held during one frame.

@@ -1,0 +1,96 @@
+//! Each scene was recorded in the real game. The fast game gets the same keys and must show the
+//! same thing at every frame, up to the state of the dice.
+
+mod support;
+
+use support::{level_without_enemies, recordings_of_the_build_folder, replay_of};
+
+#[test]
+fn igor_walks_brakes_and_falls() {
+    replay_of("walking").is_exactly_like_the_real_game();
+}
+
+#[test]
+fn igor_jumps() {
+    replay_of("jumping").is_exactly_like_the_real_game();
+}
+
+#[test]
+fn igor_bumps_into_the_side_of_a_ledge() {
+    replay_of("jumping_against_a_ledge").is_exactly_like_the_real_game();
+}
+
+#[test]
+fn igor_lands_on_top_of_a_ledge_he_was_crossing() {
+    replay_of("landing_through_a_ledge").is_exactly_like_the_real_game();
+}
+
+#[test]
+fn igor_dies_when_he_falls_out_of_the_level_before_its_last_enemy() {
+    let replay = replay_of("falling_out");
+
+    replay.is_exactly_like_the_real_game();
+    replay.igor_dies();
+}
+
+#[test]
+fn igor_leaves_a_level_without_enemies_by_falling_out_of_it() {
+    let mut game = level_without_enemies();
+
+    game.igor_falls_until_the_end();
+    game.igor_has_left();
+}
+
+#[test]
+fn igor_enters_a_level_with_the_speed_of_his_last_jump() {
+    replay_of("entering_while_jumping").is_exactly_like_the_real_game();
+}
+
+#[test]
+fn igor_drops_bombs() {
+    replay_of("dropping_bombs").is_exactly_like_the_real_game();
+}
+
+#[test]
+fn igor_kicks_bombs() {
+    replay_of("kicking_bombs").is_exactly_like_the_real_game();
+}
+
+#[test]
+fn oranges_jump_over_gaps() {
+    replay_of("an_orange_jumping_over_gaps").is_exactly_like_the_real_game();
+}
+
+#[test]
+fn apples_spit_pips() {
+    replay_of("an_apple_spitting").is_exactly_like_the_real_game();
+}
+
+#[test]
+fn apples_climb_down_from_their_platform() {
+    replay_of("an_apple_climbing_down").is_exactly_like_the_real_game();
+}
+
+#[test]
+fn fast_ice_kills_enemies() {
+    replay_of("killing_three_enemies_with_ice").is_exactly_like_the_real_game();
+}
+
+#[test]
+fn slow_ice_knocks_enemies() {
+    replay_of("knocking_an_enemy_with_slow_ice").is_exactly_like_the_real_game();
+}
+
+#[test]
+fn enemies_come_out_of_the_ice_angrier() {
+    replay_of("ice_melting").is_exactly_like_the_real_game();
+}
+
+#[test]
+#[ignore = "needs the recordings made by tas/record_scenes.py in build/recordings"]
+fn random_games_are_all_the_same() {
+    for name in recordings_of_the_build_folder() {
+        println!("{name}");
+        replay_of(&name).is_exactly_like_the_real_game();
+    }
+}

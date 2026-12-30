@@ -1,6 +1,6 @@
-use crate::clock::Clock;
-use crate::geometry::{CELL_SIZE, Position, Velocity};
-use crate::level::Level;
+use crate::geometry::{Cell, Position, Velocity};
+use crate::level::Tile;
+use crate::stage::Stage;
 
 const RISING_GRAVITY: f64 = 1.0;
 const FALLING_GRAVITY: f64 = 0.9;
@@ -8,88 +8,277 @@ const GROUND_FRICTION: f64 = 0.97;
 const HORIZONTAL_AIR_FRICTION: f64 = 0.93;
 const VERTICAL_AIR_FRICTION: f64 = 0.86;
 const SLOWEST_SPEED: f64 = 0.2;
-const HALF_BODY: f64 = CELL_SIZE / 2.0;
+const BLAST_ON_THE_GROUND: f64 = -5.0;
+const FASTEST_BLAST: f64 = -10.0;
+const LONGEST_STRIDE: f64 = 20.0;
 const LEFT_BORDER: f64 = 10.0;
 const RIGHT_BORDER: f64 = 390.0;
+pub const BOTTOM_OF_THE_SCREEN: f64 = 550.0;
 
 /// What moves in a level, whoever it is.
 #[derive(Clone, Copy, Debug)]
 pub struct Body {
     pub position: Position,
+    pub previous_position: Position,
     pub velocity: Velocity,
     pub fall_factor: f64,
     pub is_stable: bool,
+    /// Whether the ground slows the body less than the air does.
+    pub slides: bool,
+    pub ignores_friction: bool,
+    /// Without substance, the body falls through platforms and walls.
+    pub has_substance: bool,
+    pub ignores_walls: bool,
+    pub ignores_next_gravity: bool,
+    pub ignores_next_platform: bool,
+    /// Whether the sides of a platform stop the body when it crosses them.
+    pub bumps_into_platform_sides: bool,
+    pub ends_its_travel: bool,
+    pub fall_start: Option<f64>,
+}
+
+/// Reacts to what its body meets.
+pub trait Traveller {
+    fn body(&mut self) -> &mut Body;
+
+    fn hit_a_wall(&mut self, _stage: &mut Stage) {
+        self.body().velocity.x = 0.0;
+    }
+
+    fn land(&mut self, _fallen_height: f64, stage: &mut Stage) {
+        self.body().settle_on_the_ground(stage);
+    }
+
+    fn enter_a_cell(&mut self, _stage: &mut Stage) {}
+
+    fn end_the_travel(&mut self) {}
+}
+
+struct Stride {
+    x: f64,
+    y: f64,
+}
+
+/// Moves a body during one frame.
+pub fn advance(traveller: &mut impl Traveller, stage: &mut Stage) {
+    traveller.body().undergo_gravity(stage);
+    if traveller.body().is_moving() {
+        traveller.body().ignores_next_gravity = false;
+        travel(traveller, stage);
+    }
+    traveller.body().ends_its_travel = false;
+    traveller.end_the_travel();
+    traveller.body().undergo_friction(stage);
+}
+
+fn travel(traveller: &mut impl Traveller, stage: &mut Stage) {
+    let cycles = stage.clock.cycles_per_frame();
+    let Velocity { x, y } = traveller.body().velocity;
+    let (x, y) = (x * cycles, y * cycles);
+    let strides = (x.abs() / LONGEST_STRIDE).ceil().max((y.abs() / LONGEST_STRIDE).ceil());
+    let mut stride = Stride { x: x / strides, y: y / strides };
+    for _ in 0..strides as u32 {
+        if traveller.body().ends_its_travel {
+            break;
+        }
+        take_a_stride(traveller, &mut stride, stage);
+    }
+}
+
+fn take_a_stride(traveller: &mut impl Traveller, stride: &mut Stride, stage: &mut Stage) {
+    let origin = traveller.body().position;
+    traveller.body().previous_position = origin;
+    traveller.body().position = Position { x: origin.x + stride.x, y: origin.y + stride.y };
+    for is_blocked in [Body::pushes_against_a_wall, Body::is_inside_a_wall, Body::falls_on_a_wall] {
+        if is_blocked(traveller.body(), origin, stride, stage) {
+            traveller.body().position.x = origin.x;
+            stride.x = 0.0;
+            traveller.hit_a_wall(stage);
+        }
+    }
+    if traveller.body().reaches_a_platform(origin, stride, stage) {
+        if traveller.body().ignores_next_platform {
+            traveller.body().ignores_next_platform = false;
+        } else {
+            stride.y = 0.0;
+            land(traveller, stage);
+        }
+    }
+    let (left, entered) = (origin.cell(), traveller.body().position.cell());
+    if left != entered {
+        change_cell(traveller, left, entered, stride, stage);
+    }
+}
+
+fn change_cell(
+    traveller: &mut impl Traveller,
+    left: Cell,
+    entered: Cell,
+    stride: &mut Stride,
+    stage: &mut Stage,
+) {
+    if traveller.body().falls_into_the_side_of_a_platform(left, entered, stage) {
+        traveller.body().position = left.standing_position();
+        stride.y = 0.0;
+        let fallen_height = traveller.body().fallen_height();
+        traveller.land(fallen_height, stage);
+    } else if traveller.body().falls_through_the_corner_of_a_platform(left, entered, stage) {
+        traveller.body().position = left.standing_position();
+        stride.x = 0.0;
+        traveller.hit_a_wall(stage);
+    } else {
+        traveller.enter_a_cell(stage);
+    }
+}
+
+fn land(traveller: &mut impl Traveller, stage: &mut Stage) {
+    let fallen_height = traveller.body().fallen_height();
+    traveller.land(fallen_height, stage);
+    traveller.body().fall_start = None;
 }
 
 impl Body {
-    pub fn advance(&mut self, level: &Level, clock: Clock) {
-        if self.velocity.y != 0.0 || !level.is_ground(self.position.cell_under_feet()) {
+    pub fn at(position: Position) -> Body {
+        Body {
+            position,
+            previous_position: position,
+            velocity: Velocity { x: 0.0, y: 0.0 },
+            fall_factor: 1.0,
+            is_stable: false,
+            slides: true,
+            ignores_friction: false,
+            has_substance: true,
+            ignores_walls: false,
+            ignores_next_gravity: true,
+            ignores_next_platform: false,
+            bumps_into_platform_sides: false,
+            ends_its_travel: false,
+            fall_start: None,
+        }
+    }
+
+    pub fn is_below_the_screen(&self) -> bool {
+        self.position.y >= BOTTOM_OF_THE_SCREEN
+    }
+
+    pub fn stay_inside_the_borders(&mut self) {
+        if self.position.x < LEFT_BORDER {
+            self.position.x = LEFT_BORDER;
+        }
+        if self.position.x >= RIGHT_BORDER {
+            self.position.x = RIGHT_BORDER - 1.0;
+        }
+    }
+
+    pub fn undergo_a_blast(&mut self, origin: Position, radius: f64, power: f64) {
+        let strength = (1.0 - self.position.distance_to(origin) / radius) * power;
+        let angle = (self.position.y - origin.y).atan2(self.position.x - origin.x);
+        self.velocity.x = angle.cos() * strength;
+        self.velocity.y = if self.is_stable {
+            BLAST_ON_THE_GROUND
+        } else {
+            (self.velocity.y + angle.sin() * strength).max(FASTEST_BLAST)
+        };
+        self.is_stable = false;
+    }
+
+    pub fn settle_on_the_ground(&mut self, stage: &Stage) {
+        self.is_stable = true;
+        self.velocity.y = 0.0;
+        let mut cell = self.position.cell();
+        while stage.level.is_ground(cell) {
+            cell = cell.above();
+        }
+        self.position.y = cell.standing_position().y;
+    }
+
+    fn is_moving(&self) -> bool {
+        self.velocity.x != 0.0 || self.velocity.y != 0.0 || !self.is_stable
+    }
+
+    fn undergo_gravity(&mut self, stage: &Stage) {
+        if self.velocity.y != 0.0 || !stage.level.is_ground(self.position.cell_under_feet()) {
             self.is_stable = false;
         }
-        if !self.is_stable {
-            self.undergo_gravity(clock);
+        if self.is_stable || self.ignores_next_gravity {
+            return;
         }
-        self.travel(level, clock);
-        self.undergo_friction(clock);
-    }
-
-    fn undergo_gravity(&mut self, clock: Clock) {
-        let gravity = if self.velocity.y < 0.0 { RISING_GRAVITY } else { self.fall_factor * FALLING_GRAVITY };
-        self.velocity.y += gravity * clock.cycles_per_frame();
-    }
-
-    fn undergo_friction(&mut self, clock: Clock) {
-        if self.is_stable {
-            self.velocity.x *= clock.friction(GROUND_FRICTION);
+        let gravity = if self.velocity.y < 0.0 {
+            RISING_GRAVITY
         } else {
-            self.velocity.x *= clock.friction(HORIZONTAL_AIR_FRICTION);
-            self.velocity.y *= clock.friction(VERTICAL_AIR_FRICTION);
+            self.fall_start.get_or_insert(self.position.y);
+            self.fall_factor * FALLING_GRAVITY
+        };
+        self.velocity.y += gravity * stage.clock.cycles_per_frame();
+    }
+
+    fn undergo_friction(&mut self, stage: &Stage) {
+        if !self.ignores_friction {
+            if self.slides && self.is_stable {
+                self.velocity.x *= stage.clock.friction(GROUND_FRICTION);
+            } else {
+                self.velocity.x *= stage.clock.friction(HORIZONTAL_AIR_FRICTION);
+                self.velocity.y *= stage.clock.friction(VERTICAL_AIR_FRICTION);
+            }
         }
         self.velocity.x = stop_if_slow(self.velocity.x);
         self.velocity.y = stop_if_slow(self.velocity.y);
     }
 
-    fn travel(&mut self, level: &Level, clock: Clock) {
-        let origin = self.position;
-        self.position.x += self.velocity.x * clock.cycles_per_frame();
-        self.position.y += self.velocity.y * clock.cycles_per_frame();
-        if self.bumps_into_a_wall(origin, level) {
-            self.position.x = origin.x;
-            self.velocity.x = 0.0;
-        }
-        if self.velocity.y >= 0.0 && self.reaches_the_ground(origin, level) {
-            self.land(level);
-        }
+    fn fallen_height(&self) -> f64 {
+        self.fall_start.map_or(0.0, |start| self.position.y - start)
     }
 
-    fn bumps_into_a_wall(&self, origin: Position, level: &Level) -> bool {
-        let is_leaving_the_screen = !(LEFT_BORDER..RIGHT_BORDER).contains(&self.position.x);
-        let same_height = Position { y: origin.y, ..self.position };
-        is_leaving_the_screen
-            || self.pushes_against_a_wall(origin, level)
-            || level.is_solid(same_height.cell())
+    fn has_walls_to_hit(&self) -> bool {
+        self.has_substance && !self.ignores_walls
     }
 
-    fn pushes_against_a_wall(&self, origin: Position, level: &Level) -> bool {
-        if self.velocity.x == 0.0 {
+    fn pushes_against_a_wall(&self, origin: Position, _stride: &Stride, stage: &Stage) -> bool {
+        if self.velocity.x == 0.0 || !self.has_walls_to_hit() {
             return false;
         }
-        let front = Position { x: origin.x + HALF_BODY.copysign(self.velocity.x), ..origin };
-        level.is_solid(front.cell())
+        let half_a_body = LONGEST_STRIDE / 2.0;
+        let front = Position { x: origin.x + half_a_body.copysign(self.velocity.x), ..origin };
+        stage.level.is_solid(front.cell())
     }
 
-    fn reaches_the_ground(&self, origin: Position, level: &Level) -> bool {
-        !level.is_ground(origin.cell_under_feet()) && level.is_ground(self.position.cell_under_feet())
+    fn is_inside_a_wall(&self, origin: Position, _stride: &Stride, stage: &Stage) -> bool {
+        let is_leaving_the_screen = !(LEFT_BORDER..RIGHT_BORDER).contains(&self.position.x);
+        let same_height = Position { y: origin.y, ..self.position };
+        is_leaving_the_screen || self.has_walls_to_hit() && stage.level.is_solid(same_height.cell())
     }
 
-    fn land(&mut self, level: &Level) {
-        self.velocity.y = 0.0;
-        self.is_stable = true;
-        let mut cell = self.position.cell();
-        while level.is_ground(cell) {
-            cell = cell.above();
-        }
-        self.position.y = cell.standing_position().y;
+    fn falls_on_a_wall(&self, origin: Position, stride: &Stride, stage: &Stage) -> bool {
+        self.has_walls_to_hit()
+            && stride.y > 0.0
+            && stage.level.tile_at(origin.cell_under_feet()) != Tile::Wall
+            && stage.level.tile_at(self.position.cell_under_feet()) == Tile::Wall
+    }
+
+    fn reaches_a_platform(&self, origin: Position, stride: &Stride, stage: &Stage) -> bool {
+        self.has_substance
+            && stride.y >= 0.0
+            && !stage.level.is_ground(origin.cell_under_feet())
+            && stage.level.spot(self.position.cell_under_feet()).is_top_of_a_platform
+    }
+
+    fn falls_into_the_side_of_a_platform(&self, left: Cell, entered: Cell, stage: &Stage) -> bool {
+        self.has_substance
+            && self.bumps_into_platform_sides
+            && left.row < entered.row
+            && self.velocity.y > 0.0
+            && !stage.level.is_solid(left)
+            && stage.level.is_solid(entered)
+            && stage.level.tile_at(entered) != Tile::Outside
+    }
+
+    fn falls_through_the_corner_of_a_platform(&self, left: Cell, entered: Cell, stage: &Stage) -> bool {
+        self.has_substance
+            && self.velocity.y >= 0.0
+            && left.column != entered.column
+            && left.row != entered.row
+            && !stage.level.is_solid(left)
+            && stage.level.is_ground(entered)
     }
 }
 

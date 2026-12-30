@@ -1,7 +1,7 @@
 //! Recordings of the real game: how the level begins, then one line per frame with the keys, the
 //! state of the dice, and who is where.
 
-use fast_game::{Entrance, Keys, Outcome, Position, Shaking, Velocity};
+use fast_game::{Direction, Entrance, Keys, Outcome, Position, Shaking, Velocity};
 use std::str::{FromStr, SplitWhitespace};
 
 pub struct Recording {
@@ -75,10 +75,13 @@ fn read_entrance(line: &str) -> (u32, Entrance) {
     let entrance = Entrance {
         position: Position { x, y },
         velocity: Velocity { x: speed_x, y: speed_y },
+        falling_from: (!line.contains("falling_from -")).then(|| number_after("falling_from")),
         shield_left: number_after("shield"),
         cycles_per_frame: number_after("cycles"),
         cycles_per_frame_before_transition: number_after("friction"),
+        facing: if number_after("facing") < 0.0 { Direction::Left } else { Direction::Right },
         dice: number_after("dice") as u32,
+        rolls_for_the_items: number_after("rolls") as usize,
         shaking: Shaking { left, power, total },
     };
     (number_after("level") as u32, entrance)

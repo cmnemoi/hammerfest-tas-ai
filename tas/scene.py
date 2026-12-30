@@ -39,6 +39,8 @@ WATCHED = {
     "igor_y": f"{IGOR}::y",
     "igor_speed_x": f"{IGOR}::dx",
     "igor_speed_y": f"{IGOR}::dy",
+    "igor_direction": f"{IGOR}::dir",
+    "igor_fall_start": f"{IGOR}::fallStart",
     "igor_is_dying": f"{IGOR}::fl_kill",
     "igor_shield": f"{IGOR}::shieldTimer",
     "igor_is_shielded": f"{IGOR}::fl_shield",

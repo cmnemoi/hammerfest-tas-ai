@@ -6,6 +6,10 @@ from itertools import pairwise
 
 from real_game import Picture
 
+ROLLS_FOR_THE_ITEMS = 5
+ROLLS_FOR_THE_WARP = 1
+LEVEL_AFTER_THE_WARP = 10
+
 
 class NeverEntered(Exception):
     pass
@@ -32,13 +36,17 @@ def find_entrance(pictures: Sequence[Picture], *, level: int) -> Entrance:
 
 def describe_entrance(entrance: Entrance) -> str:
     before = entrance.just_before_the_level
+    rolls = ROLLS_FOR_THE_ITEMS + (ROLLS_FOR_THE_WARP if entrance.level == LEVEL_AFTER_THE_WARP else 0)
     return (
         f"level {entrance.level}"
         f" igor {before['igor_x']} {before['igor_y']}"
         f" speed {before['igor_speed_x']} {before['igor_speed_y']}"
+        f" facing {before['igor_direction']}"
+        f" falling_from {'-' if before['igor_fall_start'] is None else before['igor_fall_start']}"
         f" shield {before['igor_shield']}"
         f" cycles {before['cycles_per_frame']}"
         f" friction {entrance.exit_from_the_previous_level['cycles_per_frame']}"
         f" dice {before['dice']}"
+        f" rolls {rolls}"
         f" shake {before['shake_left']} {before['shake_power']} {before['shake_total']}"
     )
