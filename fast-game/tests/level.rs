@@ -47,6 +47,20 @@ fn the_sides_and_the_bottom_are_outside_but_the_sky_is_open() {
 }
 
 #[test]
+fn the_sky_stays_open_beyond_the_sides() {
+    let level = level_drawn_with(&"0".repeat(500)).unwrap();
+
+    assert_eq!(level.tile_at(Cell { column: -1, row: -1 }), Tile::Open);
+}
+
+#[test]
+fn nobody_can_stand_on_a_platform_of_the_top_row() {
+    let level = level_drawn_with(&("1".to_owned() + &"0".repeat(499))).unwrap();
+
+    assert_eq!(level.tile_at(Cell { column: 0, row: 0 }), Tile::Wall);
+}
+
+#[test]
 fn a_level_whose_rules_are_missing_is_refused_instead_of_being_played_wrong() {
     assert_eq!(official_level(11).unwrap_err(), LevelError::NotSupported("ray A".to_owned()));
 }
