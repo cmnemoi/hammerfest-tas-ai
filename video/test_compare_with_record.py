@@ -26,6 +26,10 @@ def test_a_bomb_that_moves_does_not_explode():
     assert blasts_after([bomb(100, 200)], [bomb(110, 215)]) == []
 
 
+def test_a_bomb_that_goes_through_a_teleporter_does_not_explode():
+    assert blasts_after([bomb(180, 100)], [bomb(180, 340)]) == []
+
+
 def test_only_the_missing_bomb_explodes():
     assert blasts_after([bomb(100, 200), bomb(300, 200)], [bomb(300, 200)]) == [(100, 200)]
 

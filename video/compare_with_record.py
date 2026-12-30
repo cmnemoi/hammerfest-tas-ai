@@ -143,9 +143,12 @@ class DrawnPlan:
 
     def _notice_blasts(self, previous: list[dict], entities: list[dict]):
         self.blasts = [Blast(b.x, b.y, b.age + 1) for b in self.blasts if b.age + 1 < BLAST_FRAMES]
-        bombs = [entity for entity in entities if entity["kind"] == "bomb"]
-        for old in previous:
-            if old["kind"] == "bomb" and not any(is_the_same_bomb(old, bomb) for bomb in bombs):
+        old_bombs, bombs = only_bombs(previous), only_bombs(entities)
+        if len(bombs) >= len(old_bombs):
+            # A bomb that is no longer in sight took a teleporter.
+            return
+        for old in old_bombs:
+            if not any(is_the_same_bomb(old, bomb) for bomb in bombs):
                 self.blasts.append(Blast(old["x"], old["y"]))
 
     def _draw(self, number: int, previous: list[dict], entities: list[dict]) -> Image.Image:
@@ -181,6 +184,10 @@ class DrawnPlan:
         else:
             picture = self.running[number // 3 % RUNNING_PICTURES if is_running else 0]
         return picture.transpose(Image.FLIP_LEFT_RIGHT) if igor["facing"] < 0 else picture
+
+
+def only_bombs(entities: list[dict]) -> list[dict]:
+    return [entity for entity in entities if entity["kind"] == "bomb"]
 
 
 def is_the_same_bomb(old: dict, new: dict) -> bool:
