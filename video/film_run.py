@@ -1,0 +1,77 @@
+"""Films the run of tas/route.json in the real game, at its own speed.
+
+It needs a Vulkan driver: a software one works, set VK_ICD_FILENAMES to its json file.
+
+Usage: film_run.py VIDEO.mp4
+"""
+
+import subprocess
+import sys
+import tempfile
+from collections.abc import Sequence
+from concurrent.futures import ThreadPoolExecutor
+from itertools import pairwise
+from pathlib import Path
+
+from game_files import prepare
+from real_game import FRAMES_AFTER_THE_CLICK, FRAMES_BEFORE_THE_MENU, SIMULATOR, START_TIME_OF_THE_RECORD, Hold
+from run import ROUTE, keys_of, read_run
+
+FRAMES_PER_SECOND = 40
+FILMED_AT_ONCE = 4
+CLICK_ON_PLAY = "c210,260"
+WITH_PICTURES = "1"
+LONGEST_ERROR = 500
+
+
+class FilmingFailed(Exception):
+    pass
+
+
+def film_orders(holds: Sequence[Hold], filmed: range, folder: Path) -> list[str]:
+    """Plays from the beginning of the run, whose first frame is number 1, and pictures some frames."""
+    orders, held = [], ""
+    keys_at_each_frame = [hold.keys for hold in holds for _ in range(hold.frames)]
+    for frame, keys in enumerate(keys_at_each_frame, start=1):
+        if filmed and frame >= filmed.stop:
+            break
+        orders += [f"-{key}" for key in held if key not in keys]
+        orders += [f"+{key}" for key in keys if key not in held]
+        orders.append("1")
+        if frame in filmed:
+            orders.append(f"!{folder}/{frame:05}.png")
+        held = keys
+    return orders
+
+
+def shares(frames: int, count: int) -> list[range]:
+    ends = [round(frames * share / count) for share in range(count + 1)]
+    return [range(start + 1, end + 1) for start, end in pairwise(ends)]
+
+
+def film(video: Path) -> None:
+    run = read_run(ROUTE)
+    holds = keys_of(run.levels)
+    game = [*SIMULATOR, str(prepare(run.options)), str(START_TIME_OF_THE_RECORD), WITH_PICTURES]
+    start = [str(FRAMES_BEFORE_THE_MENU), CLICK_ON_PLAY, str(FRAMES_AFTER_THE_CLICK)]
+    with tempfile.TemporaryDirectory(dir=video.parent) as folder:
+
+        def film_part(filmed: range) -> None:
+            played = subprocess.run([*game, *start, *film_orders(holds, filmed, Path(folder))], stderr=subprocess.PIPE)
+            if played.returncode != 0:
+                raise FilmingFailed(played.stderr.decode()[-LONGEST_ERROR:])
+
+        with ThreadPoolExecutor(FILMED_AT_ONCE) as workers:
+            list(workers.map(film_part, shares(sum(hold.frames for hold in holds), FILMED_AT_ONCE)))
+        encode(Path(folder), video)
+
+
+def encode(pictures: Path, video: Path) -> None:
+    reads = ["-framerate", str(FRAMES_PER_SECOND), "-start_number", "1", "-i", f"{pictures}/%05d.png"]
+    even_size = ["-vf", "scale=trunc(iw/2)*2:trunc(ih/2)*2"]
+    writes = ["-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "20", "-movflags", "+faststart", str(video)]
+    subprocess.run(["ffmpeg", "-v", "error", "-y", *reads, *even_size, *writes], check=True)
+
+
+if __name__ == "__main__":
+    film(Path(sys.argv[1]).resolve())
