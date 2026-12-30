@@ -1,0 +1,64 @@
+{
+ "niveau": 12,
+ "temps_wr": 10.87,
+ "cible": 8.8,
+ "borne_basse": 5.9,
+ "etapes": [
+  {
+   "nom": "première bombe",
+   "condition": "bombes == 1",
+   "zone_igor": [
+    13,
+    4,
+    17,
+    6
+   ],
+   "echeance": 3.75
+  },
+  {
+   "nom": "deuxième bombe",
+   "condition": "bombes == 2",
+   "zone_igor": [
+    12,
+    7,
+    15,
+    9
+   ],
+   "echeance": 4.1
+  },
+  {
+   "nom": "double poussée",
+   "condition": "ennemis_geles >= 1",
+   "zone_igor": [
+    8,
+    14,
+    15,
+    19
+   ],
+   "echeance": 5.9
+  },
+  {
+   "nom": "perçage",
+   "condition": "type_bombe == 3",
+   "zone_igor": [
+    9,
+    14,
+    14,
+    20
+   ],
+   "echeance": 7.05
+  },
+  {
+   "nom": "sortie",
+   "condition": "ennemis_restants == 0 and igor.y >= 550",
+   "zone_igor": [
+    8,
+    18,
+    9,
+    27
+   ],
+   "echeance": 8.8
+  }
+ ],
+ "confiance": "moyenne"
+}

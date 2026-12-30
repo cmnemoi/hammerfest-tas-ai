@@ -1,0 +1,53 @@
+{
+ "niveau": 11,
+ "temps_wr": 10.27,
+ "cible": 6.9,
+ "borne_basse": 5.2,
+ "etapes": [
+  {
+   "nom": "bombe d'arrivée",
+   "condition": "bombes == 1",
+   "zone_igor": [
+    0,
+    0,
+    2,
+    4
+   ],
+   "echeance": 3.1
+  },
+  {
+   "nom": "gel de la pomme du haut",
+   "condition": "ennemis_geles >= 1",
+   "zone_igor": [
+    0,
+    9,
+    2,
+    14
+   ],
+   "echeance": 4.52
+  },
+  {
+   "nom": "balayage",
+   "condition": "ennemis_geles >= 1 and igor.y > 330",
+   "zone_igor": [
+    0,
+    16,
+    3,
+    22
+   ],
+   "echeance": 5.6
+  },
+  {
+   "nom": "sortie",
+   "condition": "ennemis_restants == 0 and igor.y >= 550",
+   "zone_igor": [
+    0,
+    22,
+    3,
+    27
+   ],
+   "echeance": 6.9
+  }
+ ],
+ "confiance": "moyenne"
+}

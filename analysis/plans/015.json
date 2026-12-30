@@ -1,0 +1,53 @@
+{
+ "niveau": 15,
+ "temps_wr": 10.4,
+ "cible": 6.7,
+ "borne_basse": 5.25,
+ "etapes": [
+  {
+   "nom": "bombe d'arrivée",
+   "condition": "bombes == 1",
+   "zone_igor": [
+    14,
+    3,
+    17,
+    8
+   ],
+   "echeance": 3.48
+  },
+  {
+   "nom": "explosion",
+   "condition": "ennemis_geles == 2",
+   "zone_igor": [
+    15,
+    13,
+    19,
+    20
+   ],
+   "echeance": 4.87
+  },
+  {
+   "nom": "tir croisé",
+   "condition": "ennemis_geles == 2 and igor.y > 380",
+   "zone_igor": [
+    17,
+    18,
+    19,
+    26
+   ],
+   "echeance": 5.3
+  },
+  {
+   "nom": "sortie",
+   "condition": "ennemis_restants == 0 and igor.y >= 550",
+   "zone_igor": [
+    16,
+    22,
+    19,
+    27
+   ],
+   "echeance": 6.7
+  }
+ ],
+ "confiance": "moyenne"
+}

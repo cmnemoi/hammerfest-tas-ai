@@ -1,0 +1,64 @@
+{
+ "niveau": 17,
+ "temps_wr": 11.47,
+ "cible": 8.2,
+ "borne_basse": 5.18,
+ "etapes": [
+  {
+   "nom": "téléporteur",
+   "condition": "igor.x > 320 and igor.y > 300",
+   "zone_igor": [
+    14,
+    14,
+    19,
+    16
+   ],
+   "echeance": 3.75
+  },
+  {
+   "nom": "deux bombes rangée 16",
+   "condition": "bombes == 2",
+   "zone_igor": [
+    15,
+    14,
+    19,
+    16
+   ],
+   "echeance": 4.2
+  },
+  {
+   "nom": "bombe rangée 19",
+   "condition": "bombes >= 1",
+   "zone_igor": [
+    11,
+    15,
+    17,
+    19
+   ],
+   "echeance": 5.35
+  },
+  {
+   "nom": "premiers gels",
+   "condition": "ennemis_geles >= 1",
+   "zone_igor": [
+    1,
+    1,
+    19,
+    19
+   ],
+   "echeance": 5.4
+  },
+  {
+   "nom": "sortie",
+   "condition": "ennemis_restants == 0 and igor.y >= 550",
+   "zone_igor": [
+    0,
+    20,
+    6,
+    27
+   ],
+   "echeance": 8.2
+  }
+ ],
+ "confiance": "basse"
+}

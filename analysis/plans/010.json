@@ -1,0 +1,53 @@
+{
+ "niveau": 10,
+ "temps_wr": 6.54,
+ "cible": 4.62,
+ "borne_basse": 3.42,
+ "etapes": [
+  {
+   "nom": "saut de pose",
+   "condition": "bombes == 1",
+   "zone_igor": [
+    2,
+    5,
+    4,
+    7
+   ],
+   "echeance": 1.46
+  },
+  {
+   "nom": "bombe tueuse",
+   "condition": "bombes == 2",
+   "zone_igor": [
+    9,
+    8,
+    12,
+    10
+   ],
+   "echeance": 2.17
+  },
+  {
+   "nom": "explosion",
+   "condition": "ennemis_geles >= 1",
+   "zone_igor": [
+    0,
+    14,
+    8,
+    20
+   ],
+   "echeance": 3.6
+  },
+  {
+   "nom": "sortie",
+   "condition": "ennemis_restants == 0 and igor.y >= 550",
+   "zone_igor": [
+    0,
+    20,
+    3,
+    27
+   ],
+   "echeance": 4.62
+  }
+ ],
+ "confiance": "haute"
+}

@@ -1,0 +1,64 @@
+{
+ "niveau": 16,
+ "temps_wr": 13.63,
+ "cible": 10.8,
+ "borne_basse": 8.6,
+ "etapes": [
+  {
+   "nom": "gel du haut",
+   "condition": "ennemis_geles == 1",
+   "zone_igor": [
+    4,
+    3,
+    17,
+    9
+   ],
+   "echeance": 4.4
+  },
+  {
+   "nom": "relance à droite",
+   "condition": "ennemis_geles == 1",
+   "zone_igor": [
+    1,
+    10,
+    8,
+    13
+   ],
+   "echeance": 5.8
+  },
+  {
+   "nom": "relance à gauche",
+   "condition": "ennemis_geles == 1",
+   "zone_igor": [
+    3,
+    13,
+    17,
+    16
+   ],
+   "echeance": 7.2
+  },
+  {
+   "nom": "relance finale",
+   "condition": "ennemis_geles == 1",
+   "zone_igor": [
+    1,
+    18,
+    8,
+    21
+   ],
+   "echeance": 8.7
+  },
+  {
+   "nom": "balayage et sortie",
+   "condition": "ennemis_restants == 0 and igor.y >= 550",
+   "zone_igor": [
+    14,
+    20,
+    17,
+    27
+   ],
+   "echeance": 10.8
+  }
+ ],
+ "confiance": "basse"
+}
