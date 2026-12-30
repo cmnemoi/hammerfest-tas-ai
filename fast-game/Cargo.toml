@@ -1,0 +1,17 @@
+[package]
+name = "fast-game"
+version = "0.1.0"
+edition = "2024"
+description = "The rules of Hammerfest without graphics, to play thousands of games per second"
+license = "Apache-2.0"
+
+[lints.clippy]
+pedantic = { level = "warn", priority = -1 }
+# Cells are small integers: converting them to and from positions loses nothing.
+cast_possible_truncation = "allow"
+cast_precision_loss = "allow"
+cast_sign_loss = "allow"
+must_use_candidate = "allow"
+return_self_not_must_use = "allow"
+missing_errors_doc = "allow"
+missing_panics_doc = "allow"
