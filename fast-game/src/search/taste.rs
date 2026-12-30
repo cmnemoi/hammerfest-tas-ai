@@ -2,7 +2,7 @@
 //! only once it has left the level.
 
 use super::paths::Paths;
-use crate::bomb::Bomb;
+use crate::bomb::{Bomb, BombKind};
 use crate::dice::Dice;
 use crate::enemy::Condition;
 use crate::game::Game;
@@ -34,7 +34,7 @@ impl Taste {
             frames_to_freeze: f64::from(between(20, 120)),
             frames_to_push: f64::from(between(5, 60)),
             part_of_the_walk: f64::from(between(10, 100)) / 100.0,
-            part_of_the_descent: f64::from(between(0, 100)) / 100.0,
+            part_of_the_descent: f64::from(between(20, 100)) / 100.0,
             counts_bombs_as_threats: between(0, 1) == 1,
         }
     }
@@ -61,7 +61,8 @@ impl Taste {
     }
 
     fn frames_of_work_on(&self, condition: Condition, place: Position, game: &Game, paths: &Paths) -> f64 {
-        let descent = paths.frames_to_fall_out(place.cell()) * self.part_of_the_descent;
+        let descent =
+            paths.frames_to_be_blown_out(place.cell(), game.igor_bombs()) * self.part_of_the_descent;
         match condition {
             Condition::Dying => 0.0,
             Condition::Frozen { .. } => self.frames_to_push + descent,
@@ -88,6 +89,7 @@ pub struct Resemblance {
     igor: Cell,
     enemies: Vec<(Option<Cell>, u8)>,
     bombs: usize,
+    igor_bombs: BombKind,
 }
 
 pub fn resemblance(game: &Game) -> Resemblance {
@@ -105,5 +107,6 @@ pub fn resemblance(game: &Game) -> Resemblance {
             .map(|enemy| (enemy.position().map(Position::cell), state(enemy.condition())))
             .collect(),
         bombs: game.bombs().len(),
+        igor_bombs: game.igor_bombs(),
     }
 }

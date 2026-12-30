@@ -1,4 +1,4 @@
-level 19 igor 360.0 -201.0 speed 0.0 5.03593488462047 facing -1.0 falling_from 380.0 shield 1.0 cycles 0.80000542461699 friction 0.800160181048023 dice 518376886 rolls 5 shake 0.0 0.0 11.2
+level 19 igor 360.0 -201.0 speed 0.0 5.03593488462047 facing -1.0 falling_from 380.0 shield 1.0 cycles 0.80000542461699 friction 0.800160181048023 dice 518376886 letters 1 rolls 4 shake 0.0 0.0 11.2
 - dice 805566254 igor 360.0 -196.337617977 enemy 330.0 359.0 healthy enemy 290.0 119.0 healthy enemy 290.0 299.0 healthy enemy 290.0 179.0 healthy
 RUS dice 805566254 igor 360.0 -191.571670818 enemy 330.0 359.57600705 healthy enemy 290.0 119.57600705 healthy enemy 290.0 299.57600705 healthy enemy 290.0 179.57600705 healthy
 RUS dice 805566254 igor 360.0 -186.713833705 enemy 330.0 360.0 healthy enemy 290.0 120.0 healthy enemy 290.0 300.0 healthy enemy 290.0 180.0 healthy

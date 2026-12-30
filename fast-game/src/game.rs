@@ -1,3 +1,4 @@
+use crate::bomb::BombKind;
 use crate::clock::Clock;
 use crate::dice::Dice;
 use crate::enemy::{self, Condition, Enemy};
@@ -7,7 +8,7 @@ use crate::igor::Igor;
 use crate::keys::Keys;
 use crate::level::Level;
 use crate::stage::Stage;
-use crate::{bomb, particle, pip};
+use crate::{bomb, letters, particle, pip};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Outcome {
@@ -30,6 +31,7 @@ impl<'level> Game<'level> {
         let clock =
             Clock::entering_a_level(entrance.cycles_per_frame, entrance.cycles_per_frame_before_transition);
         let mut dice = Dice::with_state(entrance.dice);
+        letters::draw(entrance.letters_to_draw, &mut dice);
         dice.skip(entrance.rolls_for_the_items);
         let enemies = enemy::appear(level.enemies(), &mut dice);
         let stage = Stage {
@@ -84,6 +86,10 @@ impl<'level> Game<'level> {
 
     pub fn igor_position(&self) -> Position {
         self.stage.igor.body.position
+    }
+
+    pub fn igor_bombs(&self) -> BombKind {
+        self.stage.igor.bombs()
     }
 
     pub fn dice(&self) -> u32 {

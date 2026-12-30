@@ -77,6 +77,10 @@ impl Igor {
         }
     }
 
+    pub fn bombs(&self) -> BombKind {
+        self.bombs
+    }
+
     /// Characters are in the cell of their feet, but also occupy the ones around.
     pub fn occupies(&self, cell: Cell) -> bool {
         let feet = self.body.position.cell();

@@ -13,6 +13,7 @@ mod game;
 mod geometry;
 mod igor;
 mod keys;
+mod letters;
 mod level;
 mod particle;
 mod pip;

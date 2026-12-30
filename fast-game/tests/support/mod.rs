@@ -166,6 +166,7 @@ fn some_entrance() -> Entrance {
         cycles_per_frame_before_transition: 0.8,
         facing: Direction::Right,
         dice: 1,
+        letters_to_draw: 0,
         rolls_for_the_items: 0,
         shaking: Shaking { left: 0.0, power: 0.0, total: 0.0 },
         bombs: BombKind::Classic,

@@ -1,4 +1,4 @@
-level 13 igor 120.0 -201.0 speed 0.0 4.88971853999247 facing -1.0 falling_from 380.0 shield 1.0 cycles 0.800005710123148 friction 0.800168611629499 dice 29681104 rolls 5 shake 0.0 0.0 11.2
+level 13 igor 120.0 -201.0 speed 0.0 4.88971853999247 facing -1.0 falling_from 380.0 shield 1.0 cycles 0.800005710123148 friction 0.800168611629499 dice 29681104 letters 1 rolls 4 shake 0.0 0.0 11.2
 - dice 363335207 igor 120.0 -196.454590051 enemy 250.0 379.0 healthy enemy 30.0 79.0 healthy enemy 350.0 99.0 healthy enemy 310.0 219.0 healthy
 D dice 363335207 igor 120.0 -191.792321784 enemy 250.0 379.576007421 healthy enemy 30.0 79.576007421 healthy enemy 350.0 99.576007421 healthy enemy 310.0 219.576007421 healthy
 D dice 363335207 igor 120.0 -187.026378829 enemy 250.0 380.66255046 healthy enemy 30.0 80.0 healthy enemy 350.0 100.0 healthy enemy 310.0 220.0 healthy

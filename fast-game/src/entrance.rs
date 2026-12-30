@@ -19,7 +19,9 @@ pub struct Entrance {
     pub cycles_per_frame: f64,
     pub cycles_per_frame_before_transition: f64,
     pub dice: u32,
-    /// The items of the level roll dice before its enemies appear.
+    /// How many different letters of CRYSTAL the level draws: one, and more after a combo.
+    pub letters_to_draw: usize,
+    /// Then its other items roll dice too, before the enemies appear.
     pub rolls_for_the_items: usize,
     pub shaking: Shaking,
     pub bombs: BombKind,
@@ -39,6 +41,7 @@ impl FromStr for Entrance {
         let [cycles_per_frame] = numbers_after("cycles", text)?;
         let [cycles_per_frame_before_transition] = numbers_after("friction", text)?;
         let [dice] = numbers_after("dice", text)?;
+        let [letters] = numbers_after("letters", text)?;
         let [rolls] = numbers_after("rolls", text)?;
         let [left, power, total] = numbers_after("shake", text)?;
         Ok(Entrance {
@@ -50,6 +53,7 @@ impl FromStr for Entrance {
             cycles_per_frame,
             cycles_per_frame_before_transition,
             dice: dice as u32,
+            letters_to_draw: letters as usize,
             rolls_for_the_items: rolls as usize,
             shaking: Shaking { left, power, total },
             bombs: read_bombs(text)?,

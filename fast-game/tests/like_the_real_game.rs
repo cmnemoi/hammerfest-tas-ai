@@ -47,6 +47,11 @@ fn igor_enters_a_level_with_the_speed_of_his_last_jump() {
 }
 
 #[test]
+fn a_combo_in_the_previous_level_changes_the_dice_of_this_one() {
+    replay_of("entering_after_a_combo").is_exactly_like_the_real_game();
+}
+
+#[test]
 fn igor_drops_bombs() {
     replay_of("dropping_bombs").is_exactly_like_the_real_game();
 }

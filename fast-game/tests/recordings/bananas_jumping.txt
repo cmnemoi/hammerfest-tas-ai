@@ -1,4 +1,4 @@
-level 15 igor 80.0 -201.0 speed 6.71433837588185 0.0 facing 1.0 falling_from - shield 1.0 cycles 0.800006660006587 friction 0.800196660305582 dice 1962516062 rolls 5 shake 0.0 0.0 11.2
+level 15 igor 80.0 -201.0 speed 6.71433837588185 0.0 facing 1.0 falling_from - shield 1.0 cycles 0.800006660006587 friction 0.800196660305582 dice 1962516062 letters 1 rolls 4 shake 0.0 0.0 11.2
 - dice 1767022387 igor 85.371513182 -200.366389978 enemy 90.0 359.0 healthy enemy 30.0 239.0 healthy enemy 190.0 179.0 healthy
 RU dice 1767022387 igor 90.439980318 -199.171205483 enemy 90.0 359.576008655 healthy enemy 30.0 239.576008655 healthy enemy 190.0 179.576008655 healthy
 RU dice 1767022387 igor 95.222564698 -197.478261845 enemy 90.0 360.0 healthy enemy 30.0 240.0 healthy enemy 190.0 180.0 healthy

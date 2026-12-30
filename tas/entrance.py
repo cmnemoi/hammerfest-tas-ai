@@ -6,7 +6,7 @@ from itertools import pairwise
 
 from real_game import Picture
 
-ROLLS_FOR_THE_ITEMS = 5
+ROLLS_FOR_THE_ITEMS = 4
 ROLLS_FOR_THE_WARP = 1
 LEVEL_AFTER_THE_WARP = 10
 
@@ -47,6 +47,13 @@ def describe_entrance(entrance: Entrance) -> str:
         f" cycles {before['cycles_per_frame']}"
         f" friction {entrance.exit_from_the_previous_level['cycles_per_frame']}"
         f" dice {before['dice']}"
+        f" letters {letters_to_draw(entrance)}"
         f" rolls {rolls}"
         f" shake {before['shake_left']} {before['shake_power']} {before['shake_total']}"
     )
+
+
+def letters_to_draw(entrance: Entrance) -> int:
+    """The letters of CRYSTAL that the level may give: more of them after many enemies died of the same bomb."""
+    best_combo = entrance.just_before_the_level["best_combo"]
+    return max(1, int(best_combo or 0))

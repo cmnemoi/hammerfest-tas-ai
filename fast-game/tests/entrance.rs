@@ -1,7 +1,7 @@
 use fast_game::{Direction, Entrance};
 
 const LINE: &str = "level 11 igor 20.0 -201.0 speed 6.5 5.7 facing 1.0 falling_from 160.0 shield 1.0 \
-                    cycles 0.8 friction 0.9 dice 1928837256 rolls 5 shake 0.0 0.0 11.2";
+                    cycles 0.8 friction 0.9 dice 1928837256 letters 2 rolls 4 shake 0.0 0.0 11.2";
 
 #[test]
 fn an_entrance_is_read_from_the_first_line_of_a_recording() {
@@ -12,6 +12,7 @@ fn an_entrance_is_read_from_the_first_line_of_a_recording() {
     assert_eq!(entrance.facing, Direction::Right);
     assert_eq!(entrance.falling_from, Some(160.0));
     assert_eq!(entrance.dice, 1_928_837_256);
+    assert_eq!(entrance.letters_to_draw, 2);
 }
 
 #[test]
