@@ -23,6 +23,8 @@ pub struct Stage<'level> {
     pub bombs: Vec<Bomb>,
     pub particles: Vec<Particle>,
     pub pips: Vec<Pip>,
+    /// Something happened whose effects have not been written yet: what follows would be wrong.
+    pub breaks_an_unknown_rule: bool,
 }
 
 impl Stage<'_> {

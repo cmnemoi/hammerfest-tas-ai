@@ -68,23 +68,23 @@ fn read_entrance(line: &str) -> (u32, Entrance) {
         assert!(words.any(|word| word == label), "no {label} in {line}");
         (0..count).map(|_| read(&mut words)).collect()
     };
-    let number_after = |label: &str| numbers_after(label, 1)[0];
+    let number_for = |label: &str| numbers_after(label, 1)[0];
     let [x, y] = numbers_after("igor", 2)[..] else { unreachable!() };
     let [speed_x, speed_y] = numbers_after("speed", 2)[..] else { unreachable!() };
     let [left, power, total] = numbers_after("shake", 3)[..] else { unreachable!() };
     let entrance = Entrance {
         position: Position { x, y },
         velocity: Velocity { x: speed_x, y: speed_y },
-        falling_from: (!line.contains("falling_from -")).then(|| number_after("falling_from")),
-        shield_left: number_after("shield"),
-        cycles_per_frame: number_after("cycles"),
-        cycles_per_frame_before_transition: number_after("friction"),
-        facing: if number_after("facing") < 0.0 { Direction::Left } else { Direction::Right },
-        dice: number_after("dice") as u32,
-        rolls_for_the_items: number_after("rolls") as usize,
+        falling_from: (!line.contains("falling_from -")).then(|| number_for("falling_from")),
+        shield_left: number_for("shield"),
+        cycles_per_frame: number_for("cycles"),
+        cycles_per_frame_before_transition: number_for("friction"),
+        facing: if number_for("facing") < 0.0 { Direction::Left } else { Direction::Right },
+        dice: number_for("dice") as u32,
+        rolls_for_the_items: number_for("rolls") as usize,
         shaking: Shaking { left, power, total },
     };
-    (number_after("level") as u32, entrance)
+    (number_for("level") as u32, entrance)
 }
 
 fn read_sighting(words: &mut SplitWhitespace) -> Sighting {

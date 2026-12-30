@@ -10,11 +10,12 @@ use crate::stage::Stage;
 const HALF_CELL: f64 = CELL_SIZE / 2.0;
 const JUMP_OVER_A_GAP: Velocity = Velocity { x: 5.5, y: -8.5 };
 const JUMP_UP: f64 = 19.0;
-const CYCLES_BEFORE_JUMPING_UP: f64 = 32.0;
-const JUMP_ON_A_STEP: f64 = 11.0;
+const JUMP_DOWN: f64 = 6.5;
+/// How fast to jump on a step of one, two or three cells.
+const JUMPS_ON_A_STEP: [f64; 3] = [11.0, 14.0, 19.0];
+const THINKING: f64 = 32.0;
 const DRIFT_FROM_THE_FOOT_OF_A_WALL: f64 = 2.2;
 const DRIFT_FROM_THE_AIR: f64 = 1.3;
-const HIGHEST_STEP: i32 = 1;
 const CERTAIN: i32 = 1000;
 const EAGERNESS_NEAR_IGOR: i32 = 5;
 const ROWS_WORTH_CLIMBING: i32 = 3;
@@ -51,17 +52,21 @@ impl Enemy {
     }
 
     pub(super) fn climb_if_possible(&mut self, stage: &mut Stage) {
-        if !self.habits.climbs_steps || !self.wants_to_climb(stage) {
+        if self.habits.highest_climb == 0 || !self.wants_to_climb(stage) {
             return;
         }
         let spot = self.spot(stage);
-        let direction = match self.body.velocity.x {
-            speed if speed < 0.0 && is_a_step(spot.climb_on_the_left) => Direction::Left,
-            speed if speed > 0.0 && is_a_step(spot.climb_on_the_right) => Direction::Right,
-            _ => return,
+        let (direction, climb) = if self.body.velocity.x < 0.0 {
+            (Direction::Left, spot.climb_on_the_left)
+        } else if self.body.velocity.x > 0.0 {
+            (Direction::Right, spot.climb_on_the_right)
+        } else {
+            return;
         };
+        let Some(height) = climb.filter(|&height| height <= self.habits.highest_climb) else { return };
         let drift = if spot.is_on_a_platform { DRIFT_FROM_THE_FOOT_OF_A_WALL } else { DRIFT_FROM_THE_AIR };
-        self.prepare_a_jump(Velocity { x: direction.sign() * drift, y: -JUMP_ON_A_STEP }, 0.0);
+        let jump = Velocity { x: direction.sign() * drift, y: -JUMPS_ON_A_STEP[height as usize - 1] };
+        self.prepare_a_jump(jump, if height > 1 { THINKING } else { 0.0 });
         if !spot.is_on_a_platform {
             self.body.position.x = self.body.previous_position.x;
         }
@@ -77,7 +82,22 @@ impl Enemy {
             stage.dice.roll(1000) < chance
         };
         if is_tempted && self.is_ready() && self.spot(stage).allows_jump_up {
-            self.prepare_a_jump(Velocity { x: 0.0, y: -JUMP_UP }, CYCLES_BEFORE_JUMPING_UP);
+            self.prepare_a_jump(Velocity { x: 0.0, y: -JUMP_UP }, THINKING);
+            self.body.ends_its_travel = true;
+        }
+    }
+
+    pub(super) fn jump_down_if_wanted(&mut self, stage: &mut Stage) {
+        let Some(chance) = self.habits.chance_to_jump_down else { return };
+        let is_tempted = if self.is_near_igor {
+            stage.igor.body.position.cell().row > self.body.position.cell().row
+                && stage.dice.roll(1000) < chance * EAGERNESS_NEAR_IGOR
+        } else {
+            stage.dice.roll(1000) < chance
+        };
+        if is_tempted && self.is_ready() && self.spot(stage).allows_jump_down {
+            self.prepare_a_jump(Velocity { x: 0.0, y: -JUMP_DOWN }, THINKING);
+            self.body.ignores_next_platform = true;
             self.body.ends_its_travel = true;
         }
     }
@@ -145,7 +165,7 @@ impl Enemy {
 
     fn sees_a_step_below(&self, stage: &Stage) -> bool {
         let below = stage.level.spot(self.body.position.cell().below());
-        self.habits.climbs_steps
+        self.habits.highest_climb > 0
             && self.habits.chance_to_drop_from_an_edge.is_some()
             && (below.climb_on_the_left.is_some() || below.climb_on_the_right.is_some())
     }
@@ -158,8 +178,4 @@ impl Enemy {
     fn spot(&self, stage: &Stage) -> Spot {
         stage.level.spot(self.body.position.cell())
     }
-}
-
-fn is_a_step(height: Option<i32>) -> bool {
-    height.is_some_and(|height| height <= HIGHEST_STEP)
 }

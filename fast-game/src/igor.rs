@@ -2,8 +2,9 @@ use crate::body::{Body, Traveller, advance};
 use crate::bomb::Bomb;
 use crate::enemy;
 use crate::entrance::Entrance;
-use crate::geometry::{Cell, Position, Size};
+use crate::geometry::{Cell, Position, Size, Velocity};
 use crate::keys::{Direction, Keys};
+use crate::level::{Ray, Tile};
 use crate::particle::raise_dust;
 use crate::pip;
 use crate::stage::Stage;
@@ -164,5 +165,11 @@ impl Traveller for Igor {
     fn enter_a_cell(&mut self, stage: &mut Stage) {
         enemy::meet_igor(self, stage);
         pip::meet_igor(self, stage);
+        if self.body.go_through_teleporters(stage) {
+            self.body.velocity = Velocity { x: 0.0, y: 0.0 };
+        }
+        let cell = self.body.position.cell();
+        stage.breaks_an_unknown_rule |= stage.level.tile_at(cell) == Tile::Ray(Ray::OtherBombs);
+        stage.level.light_teleporters_up(self.body.position, &mut stage.dice);
     }
 }

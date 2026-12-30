@@ -1,8 +1,11 @@
 mod file;
+mod teleporter;
 mod terrain;
 
-use crate::geometry::{COLUMNS, Cell, ROWS};
+use crate::dice::Dice;
+use crate::geometry::{COLUMNS, Cell, Position, ROWS};
 use std::{fmt, path::Path};
+pub use teleporter::Teleporter;
 pub use terrain::Spot;
 use terrain::Terrain;
 
@@ -16,11 +19,22 @@ pub enum Tile {
     /// A platform right under another one: nothing lands on it.
     Wall,
     Outside,
+    /// A coloured light: characters go through it, and it acts on them.
+    Ray(Ray),
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Ray {
+    Teleporter,
+    /// Gives Igor the bombs that he already has.
+    ClassicBombs,
+    /// Gives Igor bombs whose rules have not been written yet.
+    OtherBombs,
 }
 
 impl Tile {
     pub fn is_solid(self) -> bool {
-        self != Tile::Open
+        !matches!(self, Tile::Open | Tile::Ray(_))
     }
 }
 
@@ -29,6 +43,7 @@ pub enum EnemyKind {
     Cherry,
     Orange,
     Apple,
+    Banana,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -42,6 +57,19 @@ pub struct Level {
     tiles: Tiles,
     terrain: Terrain,
     enemies: Vec<EnemySpawn>,
+    teleporters: Vec<Teleporter>,
+    script: Script,
+    once_cleared: Option<Box<Level>>,
+}
+
+/// What happens in a level besides the usual rules.
+#[derive(Clone, Debug, Default)]
+struct Script {
+    /// The platforms that disappear after the last enemy.
+    cells_opened_at_the_end: Vec<Cell>,
+    /// Places where something happens whose rules have not been written yet.
+    secrets_near: Vec<(Cell, f64)>,
+    secrets_to_blow_up: Vec<Cell>,
 }
 
 #[derive(Clone, Debug)]
@@ -58,7 +86,56 @@ impl Level {
         let mut tiles = file::read_tiles(text)?;
         turn_covered_platforms_into_walls(&mut tiles);
         let tiles = Tiles(tiles);
-        Ok(Level { terrain: Terrain::of(&tiles), tiles, enemies: file::read_enemies(text)? })
+        let mut level = Level {
+            terrain: Terrain::of(&tiles),
+            teleporters: teleporter::find_all(&tiles),
+            tiles,
+            enemies: file::read_enemies(text)?,
+            script: file::read_script(text)?,
+            once_cleared: None,
+        };
+        if !level.script.cells_opened_at_the_end.is_empty() {
+            level.once_cleared = Some(Box::new(level.with_its_end_open()));
+        }
+        Ok(level)
+    }
+
+    /// The same level after its last enemy: some platforms may be missing.
+    pub fn once_cleared(&self) -> &Level {
+        self.once_cleared.as_deref().unwrap_or(self)
+    }
+
+    fn with_its_end_open(&self) -> Level {
+        let mut open = self.clone();
+        for &cell in &self.script.cells_opened_at_the_end {
+            open.tiles.0[cell.column as usize][cell.row as usize] = Tile::Open;
+            open.terrain.remove_platform(cell);
+        }
+        open
+    }
+
+    pub fn teleporter_at(&self, cell: Cell) -> Option<Teleporter> {
+        self.teleporters.iter().copied().find(|teleporter| teleporter.contains(cell))
+    }
+
+    /// The game chooses where each lit teleporter leads, only to light the other one up too.
+    pub fn light_teleporters_up(&self, igor: Position, dice: &mut Dice) {
+        for &teleporter in self.teleporters.iter().filter(|teleporter| teleporter.is_lit_by(igor)) {
+            self.exit_of(teleporter, dice);
+        }
+    }
+
+    pub fn exit_of(&self, entrance: Teleporter, dice: &mut Dice) -> Option<Teleporter> {
+        teleporter::choose_exit(entrance, &self.teleporters, dice)
+    }
+
+    pub fn has_a_secret_near(&self, cell: Cell) -> bool {
+        self.script.secrets_near.iter().any(|&(secret, distance)| secret.distance_to(cell) <= distance)
+    }
+
+    pub fn has_a_secret_to_blow_up(&self, center: Position, radius: f64) -> bool {
+        let is_blown_up = |secret: &Cell| secret.standing_position().distance_to(center) <= radius;
+        self.script.secrets_to_blow_up.iter().any(is_blown_up)
     }
 
     pub fn enemies(&self) -> &[EnemySpawn] {

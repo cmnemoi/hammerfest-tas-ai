@@ -75,14 +75,27 @@ fn name_of(condition: Condition, position: Option<Position>) -> String {
 
 impl Replay {
     pub fn is_exactly_like_the_real_game(&self) {
+        self.frames_are_the_same();
+        assert_eq!(self.outcome, self.real.outcome);
+        assert_eq!(self.frames.len(), self.real.frames.len(), "frames played");
+    }
+
+    /// The fast game stops when it does not know the rules of what happens: that is not a mistake.
+    pub fn is_exactly_like_the_real_game_until_an_unknown_rule(&self) {
+        if self.outcome == Outcome::Unknown {
+            self.frames_are_the_same();
+        } else {
+            self.is_exactly_like_the_real_game();
+        }
+    }
+
+    fn frames_are_the_same(&self) {
         for (number, (real, fast)) in self.real.frames.iter().zip(&self.frames).enumerate() {
             compare(number, "Igor", &real.igor(), &fast.igor());
             compare(number, "enemies", &real.enemies, &fast.enemies);
             compare(number, "bombs", &real.bombs, &fast.bombs);
             assert_eq!(real.dice, fast.dice, "frame {number}, dice");
         }
-        assert_eq!(self.outcome, self.real.outcome);
-        assert_eq!(self.frames.len(), self.real.frames.len(), "frames played");
     }
 
     pub fn igor_dies(&self) {

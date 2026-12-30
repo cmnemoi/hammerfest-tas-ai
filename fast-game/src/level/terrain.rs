@@ -49,8 +49,12 @@ impl Terrain {
         if !cell.is_on_the_screen() {
             return Spot::default();
         }
-        let index = cell.row as usize * COLUMNS + cell.column as usize;
-        self.spots.get(index).copied().unwrap_or_default()
+        self.spots.get(index_of(cell)).copied().unwrap_or_default()
+    }
+
+    /// The game does not work out again what walkers can do around a missing platform.
+    pub fn remove_platform(&mut self, cell: Cell) {
+        self.spots[index_of(cell)].is_top_of_a_platform = false;
     }
 
     fn survey(&self, tiles: &Tiles, cell: Cell) -> Spot {
@@ -101,6 +105,10 @@ impl Terrain {
         }
         spot
     }
+}
+
+fn index_of(cell: Cell) -> usize {
+    cell.row as usize * COLUMNS + cell.column as usize
 }
 
 fn fall_height(tiles: &Tiles, cell: Cell) -> Option<i32> {

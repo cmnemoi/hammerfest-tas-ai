@@ -24,5 +24,5 @@ pub use entrance::Entrance;
 pub use game::{Game, Outcome};
 pub use geometry::{Cell, Position, Velocity};
 pub use keys::{Direction, Keys, UnknownKey};
-pub use level::{EnemyKind, EnemySpawn, Level, LevelError, Tile};
+pub use level::{EnemyKind, EnemySpawn, Level, LevelError, Ray, Tile};
 pub use shaking::Shaking;

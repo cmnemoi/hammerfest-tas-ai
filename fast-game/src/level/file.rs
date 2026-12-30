@@ -1,6 +1,6 @@
 //! Reads the `.lvl` files of the game.
 
-use super::{EnemyKind, EnemySpawn, LevelError, Tile};
+use super::{EnemyKind, EnemySpawn, LevelError, Ray, Script, Tile};
 use crate::geometry::{COLUMNS, Cell, ROWS};
 
 pub fn read_tiles(text: &str) -> Result<[[Tile; ROWS]; COLUMNS], LevelError> {
@@ -13,19 +13,65 @@ pub fn read_tiles(text: &str) -> Result<[[Tile; ROWS]; COLUMNS], LevelError> {
     if symbols.len() != COLUMNS * ROWS {
         return Err(LevelError::WrongTileCount(symbols.len()));
     }
+    let rays = read_rays(text);
     let mut tiles = [[Tile::Open; ROWS]; COLUMNS];
     for (index, symbol) in symbols.into_iter().enumerate() {
-        tiles[index / ROWS][index % ROWS] = read_tile(symbol)?;
+        tiles[index / ROWS][index % ROWS] = read_tile(symbol, &rays)?;
     }
     Ok(tiles)
 }
 
-fn read_tile(symbol: char) -> Result<Tile, LevelError> {
+/// The rays are named in the order of their letters: the first one is A.
+fn read_rays(text: &str) -> Vec<Option<Ray>> {
+    text.match_indices("<r name")
+        .map(|(start, _)| match attribute(&text[start..], "name").ok()? {
+            "warp" => Some(Ray::Teleporter),
+            "blanc" => Some(Ray::ClassicBombs),
+            "vert" | "bleu" => Some(Ray::OtherBombs),
+            _ => None,
+        })
+        .collect()
+}
+
+fn read_tile(symbol: char, rays: &[Option<Ray>]) -> Result<Tile, LevelError> {
     match symbol {
         '0' => Ok(Tile::Open),
         '1' => Ok(Tile::Ground),
-        ray => Err(LevelError::NotSupported(format!("ray {ray}"))),
+        letter => {
+            let number = usize::try_from(letter.to_digit(36).unwrap_or(0)).unwrap_or(0).wrapping_sub(10);
+            let ray = rays.get(number).copied().flatten();
+            ray.map(Tile::Ray).ok_or_else(|| LevelError::NotSupported(format!("ray {letter}")))
+        }
     }
+}
+
+pub fn read_script(text: &str) -> Result<Script, LevelError> {
+    let mut script = Script::default();
+    for (start, _) in text.match_indices("<$t_pos ") {
+        let trigger = &text[start..];
+        let needs_a_key = between(trigger, "<", ">").is_some_and(|tag| tag.contains("$key"));
+        if !needs_a_key {
+            let distance = read_coordinate(trigger, "$d")?;
+            script.secrets_near.push((read_cell(trigger, "$x", "$y")?, f64::from(distance)));
+        }
+    }
+    for (start, _) in text.match_indices("<$exp ") {
+        script.secrets_to_blow_up.push(read_cell(&text[start..], "$x", "$y")?);
+    }
+    for (start, _) in text.match_indices("<$e_rem ") {
+        let first = read_cell(&text[start..], "$x1", "$y1")?;
+        let last = read_cell(&text[start..], "$x2", "$y2")?;
+        for row in first.row..=last.row {
+            for column in first.column..=last.column {
+                script.cells_opened_at_the_end.push(Cell { column, row });
+            }
+        }
+    }
+    Ok(script)
+}
+
+fn read_cell(text: &str, column: &'static str, row: &'static str) -> Result<Cell, LevelError> {
+    Ok(Cell { column: read_coordinate(text, column)?, row: read_coordinate(text, row)? })
 }
 
 pub fn read_enemies(text: &str) -> Result<Vec<EnemySpawn>, LevelError> {
@@ -37,10 +83,10 @@ fn read_enemy(text: &str) -> Result<EnemySpawn, LevelError> {
         "bad_cerise" => EnemyKind::Cherry,
         "bad_orange" => EnemyKind::Orange,
         "bad_pomme" => EnemyKind::Apple,
+        "bad_banane" => EnemyKind::Banana,
         other => return Err(LevelError::NotSupported(format!("enemy {other}"))),
     };
-    let cell = Cell { column: read_coordinate(text, "x")?, row: read_coordinate(text, "y")? };
-    Ok(EnemySpawn { kind, cell })
+    Ok(EnemySpawn { kind, cell: read_cell(text, "x", "y")? })
 }
 
 fn read_coordinate(text: &str, name: &'static str) -> Result<i32, LevelError> {

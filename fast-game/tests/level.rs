@@ -1,4 +1,4 @@
-use fast_game::{Cell, EnemyKind, EnemySpawn, Level, LevelError, Tile};
+use fast_game::{Cell, EnemyKind, EnemySpawn, Level, LevelError, Ray, Tile};
 use std::path::Path;
 
 const LEVELS: &str = "../hammerfest-tas/games/hammerfest-deluxe/src/levels/adventure";
@@ -62,10 +62,32 @@ fn nobody_can_stand_on_a_platform_of_the_top_row() {
 
 #[test]
 fn a_level_whose_rules_are_missing_is_refused_instead_of_being_played_wrong() {
-    assert_eq!(official_level(11).unwrap_err(), LevelError::NotSupported("ray A".to_owned()));
+    let ray_of_an_unknown_color = "A".to_owned() + &"0".repeat(499);
+
+    assert_eq!(
+        level_drawn_with(&ray_of_an_unknown_color).unwrap_err(),
+        LevelError::NotSupported("ray A".to_owned())
+    );
 }
 
 #[test]
 fn a_level_cut_short_is_refused() {
     assert_eq!(level_drawn_with("0110").unwrap_err(), LevelError::WrongTileCount(4));
+}
+
+#[test]
+fn the_rays_of_a_level_are_named_in_its_file() {
+    let level = official_level(12).unwrap();
+
+    assert_eq!(level.tile_at(Cell { column: 0, row: 17 }), Tile::Ray(Ray::Teleporter));
+    assert_eq!(level.tile_at(Cell { column: 14, row: 15 }), Tile::Ray(Ray::OtherBombs));
+}
+
+#[test]
+fn level_12_opens_its_floor_once_its_enemies_are_gone() {
+    let level = official_level(12).unwrap();
+    let plug = Cell { column: 9, row: 21 };
+
+    assert_eq!(level.tile_at(plug), Tile::Ground);
+    assert_eq!(level.once_cleared().tile_at(plug), Tile::Open);
 }

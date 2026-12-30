@@ -133,6 +133,7 @@ impl Enemy {
         self.body.fall_factor = FALL_FACTOR_OF_ICE;
         self.body.slides = true;
         self.body.bumps_into_platform_sides = true;
+        self.body.ignores_next_platform = false;
         self.plan = None;
         self.look.change_to(Gesture::Frozen);
     }
@@ -357,6 +358,7 @@ impl Enemy {
         self.condition = Condition::Knocked { left: KNOCK };
         self.body.fall_factor = FALL_FACTOR_WHEN_KNOCKED;
         self.body.bumps_into_platform_sides = true;
+        self.body.ignores_next_platform = false;
         self.plan = None;
         self.look.change_to(Gesture::Knocked);
     }
@@ -419,6 +421,7 @@ impl Traveller for Enemy {
             self.meet_other_enemies(stage);
         }
         self.jump_up_if_wanted(stage);
+        self.jump_down_if_wanted(stage);
     }
 
     fn end_the_travel(&mut self) {

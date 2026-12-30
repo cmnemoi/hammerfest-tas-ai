@@ -1,5 +1,5 @@
 use crate::geometry::{Cell, Position, Velocity};
-use crate::level::Tile;
+use crate::level::{Teleporter, Tile};
 use crate::stage::Stage;
 
 const RISING_GRAVITY: f64 = 1.0;
@@ -34,6 +34,8 @@ pub struct Body {
     /// Whether the sides of a platform stop the body when it crosses them.
     pub bumps_into_platform_sides: bool,
     pub ends_its_travel: bool,
+    /// The teleporter that the body has just come out of: it must leave it before entering again.
+    pub last_teleporter: Option<Teleporter>,
     pub fall_start: Option<f64>,
 }
 
@@ -153,6 +155,7 @@ impl Body {
             ignores_next_platform: false,
             bumps_into_platform_sides: false,
             ends_its_travel: false,
+            last_teleporter: None,
             fall_start: None,
         }
     }
@@ -168,6 +171,23 @@ impl Body {
         if self.position.x >= RIGHT_BORDER {
             self.position.x = RIGHT_BORDER - 1.0;
         }
+    }
+
+    /// Tells whether the body has just been teleported.
+    pub fn go_through_teleporters(&mut self, stage: &mut Stage) -> bool {
+        let cell = self.position.cell();
+        let Some(entrance) = stage.level.teleporter_at(cell) else {
+            self.last_teleporter = None;
+            return false;
+        };
+        if self.last_teleporter == Some(entrance) {
+            return false;
+        }
+        let Some(exit) = stage.level.exit_of(entrance, &mut stage.dice) else { return false };
+        self.position = entrance.leads(cell, exit).standing_position().lowered(-1.0);
+        self.last_teleporter = Some(exit);
+        self.ends_its_travel = true;
+        true
     }
 
     pub fn undergo_a_blast(&mut self, origin: Position, radius: f64, power: f64) {

@@ -60,6 +60,10 @@ impl Cell {
             && usize::try_from(self.row).is_ok_and(|row| row < ROWS)
     }
 
+    pub fn distance_to(self, other: Cell) -> f64 {
+        f64::from(other.column - self.column).hypot(f64::from(other.row - self.row))
+    }
+
     pub fn left(self) -> Cell {
         self.shifted(-1, 0)
     }

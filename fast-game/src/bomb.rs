@@ -123,6 +123,7 @@ impl Bomb {
                 enemy.body.undergo_a_blast(self.body.position, BLAST_RADIUS, BLAST_POWER);
             }
         }
+        stage.breaks_an_unknown_rule |= stage.level.has_a_secret_to_blow_up(self.body.position, BLAST_RADIUS);
         let count = stage.dice.roll(2) as usize + 2;
         scatter(Splinters::OfABomb, self.body.position, count, stage);
     }
@@ -147,6 +148,10 @@ impl Traveller for Bomb {
             self.body.ignores_next_gravity = true;
         }
         self.body.settle_on_the_ground(stage);
+    }
+
+    fn enter_a_cell(&mut self, stage: &mut Stage) {
+        self.body.go_through_teleporters(stage);
     }
 }
 

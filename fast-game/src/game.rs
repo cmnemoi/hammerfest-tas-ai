@@ -15,6 +15,8 @@ pub enum Outcome {
     /// Igor fell out of the level after its last enemy.
     Left,
     Died,
+    /// The real game goes on, but this one does not know the rules of what has just happened.
+    Unknown,
 }
 
 #[derive(Clone, Debug)]
@@ -40,6 +42,7 @@ impl<'level> Game<'level> {
             bombs: Vec::new(),
             particles: Vec::new(),
             pips: Vec::new(),
+            breaks_an_unknown_rule: false,
         };
         Game { stage, outcome: Outcome::Playing }
     }
@@ -48,6 +51,10 @@ impl<'level> Game<'level> {
     pub fn play(&mut self, keys: Keys) {
         let stage = &mut self.stage;
         stage.clock.tick();
+        if stage.is_clear() {
+            stage.level = stage.level.once_cleared();
+        }
+        stage.breaks_an_unknown_rule |= stage.level.has_a_secret_near(stage.igor.body.position.cell());
         bomb::forget_old_kicks(&mut stage.bombs, stage.clock.cycles_per_frame());
         let mut igor = stage.igor;
         igor.update(keys, stage);
@@ -66,6 +73,8 @@ impl<'level> Game<'level> {
         stage.shaking.shake(stage.clock.cycles_per_frame(), &mut stage.dice);
         if stage.igor.is_dead {
             self.outcome = Outcome::Died;
+        } else if stage.breaks_an_unknown_rule {
+            self.outcome = Outcome::Unknown;
         }
     }
 

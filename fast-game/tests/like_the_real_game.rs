@@ -72,6 +72,21 @@ fn apples_climb_down_from_their_platform() {
 }
 
 #[test]
+fn bananas_jump_up_down_and_over_gaps() {
+    replay_of("bananas_jumping").is_exactly_like_the_real_game();
+}
+
+#[test]
+fn a_teleporter_rolls_the_dice_when_igor_lights_it_up() {
+    replay_of("a_teleporter_lighting_up").is_exactly_like_the_real_game();
+}
+
+#[test]
+fn igor_loses_his_speed_in_a_teleporter() {
+    replay_of("igor_falling_into_a_teleporter").is_exactly_like_the_real_game();
+}
+
+#[test]
 fn fast_ice_kills_enemies() {
     replay_of("killing_three_enemies_with_ice").is_exactly_like_the_real_game();
 }
@@ -91,6 +106,6 @@ fn enemies_come_out_of_the_ice_angrier() {
 fn random_games_are_all_the_same() {
     for name in recordings_of_the_build_folder() {
         println!("{name}");
-        replay_of(&name).is_exactly_like_the_real_game();
+        replay_of(&name).is_exactly_like_the_real_game_until_an_unknown_rule();
     }
 }
