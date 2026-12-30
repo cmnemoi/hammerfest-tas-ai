@@ -4,6 +4,16 @@ use crate::igor::{Arrival, Igor};
 use crate::keys::Keys;
 use crate::level::Level;
 
+const BOTTOM_OF_THE_SCREEN: f64 = 550.0;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Outcome {
+    Playing,
+    /// Igor fell out of the level after its last enemy.
+    Left,
+    Died,
+}
+
 #[derive(Clone, Debug)]
 pub struct Game<'level> {
     level: &'level Level,
@@ -21,6 +31,16 @@ impl<'level> Game<'level> {
         self.clock.tick();
         self.igor.obey(keys, self.clock);
         self.igor.body.advance(self.level, self.clock);
+    }
+
+    pub fn outcome(&self) -> Outcome {
+        if self.igor.body.position.y < BOTTOM_OF_THE_SCREEN {
+            Outcome::Playing
+        } else if self.level.enemies().is_empty() {
+            Outcome::Left
+        } else {
+            Outcome::Died
+        }
     }
 
     pub fn igor_position(&self) -> Position {

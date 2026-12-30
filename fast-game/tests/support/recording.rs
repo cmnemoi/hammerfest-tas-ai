@@ -1,42 +1,38 @@
 //! Recordings hold one line per frame of the real game: the keys, then who is where.
 
-use fast_game::{Game, Keys, Position};
+use fast_game::{Keys, Outcome, Position};
 use std::str::SplitWhitespace;
 
 pub struct Recording {
     pub keys: Vec<Keys>,
-    pub moments: Vec<Moment>,
-}
-
-/// What can be seen on the screen during one frame.
-#[derive(Debug)]
-pub struct Moment {
-    pub igor: Position,
+    pub igor_positions: Vec<Position>,
+    pub outcome: Outcome,
 }
 
 impl Recording {
     pub fn load(name: &str) -> Recording {
         let path = format!("tests/recordings/{name}.txt");
         let text = std::fs::read_to_string(&path).unwrap_or_else(|error| panic!("{path}: {error}"));
-        let (keys, moments) = text.lines().map(read_line).unzip();
-        Recording { keys, moments }
+        let mut recording =
+            Recording { keys: Vec::new(), igor_positions: Vec::new(), outcome: Outcome::Playing };
+        for line in text.lines() {
+            recording.read_frame(line.split_whitespace());
+        }
+        recording
     }
-}
 
-fn read_line(line: &str) -> (Keys, Moment) {
-    let mut words = line.split_whitespace();
-    let keys = words.next().unwrap().parse().unwrap();
-    assert_eq!(words.next(), Some("igor"));
-    (keys, Moment { igor: read_position(&mut words) })
+    fn read_frame(&mut self, mut words: SplitWhitespace) {
+        self.keys.push(words.next().unwrap().parse().unwrap());
+        match words.next().unwrap() {
+            "igor" => self.igor_positions.push(read_position(&mut words)),
+            "died" => self.outcome = Outcome::Died,
+            "left" => self.outcome = Outcome::Left,
+            unknown => panic!("unknown word in the recording: {unknown}"),
+        }
+    }
 }
 
 fn read_position(words: &mut SplitWhitespace) -> Position {
     let mut coordinate = || words.next().unwrap().parse().unwrap();
     Position { x: coordinate(), y: coordinate() }
-}
-
-impl Moment {
-    pub fn of(game: &Game) -> Moment {
-        Moment { igor: game.igor_position() }
-    }
 }

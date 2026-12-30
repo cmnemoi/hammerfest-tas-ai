@@ -12,7 +12,7 @@ mod keys;
 mod level;
 
 pub use clock::Clock;
-pub use game::Game;
+pub use game::{Game, Outcome};
 pub use geometry::{Cell, Position, Velocity};
 pub use igor::Arrival;
 pub use keys::{Direction, Keys, UnknownKey};
