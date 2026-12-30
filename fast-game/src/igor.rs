@@ -10,21 +10,13 @@ const BRAKING_FRICTION: f64 = 0.70;
 const BRAKING_FACTOR: f64 = 0.8;
 const FALL_FACTOR: f64 = 1.1;
 
-/// How Igor enters the level.
-#[derive(Clone, Copy, Debug)]
-pub struct Arrival {
-    pub position: Position,
-    pub velocity: Velocity,
-}
-
 #[derive(Clone, Copy, Debug)]
 pub struct Igor {
     pub body: Body,
 }
 
 impl Igor {
-    pub fn arriving(arrival: Arrival) -> Igor {
-        let Arrival { position, velocity } = arrival;
+    pub fn entering(position: Position, velocity: Velocity) -> Igor {
         Igor { body: Body { position, velocity, fall_factor: FALL_FACTOR, is_stable: false } }
     }
 

@@ -2,58 +2,82 @@
 
 mod recording;
 
-use fast_game::{Arrival, Clock, Game, Keys, Level, Outcome, Position, Velocity};
-use recording::Recording;
-use std::path::Path;
+use fast_game::{Entrance, Game, Keys, Level, Outcome, Position, Shaking, Velocity};
+use recording::{Frame, Recording, Sighting};
+use std::fmt::Debug;
+use std::path::PathBuf;
 
 /// The game keeps 15 digits, and the recordings 9 decimals.
 const TOLERANCE: f64 = 1e-6;
-const LEVEL_10: &str = "../hammerfest-tas/games/hammerfest-deluxe/src/levels/adventure/level010.lvl";
+const LEVELS: &str = "../hammerfest-tas/games/hammerfest-deluxe/src/levels/adventure";
 const LONGEST_FALL_IN_FRAMES: usize = 200;
 
-/// A scene of the real game, played again by the fast game.
+/// A scene of the real game, played again by the fast game with the same keys.
 pub struct Replay {
     real: Recording,
-    igor_positions: Vec<Position>,
+    frames: Vec<Frame>,
     outcome: Outcome,
 }
 
-/// Plays the keys of a recording of level 10, from the state in which the record route enters it.
 pub fn replay_of(name: &str) -> Replay {
     let real = Recording::load(name);
-    let level = Level::load(Path::new(LEVEL_10)).expect("run git submodule update --init --recursive");
-    let mut game = Game::start(&level, arrival_on_level_10(), clock_on_level_10());
-    let mut igor_positions = Vec::new();
+    let level = level(real.level);
+    let mut game = Game::start(&level, real.entrance);
+    let mut frames = Vec::new();
     for &keys in &real.keys {
         game.play(keys);
         if game.outcome() != Outcome::Playing {
             break;
         }
-        igor_positions.push(game.igor_position());
+        frames.push(look_at(&game));
     }
-    Replay { real, igor_positions, outcome: game.outcome() }
+    Replay { real, frames, outcome: game.outcome() }
 }
 
-fn arrival_on_level_10() -> Arrival {
-    Arrival { position: Position { x: 70.0, y: 139.0 }, velocity: Velocity { x: 0.0, y: 0.0 } }
+fn level(number: u32) -> Level {
+    let path = PathBuf::from(format!("{LEVELS}/level{number:03}.lvl"));
+    Level::load(&path).unwrap_or_else(|error| panic!("{error}: run git submodule update --init --recursive"))
 }
 
-fn clock_on_level_10() -> Clock {
-    Clock::entering_a_level(0.800_328_458_614_617, 0.800_746_282_009_275)
+fn look_at(game: &Game) -> Frame {
+    Frame { dice: 0, igor: Some(game.igor_position()), enemies: Vec::new(), bombs: Vec::new() }
 }
 
 impl Replay {
     pub fn igor_moves_like_in_the_real_game(&self) {
-        for (frame, (real, fast)) in self.real.igor_positions.iter().zip(&self.igor_positions).enumerate() {
-            let gap = real.distance_to(*fast);
-            assert!(gap < TOLERANCE, "frame {frame}: Igor is at {fast:?} instead of {real:?}");
-        }
-        assert_eq!(self.outcome, self.real.outcome);
-        assert_eq!(self.igor_positions.len(), self.real.igor_positions.len(), "frames played by Igor");
+        self.compare("Igor", |frame| vec![Sighting { position: frame.igor, state: String::new() }]);
+        self.ends_like_in_the_real_game();
     }
 
     pub fn igor_dies(&self) {
         assert_eq!(self.outcome, Outcome::Died);
+    }
+
+    fn ends_like_in_the_real_game(&self) {
+        assert_eq!(self.outcome, self.real.outcome);
+        assert_eq!(self.frames.len(), self.real.frames.len(), "frames played");
+    }
+
+    fn compare(&self, who: &str, look: impl Fn(&Frame) -> Vec<Sighting>) {
+        for (number, (real, fast)) in self.real.frames.iter().zip(&self.frames).enumerate() {
+            let (real, fast) = (look(real), look(fast));
+            let is_same = real.len() == fast.len() && real.iter().zip(&fast).all(|(a, b)| a.is_like(b));
+            assert!(is_same, "frame {number}, {who}: {}", difference(&real, &fast));
+        }
+    }
+}
+
+fn difference(real: &impl Debug, fast: &impl Debug) -> String {
+    format!("the real game has\n  {real:?}\nand the fast game has\n  {fast:?}")
+}
+
+impl Sighting {
+    fn is_like(&self, other: &Sighting) -> bool {
+        let is_at_the_same_place = match (self.position, other.position) {
+            (Some(here), Some(there)) => here.distance_to(there) < TOLERANCE,
+            (here, there) => here == there,
+        };
+        is_at_the_same_place && self.state == other.state
     }
 }
 
@@ -68,7 +92,7 @@ pub fn level_without_enemies() -> EmptyLevel {
 impl EmptyLevel {
     pub fn igor_falls_until_the_end(&mut self) {
         let level = Level::parse(&format!("<plateformes>{}</plateformes>", "0".repeat(500))).unwrap();
-        let mut game = Game::start(&level, arrival_on_level_10(), clock_on_level_10());
+        let mut game = Game::start(&level, some_entrance());
         for _ in 0..LONGEST_FALL_IN_FRAMES {
             game.play(Keys::default());
             self.outcome = game.outcome();
@@ -80,5 +104,17 @@ impl EmptyLevel {
 
     pub fn igor_has_left(&self) {
         assert_eq!(self.outcome, Outcome::Left);
+    }
+}
+
+fn some_entrance() -> Entrance {
+    Entrance {
+        position: Position { x: 70.0, y: 139.0 },
+        velocity: Velocity { x: 0.0, y: 0.0 },
+        shield_left: 0.0,
+        cycles_per_frame: 0.8,
+        cycles_per_frame_before_transition: 0.8,
+        dice: 1,
+        shaking: Shaking { left: 0.0, power: 0.0, total: 0.0 },
     }
 }

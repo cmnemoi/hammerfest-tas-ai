@@ -5,15 +5,15 @@
 
 mod body;
 mod clock;
+mod entrance;
 mod game;
 mod geometry;
 mod igor;
 mod keys;
 mod level;
 
-pub use clock::Clock;
+pub use entrance::{Entrance, Shaking};
 pub use game::{Game, Outcome};
 pub use geometry::{Cell, Position, Velocity};
-pub use igor::Arrival;
 pub use keys::{Direction, Keys, UnknownKey};
 pub use level::{EnemyKind, EnemySpawn, Level, LevelError, Tile};

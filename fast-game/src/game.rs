@@ -1,6 +1,7 @@
 use crate::clock::Clock;
+use crate::entrance::Entrance;
 use crate::geometry::Position;
-use crate::igor::{Arrival, Igor};
+use crate::igor::Igor;
 use crate::keys::Keys;
 use crate::level::Level;
 
@@ -22,8 +23,12 @@ pub struct Game<'level> {
 }
 
 impl<'level> Game<'level> {
-    pub fn start(level: &'level Level, arrival: Arrival, clock: Clock) -> Game<'level> {
-        Game { level, clock, igor: Igor::arriving(arrival) }
+    pub fn start(level: &'level Level, entrance: Entrance) -> Game<'level> {
+        let clock = Clock::entering_a_level(
+            entrance.cycles_per_frame,
+            entrance.cycles_per_frame_before_transition,
+        );
+        Game { level, clock, igor: Igor::entering(entrance.position, entrance.velocity) }
     }
 
     /// Plays one frame.
