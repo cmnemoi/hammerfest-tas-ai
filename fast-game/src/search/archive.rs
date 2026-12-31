@@ -3,6 +3,7 @@
 
 use std::collections::BTreeMap;
 
+use super::history::History;
 use crate::bomb::BombKind;
 use crate::dice::Dice;
 use crate::enemy::Condition;
@@ -50,21 +51,28 @@ pub struct Archive {
 }
 
 impl Archive {
-    pub fn remember(&mut self, situation: Situation, keys: &[Keys]) {
-        let known = self.beginnings.get_mut(&situation);
-        match known {
-            Some(known) if known.keys.len() <= keys.len() => {}
-            Some(known) => keys.clone_into(&mut known.keys),
-            None => {
-                let beginning = Beginning { keys: keys.to_vec(), explorations_from_it: 0 };
-                self.beginnings.insert(situation, beginning);
-            }
-        }
+    pub fn remember(&mut self, situation: Situation, history: &History) {
+        self.keep_if_it_is_quicker(situation, history.frames(), || history.to_keys());
     }
 
     pub fn learn(&mut self, other: Archive) {
-        for (situation, beginning) in other.beginnings {
-            self.remember(situation, &beginning.keys);
+        for (situation, Beginning { keys, .. }) in other.beginnings {
+            self.keep_if_it_is_quicker(situation, keys.len(), || keys);
+        }
+    }
+
+    fn keep_if_it_is_quicker(
+        &mut self,
+        situation: Situation,
+        frames: usize,
+        keys: impl FnOnce() -> Vec<Keys>,
+    ) {
+        match self.beginnings.get_mut(&situation) {
+            Some(known) if known.keys.len() <= frames => {}
+            Some(known) => known.keys = keys(),
+            None => {
+                self.beginnings.insert(situation, Beginning { keys: keys(), explorations_from_it: 0 });
+            }
         }
     }
 
@@ -101,8 +109,8 @@ mod tests {
         }
     }
 
-    fn waiting(frames: usize) -> Vec<Keys> {
-        vec![Keys::default(); frames]
+    fn waiting(frames: usize) -> History {
+        History::default().then(Keys::default(), frames)
     }
 
     fn frames_picked(archive: &mut Archive, times: usize) -> Vec<usize> {
