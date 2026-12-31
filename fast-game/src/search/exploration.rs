@@ -58,8 +58,19 @@ impl Exploration<'_> {
     }
 
     fn continuations<'game>(&self, attempt: &Attempt<'game>) -> Vec<Attempt<'game>> {
-        let choices = CHOICES.iter().filter_map(|choice| choice.parse().ok());
-        choices.filter_map(|keys| hold(attempt, keys, self.taste.frames_between_choices)).collect()
+        let mut continuations = Vec::with_capacity(CHOICES.len());
+        let mut useless_jumps = Vec::new();
+        for keys in CHOICES.iter().filter_map(|choice| choice.parse::<Keys>().ok()) {
+            if useless_jumps.contains(&keys) {
+                continue;
+            }
+            let held = hold(attempt, keys, self.taste.frames_between_choices);
+            if !held.igor_has_stood {
+                useless_jumps.push(Keys { jump: true, ..keys });
+            }
+            continuations.extend(held.attempt);
+        }
+        continuations
     }
 
     fn keep_the_most_promising<'game>(
@@ -97,16 +108,70 @@ impl Exploration<'_> {
     }
 }
 
-fn hold<'level>(attempt: &Attempt<'level>, keys: Keys, frames: usize) -> Option<Attempt<'level>> {
+struct Held<'level> {
+    /// Nothing when Igor dies.
+    attempt: Option<Attempt<'level>>,
+    /// Whether a jump would have changed something.
+    igor_has_stood: bool,
+}
+
+fn hold<'level>(attempt: &Attempt<'level>, keys: Keys, frames: usize) -> Held<'level> {
     let mut game = attempt.game.clone();
     let mut frames_held = 0;
+    let mut igor_has_stood = false;
     while frames_held < frames && game.outcome() == Outcome::Playing {
+        igor_has_stood |= game.igor_stands();
         game.play(keys);
         frames_held += 1;
     }
-    if matches!(game.outcome(), Outcome::Died | Outcome::Unknown) {
-        return None;
+    let is_over = matches!(game.outcome(), Outcome::Died | Outcome::Unknown);
+    let attempt = (!is_over).then(|| {
+        let keys = attempt.keys.iter().copied().chain(repeat_n(keys, frames_held)).collect();
+        Attempt { game, keys }
+    });
+    Held { attempt, igor_has_stood }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::dice::Dice;
+    use crate::level::Level;
+    use crate::search::Heuristics;
+    use std::path::Path;
+
+    const LEVEL_10: &str = "../hammerfest-tas/games/hammerfest-deluxe/src/levels/adventure/level010.lvl";
+    const ENTRANCE: &str = "level 10 options nightmare,boost,noeffect igor 70.0 139.0 speed 0.0 0.0 facing 1.0 falling_from 380.0 shield 208.0 cycles 0.800328458614617 friction 0.800746282009275 dice 1662076203 letters 1 rolls 5 shake 2.3892508140906 1.5 11.2";
+
+    fn jumps_tried(igor_stands: bool) -> usize {
+        let level = Level::load(Path::new(LEVEL_10)).unwrap();
+        let mut game = Game::start(&level, ENTRANCE.parse().unwrap());
+        while game.igor_stands() != igor_stands {
+            game.play(Keys::default());
+        }
+        let mut taste = Taste::pick(Heuristics::NONE, &mut Dice::with_state(1));
+        taste.frames_between_choices = 3;
+        let exploration = Exploration {
+            paths: &Paths::of(&level, true),
+            taste,
+            games_kept: 1,
+            longest_route: 900,
+            first_keys: Vec::new(),
+            deadline: Deadline::NEVER,
+        };
+        let continuations = exploration.continuations(&Attempt { game, keys: Vec::new() });
+        continuations.iter().filter(|attempt| attempt.keys[0].jump).count()
     }
-    let all_keys = attempt.keys.iter().copied().chain(repeat_n(keys, frames_held)).collect();
-    Some(Attempt { game, keys: all_keys })
+
+    #[test]
+    fn a_jump_in_the_air_changes_nothing_so_it_is_not_tried() {
+        assert_eq!(jumps_tried(false), 0);
+    }
+
+    #[test]
+    fn every_jump_from_the_ground_is_tried() {
+        let every_jump = CHOICES.iter().filter(|choice| choice.contains('U')).count();
+
+        assert_eq!(jumps_tried(true), every_jump);
+    }
 }

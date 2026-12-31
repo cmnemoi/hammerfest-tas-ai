@@ -30,6 +30,7 @@ pub use heuristics::Heuristics;
 use paths::Paths;
 use taste::Taste;
 
+/// Each jump comes after the same keys without it.
 const CHOICES: [&str; 14] = ["-", "L", "R", "U", "LU", "RU", "S", "LS", "RS", "LUS", "RUS", "D", "LD", "RD"];
 const FIRST_DICE: u32 = 20_190_610;
 const ROLL_FOR_THE_JUMPS: u32 = 0x2545_f491;
