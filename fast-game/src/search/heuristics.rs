@@ -27,6 +27,8 @@ pub struct Heuristics {
     pub foresight: Share,
     /// Igor cannot jump from the void to come back to the enemies.
     pub jumps_from_the_ground: Share,
+    /// The plan of the level shows the way.
+    pub plan: Share,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -36,7 +38,7 @@ impl fmt::Display for UnknownHeuristic {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(
             formatter,
-            "unknown heuristic {}: use surf, bombs_for_nothing, foresight or jumps_from_the_ground, with a share like surf:50",
+            "unknown heuristic {}: use surf, bombs_for_nothing, foresight, jumps_from_the_ground or plan, with a share like surf:50",
             self.0
         )
     }
@@ -54,6 +56,7 @@ impl Heuristics {
         bombs_for_nothing: Share::NONE,
         foresight: Share::NONE,
         jumps_from_the_ground: Share::NONE,
+        plan: Share::NONE,
     };
 }
 
@@ -74,6 +77,7 @@ impl FromStr for Heuristics {
                 "bombs_for_nothing" => heuristics.bombs_for_nothing = share,
                 "jumps_from_the_ground" => heuristics.jumps_from_the_ground = share,
                 "foresight" => heuristics.foresight = share,
+                "plan" => heuristics.plan = share,
                 _ => return Err(unknown()),
             }
         }

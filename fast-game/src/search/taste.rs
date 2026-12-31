@@ -2,7 +2,7 @@
 //! only once it has left the level.
 
 use super::foresight::Foresight;
-use super::heuristics::Heuristics;
+use super::heuristics::{Heuristics, Share};
 use super::paths::Paths;
 use super::surf::Surf;
 use crate::bomb::{Bomb, BombKind};
@@ -17,7 +17,8 @@ const FRAMES_PER_CELL_OF_FALL: f64 = 3.0;
 const POINT_OF_NO_RETURN: f64 = ROWS as f64 * CELL_SIZE;
 /// As long as the fuse of a classic bomb.
 const FRAMES_FORESEEN: usize = 57;
-const OTHER_ROLLS: u32 = 0x5bd1_e995;
+const ROLLS_FOR_THE_FUTURE: u32 = 0x5bd1_e995;
+const ROLLS_FOR_THE_PLAN: u32 = 0x1b87_3593;
 const FATAL: f64 = 1000.0;
 
 /// How many frames each thing left to do seems to take.
@@ -34,6 +35,8 @@ pub struct Taste {
     frames_per_bomb_for_nothing: f64,
     /// How much the near future counts, from 0 to 1.
     weight_of_the_future: f64,
+    /// How much the plan counts, from 0 to 1.
+    pub weight_of_the_plan: f64,
     /// Whether a frozen enemy is a weapon against the others.
     surfs: bool,
     /// How long it takes to throw a block of ice in the right direction.
@@ -41,8 +44,8 @@ pub struct Taste {
 }
 
 /// These rolls are apart, so that the tastes measured before this guess was written stay the same.
-fn weight_of_the_future(heuristics: Heuristics, mut dice: Dice) -> f64 {
-    let is_followed = heuristics.foresight.includes(dice.roll(100) + 1);
+fn weight_of(guess: Share, mut dice: Dice) -> f64 {
+    let is_followed = guess.includes(dice.roll(100) + 1);
     let weight = f64::from(20 + dice.roll(81)) / 100.0;
     if is_followed { weight } else { 0.0 }
 }
@@ -58,7 +61,8 @@ struct Block {
 impl Taste {
     /// Each guess takes as many rolls whether it is on or off: the other ones stay the same.
     pub fn pick(heuristics: Heuristics, dice: &mut Dice) -> Taste {
-        let later_dice = Dice::with_state(dice.state() ^ OTHER_ROLLS);
+        let [dice_of_the_future, dice_of_the_plan] =
+            [ROLLS_FOR_THE_FUTURE, ROLLS_FOR_THE_PLAN].map(|rolls| Dice::with_state(dice.state() ^ rolls));
         let mut between = |least: i32, most: i32| least + dice.roll(most - least + 1);
         Taste {
             frames_between_choices: between(3, 8) as usize,
@@ -74,7 +78,8 @@ impl Taste {
             },
             surfs: heuristics.surf.includes(between(1, 100)),
             frames_to_aim_the_ice: f64::from(between(10, 150)),
-            weight_of_the_future: weight_of_the_future(heuristics, later_dice),
+            weight_of_the_future: weight_of(heuristics.foresight, dice_of_the_future),
+            weight_of_the_plan: weight_of(heuristics.plan, dice_of_the_plan),
         }
     }
 

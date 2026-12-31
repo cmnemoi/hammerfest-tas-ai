@@ -14,6 +14,7 @@ const LITTLE_EFFORT: Effort = Effort {
     improvements_tried: 100,
     routes_wanted: 3,
     heuristics: Heuristics::NONE,
+    plan: None,
     seed: 0,
 };
 
