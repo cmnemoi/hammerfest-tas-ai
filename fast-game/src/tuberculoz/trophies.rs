@@ -1,6 +1,7 @@
 //! Every five oranges killed, the boss gives a special object.
 
 use crate::geometry::Position;
+use crate::special_object::ObjectKind;
 use crate::stage::Stage;
 
 const ORANGES_PER_OBJECT: usize = 5;
@@ -34,5 +35,5 @@ pub fn count_the_dead(stage: &mut Stage) {
 fn give(place: Position, stage: &mut Stage) {
     let birth = stage.next_birth();
     stage.special_objects.remove_from(place);
-    stage.special_objects.put(birth, place);
+    stage.special_objects.put(ObjectKind::WithUnknownEffects, birth, place);
 }

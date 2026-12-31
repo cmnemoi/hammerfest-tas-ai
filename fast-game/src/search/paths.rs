@@ -68,6 +68,7 @@ impl Paths {
             .collect();
         let goals_of_the_exit = match way_out {
             WayOut::Portal => &near_the_portal,
+            WayOut::LeftOfTheBottom => &bottom[..1],
             WayOut::Bottom if door.is_empty() => &bottom,
             WayOut::Bottom => &door,
         };

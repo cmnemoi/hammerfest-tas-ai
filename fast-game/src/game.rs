@@ -83,6 +83,7 @@ impl<'level> Game<'level> {
             gifts: (entrance.rolls_for_the_items > 0).then_some(Gifts::TO_COME),
             glint: level.has_a_glint().then_some(Glint::ToHang),
             is_portal_open: false,
+            has_taken_the_umbrella: false,
             way_out: entrance.way_out,
             torches: vec![Torch::JUST_HUNG; level.torches()],
             breaks_an_unknown_rule: false,
@@ -117,19 +118,25 @@ impl<'level> Game<'level> {
         stage.igor = igor;
         glasses::let_igor_take_them(stage);
         trophies::count_the_dead(stage);
-        stage.breaks_an_unknown_rule |= special_object::is_igor_near_one(stage);
+        stage.breaks_an_unknown_rule |= special_object::is_igor_near_an_unknown_one(stage);
+        if stage.has_taken_the_umbrella {
+            self.outcome = Outcome::Left;
+            return;
+        }
         if igor.body.is_below_the_screen() {
+            let is_on_the_left = igor.body.position.column() == 0;
             self.outcome = match (stage.is_clear(), stage.way_out) {
                 (true, WayOut::Bottom) => Outcome::Left,
-                (true, WayOut::Portal) => Outcome::Unknown,
+                (true, WayOut::LeftOfTheBottom) if is_on_the_left => Outcome::Left,
+                (true, WayOut::LeftOfTheBottom | WayOut::Portal) => Outcome::Unknown,
                 (false, _) => Outcome::Died,
             };
             return;
         }
-        stage.update_enemies_and_bombs();
-        shot::update_all(stage);
+        stage.update_everyone_from_the_eldest();
         piece::update_all(stage);
         ball_of_fire::update(stage);
+        stage.special_objects.clean_up();
         stage.particles.wait_one_frame();
         bomb::clean_up(&mut stage.bombs);
         shot::clean_up(&mut stage.shots);

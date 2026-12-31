@@ -14,6 +14,7 @@ use crate::particle::raise_dust;
 use crate::piece;
 use crate::saw;
 use crate::shot;
+use crate::special_object;
 use crate::stage::Stage;
 use look::{Gesture, Look};
 
@@ -179,6 +180,7 @@ impl Igor {
         shot::meet_igor(self, stage);
         piece::meet_igor(self, stage);
         fireball::meet_igor(self, stage);
+        special_object::meet_igor(self, stage);
     }
 
     /// Nothing while no key at all has any effect, not even to walk.
@@ -211,6 +213,12 @@ impl Igor {
 
     pub fn overlaps(&self, position: Position, size: Size) -> bool {
         self.body.position.overlaps(self.look.size(), position, size)
+    }
+
+    pub fn touches_an_object(&self, place: Position, size: Size) -> bool {
+        let feet = place.cell();
+        [feet, feet.left(), feet.right(), feet.above()].contains(&self.body.position.cell())
+            && self.overlaps(place, size)
     }
 
     fn obey(&mut self, keys: Keys, stage: &mut Stage) {

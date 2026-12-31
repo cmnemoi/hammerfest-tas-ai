@@ -3,7 +3,7 @@ use crate::enemy::ball_game::{self, Target};
 use crate::geometry::{CELL_SIZE, COLUMNS, Cell, Position, ROWS, Size, Velocity};
 use crate::igor::Igor;
 use crate::keys::Direction;
-use crate::stage::Stage;
+use crate::stage::{Birth, Stage};
 
 const SPEED_OF_A_PIP: f64 = 5.0;
 const SPEED_OF_A_ZEST: f64 = 6.0;
@@ -30,6 +30,7 @@ pub enum ShotKind {
 /// What an enemy shoots. It flies straight through everything and kills Igor.
 #[derive(Clone, Copy, Debug)]
 pub struct Shot {
+    pub birth: Birth,
     kind: ShotKind,
     position: Position,
     velocity: Velocity,
@@ -100,7 +101,15 @@ pub fn spit_fire(shooter: Position, way: Velocity, stage: &mut Stage) {
 }
 
 fn fire(kind: ShotKind, shooter: Position, velocity: Velocity, stage: &mut Stage) {
-    stage.shots.push(Shot { kind, position: where_it_starts(shooter), velocity, age: 0.0, is_gone: false });
+    let birth = stage.next_birth();
+    stage.shots.push(Shot {
+        birth,
+        kind,
+        position: where_it_starts(shooter),
+        velocity,
+        age: 0.0,
+        is_gone: false,
+    });
 }
 
 fn where_it_starts(shooter: Position) -> Position {
@@ -211,13 +220,11 @@ pub fn meet_enemy(enemy: &mut Enemy, stage: &mut Stage) {
     }
 }
 
-pub fn update_all(stage: &mut Stage) {
-    for index in 0..stage.shots.len() {
-        let mut shot = stage.shots[index];
-        if !shot.is_gone {
-            shot.update(stage);
-            stage.shots[index] = shot;
-        }
+pub fn update(index: usize, stage: &mut Stage) {
+    let mut shot = stage.shots[index];
+    if !shot.is_gone {
+        shot.update(stage);
+        stage.shots[index] = shot;
     }
 }
 

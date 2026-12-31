@@ -270,6 +270,17 @@ fn a_ball_that_grazes_igor_touches_his_picture() {
     replay_of("a_ball_grazing_igor_as_he_starts_to_run").is_exactly_like_the_real_game();
 }
 
+/// It takes him to the next level while every enemy is still alive.
+#[test]
+fn igor_leaves_level_82_with_the_umbrella() {
+    replay_of("the_umbrella_of_level_82").is_exactly_like_the_real_game();
+}
+
+#[test]
+fn a_silver_trinket_knocks_every_enemy() {
+    replay_of("a_trinket_knocking_the_strawberries").is_exactly_like_the_real_game();
+}
+
 #[test]
 fn strawberries_throw_their_ball_to_each_other() {
     replay_of("strawberries_playing_ball").is_exactly_like_the_real_game();

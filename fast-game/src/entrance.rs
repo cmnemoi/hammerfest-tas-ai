@@ -119,6 +119,7 @@ fn read_locked_keys(text: &str) -> LockedKeys {
 fn read_way_out(text: &str) -> Result<WayOut, UnreadableEntrance> {
     match words_after("leaves_by", text) {
         Err(_) => Ok(WayOut::Bottom),
+        Ok(["left"]) => Ok(WayOut::LeftOfTheBottom),
         Ok(["portal"]) => Ok(WayOut::Portal),
         Ok([_]) => Err(UnreadableEntrance::Unreadable("leaves_by")),
     }

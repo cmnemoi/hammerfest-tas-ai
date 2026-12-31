@@ -761,13 +761,17 @@ impl Enemy {
     }
 
     pub fn knock_with_a_blast(&mut self) {
+        self.knock_for(KNOCK_OF_A_BLAST);
+    }
+
+    pub fn knock_for(&mut self, cycles: f64) {
         if self.is_dying() {
             return;
         }
         if self.is_frozen() {
             self.melt();
         }
-        self.knock(KNOCK_OF_A_BLAST);
+        self.knock(cycles);
     }
 
     pub fn drop_through_the_platform(&mut self) {

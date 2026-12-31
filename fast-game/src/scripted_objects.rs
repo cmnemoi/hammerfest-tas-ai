@@ -1,5 +1,6 @@
 //! The special objects that the script of a level gives after some time.
 
+use crate::level::ScriptedObject;
 use crate::stage::Stage;
 
 #[derive(Clone, Copy, Debug, Default)]
@@ -15,8 +16,12 @@ pub fn update(stage: &mut Stage) {
     for object in left_to_give.iter().take_while(|object| age_of_the_level >= object.cycles_before) {
         stage.scripted_objects.given += 1;
         if stage.can_have_objects() {
-            let birth = stage.next_birth();
-            stage.special_objects.put(birth, stage.level.landing_place(object.cell));
+            give(*object, stage);
         }
     }
+}
+
+pub fn give(object: ScriptedObject, stage: &mut Stage) {
+    let birth = stage.next_birth();
+    stage.special_objects.put(object.kind, birth, stage.level.landing_place(object.cell));
 }

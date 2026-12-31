@@ -6,6 +6,7 @@ use super::{EnemyKind, EnemySpawn, LevelError, Ray, Tile};
 use crate::bomb::BombKind;
 use crate::geometry::Cell;
 use crate::portal::{FloatingPortal, Opening};
+use crate::special_object::ObjectKind;
 use element::Element;
 
 /// How close to a portal Igor goes through it.
@@ -53,6 +54,7 @@ pub struct TileChange {
 /// A special object that the level gives after some time.
 #[derive(Clone, Copy, Debug)]
 pub struct ScriptedObject {
+    pub kind: ObjectKind,
     pub cell: Cell,
     pub cycles_before: f64,
 }
@@ -64,6 +66,7 @@ pub struct Passage {
     reach: f64,
     pub changes: Vec<TileChange>,
     pub ambush: Vec<EnemySpawn>,
+    pub objects: Vec<ScriptedObject>,
 }
 
 impl Passage {
@@ -95,9 +98,7 @@ impl Script {
         match element.name {
             "$t_timer" if element.children.iter().any(is_a_special_object) => {
                 let cycles_before = element.number("$t")?;
-                for object in element.children.iter().filter(|child| is_a_special_object(child)) {
-                    self.objects.push(ScriptedObject { cell: object.cell("$x", "$y")?, cycles_before });
-                }
+                self.objects.extend(read_objects(element, cycles_before)?);
             }
             "$do" | "$attach" | "$birth" | "$t_timer" | "$night" => self.follow_inside(element, moment)?,
             "$end" => self.follow_inside(element, Moment::End)?,
@@ -201,11 +202,12 @@ fn only_opens_a_portal(place: &Element) -> bool {
 
 fn only_moves_platforms_once(place: &Element) -> bool {
     !place.has("$repeat")
-        && place
-            .children
-            .iter()
-            .filter(|child| has_consequences(child))
-            .all(|child| moves_platforms(child) || read_ambusher(child).is_some() || child.name == "$mirror")
+        && place.children.iter().filter(|child| has_consequences(child)).all(|child| {
+            moves_platforms(child)
+                || read_ambusher(child).is_some()
+                || is_an_umbrella(child)
+                || child.name == "$mirror"
+        })
 }
 
 fn read_passage(place: &Element) -> Result<Passage, LevelError> {
@@ -214,7 +216,23 @@ fn read_passage(place: &Element) -> Result<Passage, LevelError> {
         changes.extend(read_changes(line)?);
     }
     let ambush = place.children.iter().filter_map(read_ambusher).collect();
-    Ok(Passage { cell: place.cell("$x", "$y")?, reach: place.number("$d")?, changes, ambush })
+    let objects = read_objects(place, 0.0)?;
+    Ok(Passage { cell: place.cell("$x", "$y")?, reach: place.number("$d")?, changes, ambush, objects })
+}
+
+fn read_objects(giver: &Element, cycles_before: f64) -> Result<Vec<ScriptedObject>, LevelError> {
+    let objects = giver.children.iter().filter(|child| is_a_special_object(child));
+    objects
+        .map(|object| {
+            let kind = ObjectKind::numbered(object.number("$i")?);
+            Ok(ScriptedObject { kind, cell: object.cell("$x", "$y")?, cycles_before })
+        })
+        .collect()
+}
+
+fn is_an_umbrella(element: &Element) -> bool {
+    is_a_special_object(element)
+        && element.number("$i").map(ObjectKind::numbered) == Ok(ObjectKind::RedUmbrella)
 }
 
 fn is_a_picture_of(name: &str, element: &Element) -> bool {

@@ -19,10 +19,7 @@ impl Glasses {
     }
 
     fn is_within_reach(&self, stage: &Stage) -> bool {
-        let igor = stage.igor.body.position;
-        let own_cell = self.place.cell();
-        [own_cell, own_cell.left(), own_cell.right(), own_cell.above()].contains(&igor.cell())
-            && stage.igor.overlaps(self.place, SIZE)
+        stage.igor.touches_an_object(self.place, SIZE)
     }
 }
 
