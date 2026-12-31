@@ -211,4 +211,23 @@ Avec 200 parties, le temps pour atteindre la route médiane ne change pas de fa�
 
 Coût d'un tour de `find_routes`, une entrée par niveau : 131 s de calcul contre 172 s aux niveaux 12, 13, 16 et 17, soit 24 % de moins. Les routes d'un seul tour sont tantôt meilleures, tantôt moins bonnes, ce qu'une seule graine ne permet pas de juger.
 
-Reste à essayer dans cette famille : des choix qui durent jusqu'à un événement (atterrir, atteindre une bombe) au lieu de 3 à 8 frames fixes.
+Après la fusion avec les niveaux 20 à 39 et leurs nouveaux ennemis, le même contrôle porte sur 191 809 essais sautés aux niveaux 10 à 39 : tous donnent la même partie. Sur ces 30 niveaux, avec 5 parties, 2 s par recherche et les graines 1 à 4, le changement médian est de -23 frames (moins de 0,1 % de hasard).
+
+## Choix qui durent jusqu'à un événement : refusés
+
+Une touche est tenue jusqu'à ce que quelque chose change, au lieu de 3 à 8 frames fixes : Igor quitte le sol ou s'y pose, une bombe arrive à portée ou s'en éloigne, il change de bombes, il peut de nouveau obéir, ou un ennemi change d'état. Comme les durées varient, les parties sont comparées par fenêtre de temps, avec les frames déjà jouées dans leur estimation.
+
+Bench de 2 s par recherche avec 5 parties, une entrée pour chacun des niveaux 10 à 39, graines 1 à 4.
+
+| Variante | Changement médian | Hasard | Recherches sans route, sur 120 |
+|---|---:|---:|---:|
+| Recherche actuelle | | | 6 |
+| Nouvelle boucle, sans événement | 0 | 67 % | 4 |
+| Au moins 3 frames, au plus la durée actuelle | +2 | 65 % | 3 |
+| Au moins 3 frames, au plus 2 fois la durée actuelle | -2 | 52 % | 4, dont toutes celles du niveau 16 |
+| Au moins 3 frames, au plus 3 fois | +0,5 | 93 % | 1 |
+| Comme la troisième, en s'arrêtant aussi pour un événement des 3 premières frames | -1 | 52 % | 3 |
+| La même, au moins 2 frames | -1 | 65 % | 2 |
+| La même, au moins 3 frames, pour la moitié des explorations | 0 | 93 % | 1 |
+
+Aucune variante ne change les routes de façon mesurable. Le nombre d'échecs baisse un peu, mais il est trop faible au départ pour conclure. Le code n'est pas gardé. Aucun essai avec 200 parties n'a été fait.
