@@ -43,7 +43,7 @@ fn enemies_around_igor(game: &Game) -> usize {
     let healthy = game.enemies().iter().filter(|enemy| enemy.condition() == Condition::Healthy);
     healthy
         .filter_map(Enemy::position)
-        .filter(|place| place.y <= igor.y + 1.0 && place.distance_to(igor) <= BLAST_RADIUS)
+        .filter(|place| place.y <= igor.y + 1.0 && place.is_within(BLAST_RADIUS, igor))
         .count()
 }
 

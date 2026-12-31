@@ -255,7 +255,7 @@ impl Bat {
     }
 
     fn touches(&self, victim: Position) -> bool {
-        self.can_be_hurt() && self.position.lowered(-HEIGHT_OF_ITS_HEART).distance_to(victim) <= REACH
+        self.can_be_hurt() && self.position.lowered(-HEIGHT_OF_ITS_HEART).is_within(REACH, victim)
     }
 
     fn travel(&mut self, cycles: f64) {
@@ -270,7 +270,7 @@ impl Bat {
         let Doing::Flying { destination } = self.doing else { return };
         let angle = (destination.y - self.position.y).atan2(destination.x - self.position.x);
         self.velocity = Velocity { x: angle.cos() * SPEED, y: angle.sin() * SPEED };
-        if destination.distance_to(self.position) <= CLOSE_TO_ITS_DESTINATION {
+        if destination.is_within(CLOSE_TO_ITS_DESTINATION, self.position) {
             self.stop(Doing::Resting);
             self.flutter = 0.0;
             self.cycles_before_its_next_move = Some(CYCLES_OF_REST);
@@ -365,7 +365,7 @@ impl Bat {
     /// A bomb on the ground spares those who are under its platform.
     pub fn is_within_the_blast(&self, bomb: Position, bomb_is_on_the_ground: bool) -> bool {
         let is_under_the_platform = bomb_is_on_the_ground && self.position.y > bomb.y + CELL_SIZE;
-        !self.is_gone && !is_under_the_platform && self.position.distance_to(bomb) <= BLAST_RADIUS
+        !self.is_gone && !is_under_the_platform && self.position.is_within(BLAST_RADIUS, bomb)
     }
 }
 

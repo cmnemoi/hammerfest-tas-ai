@@ -200,7 +200,7 @@ impl Saw {
     }
 
     pub fn is_deadly_at(&self, position: Position) -> bool {
-        !self.is_stunned() && self.position.distance_to(position) <= self.reach
+        !self.is_stunned() && self.position.is_within(self.reach, position)
     }
 
     pub fn occupies(&self, cell: Cell) -> bool {

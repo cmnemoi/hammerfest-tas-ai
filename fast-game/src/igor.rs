@@ -254,7 +254,7 @@ impl Igor {
 
     fn reaches(&self, bomb: &Bomb) -> bool {
         let reach = if self.body.is_stable { REACH_ON_THE_GROUND } else { REACH_IN_THE_AIR };
-        bomb.body.position.distance_to(self.body.position) <= reach
+        bomb.body.position.is_within(reach, self.body.position)
     }
 
     fn faces_a_step(&self, stage: &Stage) -> bool {

@@ -37,6 +37,12 @@ impl Position {
     pub fn distance_to(self, other: Position) -> f64 {
         (other.x - self.x).hypot(other.y - self.y)
     }
+
+    /// Most things are far from each other, which is seen without the distance itself.
+    pub fn is_within(self, reach: f64, other: Position) -> bool {
+        let is_close_along_each_axis = (other.x - self.x).abs() <= reach && (other.y - self.y).abs() <= reach;
+        is_close_along_each_axis && self.distance_to(other) <= reach
+    }
 }
 
 /// Faster than `f64::floor`, which is a call to the C library on processors as old as the default target.

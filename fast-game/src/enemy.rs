@@ -271,7 +271,7 @@ impl Enemy {
 
     fn explode(&mut self, stage: &mut Stage) {
         let origin = self.body.position;
-        if stage.igor.body.position.distance_to(origin) <= EXPLOSION_RADIUS {
+        if stage.igor.body.position.is_within(EXPLOSION_RADIUS, origin) {
             stage.igor.die();
             stage.igor.body.undergo_a_blast(origin, EXPLOSION_RADIUS, EXPLOSION_POWER);
         }
@@ -367,7 +367,7 @@ impl Enemy {
         }
         let sight = CLOSE_TO_IGOR * f64::from(self.anger + 1);
         self.is_near_igor =
-            self.is_healthy() && self.body.position.distance_to(stage.igor.body.position) <= sight;
+            self.is_healthy() && self.body.position.is_within(sight, stage.igor.body.position);
     }
 
     fn recover(&mut self, cycles: f64) {
@@ -554,7 +554,7 @@ impl Enemy {
     }
 
     fn is_deadly_at(&self, position: Position) -> bool {
-        self.is_healthy() && self.body.position.distance_to(position) <= DEADLY_REACH
+        self.is_healthy() && self.body.position.is_within(DEADLY_REACH, position)
     }
 
     fn meet_the_spears(&mut self, stage: &mut Stage) {

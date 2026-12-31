@@ -55,7 +55,7 @@ impl Gifts {
             self.letters_given = letters_due;
             stage.dice.skip(ROLLS_OF_A_LETTER);
         }
-        let is_near = |place: &Position| place.distance_to(stage.igor.body.position) <= REACH_OF_THE_TREASURE;
+        let is_near = |place: &Position| place.is_within(REACH_OF_THE_TREASURE, stage.igor.body.position);
         stage.breaks_an_unknown_rule |= self.birth_of_the_treasure().is_some()
             && stage.level.places_for_the_treasure().iter().any(is_near);
     }
