@@ -12,7 +12,7 @@ use crate::hurry_up::{self, HurryUps};
 use crate::igor::{Igor, UsefulKeys};
 use crate::keys::Keys;
 use crate::level::Level;
-use crate::particle::{self, Particles};
+use crate::particle::Particles;
 use crate::stage::{Birth, Stage};
 use crate::{bomb, letters, shot};
 
@@ -90,7 +90,7 @@ impl<'level> Game<'level> {
         }
         stage.update_enemies_and_bombs();
         shot::update_all(stage);
-        stage.particles.wait_one_frame(stage.clock);
+        stage.particles.wait_one_frame();
         bomb::clean_up(&mut stage.bombs);
         shot::clean_up(&mut stage.shots);
         stage.shaking.shake(stage.clock.cycles_per_frame(), &mut stage.dice);
@@ -102,11 +102,6 @@ impl<'level> Game<'level> {
         } else if stage.breaks_an_unknown_rule {
             self.outcome = Outcome::Unknown;
         }
-    }
-
-    /// Does now some work that the games going on from this one would each have to do. It changes nothing else.
-    pub fn prepare_to_be_continued(&mut self) {
-        particle::catch_up(&mut self.stage);
     }
 
     pub fn outcome(&self) -> Outcome {

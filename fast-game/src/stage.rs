@@ -120,7 +120,7 @@ impl Stage<'_> {
     pub fn open_the_end_of_the_level(&mut self) {
         let open_level = self.level.once_cleared();
         if !std::ptr::eq(self.level, open_level) {
-            particle::catch_up(self);
+            particle::leave_the_level_as_it_was(self);
             self.level = open_level;
         }
     }
