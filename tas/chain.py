@@ -82,7 +82,9 @@ class Chain:
             for next_arrival in self._confirm(arrival, self._find_routes(arrival.level, arrival.entrance))
         ]
         if not reached:
-            raise RouteRefusedByTheRealGame(f"no route of level {arrivals[0].level} works in the real game")
+            raise RouteRefusedByTheRealGame(
+                f"no route of level {arrivals[0].level} works in the real game from {arrivals[0].entrance}"
+            )
         reached.sort(key=lambda arrival: arrival.frames)
         for dropped in [*arrivals, *reached[self._arrivals_kept :]]:
             self._game.forget(dropped.moment)
