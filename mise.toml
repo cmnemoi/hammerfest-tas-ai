@@ -3,39 +3,58 @@ rust = "1.100.1"
 java = "21.0.2" # Ruffle needs it to build its ActionScript library
 python = "3.14.11"
 uv = "0.14.0"
+prek = "0.6.2"
 
 [env]
 _.python.venv = { path = ".venv", create = true }
 PYTHONPATH = "{{config_root}}/simulator:{{config_root}}/tas:{{config_root}}/hammerfest-tas/src" # so that each script finds the modules of the others
 
+[tasks.install]
+description = "Fetch the submodules, install the Python packages and the git hooks"
+dir = "{{config_root}}"
+run = ["git submodule update --init --recursive", "uv sync --locked", "prek install"]
+
 [tasks.setup]
-description = "Fetch the submodules, download the game and build the simulator (in build/)"
+description = "Install everything, then download the game and build the real one in build/ (10 minutes)"
+depends = ["install"]
 dir = "{{config_root}}"
-run = [
-  "git submodule update --init --recursive",
-  "uv sync --locked",
-  "python simulator/setup.py",
-]
+run = "uv run --locked python simulator/setup.py"
 
-[tasks.check]
-description = "Play the whole route in one go in the real game"
+[tasks.lint]
+description = "Run the checks of .pre-commit-config.yaml on every file"
 dir = "{{config_root}}"
-run = "python tas/run.py"
+run = "prek run --all-files --show-diff-on-failure"
 
-[tasks.check-python]
-description = "Lint and test the Python code"
+[tasks.format]
+description = "Format the code, and fix what ruff can fix"
 dir = "{{config_root}}"
-run = [
-  "ruff check routing simulator tas video/*compare_with_record.py video/*film_run.py",
-  "python tas/check_plans.py",
-  "pytest",
-]
+run = ["uv run --locked ruff check --fix .", "uv run --locked ruff format .", "cargo fmt --manifest-path fast-game/Cargo.toml"]
 
-[tasks.check-fast-game]
+[tasks."test:python"]
+description = "Test the Python code and check the plans of the levels"
+dir = "{{config_root}}"
+run = ["uv run --locked pytest", "uv run --locked python tas/check_plans.py"]
+
+[tasks."test:fast-game"]
 description = "Check that the fast game moves exactly like the recordings of the real one"
 dir = "{{config_root}}/fast-game"
-run = [
-  "cargo fmt --check",
-  "cargo clippy --all-targets -- -D warnings",
-  "cargo test",
-]
+run = "cargo test"
+
+[tasks.check]
+description = "Run every check of the CI"
+depends = ["lint", "test:python", "test:fast-game"]
+
+[tasks."play:speedrun"]
+description = "Play the speedrun in one go in the real game (needs setup)"
+dir = "{{config_root}}"
+run = "uv run --locked python tas/run.py"
+
+[tasks."play:order"]
+description = "Play the order 15.11.1 in the real game (needs setup)"
+dir = "{{config_root}}"
+run = "uv run --locked python tas/order.py"
+
+[tasks.film]
+description = "Write the libTAS movie and film it with its sound: mise run film speedrun order"
+dir = "{{config_root}}"
+run = "uv run --locked python video/film_with_sound.py"

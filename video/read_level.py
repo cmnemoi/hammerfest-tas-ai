@@ -21,7 +21,7 @@ for f,n in lab.items():
         for s,d in enumerate(split(n)): T.setdefault((s,d),[]).append(H[f])
 mid=20 if False else int(np.median([12,27]))
 def tm(s,d):
-    a=np.median(T[(s,d)],0); m=np.zeros_like(a); 
+    a=np.median(T[(s,d)],0); m=np.zeros_like(a);
     if s==0: m[:,8:19]=1
     else: m[:,18:29]=1
     return a*m
@@ -32,7 +32,7 @@ for n in range(10,100): full[n]=np.maximum(tens[n//10],un[n%10])
 for n in (0,100,101,103): full[n]=np.median([H[f] for f,v in lab.items() if v==n],0)
 ks=sorted(full); M=np.stack([full[k] for k in ks])
 best=np.full((F,len(ks)),-1.0,np.float32)
-Xs=H.reshape(F,-1); 
+Xs=H.reshape(F,-1);
 for dy in (-2,-1,0,1,2):
     R=np.roll(M,dy,1); R=R.reshape(len(ks),-1); R=R-R.mean(1,keepdims=True); R/=np.linalg.norm(R,axis=1,keepdims=True)
     X=Xs-Xs.mean(1,keepdims=True); X=X/(np.linalg.norm(X,axis=1,keepdims=True)+1e-3); best=np.maximum(best,X@R.T)
