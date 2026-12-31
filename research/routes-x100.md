@@ -92,7 +92,7 @@ Règle retenue : faire d'abord ce qui accélère la recherche, avec un effort fa
 | 5 | Optimisation conjointe des niveaux 12 et 13 | Moyen | Très élevé | Premier essai : 660 frames contre 675, pas encore intégré à la route |
 | 6 | Recherche guidée par les TOML | Moyen | Très élevé | Refusé par le bench : aucun gain, et le niveau 13 perdu en suivant le plan de près |
 | 7 | Actions dépendantes de l'état | Moyen | Élevé | À faire |
-| 8 | MAP-Elites / Go-Explore | Moyen | Très élevé | À faire |
+| 8 | MAP-Elites / Go-Explore | Moyen | Très élevé | Archive gardée contre les échecs, sans gain sur les routes ; variété refusée |
 | 9 | État `Game` sans allocations | Moyen | Élevé | À faire, allocations à environ 5 % du profil |
 | 10 | Foresight partagé et adaptatif | Élevé | Très élevé | À faire |
 | 11 | Catalogue automatique de tricks | Élevé | Imprévisible | À faire |

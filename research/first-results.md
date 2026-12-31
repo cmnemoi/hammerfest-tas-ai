@@ -132,3 +132,24 @@ Bench de 0,5 s par recherche, 30 entrées, contre la recherche actuelle. Le hasa
 Ce qui nuit est l'attraction vers les zones : Igor marche vers la suite du plan au lieu d'attaquer. Une explication possible est que les plans supposent un déroulement précis, alors que les ennemis dépendent des dés et de l'entrée. Les routes actuelles font d'ailleurs autrement environ la moitié des étapes, et battent leur plan aux niveaux 11, 12, 15, 16, 18 et 19.
 
 Limites : le bench garde 5 parties par exploration au lieu de 200, et ses entrées ne sont pas celles de la route. Les proportions 30/50/20 avec des variantes de plan n'ont pas été essayées. Les étapes franchies pourraient encore servir de critère de diversité pour MAP-Elites, sans influencer le classement.
+
+## MAP-Elites et Go-Explore : un filet de sécurité, pas des routes plus courtes
+
+Diagnostic d'abord, sur 24 recherches de 0,5 s par niveau. Les recherches échouent parce que toute l'exploration meurt dans la même impasse, pas parce que le temps manque. Au niveau 16, 149 explorations sur 176 parties de l'entrée finissent ainsi.
+
+**Archive (Go-Explore).** Pour chaque situation, on garde le chemin le plus court : ennemis restants, ennemis valides, bombes en vol, type de bombe et zone d'Igor de 4 × 5 cases. Une exploration peut repartir de là. Bench de 2 s par recherche sur les niveaux 12, 13, 16, 17 et 19.
+
+| Variante | Graines | Changement médian | Hasard | Niveaux 12 et 16 : recherches avec une route |
+|---|---|---:|---:|---:|
+| Recherche actuelle | 1 à 4 | | | 17 sur 24 |
+| Archive pour 50 % des explorations | 1 à 4 | -12,5 frames | 24 % | 22 sur 24 |
+| Archive pour 80 % | 1 à 4 | +7 frames | 36 % | 22 sur 24 |
+| Recherche actuelle | 5 à 12 | | | 33 sur 48 |
+| Archive pour 50 % | 5 à 12 | +2 frames | 71 % | 41 sur 48 |
+| Archive pour 50 %, seulement sans route connue | 5 à 12 | 0 | 100 % | **44 sur 48** |
+
+Le gain sur les routes, vu sur les premières graines, n'est pas confirmé. La baisse des échecs l'est (test exact de Fisher, 0,5 % de hasard pour la dernière ligne). En 0,5 s par recherche, sur les dix niveaux, l'archive n'a pas d'effet mesurable : une recherche ne lance alors qu'une dizaine d'explorations.
+
+La dernière variante est activée. Elle ne change rien dès que le premier tour trouve une route : `find_routes` rend les mêmes routes octet par octet aux niveaux 13 et 17, pour un temps équivalent. Elle ne peut donc rien gagner sur la route actuelle. Elle servira aux niveaux où le premier tour échoue, à condition de demander au moins deux tours.
+
+**Variété dans une exploration (MAP-Elites).** Une situation ne garde qu'un quart environ des parties. Refusée sur les graines 1 à 4 : +3,5 frames pour la moitié des explorations et +12 pour toutes (59 % et 29 % de hasard), avec les niveaux 16 et 17 plus lents. Le bench ne garde que 5 parties, donc cette idée reste mal jugée pour une exploration de 200.
