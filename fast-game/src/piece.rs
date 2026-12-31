@@ -73,6 +73,8 @@ impl Piece {
     fn update(&mut self, stage: &mut Stage) {
         let owner = stage.enemies[self.owner];
         if owner.destination().is_none() {
+            // Ice or a knock has put the raspberry together: a piece almost there may still move it.
+            stage.breaks_an_unknown_rule |= self.is_close_to_its_destination();
             self.is_gone = true;
             return;
         }
@@ -89,7 +91,7 @@ impl Piece {
         self.position.y += self.angle.sin() * stride;
         if self.position.cell() != left && !self.is_gone {
             stage.breaks_an_unknown_rule |=
-                stage.igor.occupies(self.position.cell()) && self.touches(&stage.igor);
+                stage.igor.occupies(self.position.cell()) && self.may_touch(&stage.igor);
             self.brake_near_its_destination(owner.is_angry(), stage);
         }
     }
@@ -106,7 +108,7 @@ impl Piece {
 
     fn brake_near_its_destination(&mut self, is_in_a_hurry: bool, stage: &mut Stage) {
         let distance = self.position.distance_to(self.destination);
-        if distance < CLOSE {
+        if self.is_close_to_its_destination() {
             self.turn *= TURN_FACTOR_WHEN_CLOSE;
         }
         if distance < ALMOST_THERE {
@@ -119,13 +121,17 @@ impl Piece {
         self.speed = self.speed.max(SLOWEST_SPEED);
     }
 
+    fn is_close_to_its_destination(&self) -> bool {
+        self.position.distance_to(self.destination) < CLOSE
+    }
+
     fn arrive(&mut self, stage: &mut Stage) {
         self.is_gone = true;
         stage.enemies[self.owner].receive_a_piece(self.rank);
     }
 
-    fn touches(&self, igor: &Igor) -> bool {
-        !self.is_gone && igor.overlaps(self.position, SIZE)
+    fn may_touch(&self, igor: &Igor) -> bool {
+        !self.is_gone && igor.may_be_touched_by(self.position, SIZE)
     }
 
     fn occupies(&self, cell: Cell) -> bool {
@@ -153,7 +159,7 @@ fn around_zero(angle: f64) -> f64 {
 pub fn meet_igor(igor: &Igor, stage: &mut Stage) {
     let cell = igor.body.position.cell();
     stage.breaks_an_unknown_rule |=
-        stage.pieces.iter().any(|piece| piece.occupies(cell) && piece.touches(igor));
+        stage.pieces.iter().any(|piece| piece.occupies(cell) && piece.may_touch(igor));
 }
 
 pub fn update_all(stage: &mut Stage) {
@@ -163,4 +169,34 @@ pub fn update_all(stage: &mut Stage) {
         stage.pieces[index] = piece;
     }
     stage.pieces.retain(|piece| !piece.is_gone);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const ENTRANCE: &str = "level 59 options boost,noeffect igor 130.0 260.0 speed 0.0 0.0 facing -1.0 falling_from 219.0 shield 0.0 cycles 0.8 friction 0.8 dice 1590831858 letters 0 rolls 0 shake 0.0 0.0 0.0 lives 12";
+    const IGOR: Position = Position { x: 130.0, y: 260.0 };
+
+    fn piece_at(position: Position) -> Piece {
+        Piece {
+            owner: 0,
+            rank: 0,
+            position,
+            destination: IGOR,
+            angle: 0.0,
+            turn: 0.0,
+            speed: 0.0,
+            life_left: LIFE,
+            is_gone: false,
+        }
+    }
+
+    #[test]
+    fn a_piece_that_grazes_igor_may_touch_him() {
+        let igor = Igor::entering(&ENTRANCE.parse().unwrap());
+
+        assert!(piece_at(Position { x: IGOR.x + 25.0, y: IGOR.y }).may_touch(&igor));
+        assert!(!piece_at(Position { x: IGOR.x + 35.0, y: IGOR.y }).may_touch(&igor));
+    }
 }
