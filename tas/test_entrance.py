@@ -84,3 +84,10 @@ def test_what_has_not_happened_yet_counts_as_zero():
     assert " options - " in description
     assert " shield 0.0 " in description
     assert description.endswith(" shake 0.0 0.0 0.0")
+
+
+def test_a_level_without_items_rolls_no_dice_for_them():
+    seen = dict.fromkeys([*WATCHED, "dice"]) | {"best_combo": 3.0}
+    entrance = find_entrance([seen | picture(29, 0), seen | picture(30, 0), seen | picture(30, 3)], level=30)
+
+    assert " letters 0 rolls 0 " in describe_entrance(entrance, ["nightmare", "boost"])
