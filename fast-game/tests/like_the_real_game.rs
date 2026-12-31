@@ -180,6 +180,11 @@ fn a_frozen_kiwi_knocks_litchis_above_a_hole_as_in_the_order_82_2() {
 }
 
 #[test]
+fn ice_falls_into_holes_and_knocks_litchis_as_in_the_order_54_12_1g_8() {
+    replay_of("the_order_54_12_1G_8").is_exactly_like_the_real_game();
+}
+
+#[test]
 fn a_black_bomb_pushes_litchis_through_a_wall_as_in_the_order_54_6() {
     replay_of("the_order_54_6").is_exactly_like_the_real_game();
 }

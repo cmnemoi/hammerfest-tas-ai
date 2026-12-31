@@ -1,12 +1,13 @@
 //! Looks for a way to do an order: the enemies must die as they appear, then Igor takes the big crystal.
 //!
-//! Each order needs its own strategy: `strawberry_throw` does 15.11.1, `kiwi_throws` does 82.2, and
-//! `black_bombs` does 54.6. The rest is the same for every order.
+//! Each order needs its own strategy: `strawberry_throw` does 15.11.1, `kiwi_throws` does 82.2, `black_bombs`
+//! does 54.6, and `frozen_falls` does 54.12.1G.8. The rest is the same for every order.
 
 mod black_bombs;
 mod crystal;
 mod deaths;
 mod evolution;
+mod frozen_falls;
 mod kiwi_throws;
 mod strawberry_throw;
 #[cfg(test)]
@@ -60,6 +61,7 @@ pub enum KnownOrder {
     StrawberryThenLitchis,
     KiwiAmongLitchis,
     LitchisBesideTheWall,
+    LitchisOnBothSidesOfAWall,
 }
 
 /// The names that the contrée gives to them.
@@ -71,6 +73,7 @@ impl FromStr for KnownOrder {
             "15.11.1" => Ok(KnownOrder::StrawberryThenLitchis),
             "82.2" => Ok(KnownOrder::KiwiAmongLitchis),
             "54.6" => Ok(KnownOrder::LitchisBesideTheWall),
+            "54.12.1G.8" => Ok(KnownOrder::LitchisOnBothSidesOfAWall),
             unknown => Err(UnknownOrder(unknown.to_owned())),
         }
     }
@@ -112,6 +115,7 @@ pub fn find_order_routes(
         }
         KnownOrder::KiwiAmongLitchis => kiwi_throws::find_orders(&start, effort.rounds, &mut dice),
         KnownOrder::LitchisBesideTheWall => black_bombs::find_orders(&start, effort.rounds, &mut dice),
+        KnownOrder::LitchisOnBothSidesOfAWall => frozen_falls::find_orders(&start, effort.rounds, &mut dice),
     };
     orders.sort_by_key(Vec::len);
     orders.truncate(ORDERS_KEPT);
@@ -248,6 +252,7 @@ mod tests {
     fn an_order_without_strategy_is_refused() {
         assert_eq!("82.2".parse(), Ok(KnownOrder::KiwiAmongLitchis));
         assert_eq!("54.6".parse(), Ok(KnownOrder::LitchisBesideTheWall));
+        assert_eq!("54.12.1G.8".parse(), Ok(KnownOrder::LitchisOnBothSidesOfAWall));
         assert_eq!("82.3".parse::<KnownOrder>(), Err(UnknownOrder("82.3".to_owned())));
     }
 
