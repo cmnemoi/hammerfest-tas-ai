@@ -1,4 +1,5 @@
 """Chooses where to leave each level, looking at the whole route instead of one level at a time."""
+
 from collections.abc import Hashable
 from dataclasses import dataclass
 from itertools import groupby

@@ -8,7 +8,7 @@
 use std::error::Error;
 use std::path::Path;
 
-use fast_game::{Effort, Entrance, Heuristics, Level, Route, find_routes};
+use fast_game::{Effort, Entrance, Heuristics, Level, find_routes};
 
 const GAMES_KEPT: usize = 200;
 const EXPLORATIONS_IN_A_ROUND: usize = 16;
@@ -34,13 +34,8 @@ fn main() -> Result<(), Box<dyn Error>> {
     for (place, line) in std::io::stdin().lines().enumerate() {
         let entrance: Entrance = line?.parse()?;
         for route in find_routes(&level, entrance, effort) {
-            println!("{place} {} {}", route.frames(), holds_of(&route));
+            println!("{place} {} {}", route.frames(), route.holds());
         }
     }
     Ok(())
-}
-
-fn holds_of(route: &Route) -> String {
-    let holds = route.keys.chunk_by(|before, after| before == after);
-    holds.map(|hold| format!("{}*{}", hold[0], hold.len())).collect::<Vec<_>>().join(" ")
 }

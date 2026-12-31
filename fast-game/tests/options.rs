@@ -2,6 +2,8 @@
 
 use fast_game::Options;
 
+const LIVES: u32 = 6;
+
 #[test]
 fn each_option_makes_igor_faster_and_both_even_more() {
     assert_same_speed(options("-").igor_speed(), 4.3);
@@ -35,7 +37,7 @@ fn a_run_with_the_objects_that_help_igor_is_refused() {
 
 #[test]
 fn nightmare_leaves_less_time_before_the_enemies_get_angrier() {
-    let cycles = |names| options(names).cycles_before_the_hurry_up(0).round();
+    let cycles = |names| options(names).cycles_before_the_hurry_up(LIVES, 0).round();
 
     assert_eq!((cycles("nightmare"), cycles("boost")), (696.0, 974.0));
 }
@@ -47,4 +49,11 @@ fn options(names: &str) -> Options {
 #[track_caller]
 fn assert_same_speed(speed: f64, expected: f64) {
     assert!((speed - expected).abs() < 1e-12, "{speed} instead of {expected}");
+}
+
+#[test]
+fn the_enemies_get_angry_sooner_when_igor_has_more_lives() {
+    let cycles = |lives| Options::default().cycles_before_the_hurry_up(lives, 0).round();
+
+    assert_eq!([cycles(3), cycles(6), cycles(12)], [1120.0, 974.0, 772.0]);
 }

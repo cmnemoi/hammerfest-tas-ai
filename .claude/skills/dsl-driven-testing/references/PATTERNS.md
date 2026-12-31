@@ -252,7 +252,7 @@ Driven Ports (right/secondary) → Real DB, External API, Stub/Mock
 ### Recommended Progression
 
 1. **Test driver + driven stubs** → validates pure business logic
-2. **Real driver (HTTP/UI) + driven stubs** → validates API/UI contract  
+2. **Real driver (HTTP/UI) + driven stubs** → validates API/UI contract
 3. **Test driver + real driven adapters** → validates DB, external services
 4. **Everything real** → full E2E smoke test
 

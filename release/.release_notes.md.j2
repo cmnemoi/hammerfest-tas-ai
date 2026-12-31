@@ -1,0 +1,16 @@
+{%- set repository = "https://github.com/cmnemoi/hammerfest-tas-ai" -%}
+{%- set pages = repository ~ "/blob/" ~ release.version.as_tag() ~ "/docs" -%}
+Each run comes as two files with the same name:
+
+- `.mp4`: the film, with its sound.
+- `.ltm`: the libTAS movie, to replay the run or to improve it yourself. You do not need this project for that: [see what libTAS and the game need]({{ pages }}/play-in-libtas.md).
+
+The [results]({{ pages }}/results.md) give the frames of each level.
+
+## What changed
+
+{% for type, commits in release["elements"] | dictsort if type != "unknown" -%}
+{%- for commit in commits -%}
+- {{ commit.descriptions[0] }} ([`{{ commit.short_hash }}`]({{ repository }}/commit/{{ commit.hexsha }}))
+{% endfor -%}
+{%- endfor -%}

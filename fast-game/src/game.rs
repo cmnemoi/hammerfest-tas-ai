@@ -1,8 +1,9 @@
 use crate::bat::Bat;
 use crate::bomb::BombKind;
 use crate::clock::Clock;
+use crate::crowd::{self, Crowd};
 use crate::dice::Dice;
-use crate::enemy::{self, Condition, Enemy};
+use crate::enemy::{Condition, Enemy};
 use crate::entrance::Entrance;
 use crate::geometry::Position;
 use crate::gifts::{self, Gifts};
@@ -38,12 +39,13 @@ impl<'level> Game<'level> {
         let mut dice = Dice::with_state(entrance.dice);
         letters::draw(entrance.letters_to_draw, &mut dice);
         dice.skip(entrance.rolls_for_the_items);
-        let enemies =
-            enemy::appear(level.enemies(), entrance.options.anger_of_the_enemies_at_first(), &mut dice);
+        let Crowd { enemies, saws, spears_that_have_not_looked_for_igor } =
+            crowd::appear(level, entrance.options.anger_of_the_enemies_at_first(), &mut dice);
         let stage = Stage {
             level,
             options: entrance.options,
-            hurry_ups: HurryUps::starting(entrance.options),
+            lives: entrance.lives,
+            hurry_ups: HurryUps::starting(entrance.options, entrance.lives),
             clock,
             dice,
             last_birth: Birth::AT_THE_START,
@@ -51,7 +53,8 @@ impl<'level> Game<'level> {
             igor: Igor::entering(&entrance),
             enemies,
             bat: entrance.has_the_bat.then(Bat::arriving),
-            spears_that_have_not_looked_for_igor: level.spears().len(),
+            spears_that_have_not_looked_for_igor,
+            saws,
             bombs: Vec::new(),
             bombs_for_nothing: 0,
             particles: Particles::default(),
@@ -132,6 +135,11 @@ impl<'level> Game<'level> {
 
     pub fn dice(&self) -> u32 {
         self.stage.dice.state()
+    }
+
+    /// Whether the last enemy has died, and left the screen.
+    pub fn is_clear(&self) -> bool {
+        self.stage.is_clear()
     }
 
     pub fn enemies(&self) -> &[Enemy] {

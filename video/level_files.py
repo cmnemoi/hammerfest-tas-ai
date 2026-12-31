@@ -20,7 +20,7 @@ def one(r):
     a=int((s0+T0)*30); o=on[a:int((end+T0)*30)]; pr=[]
     for j,nm in enumerate(('BOMBE','HAUT','GAUCHE','BAS','DROITE')):
         d=np.diff(np.r_[0,o[:,j].astype(int),0]); pr+=[(round(u/30,2),nm,round((v-u)/30,2)) for u,v in zip(np.where(d==1)[0],np.where(d==-1)[0])]
-    pr.sort(); script=re.findall(r'<script[^>]*><!\[CDATA\[(.*?)\]\]>',s,re.S); 
+    pr.sort(); script=re.findall(r'<script[^>]*><!\[CDATA\[(.*?)\]\]>',s,re.S);
     try: h=[re.sub(r'\s+',' ',re.sub(r'<[^>]+>','',x['content'])) for x in json.load(open(f'h4a/{n}.json'))][:2]
     except Exception: h=[]
     d=dict(niveau=n,duree_wr=round(r['t'],2),meilleur_segment_gsk8=r['best'],perdu=None if r['lost'] is None else round(r['lost'],2),chrono_debut=round(s0,2),mort_igor_a=round(deaths[n]-s0,1) if n in deaths else None,ennemis={q:v for q,v in r['kinds'].items()},morts_ennemis_s=[(round(t-s0,2),x) for t,x in ev if s0+1<=t<=end+.6],bombes_posees=r['bombs'],part_sans_touche=round(r['idle'],2),rayons=ray,hamm4all=h)

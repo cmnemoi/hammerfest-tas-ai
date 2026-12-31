@@ -9,7 +9,6 @@ IGOR = f"{GAME}::lists::4::0"
 BOSS = f"{GAME}::lists::14::0"
 MOST_ENEMIES = 16
 MOST_BOMBS = 12
-LIVES_AT_THE_START = 6
 
 
 def _enemy(place: int) -> dict[str, str]:
@@ -76,7 +75,7 @@ def describe(pictures: Sequence[Picture], *, keys: Sequence[str], level: int) ->
         enemy_numbers += [number for number in numbers if number and number not in enemy_numbers]
         if picture["level"] != level:
             return [*lines, f"{story} left"]
-        if picture["igor_is_dying"] or picture["lives"] != LIVES_AT_THE_START:
+        if picture["igor_is_dying"] or picture["lives"] != pictures[0]["lives"]:
             return [*lines, f"{story} died"]
         lines.append(
             " ".join(

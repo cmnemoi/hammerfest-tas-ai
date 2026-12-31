@@ -5,6 +5,7 @@ use crate::enemy::Enemy;
 use crate::geometry::{CELL_SIZE, Cell, Position, Size, Velocity};
 use crate::keys::Direction;
 use crate::particle::{Splinters, scatter};
+use crate::saw;
 use crate::stage::{Birth, Stage};
 
 pub const BLAST_RADIUS: f64 = 60.0;
@@ -193,6 +194,11 @@ impl Bomb {
         self.body.position
     }
 
+    /// In cycles.
+    pub fn fuse_left(&self) -> f64 {
+        self.fuse_left
+    }
+
     pub fn is_exploding(&self) -> bool {
         self.fuse_left <= 0.0
     }
@@ -324,6 +330,7 @@ impl Bomb {
                 stage.enemies[index] = enemy;
             }
         }
+        saw::stun_those(|position| self.blows(position), stage);
         stage.breaks_an_unknown_rule |= stage.level.has_a_secret_to_blow_up(self.body.position, BLAST_RADIUS);
         if kind.scatters_ice() {
             let count = stage.dice.roll(2) as usize + 2;
@@ -408,7 +415,7 @@ impl Bomb {
         is_burning && self.occupies(cell) && self.body.position.overlaps(self.size(), fire, size)
     }
 
-    fn occupies(&self, cell: Cell) -> bool {
+    pub fn occupies(&self, cell: Cell) -> bool {
         let center = self.body.position.cell();
         cell.is_on_the_screen() && [center, center.left(), center.right(), center.above()].contains(&cell)
     }
@@ -419,10 +426,13 @@ impl Bomb {
     }
 
     /// A bomb on the ground spares those who are under its platform.
-    fn reaches(&self, enemy: &Enemy) -> bool {
-        let position = enemy.body.position;
+    fn blows(&self, position: Position) -> bool {
         let is_under_the_platform = self.body.is_stable && position.y > self.body.position.y + CELL_SIZE;
-        !enemy.is_gone && !is_under_the_platform && position.distance_to(self.body.position) <= BLAST_RADIUS
+        !is_under_the_platform && position.distance_to(self.body.position) <= BLAST_RADIUS
+    }
+
+    fn reaches(&self, enemy: &Enemy) -> bool {
+        !enemy.is_gone && self.blows(enemy.body.position)
     }
 }
 
@@ -449,6 +459,7 @@ impl Traveller for Bomb {
         if self.explodes_at_the_slightest_touch() && stage.enemies.iter().any(touches) {
             self.explode(stage);
         }
+        stage.breaks_an_unknown_rule |= saw::may_be_disturbed_from(self.body.position, stage);
         if fireball::puts_out(self, stage) {
             self.go_out();
         }

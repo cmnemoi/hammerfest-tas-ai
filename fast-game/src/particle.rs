@@ -4,6 +4,7 @@ use crate::body::{Body, Traveller, advance};
 use crate::clock::{Clock, Friction};
 use crate::dice::Dice;
 use crate::geometry::{CELL_SIZE, Position, Velocity};
+use crate::keys::Direction;
 use crate::stage::Stage;
 
 const MOST_PARTICLES: usize = 16;
@@ -109,7 +110,18 @@ pub fn catch_up(stage: &mut Stage) {
     stage.particles.when_last_moved = particles;
 }
 
-pub fn scatter(splinters: Splinters, origin: Position, mut count: usize, stage: &mut Stage) {
+pub fn scatter(splinters: Splinters, origin: Position, count: usize, stage: &mut Stage) {
+    scatter_towards(None, splinters, origin, count, stage);
+}
+
+/// All the splinters go to the same side when it is given.
+pub fn scatter_towards(
+    side: Option<Direction>,
+    splinters: Splinters,
+    origin: Position,
+    mut count: usize,
+    stage: &mut Stage,
+) {
     catch_up(stage);
     let mut particles = std::mem::take(&mut stage.particles.when_last_moved);
     let on_the_screen = Arc::make_mut(&mut particles);
@@ -125,6 +137,9 @@ pub fn scatter(splinters: Splinters, origin: Position, mut count: usize, stage: 
         }
         if origin.x >= SCREEN_WIDTH - CELL_SIZE {
             goes_left = true;
+        }
+        if let Some(side) = side {
+            goes_left = side == Direction::Left;
         }
         if let Some(plan) = &mut particle.plan {
             plan.x = if goes_left { -plan.x.abs() } else { plan.x.abs() };

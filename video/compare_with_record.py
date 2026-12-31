@@ -5,6 +5,7 @@ the real game, or the frames printed by `tas/fast/frames`, drawn on the backgrou
 
 Usage: compare_with_record.py RECORD.mp4 LEVEL PLAN OUTPUT.mp4 IDEA
 """
+
 import json
 import subprocess
 import sys

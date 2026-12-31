@@ -1,21 +1,23 @@
-"""Films the run of tas/route.json in the real game, at its own speed.
+"""Films a run of the project in the real game, at its own speed and without sound.
 
 It needs a Vulkan driver: a software one works, set VK_ICD_FILENAMES to its json file.
 
-Usage: film_run.py VIDEO.mp4
+Usage: film_run.py VIDEO.mp4 RUN
 """
 
+import argparse
 import subprocess
-import sys
 import tempfile
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 from concurrent.futures import ThreadPoolExecutor
+from functools import partial
 from itertools import pairwise
 from pathlib import Path
 
-from game_files import prepare
+from game_files import Contree, prepare
+from play import RUNS
 from real_game import FRAMES_AFTER_THE_CLICK, FRAMES_BEFORE_THE_MENU, SIMULATOR, Hold
-from run import ROUTE, keys_of, read_run
+from run import Run, keys_of, read_run
 
 FRAMES_PER_SECOND = 40
 FILMED_AT_ONCE = 4
@@ -28,12 +30,12 @@ class FilmingFailed(Exception):
     pass
 
 
-def film_orders(holds: Sequence[Hold], filmed: range, folder: Path) -> list[str]:
+def film_orders(holds: Sequence[Hold], filmed: Collection[int], folder: Path) -> list[str]:
     """Plays from the beginning of the run, whose first frame is number 1, and pictures some frames."""
     orders, held = [], ""
     keys_at_each_frame = [hold.keys for hold in holds for _ in range(hold.frames)]
     for frame, keys in enumerate(keys_at_each_frame, start=1):
-        if filmed and frame >= filmed.stop:
+        if filmed and frame > max(filmed):
             break
         orders += [f"-{key}" for key in held if key not in keys]
         orders += [f"+{key}" for key in keys if key not in held]
@@ -49,23 +51,22 @@ def shares(frames: int, count: int) -> list[range]:
     return [range(start + 1, end + 1) for start, end in pairwise(ends)]
 
 
-def film(video: Path) -> None:
-    run = read_run(ROUTE)
-    holds = keys_of(run.levels)
-    game = [*SIMULATOR, str(prepare(run.options)), str(run.time_of_the_first_roll), WITH_PICTURES]
-    start = [str(FRAMES_BEFORE_THE_MENU), CLICK_ON_PLAY, str(FRAMES_AFTER_THE_CLICK)]
+def film(video: Path, route: Path, contree: Contree) -> None:
+    run = read_run(route)
     with tempfile.TemporaryDirectory(dir=video.parent) as folder:
-
-        def film_part(filmed: range) -> None:
-            played = subprocess.run(
-                [*game, *start, *film_orders(holds, filmed, Path(folder))], check=False, stderr=subprocess.PIPE
-            )
-            if played.returncode != 0:
-                raise FilmingFailed(played.stderr.decode()[-LONGEST_ERROR:])
-
+        film_part = partial(take_pictures, run, contree, folder=Path(folder))
         with ThreadPoolExecutor(FILMED_AT_ONCE) as workers:
-            list(workers.map(film_part, shares(sum(hold.frames for hold in holds), FILMED_AT_ONCE)))
+            list(workers.map(film_part, shares(sum(hold.frames for hold in keys_of(run.levels)), FILMED_AT_ONCE)))
         encode(Path(folder), video)
+
+
+def take_pictures(run: Run, contree: Contree, filmed: Collection[int], folder: Path) -> None:
+    game = [*SIMULATOR, str(prepare(run.options, contree)), str(run.time_of_the_first_roll), WITH_PICTURES]
+    start = [str(FRAMES_BEFORE_THE_MENU), CLICK_ON_PLAY, str(FRAMES_AFTER_THE_CLICK)]
+    orders = film_orders(keys_of(run.levels), filmed, folder)
+    played = subprocess.run([*game, *start, *orders], check=False, stderr=subprocess.PIPE)
+    if played.returncode != 0:
+        raise FilmingFailed(played.stderr.decode()[-LONGEST_ERROR:])
 
 
 def encode(pictures: Path, video: Path) -> None:
@@ -75,5 +76,14 @@ def encode(pictures: Path, video: Path) -> None:
     subprocess.run(["ffmpeg", "-v", "error", "-y", *reads, *even_size, *writes], check=True)
 
 
+def main() -> None:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("video", type=Path)
+    parser.add_argument("run", choices=RUNS)
+    chosen = parser.parse_args()
+    kept = RUNS[chosen.run]
+    film(chosen.video.resolve(), kept.route, kept.contree)
+
+
 if __name__ == "__main__":
-    film(Path(sys.argv[1]).resolve())
+    main()

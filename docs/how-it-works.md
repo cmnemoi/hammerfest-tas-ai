@@ -1,0 +1,35 @@
+# How it works
+
+```mermaid
+flowchart LR
+  E[State of the real game<br>when Igor enters a level] --> F
+  F[Fast game in Rust<br>thousands of games per second] -->|quickest routes| R[Real game in Ruffle<br>without a screen]
+  R -->|the best one it confirms| E
+  R -->|a difference| F
+```
+
+## Two copies of the game
+
+The real game is a Flash program. We run it in [Ruffle](https://ruffle.rs), patched to work without a screen and to come back to an earlier moment: each savestate is a copy of the process. It is exact, and too slow to try millions of games.
+
+So we wrote the rules again in Rust, in `fast-game/`. This copy plays thousands of games per second, but we can get a rule wrong. The tests compare it with recordings of the real game, frame by frame: the places, the speeds, and the state of the dice. When the copy meets a rule that we have not written, it stops there, and the search drops that game.
+
+The real game has the last word. A route is kept if the real game leaves the level at the frame that the search announced.
+
+## Why the dice matter
+
+Enemies move at random, and the game draws each number from the same dice. One more bomb rolls the dice more times, and the enemies then act differently. The state of the dice is part of the entrance of a level, so a quicker route in level 12 changes the luck of level 13, and level 13 has to be searched again.
+
+The seed comes from the clock, at the first roll. This is why a libTAS movie needs its own clock. Ruffle takes 100 ms to load the game, so the clock starts 100 ms before the seed.
+
+## What the search minimises
+
+A level ends when Igor crosses the bottom of the screen, one frame after the last enemy at the earliest. For the speedrun, the search looks for the earliest exit.
+
+An order has another goal: the enemies must die in the order in which they appear, and Igor must then take the crystal. The search goes in three steps, told in [How the order 15.11.1 is done](order-15.11.1.md).
+
+## The settings of the libTAS movies
+
+libTAS advances the clock when the game draws a frame. Ruffle sometimes waits for the clock before it draws, and both would wait forever. The movies turn on the tracking of `clock_gettime() monotonic`: the clock then advances after 100 calls.
+
+The movies wait 600 frames in the menu, because the game downloads its files on other threads, at a speed that libTAS does not control. The same goes for the click on Play: the server must answer before the next frame, or the whole run is one frame late. When we film, a script makes libTAS wait for it.

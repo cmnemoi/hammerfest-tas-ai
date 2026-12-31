@@ -61,6 +61,7 @@ pub enum EnemyKind {
     Whale,
     Pineapple,
     Spear,
+    Saw,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
