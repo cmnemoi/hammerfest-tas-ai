@@ -20,6 +20,7 @@ fn k(c: char) -> KeyDescriptor {
         'R' => (LogicalKey::Named(NamedKey::ArrowRight), PhysicalKey::ArrowRight),
         'U' => (LogicalKey::Named(NamedKey::ArrowUp), PhysicalKey::ArrowUp),
         'D' => (LogicalKey::Named(NamedKey::ArrowDown), PhysicalKey::ArrowDown),
+        'X' => (LogicalKey::Character('x'), PhysicalKey::KeyX),
         _ => (LogicalKey::Character(' '), PhysicalKey::Space),
     };
     KeyDescriptor { physical_key: p, logical_key: l, key_location: KeyLocation::Standard }

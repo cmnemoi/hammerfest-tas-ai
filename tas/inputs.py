@@ -13,7 +13,7 @@ from real_game import Hold
 from run import LevelRoute, Run
 
 FRAMES_PER_SECOND = 40
-WORDS = {"L": "Left", "R": "Right", "U": "Jump", "D": "Down", "S": "Bomb"}
+WORDS = {"L": "Left", "R": "Right", "U": "Jump", "D": "Down", "S": "Bomb", "X": "Insight"}
 SYMBOLS = {word.lower(): symbol for symbol, word in WORDS.items()}
 NO_KEY = "-"
 EPOCH = datetime(1970, 1, 1, tzinfo=UTC)
