@@ -32,6 +32,8 @@ An order has another goal: the enemies must die in the order in which they appea
 
 ## The settings of the libTAS movies
 
-libTAS advances the clock when the game draws a frame. Ruffle sometimes waits for the clock before it draws, and both would wait forever. The movies turn on the tracking of `clock_gettime() monotonic`: the clock then advances after 100 calls.
+libTAS advances the clock when the game draws a frame. Ruffle sometimes waits for the clock before it draws, and both would wait forever. The movies turn on the tracking of `clock_gettime() monotonic`: the clock then advances after 2000 calls.
+
+The box in the settings of libTAS writes 100 instead of 2000. That is too few. On a busy computer, Ruffle can ask for the time more than 100 times in one frame while it waits. The clock then advances by 1 ms at random frames, and the same movie does not always play the same.
 
 The movies wait 600 frames in the menu, because the game downloads its files on other threads, at a speed that libTAS does not control. The same goes for the click on Play: the server must answer before the next frame, or the whole run is one frame late. When we film, a script makes libTAS wait for it.
