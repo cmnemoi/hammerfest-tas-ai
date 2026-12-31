@@ -1,9 +1,10 @@
 """What the loader of the game asks its server for, with the options of the run."""
 
 import json
+from dataclasses import replace
 
 import pytest
-from game_files import UnknownOption, files_of_the_run, prepare
+from game_files import DERNIERS_ORDRES, HAMMERFEST_DELUXE, Contree, UnknownOption, files_of_the_run, prepare
 
 GAME = {
     "id": "the-game",
@@ -24,6 +25,7 @@ GAME = {
         }
     },
 }
+CONTREE = Contree("hammerfest", mode="deluxe", families=(0, 7), game=GAME)
 
 
 def run_seen_by_the_loader(files):
@@ -35,7 +37,7 @@ def run_seen_by_the_loader(files):
 
 
 def test_the_run_has_the_options_that_were_chosen():
-    files = files_of_the_run(GAME, ["boost"])
+    files = files_of_the_run(CONTREE, ["boost"])
 
     assert run_seen_by_the_loader(files)["game_options"] == ["boost"]
     assert json.loads(json.loads(files["params.json"])["options"])["options"] == ["boost"]
@@ -43,11 +45,11 @@ def test_the_run_has_the_options_that_were_chosen():
 
 
 def test_a_run_can_have_no_option():
-    assert run_seen_by_the_loader(files_of_the_run(GAME, []))["game_options"] == []
+    assert run_seen_by_the_loader(files_of_the_run(CONTREE, []))["game_options"] == []
 
 
 def test_modes_and_options_are_unlocked():
-    mode = run_seen_by_the_loader(files_of_the_run(GAME, []))["build"]["modes"]["deluxe"]
+    mode = run_seen_by_the_loader(files_of_the_run(CONTREE, []))["build"]["modes"]["deluxe"]
 
     assert mode["is_visible"] and mode["is_enabled"]
     assert mode["options"]["nightmare"] == {"is_visible": True, "is_enabled": True}
@@ -55,7 +57,7 @@ def test_modes_and_options_are_unlocked():
 
 def test_an_option_that_the_game_does_not_have_is_refused():
     with pytest.raises(UnknownOption, match="turbo"):
-        files_of_the_run(GAME, ["boost", "turbo"])
+        files_of_the_run(CONTREE, ["boost", "turbo"])
 
 
 @pytest.fixture
@@ -69,7 +71,7 @@ def downloads(tmp_path):
 
 
 def test_each_choice_of_options_has_its_folder_and_shares_the_downloads(downloads):
-    boost, none = prepare(["boost"], downloads, GAME), prepare([], downloads, GAME)
+    boost, none = prepare(["boost"], CONTREE, downloads), prepare([], CONTREE, downloads)
 
     assert boost != none
     for folder in (boost, none):
@@ -79,4 +81,26 @@ def test_each_choice_of_options_has_its_folder_and_shares_the_downloads(download
 
 
 def test_preparing_twice_gives_the_same_folder_whatever_the_order(downloads):
-    assert prepare(["nightmare", "boost"], downloads, GAME) == prepare(["boost", "nightmare"], downloads, GAME)
+    assert prepare(["nightmare", "boost"], CONTREE, downloads) == prepare(["boost", "nightmare"], CONTREE, downloads)
+
+
+def test_each_contree_has_its_folder_even_with_the_same_options(downloads):
+    another = replace(CONTREE, name="another")
+
+    assert prepare(["boost"], CONTREE, downloads) != prepare(["boost"], another, downloads)
+
+
+def start_seen_by_the_loader(files):
+    return next(json.loads(content) for path, content in files.items() if path.endswith("/start"))
+
+
+def test_the_player_owns_the_families_of_the_contree():
+    assert start_seen_by_the_loader(files_of_the_run(CONTREE, []))["families"] == "0,7"
+
+
+@pytest.mark.parametrize("contree", [HAMMERFEST_DELUXE, DERNIERS_ORDRES], ids=lambda contree: contree.name)
+def test_the_contrees_of_the_repository_can_be_played_with_nightmare_and_boost(contree):
+    run = run_seen_by_the_loader(files_of_the_run(contree, ["nightmare", "boost"]))
+
+    assert run["game"]["display_name"] == contree.game["channels"]["active"]["build"]["display_name"]
+    assert run["game_mode"] in run["build"]["modes"]

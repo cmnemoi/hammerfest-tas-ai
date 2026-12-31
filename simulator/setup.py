@@ -1,4 +1,4 @@
-"""Builds the simulator in build/: a patched Ruffle, and the game files of Eternalfest that it loads."""
+"""Builds the simulator in build/: a patched Ruffle, and the files of each contrée of Eternalfest that it loads."""
 
 import hashlib
 import io
@@ -10,7 +10,7 @@ import urllib.request
 from collections.abc import Callable, Mapping
 from pathlib import Path
 
-from game_files import DOWNLOADS, Files, read_game, write
+from game_files import CONTREES, DOWNLOADS, Files, write
 
 HERE = Path(__file__).resolve().parent
 BUILD = HERE.parent / "build"
@@ -32,21 +32,21 @@ def download(url: str) -> bytes:
 
 
 def set_up() -> None:
-    game = read_game()
-    for path, content in {**blobs_of(game, download), **loader_of(game)}.items():
-        write(DOWNLOADS / path, content)
+    for contree in CONTREES:
+        for path, content in {**blobs_of(contree.game, download), **loader_of(contree.game)}.items():
+            write(DOWNLOADS / path, content)
     write(BUILD / "map.json", json.dumps(download_names()).encode())
     build_ruffle()
 
 
 def blobs_of(game: Mapping, download: Callable[[str], bytes]) -> Files:
-    """The files that Eternalfest keeps, exactly those of simulator/game.json."""
+    """The files that Eternalfest keeps, exactly those described in simulator/games."""
     build = game["channels"]["active"]["build"]
     files = {}
     for blob in (build["engine"]["blob"], build["patcher"]["blob"], build["content"], build["content_i18n"]):
         content = download(f"{BLOBS}/{blob['id']}/raw")
         if hashlib.sha256(content).hexdigest() != blob["digest"]["sha2_256"]:
-            raise WrongDownload(f"the blob {blob['id']} is not the one of simulator/game.json")
+            raise WrongDownload(f"the blob {blob['id']} is not the one described in simulator/games")
         files[f"api/v1/blobs/{blob['id']}/raw"] = content
     return files
 

@@ -1,0 +1,167 @@
+{
+ "type": "Game",
+ "id": "d4d2aa77-1ae6-417c-9b78-620d408bc5cc",
+ "created_at": "2024-01-10T12:22:13.589Z",
+ "key": null,
+ "owner": {
+  "type": "User",
+  "id": "e6cd6f38-217d-4c0b-90a6-d442a1e6fa2f",
+  "display_name": "maxdefolsch"
+ },
+ "channels": {
+  "offset": 0,
+  "limit": 1,
+  "count": 1,
+  "is_count_exact": false,
+  "active": {
+   "type": "GameChannel",
+   "key": "main",
+   "is_enabled": true,
+   "is_pinned": false,
+   "publication_date": "2024-01-10T15:00:00.000Z",
+   "sort_update_date": "2025-08-16T10:32:27.094Z",
+   "default_permission": "Play",
+   "build": {
+    "version": "1.4.1",
+    "created_at": "2026-08-22T01:32:40.975Z",
+    "git_commit_ref": "7b6cacb5f2323f65e788d17a10e4540960697676",
+    "main_locale": "fr-FR",
+    "display_name": "Les derniers ordres",
+    "description": "Participez à l'effort communautaire en jouant en boucle jusqu'à réussir ces ordres extrêmement difficiles.",
+    "icon": {
+     "type": "Blob",
+     "id": "24276e08-ea1a-49aa-848f-623470df71ce",
+     "media_type": "image/png",
+     "byte_size": 20407,
+     "digest": {
+      "sha2_256": "6bb8473a1c6f59f63e6a3b46ee7f1a1699acbcf5266343d3914ce1da48ec46dd",
+      "sha3_256": "5c5d0d03e5a2bcd13271185e65645c9a4fa1029f5e6a5f36a638cd700e01a4d6"
+     }
+    },
+    "loader": "5.1.2",
+    "engine": {
+     "type": "Custom",
+     "blob": {
+      "type": "Blob",
+      "id": "84f5d55a-ad22-44ef-9b84-b400ae11ce1e",
+      "media_type": "application/x-shockwave-flash",
+      "byte_size": 2383684,
+      "digest": {
+       "sha2_256": "c500694c1f30a6294c0aace43482c6b3ccc03e05adf1eda3b246df86c936b74f",
+       "sha3_256": "c12ad71130f6a4616a90ac1529ac2002cc0e81a847cad89ba01f9fe9ce39e335"
+      }
+     }
+    },
+    "patcher": {
+     "blob": {
+      "type": "Blob",
+      "id": "73493867-2176-4020-8e5d-56f99aaa1f02",
+      "media_type": "application/x-shockwave-flash",
+      "byte_size": 64407,
+      "digest": {
+       "sha2_256": "cef75dbce0123cf96459bd85978c9fbaab341c2b0bdd66e00677aacaa2d1210b",
+       "sha3_256": "97bde3b0a0379d0572908b133464319ab54cc96fe7a0a64a130155da3b2155bf"
+      }
+     },
+     "framework": {
+      "name": "patchman",
+      "version": "0.10.12"
+     },
+     "meta": null
+    },
+    "debug": null,
+    "content": {
+     "type": "Blob",
+     "id": "0cbd353d-941d-4578-82f6-4a9fcf6df940",
+     "media_type": "application/xml",
+     "byte_size": 69351,
+     "digest": {
+      "sha2_256": "ce0a92f7e5663f014dac64af2e919223147d11fec9b34a136c382e34fba4d88b",
+      "sha3_256": "e3adb6026dcebad7fbd95cfdb4735bcbf67b5e98137c94a20550c77e70bd002f"
+     }
+    },
+    "content_i18n": {
+     "type": "Blob",
+     "id": "7dd51d78-b69d-4e68-bc80-09f5c77c5092",
+     "media_type": "application/xml",
+     "byte_size": 21799,
+     "digest": {
+      "sha2_256": "ce66675e920451d3365d7410d99c01358812683cfe0cdb0a441229ab6446b8e3",
+      "sha3_256": "5b5eaafa544b6f911c29e91e278257b5ef103fa0f0082a73af6d290e397d4422"
+     }
+    },
+    "musics": [
+     {
+      "blob": {
+       "type": "Blob",
+       "id": "43667cae-92eb-48b7-bc6b-f1f087d590c1",
+       "media_type": "audio/mp3",
+       "byte_size": 594256,
+       "digest": {
+        "sha2_256": "48098d0dc76f579862f39ec1e5f03ec22ef43c73fb2d05e3e8da6a3de1d19f1c",
+        "sha3_256": "dd62e8941e2b551bfb88ce7426918e49a90d5370f260ff42d1d32cf6b6dd74f7"
+       }
+      },
+      "display_name": "./musics/music.mp3"
+     },
+     {
+      "blob": {
+       "type": "Blob",
+       "id": "0001b1dd-00b9-436a-8bb0-b7e2c1b6fe9e",
+       "media_type": "audio/mp3",
+       "byte_size": 320284,
+       "digest": {
+        "sha2_256": "f18bdce9b874b2107fd93f6b5e05d58fe324a1e7334ce9ce92b32e2f0522d14d",
+        "sha3_256": "ca0d1dc76019a52e51bb081cce7718d7a01e0474fde9380a3973ac052a822bc8"
+       }
+      },
+      "display_name": "./musics/boss.mp3"
+     },
+     {
+      "blob": {
+       "type": "Blob",
+       "id": "cf90e492-1acd-433a-9257-25bf738137a8",
+       "media_type": "audio/mp3",
+       "byte_size": 142652,
+       "digest": {
+        "sha2_256": "ad736cefec7071e7e719681d9596ac022005439a6f7fb076585cf5905a041fff",
+        "sha3_256": "94e1dd48e62d4b625bd8ef397675c8d863a1bd9d72f14c1752027e5907b99f30"
+       }
+      },
+      "display_name": "./musics/hurryUp.mp3"
+     }
+    ],
+    "modes": {
+     "solo": {
+      "display_name": "Aventure",
+      "is_visible": true,
+      "options": {
+       "nightmare": {
+        "display_name": "Cauchemar",
+        "is_visible": true,
+        "is_enabled": true,
+        "default_value": false
+       },
+       "boost": {
+        "display_name": "Tornade",
+        "is_visible": true,
+        "is_enabled": true,
+        "default_value": false
+       },
+       "insight": {
+        "display_name": "Intuition",
+        "is_visible": true,
+        "is_enabled": true,
+        "default_value": false
+       }
+      }
+     }
+    },
+    "families": "0,1,2,3,4,10,11,12,19,100,101,102,103,104,105,106,107,108,109,110,111,112,113,1000,1001,1002,1003,1004,1005,1006,1007,1008,1009,1010,1011,1012,1013,1014,1015,1016,1017,1018,1023,1025,1026,1030",
+    "category": "Other",
+    "i18n": {}
+   }
+  },
+  "items": []
+ }
+}
