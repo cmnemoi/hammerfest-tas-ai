@@ -7,6 +7,7 @@
 //! first ones start from the entrance, and the next ones from the middle of the best routes. The
 //! best routes are then improved frame by frame.
 
+mod archive;
 mod deadline;
 mod exploration;
 mod foresight;
@@ -24,9 +25,11 @@ use crate::entrance::Entrance;
 use crate::game::Game;
 use crate::keys::Keys;
 use crate::level::Level;
+use archive::Archive;
 use deadline::Deadline;
-use exploration::Exploration;
+use exploration::{Exploration, Findings};
 pub use heuristics::Heuristics;
+use heuristics::Share;
 use paths::Paths;
 use taste::Taste;
 
@@ -34,6 +37,7 @@ use taste::Taste;
 const CHOICES: [&str; 14] = ["-", "L", "R", "U", "LU", "RU", "S", "LS", "RS", "LUS", "RUS", "D", "LD", "RD"];
 const FIRST_DICE: u32 = 20_190_610;
 const ROLL_FOR_THE_JUMPS: u32 = 0x2545_f491;
+const ROLL_FOR_THE_ARCHIVE: u32 = 0x9e37_79b9;
 const LARGEST_DICE: i32 = i32::MAX;
 const PART_OF_THE_TIME_FOR_EXPLORING: f64 = 0.8;
 const IMPROVEMENTS_IN_A_ROW: usize = 100;
@@ -83,7 +87,7 @@ pub fn find_routes(level: &Level, entrance: Entrance, effort: Effort) -> Vec<Rou
     let mut search = Search::starting(&paths, effort);
     for _ in 0..effort.rounds {
         let explorations = search.next_round(Deadline::NEVER);
-        search.learn(in_parallel(&explorations, |exploration| exploration.run(&start)));
+        search.learn(in_parallel(&explorations, |exploration| [exploration.run(&start)]));
     }
     let changes: Vec<(Route, Dice)> = search
         .routes
@@ -112,7 +116,7 @@ pub fn find_routes_within(
     let mut search = Search::starting(&paths, effort);
     while !end_of_the_explorations.has_passed() {
         let explorations = search.next_round(end_of_the_explorations);
-        search.learn(explorations.iter().flat_map(|exploration| exploration.run(&start)));
+        search.learn(explorations.iter().map(|exploration| exploration.run(&start)));
     }
     while !search.routes.is_empty() && !end.has_passed() {
         for route in &mut search.routes {
@@ -138,12 +142,13 @@ struct Search<'level> {
     effort: Effort,
     dice: Dice,
     routes: Vec<Route>,
+    archive: Archive,
 }
 
 impl<'level> Search<'level> {
     fn starting(paths: &'level [Paths; 2], effort: Effort) -> Search<'level> {
         let dice = Dice::with_state(FIRST_DICE + effort.seed);
-        Search { paths, effort, dice, routes: Vec::new() }
+        Search { paths, effort, dice, routes: Vec::new(), archive: Archive::default() }
     }
 
     fn next_round(&mut self, deadline: Deadline) -> Vec<Exploration<'level>> {
@@ -154,8 +159,9 @@ impl<'level> Search<'level> {
                 taste: Taste::pick(heuristics, &mut self.dice),
                 games_kept,
                 longest_route: self.routes.first().map_or(longest_route, Route::frames),
-                first_keys: self.beginning_of_a_route(),
+                first_keys: self.first_keys(),
                 deadline,
+                fills_the_archive: self.routes.is_empty() && heuristics.archive != Share::NONE,
             })
             .collect()
     }
@@ -166,9 +172,25 @@ impl<'level> Search<'level> {
         self.effort.heuristics.jumps_from_the_ground.includes(dice.roll(100) + 1)
     }
 
-    fn learn(&mut self, routes: impl IntoIterator<Item = Route>) {
-        self.routes.extend(routes);
+    fn learn(&mut self, all_findings: impl IntoIterator<Item = Findings>) {
+        for Findings { routes, archive } in all_findings {
+            self.routes.extend(routes);
+            self.archive.learn(archive);
+        }
         keep_the_quickest(&mut self.routes, self.effort.routes_wanted);
+    }
+
+    fn first_keys(&mut self) -> Vec<Keys> {
+        self.beginning_from_the_archive().unwrap_or_else(|| self.beginning_of_a_route())
+    }
+
+    /// Once a route is known, its own beginnings are better ones.
+    fn beginning_from_the_archive(&mut self) -> Option<Vec<Keys>> {
+        let mut dice = Dice::with_state(self.dice.state() ^ ROLL_FOR_THE_ARCHIVE);
+        let is_wanted = self.routes.is_empty() && self.effort.heuristics.archive.includes(dice.roll(100) + 1);
+        let beginning = is_wanted.then(|| self.archive.pick(&mut dice)).flatten()?;
+        self.dice = dice;
+        Some(beginning)
     }
 
     fn beginning_of_a_route(&mut self) -> Vec<Keys> {
@@ -200,4 +222,39 @@ fn in_parallel<Input: Sync, Output: Send, Outputs: IntoIterator<Item = Output>>(
             .collect();
         shares.into_iter().flat_map(|share| share.join().expect("a worker has crashed")).collect()
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::path::Path;
+
+    const LEVEL_10: &str = "../hammerfest-tas/games/hammerfest-deluxe/src/levels/adventure/level010.lvl";
+    const ENTRANCE: &str = "level 10 options nightmare,boost,noeffect igor 70.0 139.0 speed 0.0 0.0 facing 1.0 falling_from 380.0 shield 208.0 cycles 0.8 friction 0.8 dice 1662076203 letters 1 rolls 5 shake 0 0 0";
+    const EFFORT: Effort = Effort {
+        games_kept: 2,
+        explorations_in_a_round: 1,
+        rounds: 0,
+        longest_route: 20,
+        improvements_tried: 0,
+        routes_wanted: 1,
+        heuristics: Heuristics { archive: Share::ALL, ..Heuristics::NONE },
+        seed: 0,
+    };
+
+    #[test]
+    fn an_exploration_goes_on_from_one_that_failed_until_a_route_is_known() {
+        let level = Level::load(Path::new(LEVEL_10)).unwrap();
+        let start = Game::start(&level, ENTRANCE.parse().unwrap());
+        let paths = [false, true].map(|only_from_the_ground| Paths::of(&level, only_from_the_ground));
+        let mut search = Search::starting(&paths, EFFORT);
+        let first = search.next_round(Deadline::NEVER);
+        search.learn(first.iter().map(|exploration| exploration.run(&start)));
+
+        assert_eq!(first[0].first_keys, []);
+        assert_ne!(search.next_round(Deadline::NEVER)[0].first_keys, []);
+
+        search.routes = vec![Route { keys: vec![Keys::default()], bombs_for_nothing: 0 }];
+        assert_eq!(search.next_round(Deadline::NEVER)[0].first_keys, []);
+    }
 }

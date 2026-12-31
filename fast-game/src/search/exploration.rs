@@ -1,6 +1,7 @@
 use std::collections::HashMap;
 use std::iter::repeat_n;
 
+use super::archive::{Archive, Situation};
 use super::deadline::Deadline;
 use super::paths::Paths;
 use super::taste::{Resemblance, Taste, resemblance};
@@ -20,6 +21,14 @@ pub struct Exploration<'level> {
     pub longest_route: usize,
     pub first_keys: Vec<Keys>,
     pub deadline: Deadline,
+    pub fills_the_archive: bool,
+}
+
+#[derive(Debug, Default)]
+pub struct Findings {
+    /// They all take about as long.
+    pub routes: Vec<Route>,
+    pub archive: Archive,
 }
 
 #[derive(Clone, Debug)]
@@ -29,8 +38,9 @@ struct Attempt<'level> {
 }
 
 impl Exploration<'_> {
-    /// The routes that leave first. They all take about as long.
-    pub fn run(&self, start: &Game) -> Vec<Route> {
+    /// Goes on until the first routes leave.
+    pub fn run(&self, start: &Game) -> Findings {
+        let mut archive = Archive::default();
         let mut game = start.clone();
         self.first_keys.iter().for_each(|&keys| game.play(keys));
         let mut attempts = vec![Attempt { game, keys: self.first_keys.clone() }];
@@ -46,15 +56,21 @@ impl Exploration<'_> {
             let (over, going_on): (Vec<Attempt>, Vec<Attempt>) =
                 next.partition(|attempt| attempt.game.outcome() == Outcome::Left);
             if !over.is_empty() {
-                return over
-                    .into_iter()
-                    .map(|attempt| Route::ending_like(&attempt.game, attempt.keys))
-                    .collect();
+                let routes =
+                    over.into_iter().map(|attempt| Route::ending_like(&attempt.game, attempt.keys)).collect();
+                return Findings { routes, archive };
             }
             attempts = self.keep_the_most_promising(going_on, choices_made);
             choices_made += 1;
+            if self.fills_the_archive {
+                for attempt in &attempts {
+                    if let Some(situation) = Situation::of(&attempt.game) {
+                        archive.remember(situation, &attempt.keys);
+                    }
+                }
+            }
         }
-        Vec::new()
+        Findings { routes: Vec::new(), archive }
     }
 
     fn continuations<'game>(&self, attempt: &Attempt<'game>) -> Vec<Attempt<'game>> {
@@ -158,6 +174,7 @@ mod tests {
             longest_route: 900,
             first_keys: Vec::new(),
             deadline: Deadline::NEVER,
+            fills_the_archive: false,
         };
         let continuations = exploration.continuations(&Attempt { game, keys: Vec::new() });
         continuations.iter().filter(|attempt| attempt.keys[0].jump).count()

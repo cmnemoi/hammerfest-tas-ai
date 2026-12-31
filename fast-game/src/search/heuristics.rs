@@ -8,7 +8,8 @@ pub struct Share(i32);
 
 impl Share {
     pub const NONE: Share = Share(0);
-    const ALL: Share = Share(100);
+    pub const ALL: Share = Share(100);
+    const HALF: Share = Share(50);
 
     /// Whether the taste that drew this number, from 1 to 100, follows the guess.
     pub fn includes(self, drawn: i32) -> bool {
@@ -27,6 +28,9 @@ pub struct Heuristics {
     pub foresight: Share,
     /// Igor cannot jump from the void to come back to the enemies.
     pub jumps_from_the_ground: Share,
+    /// Until a route is known, an exploration goes on from the middle of those that failed. This is a share
+    /// of the explorations, not of the tastes.
+    pub archive: Share,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -36,7 +40,7 @@ impl fmt::Display for UnknownHeuristic {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(
             formatter,
-            "unknown heuristic {}: use surf, bombs_for_nothing, foresight or jumps_from_the_ground, with a share like surf:50",
+            "unknown heuristic {}: use surf, bombs_for_nothing, foresight, jumps_from_the_ground or archive, with a share like surf:50",
             self.0
         )
     }
@@ -46,14 +50,20 @@ impl std::error::Error for UnknownHeuristic {}
 
 impl Heuristics {
     /// Looking ahead passed the bench. The jumps do not change its median, but correct a mistake
-    /// without which level 16 has no route.
-    pub const PROVEN: Heuristics =
-        Heuristics { foresight: Share::ALL, jumps_from_the_ground: Share::ALL, ..Heuristics::NONE };
+    /// without which level 16 has no route. The archive does not change it either, but fewer searches of
+    /// the hard levels end without any route.
+    pub const PROVEN: Heuristics = Heuristics {
+        foresight: Share::ALL,
+        jumps_from_the_ground: Share::ALL,
+        archive: Share::HALF,
+        ..Heuristics::NONE
+    };
     pub const NONE: Heuristics = Heuristics {
         surf: Share::NONE,
         bombs_for_nothing: Share::NONE,
         foresight: Share::NONE,
         jumps_from_the_ground: Share::NONE,
+        archive: Share::NONE,
     };
 }
 
@@ -74,6 +84,7 @@ impl FromStr for Heuristics {
                 "bombs_for_nothing" => heuristics.bombs_for_nothing = share,
                 "jumps_from_the_ground" => heuristics.jumps_from_the_ground = share,
                 "foresight" => heuristics.foresight = share,
+                "archive" => heuristics.archive = share,
                 _ => return Err(unknown()),
             }
         }
