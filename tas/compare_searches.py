@@ -6,11 +6,14 @@ Usage: compare_searches.py BEFORE.txt AFTER.txt, both written by fast-game's ben
 import sys
 from collections import defaultdict
 from dataclasses import dataclass
+from math import comb
 from pathlib import Path
 from statistics import median, median_low
 
 FRAMES_WITHOUT_ANY_ROUTE = 900
 """As much as the longest route that the bench accepts."""
+
+MOST_CHANCE_OF_LUCK = 0.05
 
 type Case = tuple[str, str, str]
 
@@ -38,7 +41,21 @@ class LevelComparison:
 @dataclass(frozen=True)
 class Comparison:
     levels: list[LevelComparison]
-    median_change: float
+    changes: list[int]
+    """In frames, one per pair of searches, except those where neither found a route."""
+
+    @property
+    def median_change(self) -> float:
+        return median(self.changes) if self.changes else 0
+
+    @property
+    def chance_of_such_luck(self) -> float:
+        """How often a guess that changes nothing would win or lose as many searches: the sign test."""
+        quicker = sum(change < 0 for change in self.changes)
+        slower = sum(change > 0 for change in self.changes)
+        different = quicker + slower
+        as_uneven = sum(comb(different, wins) for wins in range(max(quicker, slower), different + 1))
+        return min(1.0, 2 * as_uneven / 2**different)
 
     @property
     def levels_lost(self) -> list[str]:
@@ -46,7 +63,8 @@ class Comparison:
 
     @property
     def is_kept(self) -> bool:
-        return self.median_change < 0 and not self.levels_lost
+        is_quicker = self.median_change < 0 and self.chance_of_such_luck < MOST_CHANCE_OF_LUCK
+        return is_quicker and not self.levels_lost
 
 
 def compare(before: str, after: str) -> Comparison:
@@ -66,7 +84,7 @@ def compare(before: str, after: str) -> Comparison:
         for frames_before, frames_after in ((pairs[0][case], pairs[1][case]) for case in pairs[0])
         if frames_before or frames_after
     ]
-    return Comparison(levels, median(changes) if changes else 0)
+    return Comparison(levels, changes)
 
 
 def describe(comparison: Comparison) -> str:
@@ -74,7 +92,8 @@ def describe(comparison: Comparison) -> str:
     lines += [level.describe() for level in comparison.levels]
     lost = ", ".join(comparison.levels_lost) or "none"
     verdict = "kept" if comparison.is_kept else "refused"
-    lines += ["", f"median change {comparison.median_change:+} frames, levels lost: {lost} -> {verdict}"]
+    luck = f"{comparison.chance_of_such_luck:.1%} chance of such luck"
+    lines += ["", f"median change {comparison.median_change:+} frames, {luck}, levels lost: {lost} -> {verdict}"]
     return "\n".join(lines)
 
 

@@ -92,10 +92,14 @@ Is a guess of the search worth it? The bench gives the same computing time to ea
 
 ```sh
 cd fast-game
-cargo run --release --bin bench_search -- - 20 1 2 < bench/entrances.txt > before.txt
-cargo run --release --bin bench_search -- surf 20 1 2 < bench/entrances.txt > after.txt
+cargo run --release --bin bench_search -- jumps_from_the_ground 0.5 1 4 < bench/entrances.txt > before.txt
+cargo run --release --bin bench_search -- jumps_from_the_ground,foresight 0.5 1 4 < bench/entrances.txt > after.txt
 python ../tas/compare_searches.py before.txt after.txt
 ```
+
+Each of the two takes 15 seconds on 4 cores. The searches are 40 times shorter than they were at first, and keep
+fewer games, but they give the same verdicts: over three sets of seeds, the foresight wins each time, surfing and
+the cost of useless bombs never do.
 
 The other scripts in `video/` need the record video as `build/video/wr.mp4` and run from `build/video/`, in this order:
 `decode_keys.py N` and `detect_kills.py N` for N from 0 to 3, then `merge.py`, `read_level.py`, `stats.py`, `level_files.py`.

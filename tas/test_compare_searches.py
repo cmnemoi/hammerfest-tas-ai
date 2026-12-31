@@ -1,5 +1,6 @@
 """The verdict of the bench: a guess stays only if it is quicker overall and loses no level."""
 
+import pytest
 from compare_searches import compare, describe
 
 NO_ROUTE = "-"
@@ -15,10 +16,29 @@ def measures(**frames_by_level):
 
 
 def test_a_guess_that_makes_the_median_quicker_and_loses_nothing_is_kept():
-    comparison = compare(measures(level_11=[200, 300, 400]), measures(level_11=[190, 280, 400]))
+    comparison = compare(measures(level_11=[200, 300, 400] * 5), measures(level_11=[190, 280, 400] * 5))
 
     assert comparison.median_change == -10
     assert comparison.is_kept
+
+
+def test_a_guess_that_may_be_quicker_by_luck_is_not_kept():
+    comparison = compare(measures(level_11=[300] * 5), measures(level_11=[200] * 5))
+
+    assert comparison.chance_of_such_luck == pytest.approx(2 / 2**5)
+    assert not comparison.is_kept
+
+
+def test_the_searches_that_end_the_same_say_nothing_of_the_luck():
+    comparison = compare(measures(level_11=[300] * 8), measures(level_11=[200] * 4 + [300] * 3 + [310]))
+
+    assert comparison.chance_of_such_luck == pytest.approx(2 * (1 + 5) / 2**5)
+
+
+def test_without_any_difference_everything_may_be_luck():
+    same = measures(level_11=[200, 300])
+
+    assert compare(same, same).chance_of_such_luck == 1
 
 
 def test_a_guess_that_changes_nothing_is_not_kept():
@@ -28,8 +48,8 @@ def test_a_guess_that_changes_nothing_is_not_kept():
 
 
 def test_a_guess_that_loses_a_level_is_refused_even_if_it_is_quicker_elsewhere():
-    before = measures(level_11=[300, 300, 300], level_12=[NO_ROUTE, 400])
-    after = measures(level_11=[200, 200, 200], level_12=[NO_ROUTE, NO_ROUTE])
+    before = measures(level_11=[300] * 20, level_12=[NO_ROUTE, 400])
+    after = measures(level_11=[200] * 20, level_12=[NO_ROUTE, NO_ROUTE])
 
     comparison = compare(before, after)
 
