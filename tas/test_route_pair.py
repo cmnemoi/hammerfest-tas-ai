@@ -34,3 +34,19 @@ class TestPair(TestCase):
         self.assertEqual(found[0].route.frames, 305)
         self.assertEqual(found[0].route.wait, 66)
         self.assertIn("dice 371 ", found[0].entrance)
+
+    def test_confirmed_pair_includes_both_transitions_and_keeps_best_round(self):
+        from route_pair import race
+
+        first = Candidate(LevelRoute(12, "", (Hold("L", 305),), 66), "original")
+        other = Candidate(LevelRoute(12, "", (Hold("R", 315),), 66), "alternative")
+        second = LevelRoute(13, "original", (Hold("S", 357),), 66)
+
+        def finish(candidate, rounds):
+            if candidate == first:
+                return None
+            return LevelRoute(13, candidate.entrance, (Hold("S", 234),), 66 if rounds == 1 else 90)
+
+        winner = race([first, other], (first.route, second), finish, finalists=1, rounds=3)
+        self.assertEqual(winner[0], other.route)
+        self.assertEqual(winner[1].wait, 66)
