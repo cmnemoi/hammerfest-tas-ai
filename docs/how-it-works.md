@@ -26,6 +26,8 @@ The seed comes from the clock, at the first roll. This is why a libTAS movie nee
 
 A level ends when Igor crosses the bottom of the screen, one frame after the last enemy at the earliest. For the speedrun, the search looks for the earliest exit.
 
+The quickest way out of a level is not always the best for the run. Igor keeps his column from one level to the next, and a level can be longer from one column than from another. So the chain can also change the last 40 frames of a route, to make Igor leave elsewhere. The fast game tries these ends in a few milliseconds, the real game confirms some of them, and the next level is searched from each. The chain keeps the shortest total.
+
 An order has another goal: the enemies must die in the order in which they appear, and Igor must then take the crystal. Each order has its own strategy: see [how the order 15.11.1 is done](order-15.11.1.md) and [how the order 82.2 is done](order-82.2.md).
 
 ## The settings of the libTAS movies

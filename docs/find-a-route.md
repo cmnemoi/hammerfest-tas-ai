@@ -14,6 +14,12 @@ Search the levels 15 to 17, with 40 rounds for each and the 3 best arrivals kept
 python tas/chain.py 15 17 40 3 tas/route.json
 ```
 
+To also enter each level from 9 other places, add `--other-entrances 9`. It takes about 10 times longer, so ask for fewer rounds:
+
+```console
+python tas/chain.py 15 17 1 1 tas/route.json --other-entrances 9
+```
+
 The levels before 15 keep their route. The real game plays each new one, and the program replaces `tas/route.json` after each level. The levels after 17 are gone from the file: Igor arrives there with other dice, so their old routes are lost. Search them again, or go back with git.
 
 ## For an order
