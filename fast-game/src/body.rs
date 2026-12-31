@@ -34,6 +34,7 @@ pub struct Body {
     /// Without substance, the body falls through platforms and walls.
     pub has_substance: bool,
     pub ignores_walls: bool,
+    pub ignores_borders: bool,
     pub lands_on_platforms: bool,
     pub ignores_next_gravity: bool,
     pub ignores_next_platform: bool,
@@ -171,6 +172,7 @@ impl Body {
             is_caught_in_flight: false,
             has_substance: true,
             ignores_walls: false,
+            ignores_borders: false,
             lands_on_platforms: true,
             ignores_next_gravity: true,
             ignores_next_platform: false,
@@ -204,9 +206,9 @@ impl Body {
         if self.last_teleporter == Some(entrance) {
             return false;
         }
-        let Some(exit) = stage.level.exit_of(entrance, &mut stage.dice) else { return false };
-        self.position = entrance.leads(cell, exit).standing_position().lowered(-1.0);
-        self.last_teleporter = Some(exit);
+        let Some(exit) = stage.level.exit_of(entrance, cell, &mut stage.dice) else { return false };
+        self.position = exit.place;
+        self.last_teleporter = Some(exit.teleporter);
         self.ends_its_travel = true;
         true
     }
@@ -288,7 +290,8 @@ impl Body {
     }
 
     fn is_inside_a_wall(&self, origin: Position, _stride: &Stride, stage: &Stage) -> bool {
-        let is_leaving_the_screen = !(LEFT_BORDER..RIGHT_BORDER).contains(&self.position.x);
+        let is_leaving_the_screen =
+            !self.ignores_borders && !(LEFT_BORDER..RIGHT_BORDER).contains(&self.position.x);
         let same_height = Position { y: origin.y, ..self.position };
         is_leaving_the_screen || self.has_walls_to_hit() && stage.level.is_solid(same_height.cell())
     }

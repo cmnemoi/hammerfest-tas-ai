@@ -6,6 +6,7 @@ use crate::geometry::{Position, Velocity};
 use crate::keys::Direction;
 use crate::options::{Options, RefusedOptions};
 use crate::shaking::Shaking;
+use crate::tuberculoz;
 
 const LIVES_OF_THE_OFFICIAL_GAME: u32 = 6;
 
@@ -32,6 +33,7 @@ pub struct Entrance {
     pub shaking: Shaking,
     pub bombs: BombKind,
     pub has_the_bat: bool,
+    pub has_tuberculoz: bool,
 }
 
 /// The first line of the recordings:
@@ -68,6 +70,7 @@ impl FromStr for Entrance {
             shaking: Shaking { left, power, total },
             bombs: read_bombs(text)?,
             has_the_bat: numbers_after("level", text) == Ok([f64::from(bat::LEVEL)]),
+            has_tuberculoz: numbers_after("level", text) == Ok([f64::from(tuberculoz::LEVEL)]),
         })
     }
 }

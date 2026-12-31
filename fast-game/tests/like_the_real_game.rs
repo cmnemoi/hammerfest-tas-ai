@@ -170,6 +170,11 @@ fn a_glint_on_a_wall_rolls_dice_while_it_is_dark() {
 }
 
 #[test]
+fn a_floor_opens_under_igor_then_closes_above_him() {
+    replay_of("a_floor_opening_then_closing").is_exactly_like_the_real_game();
+}
+
+#[test]
 fn the_stars_around_a_portal_roll_dice() {
     replay_of("a_portal_sparkling").is_exactly_like_the_real_game();
 }
@@ -263,8 +268,23 @@ fn green_bombs_freeze_enemies_as_soon_as_they_touch_them() {
 }
 
 #[test]
+fn the_dice_choose_between_teleporters_of_different_lengths() {
+    replay_of("teleporters_of_different_lengths").is_exactly_like_the_real_game();
+}
+
+#[test]
 fn a_ray_gives_igor_other_bombs() {
     replay_of("crossing_a_ray").is_exactly_like_the_real_game();
+}
+
+#[test]
+fn oranges_come_out_of_the_bombs_of_tuberculoz() {
+    replay_of("tuberculoz_and_its_oranges").is_exactly_like_the_real_game();
+}
+
+#[test]
+fn tuberculoz_raises_flames_then_the_wind_then_charges() {
+    replay_of("the_attacks_of_tuberculoz").is_exactly_like_the_real_game();
 }
 
 #[test]

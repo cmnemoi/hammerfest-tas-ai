@@ -4,7 +4,7 @@ mod recording;
 
 use fast_game::{
     BombKind, Condition, Direction, Enemy, Entrance, Game, Guard, Keys, Level, Options, Outcome, Position,
-    Shaking, Velocity,
+    Shaking, Tuberculoz, Velocity,
 };
 use recording::{Frame, Recording, Sighting};
 use std::fmt::Debug;
@@ -56,11 +56,7 @@ fn look_at(game: &Game) -> Frame {
                 state: name_of(enemy.condition(), enemy.position()),
             })
             .collect(),
-        boss: game
-            .bat()
-            .map(|bat| Sighting { position: Some(bat.position()), state: describe(bat.guard()).to_owned() })
-            .into_iter()
-            .collect(),
+        boss: look_at_the_boss(game).into_iter().collect(),
         bombs: game
             .bombs()
             .iter()
@@ -69,6 +65,23 @@ fn look_at(game: &Game) -> Frame {
                 state: if bomb.is_exploding() { "exploding" } else { "burning" }.to_owned(),
             })
             .collect(),
+    }
+}
+
+fn look_at_the_boss(game: &Game) -> Option<Sighting> {
+    let bat = game.bat().map(|bat| (bat.position(), describe(bat.guard())));
+    let tuberculoz = game.tuberculoz().map(|boss| (boss.position(), describe_tuberculoz(boss)));
+    let (position, state) = bat.or(tuberculoz)?;
+    Some(Sighting { position: Some(position), state: state.to_owned() })
+}
+
+fn describe_tuberculoz(boss: &Tuberculoz) -> &'static str {
+    if boss.is_dying() {
+        "dying"
+    } else if boss.is_out_of_reach() {
+        "untouchable"
+    } else {
+        "bare"
     }
 }
 
@@ -199,6 +212,7 @@ fn some_entrance() -> Entrance {
         shaking: Shaking { left: 0.0, power: 0.0, total: 0.0 },
         bombs: BombKind::Classic,
         has_the_bat: false,
+        has_tuberculoz: false,
     }
 }
 

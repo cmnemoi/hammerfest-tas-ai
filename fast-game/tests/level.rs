@@ -128,6 +128,48 @@ fn level_75_builds_a_platform_as_soon_as_it_begins() {
 }
 
 #[test]
+fn level_75_opens_the_floor_under_igor_as_soon_as_he_arrives_then_closes_it_above_him() {
+    let level = level_with_the_script_of(75);
+    let (floor, ceiling) = (Cell { column: 9, row: 7 }, Cell { column: 9, row: 6 });
+    let under_the_floor = Cell { column: 9, row: 8 };
+
+    let open = level.once_igor_is_in(ceiling);
+    let closed = open.once_igor_is_in(under_the_floor);
+
+    assert_eq!(open.tile_at(floor), Tile::Open);
+    assert_eq!(open.tile_at(ceiling), Tile::Open);
+    assert_eq!(closed.tile_at(ceiling), Tile::Ground);
+}
+
+#[test]
+fn a_floor_that_igor_has_opened_does_not_open_again() {
+    let level = level_with_the_script_of(75);
+    let ceiling = Cell { column: 9, row: 6 };
+    let under_the_floor = Cell { column: 9, row: 8 };
+
+    let closed = level.once_igor_is_in(ceiling).once_igor_is_in(under_the_floor);
+
+    assert_eq!(closed.once_igor_is_in(ceiling).tile_at(ceiling), Tile::Ground);
+}
+
+#[test]
+fn what_igor_has_moved_stays_moved_once_the_enemies_are_gone() {
+    let level = level_with_the_script_of(75);
+
+    let end = level.once_igor_is_in(Cell { column: 9, row: 6 }).once_cleared();
+
+    assert_eq!(end.tile_at(Cell { column: 9, row: 7 }), Tile::Open);
+    assert_eq!(end.tile_at(Cell { column: 9, row: 17 }), Tile::Open);
+}
+
+#[test]
+fn a_place_that_moves_platforms_is_not_a_secret() {
+    let level = level_with_the_script_of(75);
+
+    assert!(!level.has_a_secret_near(Cell { column: 9, row: 6 }));
+}
+
+#[test]
 fn places_that_only_show_a_message_or_an_item_are_not_secrets() {
     let level_35 = level_with_the_script_of(35);
     let level_57 = level_with_the_script_of(57);

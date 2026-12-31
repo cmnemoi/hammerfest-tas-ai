@@ -7,9 +7,9 @@ use crate::bomb::BombKind;
 use crate::dice::Dice;
 use crate::geometry::{COLUMNS, Cell, Position, ROWS};
 use crate::spear::Spear;
-use script::{Script, TileChange};
+use script::{Passage, Script, TileChange};
 use std::{fmt, path::Path};
-pub use teleporter::Teleporter;
+pub use teleporter::{Exit, Teleporter};
 pub use terrain::Spot;
 use terrain::Terrain;
 
@@ -80,6 +80,7 @@ pub struct Level {
     portals: usize,
     teleporters: Vec<Teleporter>,
     script: Script,
+    after_each_passage: Vec<(Passage, Level)>,
     once_cleared: Option<Box<Level>>,
 }
 
@@ -106,17 +107,42 @@ impl Level {
             spears: Vec::new(),
             places_for_the_treasure: file::read_places_for_the_treasure(text)?,
             script: file::read_script(text)?,
+            after_each_passage: Vec::new(),
             once_cleared: None,
         };
         let changes_at_the_start = std::mem::take(&mut level.script.changes_at_the_start);
         level.change(&changes_at_the_start);
         level.spears = level.plant_the_spears();
-        if !level.script.changes_at_the_end.is_empty() {
-            let mut end = level.clone();
-            end.change(&level.script.changes_at_the_end);
-            level.once_cleared = Some(Box::new(end));
-        }
+        level.foresee_its_changes();
         Ok(level)
+    }
+
+    fn foresee_its_changes(&mut self) {
+        let now = self.clone();
+        let changes_at_the_end = &now.script.changes_at_the_end;
+        if !changes_at_the_end.is_empty() {
+            let script = Script { changes_at_the_end: Vec::new(), ..now.script.clone() };
+            self.once_cleared = Some(Box::new(now.changed(changes_at_the_end, script)));
+        }
+        let after = |(index, passage): (usize, &Passage)| {
+            let mut script = now.script.clone();
+            script.passages.remove(index);
+            (passage.clone(), now.changed(&passage.changes, script))
+        };
+        self.after_each_passage = now.script.passages.iter().enumerate().map(after).collect();
+    }
+
+    fn changed(&self, changes: &[TileChange], what_is_left_to_happen: Script) -> Level {
+        let mut level = Level { script: what_is_left_to_happen, ..self.clone() };
+        level.change(changes);
+        level.foresee_its_changes();
+        level
+    }
+
+    /// The same level after what Igor sets off by being in a cell.
+    pub fn once_igor_is_in(&self, cell: Cell) -> &Level {
+        let first_passage = self.after_each_passage.iter().find(|(passage, _)| passage.is_near(cell));
+        first_passage.map_or(self, |(_, level)| level.once_igor_is_in(cell))
     }
 
     /// The same level after its last enemy: some platforms may be missing.
@@ -143,16 +169,22 @@ impl Level {
 
     /// The cells of the other teleporters that may lead to this cell of a teleporter.
     pub fn ways_into(&self, exit: Teleporter, cell: Cell) -> impl Iterator<Item = Cell> {
-        let others = self.teleporters.iter().filter(move |&&other| other != exit);
-        others
-            .map(move |&other| exit.leads(cell, other))
-            .filter(|&entrance| self.teleporter_at(entrance).is_some())
+        let leads_here = move |entrance: Teleporter, way_in: Cell| {
+            let exits = teleporter::possible_exits(entrance, way_in, &self.teleporters);
+            exits.iter().any(|possible| possible.teleporter == exit && possible.place.cell() == cell)
+        };
+        let others = self.teleporters.iter().copied().filter(move |&other| other != exit);
+        others.flat_map(move |other| {
+            other
+                .cells()
+                .filter(move |&way_in| self.teleporter_at(way_in).is_some() && leads_here(other, way_in))
+        })
     }
 
     /// The game chooses where each lit teleporter leads, only to light the other one up too.
     pub fn light_teleporters_up(&self, igor: Position, dice: &mut Dice) {
         for &teleporter in self.teleporters.iter().filter(|teleporter| teleporter.is_lit_by(igor)) {
-            self.exit_of(teleporter, dice);
+            self.exit_of(teleporter, teleporter.first_cell(), dice);
         }
     }
 
@@ -165,12 +197,16 @@ impl Level {
         }
     }
 
+    pub fn is_near_the_door_of_the_boss(&self, cell: Cell) -> bool {
+        self.script.door_of_the_boss.is_some_and(|(door, reach)| door.distance_to(cell) <= reach)
+    }
+
     pub fn has_a_glint(&self) -> bool {
         self.script.has_a_glint
     }
 
-    pub fn exit_of(&self, entrance: Teleporter, dice: &mut Dice) -> Option<Teleporter> {
-        teleporter::choose_exit(entrance, &self.teleporters, dice)
+    pub fn exit_of(&self, entrance: Teleporter, cell: Cell, dice: &mut Dice) -> Option<Exit> {
+        teleporter::choose_exit(entrance, cell, &self.teleporters, dice)
     }
 
     pub fn has_a_secret_near(&self, cell: Cell) -> bool {

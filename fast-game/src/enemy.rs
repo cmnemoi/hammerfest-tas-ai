@@ -18,6 +18,7 @@ use crate::saw;
 use crate::shot;
 use crate::spear::Spear;
 use crate::stage::{Birth, Stage};
+use crate::tuberculoz;
 use flight::Vertical;
 use habits::{End, Habits, Projectile, Shooting};
 use look::{Gesture, Look};
@@ -55,6 +56,9 @@ const MOST_DRIFT_OF_THE_PEEL: i32 = 20;
 const REACH_OF_A_KIWI: f64 = 22.0;
 const RESISTANCE_OF_THE_HEAVY_ONES: f64 = 2.0;
 const HEIGHT_OF_THE_SMALL_ONES: f64 = -10.0;
+const LEAP_OUT_OF_A_BOMB: f64 = 10.0;
+const DIZZINESS_OUT_OF_A_BOMB: f64 = 32.0;
+const PLACE_UNDER_A_BOMB: f64 = 10.0;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Condition {
@@ -101,6 +105,8 @@ pub struct Enemy {
     cycles_before_next_crack: f64,
     /// After a blue bomb, the enemy falls through platforms down to this height.
     lands_only_below: Option<f64>,
+    /// Tuberculoz counts the dead among its oranges, which rolls a die.
+    belongs_to_tuberculoz: bool,
     pub is_gone: bool,
 }
 
@@ -162,6 +168,7 @@ impl Enemy {
             cycles_before_shooting: habits.shooting.map_or(0.0, |shooting| shooting.truce),
             cycles_before_next_crack: 0.0,
             lands_only_below: None,
+            belongs_to_tuberculoz: false,
             is_gone: false,
         };
         if habits.flies {
@@ -174,6 +181,44 @@ impl Enemy {
         // Those who fly take off before they get angry.
         enemy.anger = anger;
         enemy
+    }
+
+    pub fn come_out_of_a_bomb(bomb: Position, stage: &mut Stage) {
+        let (birth, number) = (stage.next_birth(), stage.enemies.len());
+        let place = bomb.lowered(PLACE_UNDER_A_BOMB);
+        let anger = stage.options.anger_of_the_enemies_at_first();
+        let mut orange = Enemy::appear_at(place, EnemyKind::Orange, anger, birth, number, &mut stage.dice);
+        orange.belongs_to_tuberculoz = true;
+        for _ in 0..tuberculoz::anger_of_the_oranges(stage) {
+            orange.get_angrier();
+        }
+        orange.body.velocity.y = -LEAP_OUT_OF_A_BOMB;
+        orange.knock(DIZZINESS_OUT_OF_A_BOMB);
+        stage.enemies.push(orange);
+    }
+
+    pub fn takes_the_wind(&self) -> bool {
+        !self.is_gone && !self.is_dying() && !self.is_frozen()
+    }
+
+    pub fn is_a_fast_block_of_ice(&self) -> bool {
+        self.is_frozen() && self.body.velocity.x.hypot(self.body.velocity.y) >= DEADLY_SPEED
+    }
+
+    pub fn be_run_over(&mut self, drift: f64, stage: &mut Stage) {
+        self.shatter(stage);
+        self.die(Some(drift), &mut stage.dice);
+    }
+
+    pub fn be_shaken_by_the_boss(&mut self) {
+        if self.is_dying() {
+            self.body.fall_factor = FALL_FACTOR_WHEN_KNOCKED;
+            return;
+        }
+        if self.is_frozen() {
+            self.melt();
+        }
+        self.knock(KNOCK);
     }
 
     pub fn hurry_up(&mut self) {
@@ -652,6 +697,9 @@ impl Enemy {
             End::Ordinary | End::TwoSmallOnes => {}
         }
         let drift = drift.unwrap_or_else(|| f64::from(dice.roll(200)) / 10.0 * dice.roll_a_side());
+        if self.belongs_to_tuberculoz {
+            let _only_boss = dice.roll(1);
+        }
         self.condition = Condition::Dying;
         self.is_about_to_stomp = false;
         self.body.velocity = Velocity { x: drift, y: -LEAP_OF_THE_DEAD };

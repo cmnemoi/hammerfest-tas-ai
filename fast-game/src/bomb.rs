@@ -7,6 +7,7 @@ use crate::keys::Direction;
 use crate::particle::{Splinters, scatter};
 use crate::saw;
 use crate::stage::{Birth, Stage};
+use crate::tuberculoz;
 
 pub const BLAST_RADIUS: f64 = 60.0;
 const BOUNCE: f64 = 0.5;
@@ -23,7 +24,7 @@ const LEAP_OF_A_MINE: f64 = 7.0;
 const FUSE_OF_A_MINE_THAT_SEES_IGOR: f64 = 35.2;
 const FUSE_OF_A_KICKED_MINE: f64 = 22.4;
 const EXTRA_SPEED_OF_KICKED_ENEMY_BOMBS: f64 = 3.0;
-const EXTRA_FUSE_OF_KICKED_PEAR_BOMBS: f64 = 16.0;
+const EXTRA_FUSE_OF_KICKED_ENEMY_BOMBS: f64 = 16.0;
 const REACH_OF_A_LIFT: f64 = 40.0;
 const LIFT: f64 = 32.0;
 const SPEED_THAT_SHAKES: f64 = 35.0;
@@ -71,6 +72,8 @@ enum Explosive {
     OfAPear,
     /// Left by a kiwi, it waits for Igor.
     Mine,
+    /// An orange comes out of it.
+    OfTuberculoz,
 }
 
 impl BombKind {
@@ -124,6 +127,7 @@ impl Explosive {
             Explosive::OfIgor(kind) => kind.fuse(),
             Explosive::OfAPear => 45.0,
             Explosive::Mine => 480.0,
+            Explosive::OfTuberculoz => 64.0,
         }
     }
 
@@ -131,6 +135,7 @@ impl Explosive {
         match self {
             Explosive::OfIgor(kind) => kind.cycles_of_the_blast(),
             Explosive::OfAPear | Explosive::Mine => 0.5,
+            Explosive::OfTuberculoz => 16.5,
         }
     }
 }
@@ -149,6 +154,8 @@ pub struct Bomb {
     cycles_since_kick: f64,
     has_been_planted: bool,
     is_mine_awake: bool,
+    /// The boss pushes a bomb only once.
+    can_be_pushed: bool,
     is_gone: bool,
 }
 
@@ -167,6 +174,27 @@ impl Bomb {
         bomb
     }
 
+    pub fn thrown_by_tuberculoz(position: Position, extra_fuse: f64, birth: Birth) -> Bomb {
+        let mut bomb = Bomb::appearing_at(position, Explosive::OfTuberculoz, birth);
+        bomb.fuse_left += extra_fuse;
+        bomb
+    }
+
+    pub fn be_pushed_by_the_boss(&mut self, velocity: Velocity, fuse: f64) {
+        if self.can_be_pushed {
+            self.can_be_pushed = false;
+            self.body.velocity = velocity;
+            self.fuse_left = fuse;
+        }
+    }
+
+    /// The bomb has yet to move during this frame, which does not count in the length of its blast.
+    pub fn be_blown_up_by_the_boss(&mut self, stage: &mut Stage) {
+        let _only_boss = stage.dice.roll(1);
+        self.explode(stage);
+        self.blast_left += stage.clock.cycles_per_frame();
+    }
+
     fn appearing_at(position: Position, explosive: Explosive, birth: Birth) -> Bomb {
         let body =
             Body { slides: false, bumps_into_platform_sides: true, ..Body::at(position.lowered(-1.0)) };
@@ -182,6 +210,7 @@ impl Bomb {
             cycles_since_kick: f64::INFINITY,
             has_been_planted: false,
             is_mine_awake: false,
+            can_be_pushed: true,
             is_gone: false,
         }
     }
@@ -246,7 +275,9 @@ impl Bomb {
         }
         match self.explosive {
             Explosive::OfIgor(_) => {}
-            Explosive::OfAPear => self.fuse_left += EXTRA_FUSE_OF_KICKED_PEAR_BOMBS,
+            Explosive::OfAPear | Explosive::OfTuberculoz => {
+                self.fuse_left += EXTRA_FUSE_OF_KICKED_ENEMY_BOMBS;
+            }
             Explosive::Mine => {
                 self.wake_the_mine_up();
                 self.fuse_left = FUSE_OF_A_KICKED_MINE;
@@ -307,6 +338,9 @@ impl Bomb {
             Explosive::OfAPear => self.hit_igor(80.0, 30.0, stage),
             Explosive::Mine if self.is_mine_awake => self.hit_igor(BLAST_RADIUS, 50.0, stage),
             Explosive::Mine => self.is_gone = true,
+            Explosive::OfTuberculoz => {
+                Enemy::come_out_of_a_bomb(self.body.position, stage);
+            }
         }
     }
 
@@ -322,9 +356,10 @@ impl Bomb {
         if let Some((cycles, power)) = kind.shaking() {
             stage.shaking.start(cycles, power);
         }
-        let hurts_the_bat = self.hit_the_bat(stage);
+        let hurts_the_boss =
+            self.hit_the_bat(stage) || tuberculoz::undergo_a_blast(self.body.position, BLAST_RADIUS, stage);
         let is_of_use =
-            hurts_the_bat || stage.enemies.iter().any(|enemy| !enemy.is_dying() && self.reaches(enemy));
+            hurts_the_boss || stage.enemies.iter().any(|enemy| !enemy.is_dying() && self.reaches(enemy));
         stage.bombs_for_nothing += usize::from(!is_of_use);
         for index in 0..stage.enemies.len() {
             let mut enemy = stage.enemies[index];

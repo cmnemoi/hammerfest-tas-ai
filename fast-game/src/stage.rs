@@ -15,6 +15,8 @@ use crate::particle::{self, Particles};
 use crate::saw::Saw;
 use crate::shaking::Shaking;
 use crate::shot::Shot;
+use crate::tuberculoz::trophies::{self, Trophies};
+use crate::tuberculoz::{self, Tuberculoz};
 
 /// The game moves enemies and bombs in the order of their birth.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
@@ -44,6 +46,8 @@ pub struct Stage<'level> {
     pub spears_that_have_not_looked_for_igor: Vec<LoneLook>,
     pub saws: Vec<Saw>,
     pub bat: Option<Bat>,
+    pub tuberculoz: Option<Tuberculoz>,
+    pub trophies: Trophies,
     pub bombs: Vec<Bomb>,
     pub bombs_for_nothing: usize,
     pub particles: Particles,
@@ -71,9 +75,11 @@ impl Stage<'_> {
         crowd::start_a_frame(self);
         crowd::update_those_after(0, self);
         bat::update(self);
+        tuberculoz::update(self);
+        trophies::count_the_dead(self);
         let mut has_the_fire_burnt = false;
         let (mut next_enemy, mut next_bomb) = (0, 0);
-        let mut treasure_birth = self.gifts.and_then(|gifts| gifts.birth_of_the_treasure());
+        let mut last_sparkle = Birth::AT_THE_START;
         loop {
             let enemy_birth = self.enemies.get(next_enemy).map(|enemy| enemy.birth);
             let bomb_birth = self.bombs.get(next_bomb).map(|bomb| bomb.birth);
@@ -81,11 +87,11 @@ impl Stage<'_> {
                 (Some(enemy_birth), Some(bomb_birth)) => Some(enemy_birth.min(bomb_birth)),
                 (only_enemy, only_bomb) => only_enemy.or(only_bomb),
             };
-            if let Some(birth) = treasure_birth
+            if let Some(birth) = self.first_sparkle_after(last_sparkle)
                 && next_birth.is_none_or(|next| birth < next)
             {
                 Gifts::sparkle(&mut self.dice);
-                treasure_birth = None;
+                last_sparkle = birth;
                 continue;
             }
             let is_next = |birth: Birth| next_birth.is_none_or(|next| birth < next);
@@ -110,18 +116,28 @@ impl Stage<'_> {
                 }
                 (None, None) => break,
             }
+            trophies::count_the_dead(self);
         }
     }
 
-    pub fn is_clear(&self) -> bool {
-        self.enemies.iter().all(|enemy| enemy.is_gone) && self.bat.as_ref().is_none_or(|bat| bat.is_gone)
+    fn first_sparkle_after(&self, birth: Birth) -> Option<Birth> {
+        let treasure = self.gifts.and_then(|gifts| gifts.birth_of_the_treasure());
+        treasure.into_iter().chain(self.trophies.births()).filter(|&sparkling| sparkling > birth).min()
     }
 
-    pub fn open_the_end_of_the_level(&mut self) {
-        let open_level = self.level.once_cleared();
-        if !std::ptr::eq(self.level, open_level) {
-            particle::leave_the_level_as_it_was(self);
-            self.level = open_level;
+    pub fn is_clear(&self) -> bool {
+        self.enemies.iter().all(|enemy| enemy.is_gone)
+            && self.bat.as_ref().is_none_or(|bat| bat.is_gone)
+            && self.tuberculoz.as_ref().is_none_or(|boss| boss.is_defeated)
+    }
+
+    /// The platforms may move once the enemies are gone, or because of where Igor is.
+    pub fn move_the_platforms(&mut self) {
+        let level = if self.is_clear() { self.level.once_cleared() } else { self.level };
+        let level = level.once_igor_is_in(self.igor.body.position.cell());
+        if !std::ptr::eq(self.level, level) {
+            particle::fall_anew(self);
+            self.level = level;
         }
     }
 }

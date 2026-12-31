@@ -11,22 +11,40 @@ const REACH_OF_A_PORTAL: f64 = 1.0;
 
 /// Removes the arrow that shows the way out.
 const HIDE_THE_WAY_OUT: f64 = 2.0;
+const OPEN_THE_DOOR_OF_THE_BOSS: f64 = 5.0;
 
 #[derive(Clone, Debug, Default)]
 pub struct Script {
     pub changes_at_the_start: Vec<TileChange>,
     /// What changes after the last enemy.
     pub changes_at_the_end: Vec<TileChange>,
+    pub passages: Vec<Passage>,
     /// Places where something happens whose rules have not been written yet.
     pub secrets_near: Vec<(Cell, f64)>,
     pub secrets_to_blow_up: Vec<Cell>,
     pub has_a_glint: bool,
+    /// Igor leaves the level of Tuberculoz by staying near a cell.
+    pub door_of_the_boss: Option<(Cell, f64)>,
 }
 
 #[derive(Clone, Copy, Debug)]
 pub struct TileChange {
     pub cell: Cell,
     pub tile: Tile,
+}
+
+/// A place where Igor moves platforms, the first time he comes near it.
+#[derive(Clone, Debug)]
+pub struct Passage {
+    cell: Cell,
+    reach: f64,
+    pub changes: Vec<TileChange>,
+}
+
+impl Passage {
+    pub fn is_near(&self, cell: Cell) -> bool {
+        self.cell.distance_to(cell) <= self.reach
+    }
 }
 
 #[derive(Clone, Copy)]
@@ -55,14 +73,15 @@ impl Script {
                 self.follow_inside(element, moment)?;
             }
             "$t_option" | "$multi" | "$mirror" | "$ninja" => {}
+            "$t_pos" if only_moves_platforms_once(element) => self.passages.push(read_passage(element)?),
+            "$t_pos" if opens_the_door_of_the_boss(element) => {
+                self.door_of_the_boss = Some((element.cell("$x", "$y")?, element.number("$d")?));
+            }
             "$t_pos" => self.secrets_near.push((element.cell("$x", "$y")?, element.number("$d")?)),
             "$enter" => self.secrets_near.push((element.cell("$x", "$y")?, 0.0)),
             "$e_openPortal" => self.secrets_near.push((element.cell("$x", "$y")?, REACH_OF_A_PORTAL)),
             "$exp" => self.secrets_to_blow_up.push(element.cell("$x", "$y")?),
-            "$e_rem" => self.change_tiles(element, Tile::Open, moment)?,
-            "$e_add" if element.number("$type")? == 0.0 => {
-                self.change_tiles(element, Tile::Ground, moment)?;
-            }
+            _ if moves_platforms(element) => self.changes_at(moment).extend(read_changes(element)?),
             _ if is_a_glint(element) => self.has_a_glint = true,
             "$e_ctrigger" if element.number("$id")? == HIDE_THE_WAY_OUT => {}
             unknown => return Err(LevelError::NotSupported(format!("script {unknown}"))),
@@ -74,19 +93,46 @@ impl Script {
         trigger.children.iter().try_for_each(|child| self.follow(child, moment))
     }
 
-    fn change_tiles(&mut self, line: &Element, tile: Tile, moment: Moment) -> Result<(), LevelError> {
-        let (first, last) = (line.cell("$x1", "$y1")?, line.cell("$x2", "$y2")?);
-        let changes = match moment {
+    fn changes_at(&mut self, moment: Moment) -> &mut Vec<TileChange> {
+        match moment {
             Moment::Start => &mut self.changes_at_the_start,
             Moment::End => &mut self.changes_at_the_end,
-        };
-        for row in first.row..=last.row {
-            for column in first.column..=last.column {
-                changes.push(TileChange { cell: Cell { column, row }, tile });
-            }
         }
-        Ok(())
     }
+}
+
+fn moves_platforms(element: &Element) -> bool {
+    match element.name {
+        "$e_rem" => true,
+        "$e_add" => element.number("$type").is_ok_and(|ray| ray == 0.0),
+        _ => false,
+    }
+}
+
+fn read_changes(line: &Element) -> Result<Vec<TileChange>, LevelError> {
+    let tile = if line.name == "$e_rem" { Tile::Open } else { Tile::Ground };
+    let (first, last) = (line.cell("$x1", "$y1")?, line.cell("$x2", "$y2")?);
+    let cells = (first.row..=last.row)
+        .flat_map(|row| (first.column..=last.column).map(move |column| Cell { column, row }));
+    Ok(cells.map(|cell| TileChange { cell, tile }).collect())
+}
+
+fn opens_the_door_of_the_boss(place: &Element) -> bool {
+    let mut triggers = place.children.iter().filter(|child| child.name == "$e_ctrigger");
+    triggers.any(|trigger| trigger.number("$id") == Ok(OPEN_THE_DOOR_OF_THE_BOSS))
+}
+
+fn only_moves_platforms_once(place: &Element) -> bool {
+    !place.has("$repeat")
+        && place.children.iter().filter(|child| has_consequences(child)).all(moves_platforms)
+}
+
+fn read_passage(place: &Element) -> Result<Passage, LevelError> {
+    let mut changes = Vec::new();
+    for line in place.children.iter().filter(|child| moves_platforms(child)) {
+        changes.extend(read_changes(line)?);
+    }
+    Ok(Passage { cell: place.cell("$x", "$y")?, reach: place.number("$d")?, changes })
 }
 
 fn is_a_glint(element: &Element) -> bool {

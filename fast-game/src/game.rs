@@ -14,7 +14,9 @@ use crate::keys::Keys;
 use crate::level::Level;
 use crate::particle::Particles;
 use crate::stage::{Birth, Stage};
-use crate::{bomb, letters, shot};
+use crate::tuberculoz::Tuberculoz;
+use crate::tuberculoz::trophies::{self, Trophies};
+use crate::{bomb, letters, shot, tuberculoz};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Outcome {
@@ -41,6 +43,7 @@ impl<'level> Game<'level> {
         dice.skip(entrance.rolls_for_the_items);
         let Crowd { enemies, saws, spears_that_have_not_looked_for_igor } =
             crowd::appear(level, entrance.options.anger_of_the_enemies_at_first(), &mut dice);
+        let tuberculoz = entrance.has_tuberculoz.then(|| Tuberculoz::arriving(&mut dice));
         let stage = Stage {
             level,
             options: entrance.options,
@@ -53,6 +56,8 @@ impl<'level> Game<'level> {
             igor: Igor::entering(&entrance),
             enemies,
             bat: entrance.has_the_bat.then(Bat::arriving),
+            tuberculoz,
+            trophies: Trophies::default(),
             spears_that_have_not_looked_for_igor,
             saws,
             bombs: Vec::new(),
@@ -74,8 +79,10 @@ impl<'level> Game<'level> {
             glint.burn(&mut stage.dice);
         }
         stage.level.let_the_portals_sparkle(&mut stage.dice);
-        if stage.is_clear() {
-            stage.open_the_end_of_the_level();
+        stage.move_the_platforms();
+        if tuberculoz::lets_igor_out(stage) {
+            self.outcome = Outcome::Left;
+            return;
         }
         gifts::update(stage);
         hurry_up::update(stage);
@@ -84,6 +91,8 @@ impl<'level> Game<'level> {
         let mut igor = stage.igor;
         igor.update(keys, stage);
         stage.igor = igor;
+        trophies::count_the_dead(stage);
+        stage.breaks_an_unknown_rule |= trophies::is_igor_near_one(stage);
         if igor.body.is_below_the_screen() {
             self.outcome = if stage.is_clear() { Outcome::Left } else { Outcome::Died };
             return;
@@ -146,6 +155,11 @@ impl<'level> Game<'level> {
         self.stage.bat.as_ref().filter(|bat| !bat.is_gone)
     }
 
+    /// Until it is defeated.
+    pub fn tuberculoz(&self) -> Option<&Tuberculoz> {
+        self.stage.tuberculoz.as_ref().filter(|boss| !boss.is_defeated)
+    }
+
     /// How many bombs have exploded without touching any enemy.
     pub fn bombs_for_nothing(&self) -> usize {
         self.stage.bombs_for_nothing
@@ -164,5 +178,42 @@ impl Enemy {
 
     pub fn condition(&self) -> Condition {
         self.condition
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::geometry::Cell;
+    use crate::particle::{Splinters, scatter, where_they_are};
+    use std::path::Path;
+
+    const LEVEL_53: &str = "../hammerfest-tas/games/hammerfest-deluxe/src/levels/adventure/level053.lvl";
+    const ENTRANCE: &str = "level 53 options nightmare,boost,noeffect igor 70.0 139.0 speed 0.0 0.0 facing 1.0 falling_from 380.0 shield 208.0 cycles 0.8 friction 0.8 dice 1662076203 letters 1 rolls 5 shake 0.0 0.0 0.0";
+    const ABOVE_THE_FLOOR_THAT_OPENS_AT_THE_END: Cell = Cell { column: 9, row: 20 };
+
+    fn splinters_left_after(frames: usize, stage: &mut Stage) -> usize {
+        for _ in 0..frames {
+            stage.clock.tick();
+            stage.move_the_platforms();
+            stage.particles.wait_one_frame();
+        }
+        where_they_are(stage).len()
+    }
+
+    #[test]
+    fn splinters_fall_out_of_the_level_through_a_floor_that_opens() {
+        let level = Level::load(Path::new(LEVEL_53)).unwrap();
+        let mut closed = Game::start(&level, ENTRANCE.parse().unwrap()).stage;
+        closed.clock.tick();
+        let origin = ABOVE_THE_FLOOR_THAT_OPENS_AT_THE_END.standing_position();
+        scatter(Splinters::Enemy, origin, 10, &mut closed);
+        closed.particles.wait_one_frame();
+        splinters_left_after(30, &mut closed);
+
+        let mut open = closed.clone();
+        open.enemies.clear();
+
+        assert!(splinters_left_after(40, &mut open) < splinters_left_after(40, &mut closed));
     }
 }

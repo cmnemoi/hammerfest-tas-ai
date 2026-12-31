@@ -32,6 +32,7 @@ mod shaking;
 mod shot;
 mod spear;
 mod stage;
+mod tuberculoz;
 
 pub use bat::{Bat, Guard};
 pub use bomb::BombKind;
@@ -46,3 +47,4 @@ pub use search::{
     Effort, Heuristics, OrderEffort, Route, find_order_routes, find_routes, find_routes_within,
 };
 pub use shaking::Shaking;
+pub use tuberculoz::Tuberculoz;
