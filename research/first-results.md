@@ -86,3 +86,28 @@ Un éclat n'agit sur la partie que par le nombre d'éclats, quand l'écran en co
 | La même, avec une avance commune aux 14 suites au-delà de 8 éclats | 16,4 s |
 
 Aucune n'est gardée. Le code actuel avance les éclats une fois avant les 14 suites, et ce partage vaut plus que les frames évitées. Les deux dernières durées viennent d'une seule exécution, mais l'écart dépasse largement la variation observée entre répétitions.
+
+## Coût du vrai jeu
+
+Mesures faites pendant qu'une autre recherche occupait la machine. Les écarts sont nets, mais les valeurs sont à refaire au calme.
+
+Une entrée du niveau 13, un round de `find_routes`, puis la confirmation dans le vrai jeu. Même route de 273 frames et mêmes dés à l'arrivée avant et après.
+
+| | Avant | Après |
+|---|---:|---:|
+| Recherche Rust | 15,4 s | 17,9 s |
+| Vrai jeu | 46,0 s | 2,5 s |
+| Total | 61,4 s | 20,4 s |
+
+La recherche Rust n'a pas changé entre les deux colonnes : son écart vient de la charge de la machine. Quatre changements réduisent le coût du vrai jeu.
+
+- Une route part en un seul ordre. Avant, chaque changement de touches copiait le jeu entier (125 Mo), toutes les 5 à 6 frames en moyenne.
+- mimalloc remplace l'allocateur du système, qui prenait environ 30 % du temps. Une frame demande 10 à 30 % de temps en moins selon les répétitions.
+- La recherche lit 14 valeurs par frame au lieu de 74.
+- `Chain` s'arrête dès que le nombre de routes voulu fonctionne, au lieu d'en jouer toujours 12. Une route moins rapide dont la transition serait plus courte n'est donc plus vue. Sur la route actuelle, toutes les transitions à partir du niveau 10 durent 66 frames.
+
+Le profil `dist` de Ruffle (LTO) demande 6 minutes de compilation pour un gain non établi : 458 à 739 ms pour 300 frames, contre 492 à 573 ms sans lui. Il n'est pas gardé.
+
+## Temps pour atteindre une cible
+
+`tas/time_to_target.py` divise le budget d'une recherche par la part des recherches qui atteignent la cible. La cible de chaque entrée est la médiane d'une série de référence. Les idées qui réduisent le nombre de simulations se comparent ainsi à celles qui accélèrent chaque simulation.

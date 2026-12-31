@@ -78,3 +78,24 @@ Rejouer le préfixe connu jusqu'au 12. Inclure la sortie actuelle (entrée du 13
 ## Ordre et décisions
 
 Profiler d'abord. Tester les checkpoints, l'historique et la validation Ruffle par petits lots indépendants. Lancer en parallèle de ces mesures l'expérience 12–13. Comparer ensuite les plans, les actions disponibles et les archives. Passer à l'état compact, aux prédictions et au partage si le profil le justifie. Explorer les techniques et la politique apprise avant d'investir dans SIMD ou GPU. Conserver les résultats négatifs avec leurs budgets. Ne cumuler les changements gagnants qu'après comparaison individuelle puis mesure de bout en bout.
+
+## Priorités par effort et potentiel
+
+Règle retenue : faire d'abord ce qui accélère la recherche, avec un effort faible et un potentiel élevé, avant de chercher de meilleures routes. SIMD, GPU et heuristique apprise restent des essais à part, sur une autre branche.
+
+| Ordre | Expérience | Effort | Potentiel estimé | État au 31 décembre 2026 |
+|---:|---|---|---|---|
+| 1 | Profiler les allocations et `Game::play` | Faible | Indispensable | Fait |
+| 2 | Checkpoints dans `polish` | Faible | Élevé | Fait : 22 à 30 % de temps en moins |
+| 3 | Historique des inputs par parents | Faible | Élevé | Écarté : toutes les copies mémoire font 6 % du profil |
+| 4 | Protocole Ruffle par route entière | Moyen | Très élevé | Fait, avec trois autres gains côté Ruffle : ×18 sur la validation |
+| 5 | Optimisation conjointe des niveaux 12 et 13 | Moyen | Très élevé | Premier essai lancé |
+| 6 | Recherche guidée par les TOML | Moyen | Très élevé | À faire |
+| 7 | Actions dépendantes de l'état | Moyen | Élevé | À faire |
+| 8 | MAP-Elites / Go-Explore | Moyen | Très élevé | À faire |
+| 9 | État `Game` sans allocations | Moyen | Élevé | À faire, allocations à environ 5 % du profil |
+| 10 | Foresight partagé et adaptatif | Élevé | Très élevé | À faire |
+| 11 | Catalogue automatique de tricks | Élevé | Imprévisible | À faire |
+| 12 | Heuristique apprise | Élevé | Très élevé | À part |
+| 13 | SIMD | Élevé | Moyen à élevé | À part |
+| 14 | GPU | Très élevé | Potentiellement énorme | À part |
