@@ -11,6 +11,8 @@ const MOST_PARTICLES: usize = 16;
 const SHORTEST_LIFE: f64 = 64.0;
 const EXTRA_LIFE: f64 = 64.0;
 const LIFE_OF_A_SPARK: f64 = 32.0;
+const LIFE_OF_A_BLOB: f64 = 96.0;
+const GRAVITY_OF_A_BLOB: f64 = 0.6;
 const SLOW_SPEED: f64 = 0.5;
 const WALL_BOUNCE: f64 = 0.5;
 const LOWEST_BOUNCE: f64 = 1.5;
@@ -24,6 +26,7 @@ const ROLLS_PER_DUST_GRAIN: usize = 6;
 pub struct Particle {
     birth: Birth,
     body: Body,
+    sticks: bool,
     plan: Option<Velocity>,
     bounce: f64,
     life_left: f64,
@@ -40,12 +43,14 @@ pub enum Splinters {
     Peel,
     Stone,
     Dust,
+    /// Sticks to the ground.
+    Blob,
 }
 
 impl Splinters {
     fn bounce(self) -> f64 {
         match self {
-            Splinters::Bomb | Splinters::Fire | Splinters::Stone | Splinters::Dust => 0.6,
+            Splinters::Bomb | Splinters::Fire | Splinters::Stone | Splinters::Dust | Splinters::Blob => 0.6,
             Splinters::Enemy => 0.5,
             Splinters::Peel => 0.4,
             Splinters::Metal => 0.3,
@@ -69,7 +74,11 @@ impl Splinters {
 
     fn life(self, dice: &mut Dice) -> f64 {
         let life = SHORTEST_LIFE + EXTRA_LIFE * f64::from(dice.roll(100)) / 100.0;
-        if self == Splinters::Fire { LIFE_OF_A_SPARK } else { life }
+        match self {
+            Splinters::Fire => LIFE_OF_A_SPARK,
+            Splinters::Blob => LIFE_OF_A_BLOB,
+            _ => life,
+        }
     }
 }
 
@@ -184,9 +193,16 @@ impl Particle {
         let _scale = dice.roll(50);
         let _rotation = dice.roll(360);
         dice.skip(splinters.extra_rolls_for_their_look());
+        let sticks = splinters == Splinters::Blob;
+        let weight = if sticks { GRAVITY_OF_A_BLOB } else { 1.0 };
+        let mut body = Body::at(origin.lowered(-1.0));
+        body.ignores_friction = true;
+        body.rise_factor = weight;
+        body.fall_factor = weight;
         Particle {
             birth,
-            body: Body { ignores_friction: true, ..Body::at(origin.lowered(-1.0)) },
+            body,
+            sticks,
             plan: Some(Velocity { x: drift * splinters.spread(), y: -rise }),
             bounce: splinters.bounce(),
             life_left,
@@ -197,7 +213,7 @@ impl Particle {
 
     fn update(&mut self, stage: &mut Stage) {
         let cycles = stage.clock.cycles_per_frame();
-        if self.body.velocity.x.abs() <= SLOW_SPEED {
+        if self.body.velocity.x.abs() <= SLOW_SPEED && !self.sticks {
             self.age(cycles);
         }
         if let Some(velocity) = self.plan.take() {
@@ -232,13 +248,17 @@ impl Traveller for Particle {
 
     fn hit_a_wall(&mut self, _stage: &mut Stage) {
         if !self.body.ignores_walls {
-            self.body.velocity.x *= -WALL_BOUNCE;
+            self.body.velocity.x *= if self.sticks { 0.0 } else { -WALL_BOUNCE };
         }
     }
 
     fn land(&mut self, _fallen_height: f64, stage: &mut Stage) {
         self.ignores_walls_above = 0.0;
         self.body.ignores_walls = false;
+        if self.sticks {
+            self.body.velocity = Velocity::NONE;
+            self.body.floats = true;
+        }
         let mut plan = Velocity { x: self.body.velocity.x, y: -self.body.velocity.y * self.bounce };
         if plan.y.abs() <= LOWEST_BOUNCE {
             plan.x *= stage.clock.friction(Friction::Braking);

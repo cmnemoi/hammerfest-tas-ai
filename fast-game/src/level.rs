@@ -60,6 +60,7 @@ pub enum EnemyKind {
     Kiwi,
     Whale,
     Pineapple,
+    Crawler,
     Spear,
     Saw,
 }

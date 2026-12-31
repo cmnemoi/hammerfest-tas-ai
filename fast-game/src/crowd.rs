@@ -1,7 +1,7 @@
 //! Enemies, spears and saws, who appear and act in the order of the file of the level.
 
 use crate::dice::Dice;
-use crate::enemy::{Enemy, ball_game};
+use crate::enemy::{Enemy, ball_game, crawler};
 use crate::level::{EnemyKind, Level};
 use crate::saw::{self, Saw};
 use crate::stage::Stage;
@@ -28,6 +28,9 @@ pub fn appear(level: &Level, anger: u32, dice: &mut Dice) -> Crowd {
                 crowd.spears_that_have_not_looked_for_igor.push(LoneLook { enemies_before_it });
             }
             EnemyKind::Saw => crowd.saws.extend(Saw::appear(spawn.cell, enemies_before_it, level, dice)),
+            EnemyKind::Crawler => {
+                crowd.enemies.extend(crawler::appear(enemies_before_it, spawn, anger, level, dice));
+            }
             _ => crowd.enemies.push(Enemy::appear(enemies_before_it, spawn, anger, dice)),
         }
     }

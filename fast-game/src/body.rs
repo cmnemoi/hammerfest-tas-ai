@@ -20,6 +20,7 @@ pub struct Body {
     pub previous_position: Position,
     pub velocity: Velocity,
     pub fall_factor: f64,
+    pub rise_factor: f64,
     pub is_stable: bool,
     /// Whether the ground slows the body less than the air does.
     pub slides: bool,
@@ -163,6 +164,7 @@ impl Body {
             previous_position: position,
             velocity: Velocity::NONE,
             fall_factor: 1.0,
+            rise_factor: 1.0,
             is_stable: false,
             slides: true,
             ground_friction: Friction::Ground,
@@ -251,7 +253,7 @@ impl Body {
             return;
         }
         let gravity = if self.velocity.y < 0.0 {
-            RISING_GRAVITY
+            self.rise_factor * RISING_GRAVITY
         } else {
             self.fall_start.get_or_insert(self.position.y);
             self.fall_factor * FALLING_GRAVITY

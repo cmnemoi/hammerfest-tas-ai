@@ -160,6 +160,11 @@ fn one_strawberry_knocks_three_litchis_into_the_void() {
 }
 
 #[test]
+fn a_crawler_goes_round_the_platforms_and_spits_fire() {
+    replay_of("a_crawler_spitting_fire").is_exactly_like_the_real_game();
+}
+
+#[test]
 fn a_frozen_kiwi_knocks_litchis_above_a_hole_as_in_the_order_82_2() {
     replay_of("the_order_82_2").is_exactly_like_the_real_game();
 }

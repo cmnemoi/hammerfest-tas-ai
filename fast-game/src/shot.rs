@@ -23,7 +23,7 @@ pub enum ShotKind {
     Zest,
     /// Thrown by a strawberry to another one, or to Igor when it is alone.
     Ball(Target),
-    /// Sent by Tuberculoz, from the ground or towards Igor.
+    /// Sent by Tuberculoz, from the ground or towards Igor, or spat by a crawler.
     Fire,
 }
 
@@ -92,6 +92,11 @@ pub fn spit_a_fireball(shooter: Position, stage: &mut Stage) {
     let angle = (igor.y - start.y).atan2(igor.x - start.x);
     let velocity = Velocity { x: angle.cos() * SPEED_OF_A_FIREBALL, y: angle.sin() * SPEED_OF_A_FIREBALL };
     fire(ShotKind::Fire, mouth, velocity, stage);
+}
+
+pub fn spit_fire(shooter: Position, way: Velocity, stage: &mut Stage) {
+    let velocity = Velocity { x: way.x * SPEED_OF_A_FIREBALL, y: way.y * SPEED_OF_A_FIREBALL };
+    fire(ShotKind::Fire, shooter, velocity, stage);
 }
 
 fn fire(kind: ShotKind, shooter: Position, velocity: Velocity, stage: &mut Stage) {

@@ -1,4 +1,5 @@
 pub mod ball_game;
+pub mod crawler;
 mod flight;
 mod habits;
 mod look;
@@ -19,6 +20,7 @@ use crate::shot;
 use crate::spear::Spear;
 use crate::stage::{Birth, Stage};
 use crate::tuberculoz;
+use crawler::Crawl;
 use flight::Vertical;
 use habits::{End, Habits, Projectile, Shooting};
 use look::{Gesture, Look};
@@ -100,6 +102,8 @@ pub struct Enemy {
     /// Who got out of its peel.
     child: Option<usize>,
     ball_player: Option<ball_game::Player>,
+    /// Until it dies, for an enemy that goes round the platforms.
+    crawl: Option<Crawl>,
     is_about_to_stomp: bool,
     cycles_before_shooting: f64,
     cycles_before_next_crack: f64,
@@ -148,28 +152,12 @@ impl Enemy {
         let habits = Habits::of(kind);
         let side = dice.roll_a_side();
         let goes_left = side < 0.0 || habits.starts_to_the_left;
-        let mut enemy = Enemy {
-            number,
-            birth,
-            habits,
-            look: Look::of(kind, anger > 0),
-            body: Body::at(position.lowered(-1.0)),
-            facing: if goes_left { Direction::Left } else { Direction::Right },
-            condition: Condition::Healthy,
-            plan: None,
-            fuse_left: None,
-            anger: CALM,
-            has_looked_for_igor: false,
-            is_near_igor: false,
-            child: None,
-            ball_player: habits.plays_ball().then_some(ball_game::Player::WITHOUT_THE_BALL),
-            is_about_to_stomp: false,
-            cycles_before_shooting: habits.shooting.map_or(0.0, |shooting| shooting.truce),
-            cycles_before_next_crack: 0.0,
-            lands_only_below: None,
-            belongs_to_tuberculoz: false,
-            is_gone: false,
-        };
+        let facing = if goes_left { Direction::Left } else { Direction::Right };
+        let mut enemy = Enemy::born_at(position.lowered(-1.0), kind, number, facing);
+        enemy.birth = birth;
+        if anger > 0 {
+            enemy.look.get_angry();
+        }
         if habits.flies {
             enemy.take_off();
         }
@@ -180,6 +168,33 @@ impl Enemy {
         // Those who fly take off before they get angry.
         enemy.anger = anger;
         enemy
+    }
+
+    fn born_at(position: Position, kind: EnemyKind, number: usize, facing: Direction) -> Enemy {
+        let habits = Habits::of(kind);
+        Enemy {
+            number,
+            birth: Birth::AT_THE_START,
+            habits,
+            look: Look::of(kind),
+            body: Body::at(position),
+            facing,
+            condition: Condition::Healthy,
+            plan: None,
+            fuse_left: None,
+            anger: CALM,
+            has_looked_for_igor: false,
+            is_near_igor: false,
+            child: None,
+            ball_player: habits.plays_ball().then_some(ball_game::Player::WITHOUT_THE_BALL),
+            crawl: None,
+            is_about_to_stomp: false,
+            cycles_before_shooting: habits.shooting.map_or(0.0, |shooting| shooting.truce),
+            cycles_before_next_crack: 0.0,
+            lands_only_below: None,
+            belongs_to_tuberculoz: false,
+            is_gone: false,
+        }
     }
 
     pub fn come_out_of_a_bomb(bomb: Position, stage: &mut Stage) {
@@ -222,6 +237,10 @@ impl Enemy {
 
     pub fn hurry_up(&mut self) {
         self.get_angrier();
+        if self.is_crawling() {
+            self.crawl_at_its_speed();
+            return;
+        }
         self.keep_flying();
         self.walk();
     }
@@ -328,6 +347,12 @@ impl Enemy {
 
     fn update(&mut self, stage: &mut Stage) {
         let cycles = stage.clock.cycles_per_frame();
+        if self.is_crawling() {
+            return self.update_the_crawl(cycles, stage);
+        }
+        if self.habits.crawls {
+            stage.choose_igor();
+        }
         self.cycles_before_next_crack -= cycles;
         self.shoot_if_wanted(cycles, stage);
         self.look_for_igor(stage);
@@ -598,7 +623,21 @@ impl Enemy {
     }
 
     fn is_deadly_at(&self, position: Position) -> bool {
-        self.is_healthy() && self.body.position.distance_to(position) <= DEADLY_REACH
+        self.is_healthy() && self.body.position.distance_to(position) <= self.reach()
+    }
+
+    fn meet_everyone(&mut self, stage: &mut Stage) {
+        let igor = stage.igor.body.position;
+        if stage.igor.occupies(self.body.position.cell()) && self.is_deadly_at(igor) {
+            stage.igor.die();
+        }
+        self.meet_the_spears(stage);
+        saw::meet_enemy(self, stage);
+        self.meet_other_enemies(stage);
+        shot::meet_enemy(self, stage);
+        stage.enemies[self.number] = *self;
+        bomb::meet_enemy(self.number, stage);
+        *self = stage.enemies[self.number];
     }
 
     fn meet_the_spears(&mut self, stage: &mut Stage) {
@@ -708,6 +747,7 @@ impl Enemy {
             self.stop_flying();
         }
         self.plan = None;
+        self.crawl = None;
     }
 
     fn knock(&mut self, cycles: f64) {
@@ -749,7 +789,7 @@ impl Traveller for Enemy {
         if self.is_flying() {
             return self.bounce_on_a_wall(self.facing.opposite());
         }
-        if self.habits.flies {
+        if self.habits.flies || self.habits.crawls {
             if stage.level.tile_at(self.body.position.cell()) != Tile::Wall {
                 self.body.velocity.x = -self.body.velocity.x;
             }
@@ -799,17 +839,7 @@ impl Traveller for Enemy {
             self.reach_an_edge(stage);
             self.body.ends_its_travel = true;
         } else {
-            let igor = stage.igor.body.position;
-            if stage.igor.occupies(self.body.position.cell()) && self.is_deadly_at(igor) {
-                stage.igor.die();
-            }
-            self.meet_the_spears(stage);
-            saw::meet_enemy(self, stage);
-            self.meet_other_enemies(stage);
-            shot::meet_enemy(self, stage);
-            stage.enemies[self.number] = *self;
-            bomb::meet_enemy(self.number, stage);
-            *self = stage.enemies[self.number];
+            self.meet_everyone(stage);
         }
         self.stay_in_the_sky();
         self.jump_up_if_wanted(stage);
