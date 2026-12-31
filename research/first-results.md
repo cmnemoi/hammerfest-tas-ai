@@ -186,3 +186,29 @@ Deux règles pour la suite :
 
 - une idée acceptée doit l'être aussi sur des graines neuves ;
 - la médiane d'un niveau bouge beaucoup d'une série de graines à l'autre (360 puis 576 frames au niveau 16, sans rien changer). Seules les recherches lancées avec les mêmes graines se comparent.
+
+## Actions selon l'état : ne plus essayer les touches inutiles
+
+La recherche essaie 14 combinaisons de touches à chaque choix. Mesure sur 147 000 essais : 45 % donnent la même partie qu'une autre combinaison, à l'état des touches près (53 % en l'air, 30 % au sol). Ils coûtent leur simulation et prennent la place de parties différentes.
+
+Un essai est maintenant sauté quand il ne peut rien changer :
+
+- `S` ou `D` restés enfoncés depuis le choix précédent ;
+- `D` sans bombe à portée qui puisse être relancée ;
+- `S` sans bombe à relancer ni nouvelle bombe à poser ;
+- toute touche tant qu'Igor est au-dessus de l'écran ;
+- `U` en l'air, comme avant.
+
+Les essais sautés ont été simulés quand même pour contrôle : 98 368 sur 98 368 donnent la même partie. Il reste moins de 2 % de doublons.
+
+| Bench | Graines | Changement médian | Hasard | Remarque |
+|---|---|---:|---:|---|
+| 5 parties, 0,5 s | 1 à 4 | -12 frames | 0,5 % | |
+| 5 parties, 0,5 s | 5 à 12 | -17 frames | moins de 0,1 % | niveaux 12, 13 et 16 : 47 routes sur 72 recherches, contre 29 |
+| 200 parties, 20 s | 8 à 11 | -3 frames | 3,6 % | niveau 12 moins bon de 22 frames en médiane |
+
+Avec 200 parties, le temps pour atteindre la route médiane ne change pas de façon mesurable, mais cette mesure est grossière : elle avance par recherches de 20 s.
+
+Coût d'un tour de `find_routes`, une entrée par niveau : 131 s de calcul contre 172 s aux niveaux 12, 13, 16 et 17, soit 24 % de moins. Les routes d'un seul tour sont tantôt meilleures, tantôt moins bonnes, ce qu'une seule graine ne permet pas de juger.
+
+Reste à essayer dans cette famille : des choix qui durent jusqu'à un événement (atterrir, atteindre une bombe) au lieu de 3 à 8 frames fixes.

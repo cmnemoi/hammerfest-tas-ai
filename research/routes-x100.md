@@ -91,7 +91,7 @@ Règle retenue : faire d'abord ce qui accélère la recherche, avec un effort fa
 | 4 | Protocole Ruffle par route entière | Moyen | Très élevé | Fait, avec trois autres gains côté Ruffle : ×18 sur la validation |
 | 5 | Optimisation conjointe des niveaux 12 et 13 | Moyen | Très élevé | Premiers essais : 660 frames contre 675, et 707 contre 762 pour 16–17. Pas encore intégrés à la route |
 | 6 | Recherche guidée par les TOML | Moyen | Très élevé | Refusé par le bench : aucun gain, et le niveau 13 perdu en suivant le plan de près |
-| 7 | Actions dépendantes de l'état | Moyen | Élevé | À faire |
+| 7 | Actions dépendantes de l'état | Moyen | Élevé | Touches inutiles sautées : gardé, 24 % de calcul en moins et de meilleures routes au bench. Choix jusqu'à un événement : à faire |
 | 8 | MAP-Elites / Go-Explore | Moyen | Très élevé | Archive gardée contre les échecs, sans gain sur les routes ; variété refusée |
 | 9 | État `Game` sans allocations | Moyen | Élevé | À faire, allocations à environ 5 % du profil |
 | 10 | Foresight partagé et adaptatif | Élevé | Très élevé | À faire |
