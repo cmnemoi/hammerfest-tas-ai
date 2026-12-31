@@ -1,6 +1,6 @@
 # hammerfest-tas-ai
 
-[![CI](https://github.com/cmnemoi/hammerfest-tas-ai/actions/workflows/ci.yaml/badge.svg?branch=main)](https://github.com/cmnemoi/hammerfest-tas-ai/actions/workflows/ci.yaml)
+[![CI/CD](https://github.com/cmnemoi/hammerfest-tas-ai/actions/workflows/ci-cd.yaml/badge.svg?branch=main)](https://github.com/cmnemoi/hammerfest-tas-ai/actions/workflows/ci-cd.yaml)
 [![Ruff](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/ruff/main/assets/badge/v2.json)](https://github.com/astral-sh/ruff)
 [![prek](https://img.shields.io/badge/hooks-prek-blue)](https://prek.j178.dev/)
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
@@ -15,10 +15,12 @@ Programs, written with an AI agent, that look for tool-assisted runs of
 - Two runs are ready: a [speedrun](docs/results.md#the-speedrun) of levels 10 to
   19, and [the order 15.11.1](docs/order-15.11.1.md) of Les derniers ordres, in
   the picture above.
-- You can replay both in [libTAS](https://github.com/clementgallet/libTAS), or
-  film them with their sound.
+- Each [release](https://github.com/cmnemoi/hammerfest-tas-ai/releases) holds the
+  films with their sound, and the movies for
+  [libTAS](https://github.com/clementgallet/libTAS). Take a movie and
+  [improve it your way](docs/play-in-libtas.md): you do not need this project.
 
-To run it, you need Linux, git, a C compiler, the
+To run the project, you need Linux, git, a C compiler, the
 [libraries of Ruffle](https://github.com/ruffle-rs/ruffle/tree/master/desktop#linux)
 and [mise](https://mise.jdx.dev/getting-started.html). Then
 [play your first run](docs/get-started.md).
@@ -28,8 +30,9 @@ To make a TAS by hand, use [hammerfest-tas](https://github.com/cmnemoi/hammerfes
 ## Documentation
 
 - [Get started](docs/get-started.md): install the project and play the speedrun
-- [Play a run in libTAS](docs/play-in-libtas.md)
+- [Play a run in libTAS, or improve it](docs/play-in-libtas.md)
 - [Film a run with its sound](docs/film-a-run.md)
+- [Release the films](docs/release.md)
 - [Look for a quicker route](docs/find-a-route.md)
 - [Test an idea for the search](docs/test-a-search-idea.md)
 - [Results](docs/results.md), level by level

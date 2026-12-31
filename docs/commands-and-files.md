@@ -13,7 +13,7 @@
 | `mise run test:fast-game` | Compares the fast game with recordings of the real one | |
 | `mise run play:speedrun` | Plays the speedrun in the real game | ✓ |
 | `mise run play:order` | Plays the order 15.11.1 in the real game | ✓ |
-| `mise run film speedrun order` | Writes the libTAS movies and films them with their sound | ✓ |
+| `mise run film speedrun order` | Writes the libTAS movies, films them with their sound, and compares the films with the real game | ✓ |
 
 Each script of `tas/` and `video/` tells its arguments at the top of its file.
 
@@ -30,6 +30,7 @@ Each script of `tas/` and `video/` tells its arguments at the top of its file.
 | `analysis/levels/`, `analysis/stats.json` | What we measured in the video of the record |
 | `analysis/plans/` | A plan per level. The search does not follow them |
 | `video/` | The films, and the scripts that read the video of the record |
+| `release/` | The template of the release notes |
 | `routing/` | The choice of the exits over several levels |
 | `hammerfest-tas/` | The tools to make a TAS by hand, and the source of the contrées |
 

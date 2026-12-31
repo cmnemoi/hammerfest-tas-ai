@@ -12,9 +12,11 @@ Then film the speedrun, the order, or both:
 mise run film speedrun order
 ```
 
-For each run, the command writes the libTAS movie next to the route, then the film in `build/films/`. The order takes a minute, the speedrun two.
+For each run, `build/films/` receives the film (`.mp4`) and the libTAS movie (`.ltm`). The command also writes the movie next to the route, in `tas/`: commit it with the route.
 
-libTAS plays the run on a screen that you do not see and records each frame. The film starts after the menu. It has the sound effects, without the music, as in the presets of `hammerfest-tas`.
+libTAS plays the run on a screen that you do not see and records each frame. Run one command at a time: a second libTAS on the same computer waits forever. The film starts after the menu. It has the sound effects, without the music, as in the presets of `hammerfest-tas`.
+
+The command then compares 12 pictures of the film with the real game. It fails if they differ: libTAS reports no error when Igor dies on the way.
 
 ## Film without libTAS
 

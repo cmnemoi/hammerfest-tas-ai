@@ -1,6 +1,8 @@
-# Play a run in libTAS
+# Play a run in libTAS, or improve it
 
-The runs have a libTAS movie: `tas/route.ltm` for the speedrun, `tas/order_15.11.1.ltm` for the order. We tested them with libTAS 1.4.8 and Ruffle 0.8.0. With Ruffle 0.6.0, the order fails.
+Take the movie of a run in the [last release](https://github.com/cmnemoi/hammerfest-tas-ai/releases/latest): `speedrun.ltm` or `order_15.11.1.ltm`. You do not need to install this project.
+
+You need [libTAS 1.4.8](https://github.com/clementgallet/libTAS/releases/tag/v1.4.8) and [Ruffle 0.8.0](https://github.com/ruffle-rs/ruffle/releases/tag/v0.8.0). With Ruffle 0.6.0, the order fails.
 
 You launch the game with [hammerfest-tas](https://github.com/cmnemoi/hammerfest-tas).
 
@@ -16,7 +18,7 @@ Write it in the preset that you launch. The clock written in the movie does not 
 
 | Movie | Contrée | Options |
 |---|---|---|
-| `route.ltm` | `hammerfest-deluxe` | `nightmare`, `boost`, `noeffect` |
+| `speedrun.ltm` | `hammerfest-deluxe` | `nightmare`, `boost`, `noeffect` |
 | `order_15.11.1.ltm` | `derniers-ordres` | `boost` |
 
 The preset `order-15.11.1` of `hammerfest-tas` has everything that the order needs.
@@ -41,12 +43,8 @@ Open the `.ltm` file in libTAS and start the game.
 
 Wait for Igor before you fast-forward. The movie clicks on Play at frame 600, and the game starts when the server answers. In fast-forward, the answer sometimes comes one frame late, and each key is then one frame early.
 
-## After you change a route
+## 4. Improve it
 
-Write both movies again:
+In libTAS, stop where you want to do better, switch from playback to recording, and play on.
 
-```console
-python tas/libtas_movie.py
-```
-
-A test fails when a movie does not match its route.
+The keys after that point are then yours to find again. Enemies follow the dice of the game, and one more bomb is enough to change their moves. [Why the dice matter](how-it-works.md#why-the-dice-matter) tells more.
