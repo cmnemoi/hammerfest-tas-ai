@@ -19,6 +19,8 @@ mod polish;
 mod surf;
 mod taste;
 
+use std::iter;
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::thread;
 use std::time::Duration;
 
@@ -222,15 +224,19 @@ fn in_parallel<Input: Sync, Output: Send, Outputs: IntoIterator<Item = Output>>(
     work: impl Fn(&Input) -> Outputs + Sync,
 ) -> Vec<Output> {
     let workers = thread::available_parallelism().map_or(1, usize::from);
-    let share = inputs.len().div_ceil(workers).max(1);
-    let work = &work;
-    thread::scope(|scope| {
-        let shares: Vec<_> = inputs
-            .chunks(share)
-            .map(|inputs| scope.spawn(move || inputs.iter().flat_map(work).collect::<Vec<_>>()))
+    let next = AtomicUsize::new(0);
+    let take_the_next_one = || {
+        let place = next.fetch_add(1, Ordering::Relaxed);
+        inputs.get(place).map(|input| (place, work(input).into_iter().collect::<Vec<Output>>()))
+    };
+    let mut outputs: Vec<(usize, Vec<Output>)> = thread::scope(|scope| {
+        let shares: Vec<_> = (0..workers.min(inputs.len()))
+            .map(|_| scope.spawn(|| iter::from_fn(take_the_next_one).collect::<Vec<_>>()))
             .collect();
         shares.into_iter().flat_map(|share| share.join().expect("a worker has crashed")).collect()
-    })
+    });
+    outputs.sort_by_key(|&(place, _)| place);
+    outputs.into_iter().flat_map(|(_, output)| output).collect()
 }
 
 #[cfg(test)]
