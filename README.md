@@ -41,11 +41,15 @@ python tas/libtas_movie.py build/libtas/run.ltm
 
 It prints the clock that libTAS must have at the launch: it is 100 ms before the seed of the dice, kept in
 `tas/route.json`, because the clock runs while the game loads. In `hammerfest-tas`, this is the `clock` of the
-preset. The first 202 frames of the movie are the menu.
+preset. The first 602 frames of the movie are the menu.
 
-The movie asks for 40 frames per second, and for `clock_gettime() monotonic` time tracking with a threshold of
-2000. The box in the settings of libTAS sets it to 100: the clock then sometimes advances by itself, and the
-same movie does not always play the same.
+The movie holds the settings that Ruffle needs, `40` frames per second and `clock_gettime() monotonic` time
+tracking. Without the second one Ruffle can freeze: it waits for the clock to advance, but libTAS only advances
+it when a frame is drawn.
+
+Do not fast-forward through the click on Play. The click asks the server for the game, and the game starts when
+the answer comes. libTAS does not control how long that takes: in fast-forward the answer sometimes comes one
+frame late, and every key is then one frame early.
 
 | Level | Frames | Record |
 |---|---|---|

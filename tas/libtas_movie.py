@@ -17,14 +17,15 @@ from run import ROUTE, Run, keys_of, read_run
 FRAMES_PER_SECOND = 40
 MICROSECONDS_OF_LOADING = 100_000
 """Measured with Ruffle 0.8.0 and libTAS 1.4.8: the first roll comes at the 4th frame."""
-FRAMES_BEFORE_THE_CLICK = 200
+FRAMES_BEFORE_THE_CLICK = 600
+"""The game downloads its files on other threads: they must have ended by then."""
 FRAMES_BEFORE_THE_KEYS = FRAMES_BEFORE_THE_CLICK + 2
 CODES = {"L": "ff51", "U": "ff52", "R": "ff53", "D": "ff54", "S": "20"}
 MOUSE_ON_PLAY = "|M210:260:A:.....:0|"
 CLICK_ON_PLAY = "|M210:260:A:1....:0|"
-CALLS_TO_THE_CLOCK_BEFORE_IT_ADVANCES = 2000
-"""The clock then advances by 1 ms, to wake up a game that waits. Ruffle makes more or less than 100 calls
-per frame from one time to another: with so few, the same movie does not always play the same."""
+CALLS_TO_THE_CLOCK_BEFORE_IT_ADVANCES = 100
+"""As when the box is ticked in libTAS. Without it Ruffle can freeze: it waits for the clock to advance,
+but libTAS only advances it when a frame is drawn."""
 
 
 def clock_at_the_launch(run: Run) -> int:

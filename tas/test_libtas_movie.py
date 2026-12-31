@@ -2,7 +2,14 @@ import configparser
 import tarfile
 
 import pytest
-from libtas_movie import FRAMES_BEFORE_THE_KEYS, clock_at_the_launch, frames_of, write_movie
+from libtas_movie import (
+    FRAMES_BEFORE_THE_CLICK,
+    FRAMES_BEFORE_THE_KEYS,
+    FRAMES_PER_SECOND,
+    clock_at_the_launch,
+    frames_of,
+    write_movie,
+)
 from real_game import Hold
 from run import LevelRoute, Run
 
@@ -47,12 +54,16 @@ def test_libtas_finds_every_frame_and_the_clock_in_the_movie(movie):
     assert settings["General"]["framerate_num"] == "40"
 
 
-def test_libtas_never_speeds_up_its_clock_during_the_run(movie):
-    """Its default, 100 calls, moves some levels by a frame, and not always the same ones."""
+def test_the_box_of_the_monotonic_clock_is_ticked_or_ruffle_could_freeze(movie):
+    """The box of libTAS writes 100 when it is ticked, and -1 otherwise."""
     settings = configparser.ConfigParser()
     settings.read_string(movie["config.ini"])
 
-    assert int(settings["mainthread_timetrack"]["clock_gettime_monotonic"]) >= 2000
+    assert settings["mainthread_timetrack"]["clock_gettime_monotonic"] == "100"
+
+
+def test_the_downloads_have_15_seconds_to_end_before_the_click():
+    assert FRAMES_BEFORE_THE_CLICK == 15 * FRAMES_PER_SECOND
 
 
 def test_the_movie_holds_the_frames_of_the_run(movie):
