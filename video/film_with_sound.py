@@ -90,7 +90,7 @@ def record(run: Run, movie: Path, contree: Contree, folder: Path) -> Path:
         launch = Launch(url, json.loads((files / f"api/v1/runs/{RUN_ID}.json").read_text()), clock_start=clock)
         libtas, *game = libtas_command("libTAS", str(RUFFLE_WITH_A_WINDOW), launch, encode=True)
         command = [libtas, "--non-interactive", "--read", str(movie), "--dump", str(folder / "part.mkv")]
-        command += ["--lua", str(waiting_script(folder)), *game]
+        command += ["--lua", str(script_of_the_pace(folder)), *game]
         seconds = longest_recording(length_of(run))
         play_to_the_end(command, environment_of_libtas(folder, display), log=folder / "log", seconds=seconds)
     return longest_part(folder)
@@ -130,16 +130,19 @@ def settings_of_libtas(home: Path) -> None:
     (folder / f"{RUFFLE_WITH_A_WINDOW.name}.ini").write_text(f"[shared]\nvideo_framerate={FRAMES_PER_SECOND}\n")
 
 
-def waiting_script(folder: Path) -> Path:
-    """libTAS plays faster than the clock on the wall, and the server answers by that clock.
+def script_of_the_pace(folder: Path) -> Path:
+    """The server answers by the clock on the wall: an answer that comes one frame late shifts the whole run.
 
-    An answer that comes one frame late shifts the whole run.
+    libTAS waits for these answers, then no longer sleeps between two frames. While it records, a fast forward
+    skips no picture and no sound.
     """
-    script = folder / "wait_for_the_server.lua"
+    script = folder / "pace.lua"
     script.write_text(f"""callback.onFrame(function()
   local frame = movie.currentFrame()
   if frame >= {FRAMES_BEFORE_THE_CLICK} and frame < {FRAMES_BEFORE_THE_CLICK + FRAMES_OF_THE_ANSWERS} then
     runtime.sleepMS({MILLISECONDS_FOR_AN_ANSWER})
+  elseif frame == {FRAMES_BEFORE_THE_CLICK + FRAMES_OF_THE_ANSWERS} then
+    runtime.setFastForward(1)
   end
 end)
 """)

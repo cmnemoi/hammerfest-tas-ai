@@ -14,9 +14,9 @@ from film_with_sound import (
     mp4_without_the_menu,
     play_to_the_end,
     record_despite_a_crash,
+    script_of_the_pace,
     served,
     settings_of_libtas,
-    waiting_script,
 )
 from libtas_movie import FRAMES_BEFORE_THE_CLICK, FRAMES_PER_SECOND
 from PIL import Image
@@ -63,12 +63,16 @@ def test_libtas_reads_our_settings_even_when_the_computer_keeps_them_elsewhere(t
 
 
 def test_libtas_lets_the_server_answer_after_the_click_on_play(tmp_path):
-    settings_of_libtas(tmp_path)
-
-    script = waiting_script(tmp_path).read_text()
+    script = script_of_the_pace(tmp_path).read_text()
 
     assert f"frame >= {FRAMES_BEFORE_THE_CLICK}" in script
     assert "runtime.sleepMS" in script
+
+
+def test_libtas_hurries_once_the_server_has_answered(tmp_path):
+    script = script_of_the_pace(tmp_path).read_text()
+
+    assert script.index("runtime.sleepMS") < script.index("runtime.setFastForward(1)")
 
 
 def test_a_game_that_stops_answering_is_an_error_that_tells_what_it_said(tmp_path):
