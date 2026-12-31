@@ -75,15 +75,6 @@ def keys_of(levels: Sequence[LevelRoute]) -> list[Hold]:
     return [hold for route in levels for hold in (*route.holds, Hold("", route.wait))]
 
 
-def first_frames(holds: Sequence[Hold], frames: int) -> list[Hold]:
-    first_ones = []
-    for hold in holds:
-        if frames > 0:
-            first_ones.append(Hold(hold.keys, min(hold.frames, frames)))
-            frames -= hold.frames
-    return first_ones
-
-
 def check_run(levels: Sequence[LevelRoute], pictures: Sequence[Picture]) -> None:
     """The first picture is the one after the first frame of the run."""
     start = 0

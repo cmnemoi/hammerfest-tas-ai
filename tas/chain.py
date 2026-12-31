@@ -18,7 +18,7 @@ from entrance import NeverEntered, describe_entrance, find_entrance
 from game_files import prepare
 from levels import level_file
 from real_game import Continuation, Hold, Moment, Picture, Played, RealGame
-from run import LevelRoute, Run, first_frames, keys_of, read_run, write_run
+from run import LevelRoute, Run, keys_of, read_run, write_run
 from scene import WATCHED
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -33,6 +33,12 @@ type RouteFinder = Callable[[int, str], Sequence[Route]]
 class PlaysMoments(Protocol):
     def play_all(self, continuations: Sequence[Continuation]) -> list[Played]: ...
     def forget(self, moment: Moment) -> None: ...
+
+
+class PlaysFromTheBeginning(Protocol):
+    @property
+    def beginning(self) -> Moment: ...
+    def play(self, start: Moment, holds: Sequence[Hold]) -> Played: ...
 
 
 class RouteRefusedByTheRealGame(Exception):
@@ -146,27 +152,21 @@ def find_routes_with_the_fast_game(rounds: int, *, program: Path = FIND_ROUTES) 
     return find_routes
 
 
-def arrive_in_level_10(game: RealGame, route: Route, options: Sequence[str]) -> Arrival:
-    """The route of level 0 goes on without keys until level 10."""
-    pictures = game.play(game.beginning, [*route, Hold("", LONGEST_TRANSITION)]).pictures
-    entrance = find_entrance(pictures, level=10)
-    exit_frame = next(frame for frame, picture in enumerate(pictures, start=1) if picture["level"] == 10)
-    level_0 = LevelRoute(
-        level=0,
-        entrance="",
-        holds=tuple(first_frames(route, exit_frame)),
-        wait=entrance.frames_before_the_level - exit_frame,
-    )
-    moment = game.play(game.beginning, keys_of([level_0])).end
-    return Arrival(10, describe_entrance(entrance, options), moment, entrance.frames_before_the_level, (level_0,))
+def arrive_after(game: PlaysFromTheBeginning, known: Sequence[LevelRoute], options: Sequence[str]) -> Arrival:
+    """Plays the first levels again, in one go."""
+    before = game.play(game.beginning, keys_of(known))
+    first_frame = game.play(before.end, [Hold("", 1)])
+    pictures = [*before.pictures, *first_frame.pictures]
+    level = int(pictures[-1]["level"])
+    entrance = find_entrance(pictures, level=level)
+    if entrance.frames_before_the_level != len(before.pictures):
+        raise RouteRefusedByTheRealGame(f"the known levels do not lead to the first frame of level {level}")
+    return Arrival(level, describe_entrance(entrance, options), before.end, len(before.pictures), tuple(known))
 
 
 def main(first_level: int, last_level: int, rounds: int, arrivals_kept: int, route_file: Path) -> None:
     run = read_run(route_file)
-    known = {route.level: route for route in run.levels}
-
-    def play_the_known_routes_first(level: int, entrance: str) -> Sequence[Route]:
-        return [known[level].holds] if level < first_level else find_routes_with_the_fast_game(rounds)(level, entrance)
+    known = [route for route in run.levels if route.level < first_level]
 
     def tell(arrival: Arrival) -> None:
         last = arrival.routes[-1]
@@ -174,8 +174,8 @@ def main(first_level: int, last_level: int, rounds: int, arrivals_kept: int, rou
         write_run(Run(run.options, run.time_of_the_first_roll, arrival.routes), route_file)
 
     with RealGame(prepare(run.options), watched=WATCHED, time_of_the_first_roll=run.time_of_the_first_roll) as game:
-        chain = Chain(game, play_the_known_routes_first, options=run.options, arrivals_kept=arrivals_kept)
-        chain.play_until(last_level + 1, [arrive_in_level_10(game, known[0].holds, run.options)], tell)
+        chain = Chain(game, find_routes_with_the_fast_game(rounds), options=run.options, arrivals_kept=arrivals_kept)
+        chain.play_until(last_level + 1, [arrive_after(game, known, run.options)], tell)
 
 
 if __name__ == "__main__":

@@ -3,7 +3,7 @@
 from hypothesis import given
 from hypothesis import strategies as st
 from real_game import Hold
-from run import LevelRoute, Run, first_frames, keys_of, read_run, write_run
+from run import LevelRoute, Run, keys_of, read_run, write_run
 
 KEYS = st.sets(st.sampled_from("LRUDS")).map(lambda keys: "".join(sorted(keys)))
 HOLDS = st.lists(st.builds(Hold, keys=KEYS, frames=st.integers(1, 50)), max_size=20)
@@ -21,11 +21,6 @@ RUNS = st.builds(
 
 def frame_by_frame(holds):
     return [hold.keys for hold in holds for _ in range(hold.frames)]
-
-
-@given(HOLDS, st.integers(0, 1200))
-def test_the_first_frames_are_the_beginning_of_the_same_game(holds, frames):
-    assert frame_by_frame(first_frames(holds, frames)) == frame_by_frame(holds)[:frames]
 
 
 @given(st.lists(ROUTES, max_size=5))

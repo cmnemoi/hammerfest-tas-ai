@@ -1,8 +1,9 @@
 from dataclasses import dataclass, field
 
 import pytest
-from chain import Arrival, Chain, RouteRefusedByTheRealGame, read_routes
+from chain import Arrival, Chain, RouteRefusedByTheRealGame, arrive_after, read_routes
 from real_game import Hold, Played
+from run import LevelRoute
 
 OPTIONS = ("nightmare", "boost")
 
@@ -10,6 +11,7 @@ OPTIONS = ("nightmare", "boost")
 @dataclass(eq=False)
 class FakeMoment:
     level: int
+    frame: int = 0
     picture: dict = field(default_factory=dict)
 
 
@@ -93,3 +95,31 @@ def test_a_route_that_does_not_leave_the_real_game_when_it_says_is_refused():
 
     with pytest.raises(RouteRefusedByTheRealGame):
         chain.play_until(11, [start])
+
+
+class GameThatFollowsTheKeys:
+    """It leaves level 10 after 5 frames, and level 11 starts 3 frames later."""
+
+    beginning = FakeMoment(10)
+
+    def play(self, start, holds):
+        frames = range(start.frame + 1, start.frame + 1 + sum(hold.frames for hold in holds))
+        pictures = [picture(level=10 + (frame >= 5), is_locked=5 <= frame <= 8) for frame in frames]
+        return Played(pictures, FakeMoment(11, start.frame + len(pictures)))
+
+
+def test_the_levels_already_known_are_played_in_one_go():
+    known = [LevelRoute(level=10, entrance="level 10 …", holds=(Hold("L", 5),), wait=3)]
+
+    arrival = arrive_after(GameThatFollowsTheKeys(), known, OPTIONS)
+
+    assert (arrival.level, arrival.frames, arrival.moment.frame) == (11, 8, 8)
+    assert arrival.entrance.startswith("level 11 ")
+    assert arrival.routes == tuple(known)
+
+
+def test_known_levels_that_go_on_after_the_start_of_the_next_one_are_refused():
+    known = [LevelRoute(level=10, entrance="level 10 …", holds=(Hold("L", 5),), wait=4)]
+
+    with pytest.raises(RouteRefusedByTheRealGame):
+        arrive_after(GameThatFollowsTheKeys(), known, OPTIONS)
