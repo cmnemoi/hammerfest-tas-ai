@@ -29,7 +29,7 @@ class LevelComparison:
         return any(self.before) and not any(self.after)
 
     def describe(self) -> str:
-        medians = [median_low(map(_frames_or_worst, frames)) for frames in (self.before, self.after)]
+        medians = [median_low(map(frames_or_worst, frames)) for frames in (self.before, self.after)]
         change = f"{medians[1] - medians[0]:+}" if any(self.before) or any(self.after) else ""
         cells = [
             _describe_searches(frames, middle)
@@ -69,7 +69,7 @@ class Comparison:
 
 def compare(before: str, after: str) -> Comparison:
     """The same searches with and without the guess, in frames."""
-    pairs = _read(before), _read(after)
+    pairs = read_searches(before), read_searches(after)
     if pairs[0].keys() != pairs[1].keys():
         raise ValueError("these are not the same searches")
     by_level: dict[str, list[Case]] = defaultdict(list)
@@ -80,7 +80,7 @@ def compare(before: str, after: str) -> Comparison:
         for level, cases in sorted(by_level.items())
     ]
     changes = [
-        _frames_or_worst(frames_after) - _frames_or_worst(frames_before)
+        frames_or_worst(frames_after) - frames_or_worst(frames_before)
         for frames_before, frames_after in ((pairs[0][case], pairs[1][case]) for case in pairs[0])
         if frames_before or frames_after
     ]
@@ -97,14 +97,14 @@ def describe(comparison: Comparison) -> str:
     return "\n".join(lines)
 
 
-def _read(measures: str) -> dict[Case, int | None]:
+def read_searches(measures: str) -> dict[Case, int | None]:
     searches = (line.split() for line in measures.splitlines())
     return {
         (level, entrance, seed): None if frames == "-" else int(frames) for level, entrance, seed, frames in searches
     }
 
 
-def _frames_or_worst(frames: int | None) -> int:
+def frames_or_worst(frames: int | None) -> int:
     return FRAMES_WITHOUT_ANY_ROUTE if frames is None else frames
 
 
