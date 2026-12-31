@@ -160,7 +160,7 @@ impl Body {
         Body {
             position,
             previous_position: position,
-            velocity: Velocity { x: 0.0, y: 0.0 },
+            velocity: Velocity::NONE,
             fall_factor: 1.0,
             is_stable: false,
             slides: true,

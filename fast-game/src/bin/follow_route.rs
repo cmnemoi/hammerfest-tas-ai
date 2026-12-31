@@ -56,6 +56,7 @@ fn name_of_bombs(bombs: BombKind) -> &'static str {
     match bombs {
         BombKind::Classic => "classic",
         BombKind::Black => "black",
+        BombKind::Red => "red",
         BombKind::Blue => "blue",
         BombKind::Green => "green",
     }

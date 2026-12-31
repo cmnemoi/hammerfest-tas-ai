@@ -187,6 +187,16 @@ fn pineapples_shake_the_ground() {
 }
 
 #[test]
+fn red_bombs_throw_everyone_upwards() {
+    replay_of("red_bombs").is_exactly_like_the_real_game();
+}
+
+#[test]
+fn a_slow_igor_makes_the_enemies_angrier() {
+    replay_of("a_slow_igor").is_exactly_like_the_real_game();
+}
+
+#[test]
 fn igor_dies_when_his_shield_runs_out_near_an_enemy() {
     let replay = replay_of("a_shield_running_out_near_an_enemy");
 

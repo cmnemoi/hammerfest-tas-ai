@@ -71,6 +71,7 @@ fn read_bombs(text: &str) -> Result<BombKind, UnreadableEntrance> {
     match name {
         "classic" => Ok(BombKind::Classic),
         "black" => Ok(BombKind::Black),
+        "red" => Ok(BombKind::Red),
         "blue" => Ok(BombKind::Blue),
         "green" => Ok(BombKind::Green),
         _ => Err(UnreadableEntrance::Unreadable("bombs")),

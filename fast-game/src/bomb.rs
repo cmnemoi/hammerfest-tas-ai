@@ -22,6 +22,10 @@ const FUSE_OF_A_MINE_THAT_SEES_IGOR: f64 = 35.2;
 const FUSE_OF_A_KICKED_MINE: f64 = 22.4;
 const EXTRA_SPEED_OF_KICKED_ENEMY_BOMBS: f64 = 3.0;
 const EXTRA_FUSE_OF_KICKED_PEAR_BOMBS: f64 = 16.0;
+const REACH_OF_A_LIFT: f64 = 40.0;
+const LIFT: f64 = 32.0;
+const SPEED_THAT_SHAKES: f64 = 35.0;
+const LIFT_SHAKING: (f64, f64) = (10.0, 3.0);
 const SIZE_OF_A_GREEN_BOMB: Size = Size { width: 22.1, height: 21.0 };
 
 /// Igor has classic bombs when he enters a level. The coloured rays give him other ones.
@@ -36,6 +40,8 @@ pub enum BombKind {
     Blue,
     /// Freezes enemies, as soon as it touches one of them or lands after a kick.
     Green,
+    /// Freezes enemies and throws them upwards, with Igor.
+    Red,
 }
 
 /// Whose bomb it is decides whom it hurts.
@@ -48,10 +54,14 @@ enum Explosive {
 }
 
 impl BombKind {
+    pub const ALL: [BombKind; 5] =
+        [BombKind::Classic, BombKind::Black, BombKind::Blue, BombKind::Green, BombKind::Red];
+
     fn fuse(self) -> f64 {
         match self {
             BombKind::Classic | BombKind::Blue => 45.0,
             BombKind::Black => 100.0,
+            BombKind::Red => 38.0,
             BombKind::Green => 200.0,
         }
     }
@@ -60,7 +70,7 @@ impl BombKind {
     fn cycles_of_the_blast(self) -> f64 {
         match self {
             BombKind::Classic => 16.5,
-            BombKind::Black => 18.8,
+            BombKind::Black | BombKind::Red => 18.8,
             BombKind::Blue => 30.8,
             BombKind::Green => 17.2,
         }
@@ -68,7 +78,7 @@ impl BombKind {
 
     fn power(self) -> f64 {
         match self {
-            BombKind::Classic => 30.0,
+            BombKind::Classic | BombKind::Red => 30.0,
             BombKind::Black | BombKind::Blue => 20.0,
             BombKind::Green => 25.0,
         }
@@ -79,12 +89,12 @@ impl BombKind {
         match self {
             BombKind::Classic => Some((11.2, 1.5)),
             BombKind::Black => Some((10.0, 4.0)),
-            BombKind::Blue | BombKind::Green => None,
+            BombKind::Blue | BombKind::Green | BombKind::Red => None,
         }
     }
 
     fn scatters_ice(self) -> bool {
-        matches!(self, BombKind::Classic | BombKind::Green)
+        matches!(self, BombKind::Classic | BombKind::Green | BombKind::Red)
     }
 }
 
@@ -292,11 +302,42 @@ impl Bomb {
             let count = stage.dice.roll(2) as usize + 2;
             scatter(Splinters::Bomb, self.body.position, count, stage);
         }
+        if kind == BombKind::Red {
+            self.lift_igor(kind, stage);
+        }
+    }
+
+    fn throw_upwards(&self, body: &mut Body) {
+        if body.velocity.y >= 0.0 {
+            return;
+        }
+        body.velocity.y *= 3.0;
+        if body.position.distance_to(self.body.position) <= BLAST_RADIUS / 2.0 {
+            body.velocity.x *= 0.5;
+            body.velocity.y *= 2.0;
+        }
+    }
+
+    /// Igor jumps much higher from a bomb that explodes under his feet.
+    fn lift_igor(&self, kind: BombKind, stage: &mut Stage) {
+        let origin = self.body.position;
+        let igor = &mut stage.igor.body;
+        let (across, down) = if self.body.is_stable { (1.5, 0.5) } else { (0.9, 0.35) };
+        let distance = ((igor.position.x - origin.x) * across).hypot((igor.position.y - origin.y) * down);
+        if distance <= REACH_OF_A_LIFT {
+            igor.velocity.y = igor.velocity.y.min(0.0) - LIFT;
+            if igor.velocity.y <= -SPEED_THAT_SHAKES {
+                let (cycles, power) = LIFT_SHAKING;
+                stage.shaking.start(cycles, power);
+            }
+        } else if igor.position.distance_to(origin) <= BLAST_RADIUS {
+            igor.undergo_a_blast(origin, BLAST_RADIUS, kind.power());
+        }
     }
 
     fn hit(&self, enemy: &mut Enemy, kind: BombKind, stage: &mut Stage) {
         match kind {
-            BombKind::Classic | BombKind::Green => enemy.freeze(stage),
+            BombKind::Classic | BombKind::Green | BombKind::Red => enemy.freeze(stage),
             BombKind::Black => enemy.die_in_a_blast(stage),
             BombKind::Blue => enemy.knock_with_a_blast(),
         }
@@ -305,6 +346,7 @@ impl Bomb {
             BombKind::Classic | BombKind::Green => {}
             BombKind::Black => enemy.leap_out_of_the_blast(&mut stage.dice),
             BombKind::Blue => enemy.drop_through_the_platform(),
+            BombKind::Red => self.throw_upwards(&mut enemy.body),
         }
     }
 

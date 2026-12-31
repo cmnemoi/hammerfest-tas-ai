@@ -5,6 +5,7 @@ use crate::enemy::{self, Condition, Enemy};
 use crate::entrance::Entrance;
 use crate::geometry::Position;
 use crate::gifts::{self, Gifts};
+use crate::hurry_up::{self, HurryUps};
 use crate::igor::Igor;
 use crate::keys::Keys;
 use crate::level::Level;
@@ -40,7 +41,7 @@ impl<'level> Game<'level> {
         let stage = Stage {
             level,
             options: entrance.options,
-            cycles_before_the_hurry_up: entrance.options.cycles_before_the_hurry_up(),
+            hurry_ups: HurryUps::starting(entrance.options),
             clock,
             dice,
             last_birth: Birth::AT_THE_START,
@@ -67,8 +68,7 @@ impl<'level> Game<'level> {
             stage.open_the_end_of_the_level();
         }
         gifts::update(stage);
-        stage.cycles_before_the_hurry_up -= stage.clock.cycles_per_frame();
-        stage.breaks_an_unknown_rule |= stage.cycles_before_the_hurry_up <= 0.0;
+        hurry_up::update(stage);
         stage.breaks_an_unknown_rule |= stage.level.has_a_secret_near(stage.igor.body.position.cell());
         bomb::forget_old_kicks(&mut stage.bombs, stage.clock.cycles_per_frame());
         let mut igor = stage.igor;

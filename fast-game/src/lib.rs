@@ -12,6 +12,7 @@ mod entrance;
 mod game;
 mod geometry;
 mod gifts;
+mod hurry_up;
 mod igor;
 mod keys;
 mod letters;

@@ -35,7 +35,7 @@ fn a_run_with_the_objects_that_help_igor_is_refused() {
 
 #[test]
 fn nightmare_leaves_less_time_before_the_enemies_get_angrier() {
-    let cycles = |names| options(names).cycles_before_the_hurry_up().round();
+    let cycles = |names| options(names).cycles_before_the_hurry_up(0).round();
 
     assert_eq!((cycles("nightmare"), cycles("boost")), (696.0, 974.0));
 }

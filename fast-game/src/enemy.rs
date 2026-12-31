@@ -188,6 +188,12 @@ impl Enemy {
         enemy
     }
 
+    pub fn hurry_up(&mut self) {
+        self.get_angrier();
+        self.keep_flying();
+        self.walk();
+    }
+
     pub fn number(&self) -> usize {
         self.number
     }

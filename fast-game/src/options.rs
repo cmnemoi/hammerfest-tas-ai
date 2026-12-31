@@ -3,7 +3,7 @@ use std::{fmt, str::FromStr};
 use crate::clock::CYCLES_PER_SECOND;
 
 const WALKING_SPEED: f64 = 4.3;
-const SECONDS_BEFORE_THE_HURRY_UP: f64 = 35.0;
+const SECONDS_BEFORE_EACH_HURRY_UP: [f64; 2] = [35.0, 25.0];
 /// The game gets harder with the lives that the player starts with.
 const DIFFICULTY_WITH_ALL_THE_LIVES: f64 = 1.15;
 const DIFFICULTY_OF_NIGHTMARE: f64 = 1.4;
@@ -31,9 +31,11 @@ impl Options {
         u32::from(self.nightmare)
     }
 
-    pub fn cycles_before_the_hurry_up(self) -> f64 {
+    /// The first one makes the enemies angrier, and the second one calls a ball of fire.
+    pub fn cycles_before_the_hurry_up(self, hurry_ups_so_far: usize) -> f64 {
         let nightmare = if self.nightmare { DIFFICULTY_OF_NIGHTMARE } else { 1.0 };
-        SECONDS_BEFORE_THE_HURRY_UP * CYCLES_PER_SECOND / (DIFFICULTY_WITH_ALL_THE_LIVES * nightmare)
+        SECONDS_BEFORE_EACH_HURRY_UP[hurry_ups_so_far] * CYCLES_PER_SECOND
+            / (DIFFICULTY_WITH_ALL_THE_LIVES * nightmare)
     }
 }
 

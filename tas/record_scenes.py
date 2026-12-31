@@ -1,6 +1,6 @@
 """Records games of a level in the real game, to compare the fast game with them.
 
-Usage: record_scenes.py LEVEL GAMES OUTPUT_FOLDER [--bombs classic|black|blue|green] [--options nightmare,boost,noeffect]
+Usage: record_scenes.py LEVEL GAMES OUTPUT_FOLDER [--bombs classic|black|blue|green|red] [--options nightmare,boost,noeffect]
                         [--routes-of FIND_ROUTES]
 
 Igor has these bombs from the beginning, as if a ray had given them. He plays at random, or
@@ -24,6 +24,7 @@ SEARCHES_AT_THE_SAME_TIME = 2
 LEVEL_REACHED_BY_THE_WARP = 10
 FRAMES_TO_LET_LEVEL_0_START = 60
 FRAMES_IN_A_SCENE = 260
+FRAMES_BEFORE_IGOR_GETS_BORED = 172
 LONGEST_TRANSITION = 80
 JUST_ABOVE_THE_BOTTOM = 390
 ENTRY_COLUMNS = range(20, 390, 10)
@@ -32,7 +33,7 @@ FRAMES_OF_A_MOVE = [1, 2, 3, 5, 9, 17, 30]
 FRAMES_BEFORE_THE_JUMP = range(1, 40)
 SPARKLES_TO_CHANGE_THE_DICE = range(1, 8)
 SPARKLE_KIND = 1
-BOMBS = {"classic": 1, "black": 2, "blue": 3, "green": 4}
+BOMBS = {"classic": 1, "black": 2, "blue": 3, "green": 4, "red": 5}
 
 
 def enter_level_10(game: RealGame, options: Sequence[str]) -> tuple[Moment, str]:
@@ -60,7 +61,9 @@ def enter_another_level(
     return game.play(arrived, [Hold("", entrance.frames_before_the_level)]).end, describe_entrance(entrance, options)
 
 
-def random_holds(dice: random.Random) -> Iterator[Hold]:
+def random_holds(dice: random.Random, frames_of_rest: int) -> Iterator[Hold]:
+    for _ in range(frames_of_rest // FRAMES_BEFORE_IGOR_GETS_BORED):
+        yield from (Hold("U", 1), Hold("", FRAMES_BEFORE_IGOR_GETS_BORED - 1))
     left = FRAMES_IN_A_SCENE
     while left > 0:
         hold = Hold(dice.choice(MOVES), min(left, dice.choice(FRAMES_OF_A_MOVE)))
@@ -72,7 +75,10 @@ def quickest_routes(level: int, entrances: Sequence[str], program: Path) -> list
     """Some entrances have no known route."""
     find_routes = find_routes_with_the_fast_game(rounds=1, program=program)
     with ThreadPoolExecutor(SEARCHES_AT_THE_SAME_TIME) as searches:
-        return [routes[0] if routes else None for routes in searches.map(lambda entrance: find_routes(level, entrance), entrances)]
+        return [
+            routes[0] if routes else None
+            for routes in searches.map(lambda entrance: find_routes(level, entrance), entrances)
+        ]
 
 
 def keys_at_each_frame(holds: Sequence[Hold]) -> list[str]:
@@ -84,7 +90,13 @@ def give_bombs(game: RealGame, start: Moment, kind: str) -> Moment:
 
 
 def record(
-    level: int, games: int, folder: Path, bombs: str, options: Sequence[str], find_routes: Path | None
+    level: int,
+    games: int,
+    folder: Path,
+    bombs: str,
+    options: Sequence[str],
+    find_routes: Path | None,
+    frames_of_rest: int,
 ) -> None:
     folder.mkdir(parents=True, exist_ok=True)
     with RealGame(prepare(options), watched=WATCHED) as game:
@@ -97,7 +109,7 @@ def record(
             else:
                 moment, entrance = enter_another_level(game, level_0, level, dice, options)
             starts.append((give_bombs(game, moment, bombs), f"{entrance} bombs {bombs}"))
-            scripts.append(list(random_holds(dice)))
+            scripts.append(list(random_holds(dice, frames_of_rest)))
         if find_routes:
             routes = quickest_routes(level, [entrance for _, entrance in starts], find_routes)
             starts = [start for start, route in zip(starts, routes, strict=True) if route]
@@ -108,7 +120,7 @@ def record(
             lines = describe(
                 [moment.picture, *played.pictures], keys=["", *keys_at_each_frame(scripts[number])], level=level
             )
-            player = ["skilled"] if find_routes else []
+            player = ["skilled"] if find_routes else [f"rest{frames_of_rest}"] if frames_of_rest else []
             name = "_".join(["level", str(level), bombs, *options, *player, f"{number:02}"])
             (folder / f"{name}.txt").write_text("\n".join([entrance, *lines]) + "\n")
 
@@ -120,10 +132,11 @@ def main() -> None:
     parser.add_argument("folder", type=Path)
     parser.add_argument("--bombs", choices=BOMBS, default="classic")
     parser.add_argument("--options", default="", help="separated by commas")
+    parser.add_argument("--rest", type=int, default=0, metavar="FRAMES", help="almost do nothing first")
     parser.add_argument("--routes-of", type=Path, metavar="FIND_ROUTES")
     chosen = parser.parse_args()
     options = [option for option in chosen.options.split(",") if option]
-    record(chosen.level, chosen.games, chosen.folder, chosen.bombs, options, chosen.routes_of)
+    record(chosen.level, chosen.games, chosen.folder, chosen.bombs, options, chosen.routes_of, chosen.rest)
 
 
 if __name__ == "__main__":

@@ -22,6 +22,7 @@ const LEAP_OF_A_SHIELDED_IGOR: f64 = 8.0;
 const TIME_TO_GET_UP: f64 = 11.0;
 const BOUNCE_OF_A_KNOCKED_IGOR: f64 = 0.5;
 const SPEED_THAT_BREAKS_WALLS: f64 = 10.0;
+const PATIENCE: f64 = 256.0;
 const HIGHEST_STEP: i32 = 1;
 const ROLLS_OF_THE_SHINE_AROUND_NEW_BOMBS: usize = 1;
 /// In the real game his size changes by a few pixels with his picture, so a graze may differ.
@@ -39,6 +40,7 @@ pub struct Igor {
     is_bomb_key_released: bool,
     is_down_key_released: bool,
     dizziness: Option<Dizziness>,
+    cycles_without_moving: f64,
 }
 
 /// A knocked Igor does not obey.
@@ -68,6 +70,7 @@ impl Igor {
             is_bomb_key_released: true,
             is_down_key_released: true,
             dizziness: None,
+            cycles_without_moving: 0.0,
         }
     }
 
@@ -81,6 +84,17 @@ impl Igor {
         self.wear_out_the_shield(stage);
         advance(self, stage);
         self.body.stay_inside_the_borders();
+        self.get_bored(stage);
+    }
+
+    /// A motionless Igor ends up playing with his bombs, which rolls dice.
+    fn get_bored(&mut self, stage: &mut Stage) {
+        if self.body.velocity == Velocity::NONE {
+            self.cycles_without_moving += stage.clock.cycles_per_frame();
+        } else {
+            self.cycles_without_moving = 0.0;
+        }
+        stage.breaks_an_unknown_rule |= self.cycles_without_moving >= PATIENCE;
     }
 
     pub fn is_knocked(&self) -> bool {
@@ -253,7 +267,7 @@ impl Traveller for Igor {
     fn enter_a_cell(&mut self, stage: &mut Stage) {
         self.meet_everyone(stage);
         if self.body.go_through_teleporters(stage) {
-            self.body.velocity = Velocity { x: 0.0, y: 0.0 };
+            self.body.velocity = Velocity::NONE;
         }
         let cell = self.body.position.cell();
         match stage.level.tile_at(cell) {
@@ -261,7 +275,7 @@ impl Traveller for Igor {
                 self.bombs = kind;
                 stage.dice.skip(ROLLS_OF_THE_SHINE_AROUND_NEW_BOMBS);
             }
-            Tile::Ray(Ray::Portal | Ray::Unknown) => stage.breaks_an_unknown_rule = true,
+            Tile::Ray(Ray::Portal) => stage.breaks_an_unknown_rule = true,
             _ => {}
         }
         stage.level.light_teleporters_up(self.body.position, &mut stage.dice);

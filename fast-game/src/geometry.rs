@@ -98,3 +98,7 @@ pub struct Velocity {
     pub x: f64,
     pub y: f64,
 }
+
+impl Velocity {
+    pub const NONE: Velocity = Velocity { x: 0.0, y: 0.0 };
+}

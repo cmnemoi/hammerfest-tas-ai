@@ -33,7 +33,7 @@ fn read_rays(text: &str) -> Vec<Option<Ray>> {
             "bleu" => Some(Ray::Bombs(BombKind::Blue)),
             "vert" => Some(Ray::Bombs(BombKind::Green)),
             "portal" => Some(Ray::Portal),
-            "rouge" => Some(Ray::Unknown),
+            "rouge" => Some(Ray::Bombs(BombKind::Red)),
             _ => None,
         })
         .collect()

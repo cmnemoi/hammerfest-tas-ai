@@ -4,6 +4,7 @@ use crate::dice::Dice;
 use crate::enemy::{self, Enemy};
 use crate::geometry::Position;
 use crate::gifts::Gifts;
+use crate::hurry_up::HurryUps;
 use crate::igor::Igor;
 use crate::level::Level;
 use crate::options::Options;
@@ -30,8 +31,7 @@ pub struct Stage<'level> {
     pub clock: Clock,
     pub dice: Dice,
     pub last_birth: Birth,
-    /// Then the enemies get angrier, in a way that has not been written yet.
-    pub cycles_before_the_hurry_up: f64,
+    pub hurry_ups: HurryUps,
     pub shaking: Shaking,
     pub igor: Igor,
     pub enemies: Vec<Enemy>,

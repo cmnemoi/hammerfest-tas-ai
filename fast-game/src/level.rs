@@ -35,8 +35,6 @@ pub enum Ray {
     Bombs(BombKind),
     /// Leads to another world. Its rules have not been written yet.
     Portal,
-    /// Its rules have not been written yet.
-    Unknown,
 }
 
 impl Tile {
