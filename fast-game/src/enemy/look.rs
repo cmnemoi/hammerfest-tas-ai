@@ -53,6 +53,11 @@ impl Look {
         self.is_angry = true;
     }
 
+    /// Animations that do not repeat stop on their last picture.
+    pub fn has_finished(&self) -> bool {
+        self.progress.is_none()
+    }
+
     pub fn gesture(&self) -> Gesture {
         self.gesture
     }
@@ -135,5 +140,6 @@ fn animations_of(kind: EnemyKind) -> &'static [Sizes] {
         EnemyKind::Strawberry => &sizes::STRAWBERRY,
         EnemyKind::Kiwi => &sizes::KIWI,
         EnemyKind::Whale => &sizes::WHALE,
+        EnemyKind::Pineapple => &sizes::PINEAPPLE,
     }
 }

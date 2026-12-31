@@ -8,7 +8,7 @@ use crate::keys::{Direction, Keys};
 use crate::level::{Ray, Tile};
 use crate::particle::raise_dust;
 use crate::shot;
-use crate::stage::{Birth, Stage};
+use crate::stage::Stage;
 
 const JUMP_SPEED: f64 = 18.7;
 const LIFT_OF_A_DROPPED_BOMB: f64 = 7.0;
@@ -18,6 +18,10 @@ const DUSTY_FALL: f64 = 80.0;
 const REACH_ON_THE_GROUND: f64 = 20.0;
 const REACH_IN_THE_AIR: f64 = 30.0;
 const MOST_BURNING_BOMBS: usize = 2;
+const LEAP_OF_A_SHIELDED_IGOR: f64 = 8.0;
+const TIME_TO_GET_UP: f64 = 11.0;
+const BOUNCE_OF_A_KNOCKED_IGOR: f64 = 0.5;
+const SPEED_THAT_BREAKS_WALLS: f64 = 10.0;
 const HIGHEST_STEP: i32 = 1;
 const ROLLS_OF_THE_SHINE_AROUND_NEW_BOMBS: usize = 1;
 /// In the real game his size changes by a few pixels with his picture, so a graze may differ.
@@ -34,6 +38,14 @@ pub struct Igor {
     is_above_the_screen: bool,
     is_bomb_key_released: bool,
     is_down_key_released: bool,
+    dizziness: Option<Dizziness>,
+}
+
+/// A knocked Igor does not obey.
+#[derive(Clone, Copy, Debug)]
+enum Dizziness {
+    Knocked { left: f64 },
+    GettingUp { left: f64 },
 }
 
 impl Igor {
@@ -55,18 +67,59 @@ impl Igor {
             is_above_the_screen: true,
             is_bomb_key_released: true,
             is_down_key_released: true,
+            dizziness: None,
         }
     }
 
     pub fn update(&mut self, keys: Keys, stage: &mut Stage) {
         if self.is_above_the_screen {
             self.is_above_the_screen = self.body.position.cell().row < 0;
-        } else {
+        } else if self.dizziness.is_none() {
             self.obey(keys, stage);
         }
+        self.recover(stage.clock.cycles_per_frame());
         self.wear_out_the_shield(stage);
         advance(self, stage);
         self.body.stay_inside_the_borders();
+    }
+
+    pub fn is_knocked(&self) -> bool {
+        matches!(self.dizziness, Some(Dizziness::Knocked { .. }))
+    }
+
+    pub fn knock(&mut self, cycles: f64) {
+        if !self.is_knocked() {
+            self.dizziness = Some(Dizziness::Knocked { left: cycles });
+        }
+    }
+
+    pub fn feel_the_ground_shake(&mut self, cycles: f64) {
+        if !self.body.is_stable {
+            return;
+        }
+        if self.shield_left > 0.0 {
+            self.body.velocity.y = -LEAP_OF_A_SHIELDED_IGOR;
+        } else {
+            self.knock(cycles);
+        }
+    }
+
+    fn recover(&mut self, cycles: f64) {
+        if let Some(Dizziness::Knocked { left }) = self.dizziness
+            && left <= cycles
+        {
+            self.dizziness = self.body.is_stable.then_some(Dizziness::GettingUp { left: TIME_TO_GET_UP });
+            if self.body.is_stable {
+                self.body.velocity.x = 0.0;
+            }
+        }
+        self.dizziness = match self.dizziness {
+            Some(Dizziness::Knocked { left }) => Some(Dizziness::Knocked { left: left - cycles }),
+            Some(Dizziness::GettingUp { left }) if left > cycles => {
+                Some(Dizziness::GettingUp { left: left - cycles })
+            }
+            Some(Dizziness::GettingUp { .. }) | None => None,
+        };
     }
 
     fn wear_out_the_shield(&mut self, stage: &Stage) {
@@ -186,6 +239,15 @@ impl Traveller for Igor {
             raise_dust(&mut stage.dice);
         }
         stage.level.light_teleporters_up(self.body.position, &mut stage.dice);
+    }
+
+    fn hit_a_wall(&mut self, stage: &mut Stage) {
+        if !self.is_knocked() {
+            self.body.velocity.x = 0.0;
+            return;
+        }
+        self.body.velocity.x *= -BOUNCE_OF_A_KNOCKED_IGOR;
+        stage.breaks_an_unknown_rule |= self.body.velocity.x.abs() >= SPEED_THAT_BREAKS_WALLS;
     }
 
     fn enter_a_cell(&mut self, stage: &mut Stage) {

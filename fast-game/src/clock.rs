@@ -18,6 +18,8 @@ pub struct Clock {
 #[derive(Clone, Copy, Debug)]
 pub enum Friction {
     Ground,
+    /// Pineapples slide less than the others.
+    GroundUnderPineapples,
     AirAcross,
     AirDown,
     /// For what stops: Igor without keys, a splinter that hardly bounces.
@@ -25,12 +27,19 @@ pub enum Friction {
 }
 
 impl Friction {
-    const ALL: [Friction; 4] = [Friction::Ground, Friction::AirAcross, Friction::AirDown, Friction::Braking];
+    const ALL: [Friction; 5] = [
+        Friction::Ground,
+        Friction::GroundUnderPineapples,
+        Friction::AirAcross,
+        Friction::AirDown,
+        Friction::Braking,
+    ];
 
     /// What remains of a speed after one cycle.
     fn per_cycle(self) -> f64 {
         match self {
             Friction::Ground => 0.97,
+            Friction::GroundUnderPineapples => 0.9,
             Friction::AirAcross => 0.93,
             Friction::AirDown => 0.86,
             Friction::Braking => 0.7,

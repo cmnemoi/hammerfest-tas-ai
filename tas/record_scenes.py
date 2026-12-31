@@ -68,10 +68,11 @@ def random_holds(dice: random.Random) -> Iterator[Hold]:
         yield hold
 
 
-def quickest_routes(level: int, entrances: Sequence[str], program: Path) -> list[Route]:
+def quickest_routes(level: int, entrances: Sequence[str], program: Path) -> list[Route | None]:
+    """Some entrances have no known route."""
     find_routes = find_routes_with_the_fast_game(rounds=1, program=program)
     with ThreadPoolExecutor(SEARCHES_AT_THE_SAME_TIME) as searches:
-        return [routes[0] for routes in searches.map(lambda entrance: find_routes(level, entrance), entrances)]
+        return [routes[0] if routes else None for routes in searches.map(lambda entrance: find_routes(level, entrance), entrances)]
 
 
 def keys_at_each_frame(holds: Sequence[Hold]) -> list[str]:
@@ -98,7 +99,9 @@ def record(
             starts.append((give_bombs(game, moment, bombs), f"{entrance} bombs {bombs}"))
             scripts.append(list(random_holds(dice)))
         if find_routes:
-            scripts = quickest_routes(level, [entrance for _, entrance in starts], find_routes)
+            routes = quickest_routes(level, [entrance for _, entrance in starts], find_routes)
+            starts = [start for start, route in zip(starts, routes, strict=True) if route]
+            scripts = [list(route) for route in routes if route]
         scenes = [Continuation(moment, holds) for (moment, _), holds in zip(starts, scripts, strict=True)]
         for number, played in enumerate(game.play_all(scenes)):
             moment, entrance = starts[number]

@@ -182,6 +182,11 @@ fn whales_bounce_everywhere() {
 }
 
 #[test]
+fn pineapples_shake_the_ground() {
+    replay_of("pineapples_shaking_the_ground").is_exactly_like_the_real_game();
+}
+
+#[test]
 fn igor_dies_when_his_shield_runs_out_near_an_enemy() {
     let replay = replay_of("a_shield_running_out_near_an_enemy");
 

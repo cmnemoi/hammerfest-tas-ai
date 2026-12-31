@@ -23,6 +23,9 @@ pub struct Body {
     pub is_stable: bool,
     /// Whether the ground slows the body less than the air does.
     pub slides: bool,
+    pub ground_friction: Friction,
+    /// Divides the power of the blasts.
+    pub resistance_to_blasts: f64,
     pub ignores_friction: bool,
     /// Nothing pulls it down, and ceilings stop it.
     pub floats: bool,
@@ -56,6 +59,9 @@ pub trait Traveller {
 
     fn hit_a_ceiling(&mut self) {}
 
+    /// Called before each travel.
+    fn think(&mut self, _stage: &mut Stage) {}
+
     fn enter_a_cell(&mut self, _stage: &mut Stage) {}
 
     fn end_the_travel(&mut self) {}
@@ -71,6 +77,7 @@ pub fn advance(traveller: &mut impl Traveller, stage: &mut Stage) {
     traveller.body().undergo_gravity(stage);
     if traveller.body().is_moving() {
         traveller.body().ignores_next_gravity = false;
+        traveller.think(stage);
         travel(traveller, stage);
     }
     traveller.body().ends_its_travel = false;
@@ -157,6 +164,8 @@ impl Body {
             fall_factor: 1.0,
             is_stable: false,
             slides: true,
+            ground_friction: Friction::Ground,
+            resistance_to_blasts: 1.0,
             ignores_friction: false,
             floats: false,
             is_caught_in_flight: false,
@@ -203,7 +212,8 @@ impl Body {
     }
 
     pub fn undergo_a_blast(&mut self, origin: Position, radius: f64, power: f64) {
-        let strength = (1.0 - self.position.distance_to(origin) / radius) * power;
+        let strength =
+            (1.0 - self.position.distance_to(origin) / radius) * (power / self.resistance_to_blasts);
         let angle = (self.position.y - origin.y).atan2(self.position.x - origin.x);
         self.velocity.x = angle.cos() * strength;
         self.velocity.y = if self.is_stable {
@@ -250,7 +260,7 @@ impl Body {
     fn undergo_friction(&mut self, stage: &Stage) {
         if !self.ignores_friction {
             if self.slides && self.is_stable {
-                self.velocity.x *= stage.clock.friction(Friction::Ground);
+                self.velocity.x *= stage.clock.friction(self.ground_friction);
             } else {
                 self.velocity.x *= stage.clock.friction(Friction::AirAcross);
                 self.velocity.y *= stage.clock.friction(Friction::AirDown);

@@ -3,9 +3,11 @@ mod flight;
 mod habits;
 mod look;
 mod moves;
+mod stomp;
 
 use crate::body::{Body, Traveller, advance};
 use crate::bomb::{self, Bomb};
+use crate::clock::Friction;
 use crate::dice::Dice;
 use crate::geometry::{CELL_SIZE, Cell, Position, Size, Velocity};
 use crate::igor::Igor;
@@ -50,6 +52,7 @@ const EXPLOSION_POWER: f64 = 30.0;
 const HIGHEST_LEAP_OF_A_KNOCKED_LYCHEE: f64 = 11.4;
 const MOST_DRIFT_OF_THE_PEEL: i32 = 20;
 const REACH_OF_A_KIWI: f64 = 22.0;
+const RESISTANCE_OF_THE_HEAVY_ONES: f64 = 2.0;
 const HEIGHT_OF_THE_SMALL_ONES: f64 = -10.0;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -92,6 +95,7 @@ pub struct Enemy {
     /// Who got out of its peel.
     child: Option<usize>,
     ball_player: Option<ball_game::Player>,
+    is_about_to_stomp: bool,
     cycles_before_shooting: f64,
     cycles_before_next_crack: f64,
     /// After a blue bomb, the enemy falls through platforms down to this height.
@@ -166,6 +170,7 @@ impl Enemy {
             is_near_igor: false,
             child: None,
             ball_player: habits.plays_ball().then_some(ball_game::Player::WITHOUT_THE_BALL),
+            is_about_to_stomp: false,
             cycles_before_shooting: habits.shooting.map_or(0.0, |shooting| shooting.truce),
             cycles_before_next_crack: 0.0,
             lands_only_below: None,
@@ -173,6 +178,10 @@ impl Enemy {
         };
         if habits.flies {
             enemy.take_off();
+        }
+        if habits.stomps {
+            enemy.body.resistance_to_blasts = RESISTANCE_OF_THE_HEAVY_ONES;
+            enemy.body.ground_friction = Friction::GroundUnderPineapples;
         }
         // Those who fly take off before they get angry.
         enemy.anger = anger;
@@ -195,6 +204,7 @@ impl Enemy {
     /// Whoever is knocked is not knocked any more once frozen.
     pub fn freeze(&mut self, stage: &mut Stage) {
         if self.is_dying() {
+            self.weigh_more();
             return;
         }
         if self.habits.end == End::NewSkin {
@@ -203,6 +213,7 @@ impl Enemy {
         }
         self.condition = Condition::Frozen { left: FREEZE };
         self.body.fall_factor = FALL_FACTOR_OF_ICE;
+        self.weigh_more();
         self.body.slides = true;
         self.body.bumps_into_platform_sides = true;
         self.body.ignores_next_platform = false;
@@ -284,7 +295,9 @@ impl Enemy {
             return;
         }
         self.look.animate(cycles);
-        if self.is_used_to_its_new_skin() {
+        let has_recovered_from_its_leap =
+            self.habits.stomps && self.look.gesture() == Gesture::Shooting && self.look.has_finished();
+        if self.is_used_to_its_new_skin() || has_recovered_from_its_leap {
             self.look.change_to(Gesture::Walking);
             self.walk();
         }
@@ -514,7 +527,7 @@ impl Enemy {
     }
 
     fn is_ready(&self) -> bool {
-        self.is_healthy() && self.body.is_stable && self.plan.is_none()
+        self.is_healthy() && self.body.is_stable && self.plan.is_none() && !self.is_about_to_stomp
     }
 
     fn is_healthy(&self) -> bool {
@@ -632,6 +645,7 @@ impl Enemy {
         }
         let drift = drift.unwrap_or_else(|| f64::from(dice.roll(200)) / 10.0 * dice.roll_a_side());
         self.condition = Condition::Dying;
+        self.is_about_to_stomp = false;
         self.body.velocity = Velocity { x: drift, y: -LEAP_OF_THE_DEAD };
         self.body.has_substance = false;
         self.body.fall_factor = FALL_FACTOR_OF_THE_DEAD;
@@ -644,6 +658,7 @@ impl Enemy {
     fn knock(&mut self, cycles: f64) {
         self.condition = Condition::Knocked { left: cycles };
         self.body.fall_factor = FALL_FACTOR_WHEN_KNOCKED;
+        self.weigh_more();
         self.body.bumps_into_platform_sides = true;
         self.body.ignores_next_platform = false;
         self.plan = None;
@@ -685,6 +700,7 @@ impl Traveller for Enemy {
             }
             return;
         }
+        self.shake_the_wall(stage);
         self.climb_if_possible(stage);
         let is_inside_a_wall = stage.level.tile_at(self.body.position.cell()) == Tile::Wall;
         let can_turn_back = !self.is_healthy() || self.body.is_stable;
@@ -715,6 +731,11 @@ impl Traveller for Enemy {
             self.halt();
             self.walk();
         }
+        self.shake_the_ground(stage);
+    }
+
+    fn think(&mut self, stage: &mut Stage) {
+        self.leap_if_wanted(stage);
     }
 
     fn enter_a_cell(&mut self, stage: &mut Stage) {
