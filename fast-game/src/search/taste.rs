@@ -3,14 +3,16 @@
 
 use super::foresight::Foresight;
 use super::heuristics::Heuristics;
+use super::hunt::Hunt;
 use super::paths::Paths;
 use super::surf::Surf;
 use crate::bat::{Bat, Guard};
-use crate::bomb::{Bomb, BombKind};
+use crate::bomb::BombKind;
 use crate::dice::Dice;
 use crate::enemy::Condition;
 use crate::game::Game;
 use crate::geometry::{CELL_SIZE, Cell, Position, ROWS};
+use crate::tuberculoz::Tuberculoz;
 
 /// The dying fall through the floors.
 const FRAMES_PER_CELL_OF_FALL: f64 = 3.0;
@@ -19,7 +21,10 @@ const POINT_OF_NO_RETURN: f64 = ROWS as f64 * CELL_SIZE;
 /// As long as the fuse of a classic bomb.
 const FRAMES_FORESEEN: usize = 57;
 const OTHER_ROLLS: u32 = 0x5bd1_e995;
+const ROLL_FOR_THE_RAYS: u32 = 0x1b56_c4e9;
 const CYCLES_PER_FRAME: f64 = 0.8;
+/// It falls, then lies there before the door opens.
+const DEATH_OF_TUBERCULOZ: f64 = 400.0;
 /// The bat cannot be hurt again before that.
 const FRAMES_BETWEEN_TWO_WOUNDS: f64 = 120.0;
 const FATAL: f64 = 1000.0;
@@ -42,6 +47,8 @@ pub struct Taste {
     surfs: bool,
     /// How long it takes to throw a block of ice in the right direction.
     frames_to_aim_the_ice: f64,
+    /// Whether the enemies are as far as they are from the ray that gives the right bombs.
+    starts_from_the_rays: bool,
 }
 
 /// These rolls are apart, so that the tastes measured before this guess was written stay the same.
@@ -49,6 +56,10 @@ fn weight_of_the_future(heuristics: Heuristics, mut dice: Dice) -> f64 {
     let is_followed = heuristics.foresight.includes(dice.roll(100) + 1);
     let weight = f64::from(20 + dice.roll(81)) / 100.0;
     if is_followed { weight } else { 0.0 }
+}
+
+fn starts_from_the_rays(heuristics: Heuristics, mut dice: Dice) -> bool {
+    heuristics.start_from_the_rays.includes(dice.roll(100) + 1)
 }
 
 /// A place from which ice can go on to other enemies.
@@ -63,6 +74,7 @@ impl Taste {
     /// Each guess takes as many rolls whether it is on or off: the other ones stay the same.
     pub fn pick(heuristics: Heuristics, dice: &mut Dice) -> Taste {
         let later_dice = Dice::with_state(dice.state() ^ OTHER_ROLLS);
+        let dice_for_the_rays = Dice::with_state(dice.state() ^ ROLL_FOR_THE_RAYS);
         let mut between = |least: i32, most: i32| least + dice.roll(most - least + 1);
         Taste {
             frames_between_choices: between(3, 8) as usize,
@@ -79,6 +91,7 @@ impl Taste {
             surfs: heuristics.surf.includes(between(1, 100)),
             frames_to_aim_the_ice: f64::from(between(10, 150)),
             weight_of_the_future: weight_of_the_future(heuristics, later_dice),
+            starts_from_the_rays: starts_from_the_rays(heuristics, dice_for_the_rays),
         }
     }
 
@@ -98,6 +111,9 @@ impl Taste {
 
     pub fn frames_to_go(&self, game: &Game, paths: &Paths) -> f64 {
         let igor = game.igor_position();
+        if let Some(boss) = game.tuberculoz() {
+            return self.frames_to_defeat(boss, game, paths);
+        }
         let work = self.frames_of_work(game, paths);
         let enemies = game.enemies().iter().filter_map(|enemy| Some((enemy.condition(), enemy.position()?)));
         let last_fall = enemies
@@ -120,17 +136,17 @@ impl Taste {
     /// The ray of other bombs is worth a detour when they make up for it.
     fn frames_of_work(&self, game: &Game, paths: &Paths) -> f64 {
         let igor = game.igor_position().cell();
-        let detours =
-            paths.detours(igor).filter(|(bombs, _)| *bombs != game.igor_bombs()).map(|(bombs, frames)| {
-                let work = self.frames_of_work_with(bombs, game, paths);
-                if work == 0.0 { 0.0 } else { frames * self.part_of_the_walk + work }
-            });
-        detours.fold(self.frames_of_work_with(game.igor_bombs(), game, paths), f64::min)
+        let detours = paths.detours(igor).filter(|detour| detour.bombs != game.igor_bombs()).map(|detour| {
+            let start = if self.starts_from_the_rays { detour.ray } else { igor };
+            let work = self.frames_of_work_with(detour.bombs, start, game, paths);
+            if work == 0.0 { 0.0 } else { detour.frames * self.part_of_the_walk + work }
+        });
+        detours.fold(self.frames_of_work_with(game.igor_bombs(), igor, game, paths), f64::min)
     }
 
     /// The enemies are taken from the easiest one. Each block of ice makes the next ones easier:
     /// it can surf to them, and those that are aligned die of the same push.
-    fn frames_of_work_with(&self, bombs: BombKind, game: &Game, paths: &Paths) -> f64 {
+    fn frames_of_work_with(&self, bombs: BombKind, igor: Cell, game: &Game, paths: &Paths) -> f64 {
         let mut work = 0.0;
         let mut blocks: Vec<Block> = Vec::new();
         let mut surfs: Vec<Surf> = Vec::new();
@@ -138,7 +154,7 @@ impl Taste {
         for enemy in game.enemies() {
             let Some(place) = enemy.position() else { continue };
             let descent = paths.frames_to_be_blown_out(place.cell(), bombs) * self.part_of_the_descent;
-            let walk = || self.nearest_threat(place, game, paths) * self.part_of_the_walk;
+            let walk = || self.nearest_threat(place, igor, game, paths) * self.part_of_the_walk;
             let blast =
                 || if bombs == BombKind::Black { self.frames_to_freeze + walk() } else { f64::INFINITY };
             match enemy.condition() {
@@ -173,13 +189,41 @@ impl Taste {
             }
             work += frames;
         }
-        work + game.bat().map_or(0.0, |bat| self.frames_to_kill_the_bat(bat, game, paths))
+        work + game.bat().map_or(0.0, |bat| self.frames_to_kill_the_bat(bat, igor, game, paths))
+    }
+
+    /// Only the oranges can hurt it, once frozen. Igor then has to wait in front of the door.
+    fn frames_to_defeat(&self, boss: &Tuberculoz, game: &Game, paths: &Paths) -> f64 {
+        let igor = game.igor_position().cell();
+        let wait = boss.cycles_before_the_door_opens() / CYCLES_PER_FRAME;
+        if let Some(cycles) = boss.cycles_before_its_end() {
+            return paths.frames_to_leave(igor).max(cycles / CYCLES_PER_FRAME) + wait;
+        }
+        let hunt = Hunt {
+            wounds_left: boss.wounds_left(),
+            frames_out_of_reach: boss.cycles_out_of_reach() / CYCLES_PER_FRAME,
+        };
+        let oranges = game.enemies().iter().filter_map(|orange| {
+            let place = orange.position()?;
+            let slide =
+                paths.frames_to_slide(place.cell(), boss.position().cell()) * self.part_of_the_descent;
+            let walk = || self.nearest_threat(place, igor, game, paths) * self.part_of_the_walk;
+            match orange.condition() {
+                Condition::Dying => None,
+                Condition::Frozen { .. } if orange.is_a_fast_block_of_ice() => Some(slide),
+                Condition::Frozen { .. } => Some(walk() + self.frames_to_push + slide),
+                Condition::Healthy | Condition::Knocked { .. } => {
+                    Some(walk() + self.frames_to_freeze + self.frames_to_push + slide)
+                }
+            }
+        });
+        hunt.frames_left(oranges.collect()) + DEATH_OF_TUBERCULOZ + wait
     }
 
     /// Each life costs two blasts, one for the shield and one for the bat.
-    fn frames_to_kill_the_bat(&self, bat: &Bat, game: &Game, paths: &Paths) -> f64 {
+    fn frames_to_kill_the_bat(&self, bat: &Bat, igor: Cell, game: &Game, paths: &Paths) -> f64 {
         let frames_per_attack = self.frames_to_freeze + self.frames_to_push;
-        let walk = self.nearest_threat(bat.next_place(), game, paths) * self.part_of_the_walk;
+        let walk = self.nearest_threat(bat.next_place(), igor, game, paths) * self.part_of_the_walk;
         let first_attack = match bat.guard() {
             Guard::Dying => return 0.0,
             Guard::Bare => walk + self.frames_to_freeze,
@@ -217,11 +261,12 @@ impl Taste {
         easiest
     }
 
-    fn nearest_threat(&self, enemy: Position, game: &Game, paths: &Paths) -> f64 {
-        let bombs = game.bombs().iter().filter(|_| self.counts_bombs_as_threats).map(Bomb::position);
+    fn nearest_threat(&self, enemy: Position, igor: Cell, game: &Game, paths: &Paths) -> f64 {
+        let bombs = game.bombs().iter().filter(|_| self.counts_bombs_as_threats);
         let frames = bombs
-            .chain([game.igor_position()])
-            .map(|threat| paths.frames_to_walk(threat.cell(), enemy.cell()));
+            .map(|bomb| bomb.position().cell())
+            .chain([igor])
+            .map(|threat| paths.frames_to_walk(threat, enemy.cell()));
         frames.fold(f64::INFINITY, f64::min)
     }
 }
@@ -234,6 +279,7 @@ pub struct Resemblance {
     bombs: usize,
     igor_bombs: BombKind,
     bat: Option<(Cell, usize, Guard)>,
+    tuberculoz: Option<(Cell, usize, bool)>,
 }
 
 pub fn resemblance(game: &Game) -> Resemblance {
@@ -253,5 +299,55 @@ pub fn resemblance(game: &Game) -> Resemblance {
         bombs: game.bombs().len(),
         igor_bombs: game.igor_bombs(),
         bat: game.bat().map(|bat| (bat.next_place().cell(), bat.lives(), bat.guard())),
+        tuberculoz: game
+            .tuberculoz()
+            .map(|boss| (boss.position().cell(), boss.wounds_left(), boss.is_out_of_reach())),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::level::Level;
+    use crate::search::heuristics::Share;
+
+    /// Three oranges are in a pit without a bottom way out, far from the ray that gives black bombs.
+    const PIT: (i32, i32) = (2, 6);
+    const FLOOR: i32 = 20;
+    const RAY: i32 = 18;
+
+    fn level_with_a_pit_and_a_ray() -> Level {
+        let symbol = |column: i32, row: i32| match (column, row) {
+            (_, FLOOR) => '1',
+            (column, 17..FLOOR) if column == PIT.0 || column == PIT.1 => '1',
+            (RAY, 18..FLOOR) => 'A',
+            _ => '0',
+        };
+        let tiles: String =
+            (0..20).flat_map(|column| (0..ROWS as i32).map(move |row| symbol(column, row))).collect();
+        let oranges: String =
+            [3, 4, 5].map(|column| format!("<bad id=\"bad_orange\" x=\"{column}\" y=\"19\"/>")).concat();
+        let level = format!("<rayons><r name=\"noir\"/></rayons><plateformes>{tiles}</plateformes>{oranges}");
+        Level::parse(&level).unwrap()
+    }
+
+    fn frames_to_go_with_igor_at(column: i32) -> f64 {
+        let level = level_with_a_pit_and_a_ray();
+        let place = Cell { column, row: FLOOR - 1 }.standing_position();
+        let entrance = format!(
+            "level 10 options nightmare,boost,noeffect igor {} {} speed 0.0 0.0 facing 1.0 falling_from - shield 0.0 cycles 0.8 friction 0.8 dice 1 letters 1 rolls 0 shake 0 0 0",
+            place.x, place.y
+        );
+        let game = Game::start(&level, entrance.parse().unwrap());
+        let heuristics = Heuristics { start_from_the_rays: Share::ALL, ..Heuristics::NONE };
+        let taste = Taste::pick(heuristics, &mut Dice::with_state(1));
+        taste.frames_to_go(&game, &Paths::of(&level, true))
+    }
+
+    #[test]
+    fn going_away_from_the_enemies_to_get_the_right_bombs_is_progress() {
+        let frames: Vec<f64> = (8..RAY).map(frames_to_go_with_igor_at).collect();
+
+        assert!(frames.is_sorted_by(|farther, nearer| nearer < farther), "{frames:?}");
     }
 }

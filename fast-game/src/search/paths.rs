@@ -25,13 +25,23 @@ pub struct Paths {
     slides: Vec<Vec<u32>>,
     /// For each cell, how long Igor takes to leave the level.
     exits: Vec<u32>,
-    /// The bombs that the rays of the level give, and how long Igor takes to get them from each cell.
-    detours: Vec<(BombKind, Vec<u32>)>,
+    /// The cells of the rays that give each kind of bombs.
+    rays: Vec<(BombKind, Vec<Cell>)>,
+}
+
+/// A way through a ray that gives other bombs.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Detour {
+    pub bombs: BombKind,
+    pub ray: Cell,
+    pub frames: f64,
 }
 
 impl Paths {
     pub fn of(level: &Level, jumps_only_from_the_ground: bool) -> Paths {
         let bottom: Vec<Cell> = every_cell().filter(|cell| cell.row as usize == ROWS - 1).collect();
+        let door: Vec<Cell> = every_cell().filter(|&cell| level.is_near_the_door_of_the_boss(cell)).collect();
+        let ways_out = if door.is_empty() { &bottom } else { &door };
         let walking =
             Moves { climb: Some(FRAMES_TO_CLIMB_ONE_CELL), jumps_only_from_the_ground, ..Moves::FALLING };
         Paths {
@@ -42,12 +52,11 @@ impl Paths {
                 Moves { drop: Some(FRAMES_TO_DROP_THROUGH_A_PLATFORM), ..Moves::FALLING },
             ),
             walks: every_cell().map(|goal| frames_to(&[goal], level, walking)).collect(),
-            exits: frames_to(&bottom, level, walking),
-            detours: BombKind::ALL
+            exits: frames_to(ways_out, level, walking),
+            rays: BombKind::ALL
                 .into_iter()
                 .map(|bombs| (bombs, rays_that_give(bombs, level)))
                 .filter(|(_, rays)| !rays.is_empty())
-                .map(|(bombs, rays)| (bombs, frames_to(&rays, level, walking)))
                 .collect(),
             slides: every_cell().map(|goal| frames_to(&[goal], level, Moves::FALLING)).collect(),
         }
@@ -67,9 +76,13 @@ impl Paths {
         f64::from(self.exits[index_of(from)])
     }
 
-    /// The other bombs that Igor could go and get.
-    pub fn detours(&self, from: Cell) -> impl Iterator<Item = (BombKind, f64)> {
-        self.detours.iter().map(move |(bombs, frames)| (*bombs, f64::from(frames[index_of(from)])))
+    /// The other bombs that Igor could go and get, each from the nearest ray.
+    pub fn detours(&self, from: Cell) -> impl Iterator<Item = Detour> {
+        self.rays.iter().filter_map(move |(bombs, rays)| {
+            let nearest = rays.iter().map(|&ray| (self.frames_to_walk(from, ray), ray));
+            let (frames, ray) = nearest.min_by(|(one, _), (other, _)| one.total_cmp(other))?;
+            Some(Detour { bombs: *bombs, ray, frames })
+        })
     }
 
     pub fn frames_to_be_blown_out(&self, from: Cell, bombs: BombKind) -> f64 {
@@ -217,8 +230,9 @@ mod tests {
         let detour = |from: Cell| paths.detours(from).collect::<Vec<_>>();
 
         assert_eq!(detour(near).len(), 1);
-        assert_eq!(detour(near)[0].0, BombKind::Black);
-        assert!(detour(near)[0].1 < detour(far)[0].1);
+        assert_eq!(detour(near)[0].bombs, BombKind::Black);
+        assert_eq!(detour(near)[0].ray, Cell { column: 9, row: 16 });
+        assert!(detour(near)[0].frames < detour(far)[0].frames);
     }
 
     #[test]

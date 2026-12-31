@@ -14,6 +14,7 @@ const GAMES_KEPT: usize = 200;
 const EXPLORATIONS_IN_A_ROUND: usize = 16;
 const IMPROVEMENTS_TRIED: usize = 5000;
 const LONGEST_ROUTE: usize = 1500;
+const LONGEST_ROUTE_AGAINST_TUBERCULOZ: usize = 4000;
 
 fn main() -> Result<(), Box<dyn Error>> {
     let arguments: Vec<String> = std::env::args().skip(1).collect();
@@ -21,7 +22,7 @@ fn main() -> Result<(), Box<dyn Error>> {
         return Err("usage: find_routes LEVEL_FILE ROUNDS ROUTES_WANTED".into());
     };
     let level = Level::load(Path::new(level))?;
-    let effort = Effort {
+    let mut effort = Effort {
         games_kept: GAMES_KEPT,
         explorations_in_a_round: EXPLORATIONS_IN_A_ROUND,
         rounds: rounds.parse()?,
@@ -33,6 +34,9 @@ fn main() -> Result<(), Box<dyn Error>> {
     };
     for (place, line) in std::io::stdin().lines().enumerate() {
         let entrance: Entrance = line?.parse()?;
+        if entrance.has_tuberculoz {
+            effort.longest_route = LONGEST_ROUTE_AGAINST_TUBERCULOZ;
+        }
         for route in find_routes(&level, entrance, effort) {
             println!("{place} {} {}", route.frames(), route.holds());
         }

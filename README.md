@@ -13,7 +13,7 @@ Programs, written with an AI agent, that look for tool-assisted runs of
 - A copy of the game in Rust tries thousands of routes per second. The real game
   then plays the best ones, and only those it confirms are kept.
 - Two runs are ready: a [speedrun](docs/results.md#the-speedrun) of levels 10 to
-  59, and [the order 15.11.1](docs/order-15.11.1.md) of Les derniers ordres, in
+  79, and [the order 15.11.1](docs/order-15.11.1.md) of Les derniers ordres, in
   the picture above.
 - Each [release](https://github.com/cmnemoi/hammerfest-tas-ai/releases) holds the
   films with their sound, and the movies for

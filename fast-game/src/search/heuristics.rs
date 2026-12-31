@@ -31,6 +31,8 @@ pub struct Heuristics {
     /// Until a route is known, an exploration goes on from the middle of those that failed. This is a share
     /// of the explorations, not of the tastes.
     pub archive: Share,
+    /// The way to the enemies starts from the ray that gives the bombs they need.
+    pub start_from_the_rays: Share,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -56,6 +58,7 @@ impl Heuristics {
         foresight: Share::ALL,
         jumps_from_the_ground: Share::ALL,
         archive: Share::HALF,
+        start_from_the_rays: Share::HALF,
         ..Heuristics::NONE
     };
     pub const NONE: Heuristics = Heuristics {
@@ -64,6 +67,7 @@ impl Heuristics {
         foresight: Share::NONE,
         jumps_from_the_ground: Share::NONE,
         archive: Share::NONE,
+        start_from_the_rays: Share::NONE,
     };
 }
 
@@ -85,6 +89,7 @@ impl FromStr for Heuristics {
                 "jumps_from_the_ground" => heuristics.jumps_from_the_ground = share,
                 "foresight" => heuristics.foresight = share,
                 "archive" => heuristics.archive = share,
+                "start_from_the_rays" => heuristics.start_from_the_rays = share,
                 _ => return Err(unknown()),
             }
         }

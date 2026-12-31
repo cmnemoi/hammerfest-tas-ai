@@ -70,7 +70,10 @@ fn look_at(game: &Game) -> Frame {
 
 fn look_at_the_boss(game: &Game) -> Option<Sighting> {
     let bat = game.bat().map(|bat| (bat.position(), describe(bat.guard())));
-    let tuberculoz = game.tuberculoz().map(|boss| (boss.position(), describe_tuberculoz(boss)));
+    let tuberculoz = game
+        .tuberculoz()
+        .filter(|boss| !boss.is_defeated)
+        .map(|boss| (boss.position(), describe_tuberculoz(boss)));
     let (position, state) = bat.or(tuberculoz)?;
     Some(Sighting { position: Some(position), state: state.to_owned() })
 }
