@@ -61,3 +61,28 @@ Mesures du 31 décembre 2026 sur 4 cœurs, `find_routes NIVEAU 1 24`, première 
 | 17 | 15,33 s | 10,97 s | 55,3 s | 38,2 s |
 
 La recherche demande 22 à 30 % de temps en moins, soit ×1,3 à ×1,4. Les 24 routes sont identiques octet par octet sur ces quatre niveaux, et sur la deuxième entrée des niveaux 10, 14 et 19. La mémoire maximale ne change pas (76 à 88 Mo). Le test différentiel de polish.rs compare les routes et les dés à une version sans checkpoints, pour trois graines et chaque budget de 1 à 100 essais.
+
+## Profil et essai négatif sur les éclats
+
+Profil de `find_routes` au niveau 13, avec checkpoints (`perf`, horloge CPU, 23 393 échantillons, temps propre).
+
+| Poste | Part |
+|---|---:|
+| `Game::play` | 39,5 % |
+| `particle::catch_up` (éclats de glace) | 26,1 % |
+| Puissances des frottements | 7,6 % |
+| Copies mémoire, toutes causes | 5,8 % |
+| Allocations | environ 5 % |
+| `Taste::frames_to_go` | 2,4 % |
+
+L'historique des inputs par parents (expérience 1) ne peut donc gagner que quelques pour cent. Il passe après le reste.
+
+Un éclat n'agit sur la partie que par le nombre d'éclats, quand l'écran en compte plus de 16. Trois façons de moins les suivre ont été essayées au niveau 13, contre 12,5 à 13,3 s pour le code actuel. La première donne les mêmes routes sur sept niveaux, les deux autres sur le niveau 13.
+
+| Variante | Durée |
+|---|---:|
+| Calculer une fois la disparition de chaque éclat, partagée entre les copies | 16,2 s |
+| N'avancer les éclats que lorsque l'écran est plein | 18,1 s |
+| La même, avec une avance commune aux 14 suites au-delà de 8 éclats | 16,4 s |
+
+Aucune n'est gardée. Le code actuel avance les éclats une fois avant les 14 suites, et ce partage vaut plus que les frames évitées. Les deux dernières durées viennent d'une seule exécution, mais l'écart dépasse largement la variation observée entre répétitions.
