@@ -1,4 +1,4 @@
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 import pytest
 from chain import FRAMES_OF_THE_ELEVATOR, Arrival, Chain, RouteRefusedByTheRealGame, arrive_after, read_routes
@@ -174,3 +174,92 @@ def test_the_chain_ends_in_the_elevator_of_the_last_level():
     end = chain.play_until(104, [start])[0]
 
     assert (end.frames, end.routes[0].wait) == (100 + 5, FRAMES_OF_THE_ELEVATOR)
+
+
+def frames_of_a_level_entered_at(x):
+    return 5 if x >= 240 else 9
+
+
+@dataclass(frozen=True)
+class WalkingIgor:
+    level: int = 10
+    x: int = 200
+    frames_left: int = 9
+    frames_locked: int = 0
+
+    def after(self, keys):
+        """Igor one frame later, and whether the game is locked."""
+        if self.frames_locked > 0:
+            return replace(self, frames_locked=self.frames_locked - 1), True
+        x = self.x + 20 * (("R" in keys) - ("L" in keys))
+        if self.frames_left > 1:
+            return replace(self, x=x, frames_left=self.frames_left - 1), False
+        return WalkingIgor(self.level + 1, x, frames_of_a_level_entered_at(x), frames_locked=3), True
+
+
+class LevelsQuickerFromTheRight:
+    def __init__(self):
+        self.saved = []
+
+    def play_all(self, continuations):
+        return [self._play(one.start, one.holds) for one in continuations]
+
+    def forget(self, moment):
+        self.saved.remove(moment)
+
+    def _play(self, igor, holds):
+        pictures = []
+        for keys in (hold.keys for hold in holds for _ in range(hold.frames)):
+            igor, is_locked = igor.after(keys)
+            pictures.append(picture(level=igor.level, is_locked=is_locked) | {"igor_x": igor.x})
+        self.saved.append(igor)
+        return Played(pictures, igor)
+
+
+class SearchThatRemembersTheEntrances:
+    def __init__(self):
+        self.places = {10: [], 11: []}
+
+    def __call__(self, level, entrance):
+        x = int(entrance.split(" igor ")[1].split()[0])
+        self.places[level].append(x)
+        return [[Hold("", frames_of_a_level_entered_at(x))]]
+
+
+def end_on_the_right(route):
+    """Igor walks to the right during the last frames only."""
+    return [[Hold("", route.frames - frames), Hold("R", frames)] for frames in (1, 2, 3)]
+
+
+def play_two_levels(**finish_otherwise):
+    game, search, igor = LevelsQuickerFromTheRight(), SearchThatRemembersTheEntrances(), WalkingIgor()
+    game.saved.append(igor)
+    chain = Chain(game, search, options=OPTIONS, arrivals_kept=1, **finish_otherwise)
+    arrivals = chain.play_until(12, [Arrival(10, "level 10 igor 200 0", igor, frames=0, routes=())])
+    return arrivals, search, game
+
+
+def test_a_level_is_searched_from_other_entrances_too():
+    _, search, _ = play_two_levels(finish_otherwise=end_on_the_right)
+
+    assert search.places == {10: [200], 11: [200, 220, 240, 260]}
+
+
+def test_the_end_of_a_level_changes_when_the_next_one_is_quicker_from_elsewhere():
+    [without, *_], _, _ = play_two_levels()
+    [quickest, *_], _, _ = play_two_levels(finish_otherwise=end_on_the_right)
+
+    assert (without.frames, quickest.frames) == (9 + 3 + 9 + 3, 9 + 3 + 5 + 3)
+    assert quickest.routes[0].holds == (Hold("", 7), Hold("R", 2))
+
+
+def test_only_the_moments_of_the_arrivals_stay_in_memory():
+    arrivals, _, game = play_two_levels(finish_otherwise=end_on_the_right)
+
+    assert sorted(game.saved, key=str) == sorted((arrival.moment for arrival in arrivals), key=str)
+
+
+def test_another_end_that_is_wrong_changes_nothing():
+    [end], _, _ = play_two_levels(finish_otherwise=lambda route: [[Hold("R", route.frames + 1)]])
+
+    assert end.routes[0].holds == (Hold("", 9),)
