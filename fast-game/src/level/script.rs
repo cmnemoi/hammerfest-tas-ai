@@ -52,7 +52,7 @@ impl Script {
             "$do" | "$attach" | "$birth" | "$t_timer" | "$night" => self.follow_inside(element, moment)?,
             "$end" => self.follow_inside(element, Moment::End)?,
             "$t_option" if element.has("$inv") || element.text("$n") == Some("deluxe") => {
-                self.follow_inside(element, moment)?
+                self.follow_inside(element, moment)?;
             }
             "$t_option" | "$multi" | "$mirror" | "$ninja" => {}
             "$t_pos" => self.secrets_near.push((element.cell("$x", "$y")?, element.number("$d")?)),
