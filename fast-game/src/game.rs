@@ -22,7 +22,7 @@ use crate::stage::{Birth, Stage};
 use crate::torch::Torch;
 use crate::tuberculoz::Tuberculoz;
 use crate::tuberculoz::trophies::{self, Trophies};
-use crate::{ball_of_fire, bomb, letters, shot, tuberculoz};
+use crate::{ball_of_fire, bomb, letters, piece, shot, tuberculoz};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Outcome {
@@ -78,6 +78,7 @@ impl<'level> Game<'level> {
             bombs_for_nothing: 0,
             particles: Particles::default(),
             shots: Vec::new(),
+            pieces: Vec::new(),
             ball_of_fire: None,
             gifts: (entrance.rolls_for_the_items > 0).then_some(Gifts::TO_COME),
             glint: level.has_a_glint().then_some(Glint::ToHang),
@@ -127,11 +128,13 @@ impl<'level> Game<'level> {
         }
         stage.update_enemies_and_bombs();
         shot::update_all(stage);
+        piece::update_all(stage);
         ball_of_fire::update(stage);
         stage.particles.wait_one_frame();
         bomb::clean_up(&mut stage.bombs);
         shot::clean_up(&mut stage.shots);
         stage.shaking.shake(stage.clock.cycles_per_frame(), &mut stage.dice);
+        stage.particles.draw_the_new_drops(&mut stage.dice);
         if let Some(glint) = &mut stage.glint {
             glint.wait_in_the_dark(&mut stage.dice);
         }

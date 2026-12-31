@@ -11,6 +11,8 @@ pub struct Habits {
     pub crawls: bool,
     /// Its leaps shake the ground.
     pub stomps: bool,
+    /// To go somewhere else.
+    pub falls_to_pieces: bool,
     pub jumps_over_gaps: bool,
     /// How many cells high a step can be.
     pub highest_climb: i32,
@@ -60,6 +62,8 @@ pub enum Projectile {
     Mine,
     /// There is only one ball, that the enemies of this kind throw to each other.
     Ball,
+    /// It throws itself, far away.
+    Itself,
 }
 
 const LONG_TRUCE: f64 = 96.0;
@@ -70,6 +74,7 @@ const WALKS_ONLY: Habits = Habits {
     flies: false,
     crawls: false,
     stomps: false,
+    falls_to_pieces: false,
     jumps_over_gaps: false,
     highest_climb: 0,
     chance_to_climb: 1000,
@@ -97,6 +102,23 @@ const PEELED_LYCHEE: Habits = Habits {
     chance_to_jump_up: Some(100),
     chance_to_jump_down: Some(60),
     chance_to_drop_from_an_edge: Some(250),
+    ..WALKS_ONLY
+};
+
+const RASPBERRY: Habits = Habits {
+    falls_to_pieces: true,
+    jumps_over_gaps: true,
+    highest_climb: 3,
+    shooting: Some(Shooting {
+        projectile: Projectile::Itself,
+        truce: LONG_TRUCE,
+        chance: 7,
+        aiming: 20.0,
+        rest: 12.0,
+    }),
+    chance_to_jump_up: Some(30),
+    chance_to_jump_down: Some(60),
+    chance_to_drop_from_an_edge: Some(200),
     ..WALKS_ONLY
 };
 
@@ -157,6 +179,7 @@ impl Habits {
                 ..WALKS_ONLY
             },
             EnemyKind::Whale => Habits { speed: 4.0, extra_speed_per_anger: 0.5, flies: true, ..WALKS_ONLY },
+            EnemyKind::Raspberry => RASPBERRY,
             EnemyKind::Crawler => Habits { extra_speed_per_anger: 0.5, crawls: true, ..WALKS_ONLY },
             EnemyKind::Pineapple => Habits { speed: 1.6, stomps: true, jumps_over_gaps: true, ..WALKS_ONLY },
             EnemyKind::Kiwi => Habits {

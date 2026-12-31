@@ -29,6 +29,7 @@ mod letters;
 mod level;
 mod options;
 mod particle;
+mod piece;
 mod portal;
 mod saw;
 mod scripted_objects;

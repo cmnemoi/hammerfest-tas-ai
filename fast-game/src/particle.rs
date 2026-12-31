@@ -19,6 +19,7 @@ const LOWEST_BOUNCE: f64 = 1.5;
 const SCREEN_WIDTH: f64 = 400.0;
 const DUST_GRAINS: usize = 7;
 const ROLLS_PER_DUST_GRAIN: usize = 6;
+const ROLLS_TO_DRAW_A_DROP: usize = 3;
 
 /// A splinter. It harms nobody, but rolls dice when it appears, and more of them when the
 /// screen is full of splinters.
@@ -45,12 +46,19 @@ pub enum Splinters {
     Dust,
     /// Sticks to the ground.
     Blob,
+    /// Of a raspberry.
+    Juice,
 }
 
 impl Splinters {
     fn bounce(self) -> f64 {
         match self {
-            Splinters::Bomb | Splinters::Fire | Splinters::Stone | Splinters::Dust | Splinters::Blob => 0.6,
+            Splinters::Bomb
+            | Splinters::Fire
+            | Splinters::Stone
+            | Splinters::Dust
+            | Splinters::Blob
+            | Splinters::Juice => 0.6,
             Splinters::Enemy => 0.5,
             Splinters::Peel => 0.4,
             Splinters::Metal => 0.3,
@@ -88,6 +96,7 @@ impl Splinters {
 pub struct Particles {
     bursts: Arc<Vec<Burst>>,
     frame: usize,
+    drops_not_drawn_yet: usize,
 }
 
 /// Splinters that have appeared together.
@@ -122,6 +131,11 @@ struct FallSeen {
 }
 
 impl Particles {
+    /// The picture of a drop of juice rolls dice too, but only once everybody has moved.
+    pub fn draw_the_new_drops(&mut self, dice: &mut Dice) {
+        dice.skip(ROLLS_TO_DRAW_A_DROP * std::mem::take(&mut self.drops_not_drawn_yet));
+    }
+
     pub fn wait_one_frame(&mut self) {
         self.frame += 1;
     }
@@ -266,6 +280,9 @@ pub fn scatter_towards(
         particles.push(particle);
     }
     stage.particles.add(particles, stage.clock);
+    if splinters == Splinters::Juice {
+        stage.particles.drops_not_drawn_yet += count;
+    }
 }
 
 /// Returns how many splinters may appear.

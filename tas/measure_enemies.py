@@ -41,6 +41,7 @@ NUMBERS_IN_THE_GAME = {
     "crawler": 14,
     "kiwi": 18,
     "peeled_lychee": 19,
+    "raspberry": 20,
 }
 
 LYCHEE = 17

@@ -4,6 +4,7 @@ mod flight;
 mod habits;
 mod look;
 mod moves;
+mod raspberry;
 mod stomp;
 
 use crate::body::{Body, Traveller, advance};
@@ -24,6 +25,7 @@ use crawler::Crawl;
 use flight::Vertical;
 use habits::{End, Habits, Projectile, Shooting};
 use look::{Gesture, Look};
+use raspberry::Journey;
 
 const MOST_ANGER: u32 = 3;
 /// Even in a nightmare, whoever gets out of a peel is calm.
@@ -104,6 +106,8 @@ pub struct Enemy {
     ball_player: Option<ball_game::Player>,
     /// Until it dies, for an enemy that goes round the platforms.
     crawl: Option<Crawl>,
+    /// Of a raspberry in pieces.
+    journey: Option<Journey>,
     is_about_to_stomp: bool,
     cycles_before_shooting: f64,
     cycles_before_next_crack: f64,
@@ -126,7 +130,7 @@ pub fn update(index: usize, stage: &mut Stage) {
 /// Things touch each other when one of them enters a cell that the other occupies.
 pub fn meet_igor(igor: &mut Igor, stage: &Stage) {
     let cell = igor.body.position.cell();
-    if stage.enemies.iter().any(|enemy| enemy.occupies(cell) && enemy.is_deadly_at(igor.body.position))
+    if stage.enemies.iter().any(|enemy| enemy.occupies(cell) && enemy.kills(igor))
         || stage
             .level
             .spears()
@@ -194,6 +198,7 @@ impl Enemy {
             child: None,
             ball_player: habits.plays_ball().then_some(ball_game::Player::WITHOUT_THE_BALL),
             crawl: None,
+            journey: None,
             is_about_to_stomp: false,
             cycles_before_shooting: habits.shooting.map_or(0.0, |shooting| shooting.truce),
             cycles_before_next_crack: 0.0,
@@ -245,12 +250,16 @@ impl Enemy {
 
     pub fn hurry_up(&mut self) {
         self.get_angrier();
-        if self.is_crawling() {
+        if self.crawl.is_some() {
             self.crawl_at_its_speed();
             return;
         }
         self.keep_flying();
         self.walk();
+    }
+
+    pub fn is_angry(&self) -> bool {
+        self.anger > CALM
     }
 
     pub fn number(&self) -> usize {
@@ -281,6 +290,8 @@ impl Enemy {
             self.lose_its_peel(stage);
             return;
         }
+        self.put_itself_together();
+        self.be_caught_by_ice(stage);
         self.condition = Condition::Frozen { left: FREEZE };
         self.body.fall_factor = FALL_FACTOR_OF_ICE;
         self.weigh_more();
@@ -355,16 +366,17 @@ impl Enemy {
 
     fn update(&mut self, stage: &mut Stage) {
         let cycles = stage.clock.cycles_per_frame();
-        if self.is_crawling() {
-            return self.update_the_crawl(cycles, stage);
+        if self.crawl.is_some() {
+            return self.update_the_crawler(cycles, stage);
         }
         if self.habits.crawls {
             stage.choose_igor();
         }
         self.cycles_before_next_crack -= cycles;
+        self.wait_for_its_pieces_or_fear_the_bombs(stage);
         self.shoot_if_wanted(cycles, stage);
         self.look_for_igor(stage);
-        self.recover(cycles);
+        self.recover(cycles, stage);
         self.follow_the_plan(cycles, stage);
         self.burn_the_fuse(cycles, stage);
         if self.is_gone {
@@ -381,16 +393,7 @@ impl Enemy {
             self.body.velocity.x = 0.0;
         }
         advance(self, stage);
-        if self.body.is_below_the_screen() {
-            if self.habits.end == End::TwoSmallOnes {
-                self.leave_two_small_ones(stage);
-            }
-            self.leave_the_ball_to_another(stage);
-            let (cycles, power) = DEATH_SHAKING;
-            stage.shaking.start(cycles, power);
-            self.condition = Condition::Dying;
-            self.is_gone = true;
-        }
+        self.fall_out_of_the_level(stage);
         let is_an_empty_peel = self.child.is_some();
         if is_an_empty_peel {
             return;
@@ -408,6 +411,20 @@ impl Enemy {
         self.face_the_way();
         self.look_like_falling();
         self.get_ready_to_throw(cycles, stage);
+    }
+
+    fn fall_out_of_the_level(&mut self, stage: &mut Stage) {
+        if !self.body.is_below_the_screen() {
+            return;
+        }
+        if self.habits.end == End::TwoSmallOnes {
+            self.leave_two_small_ones(stage);
+        }
+        self.leave_the_ball_to_another(stage);
+        let (cycles, power) = DEATH_SHAKING;
+        stage.shaking.start(cycles, power);
+        self.condition = Condition::Dying;
+        self.is_gone = true;
     }
 
     fn leave_two_small_ones(&self, stage: &mut Stage) {
@@ -447,13 +464,17 @@ impl Enemy {
             self.is_healthy() && self.body.position.is_within(sight, stage.igor.body.position);
     }
 
-    fn recover(&mut self, cycles: f64) {
+    fn recover(&mut self, cycles: f64, stage: &mut Stage) {
+        let was_stunned = self.is_stunned();
         match self.condition {
             Condition::Frozen { left } if left <= cycles => self.melt(),
             Condition::Frozen { left } => self.condition = Condition::Frozen { left: left - cycles },
             Condition::Knocked { left } if left <= cycles => self.wake_up(),
             Condition::Knocked { left } => self.condition = Condition::Knocked { left: left - cycles },
             Condition::Healthy | Condition::Dying => {}
+        }
+        if was_stunned && self.is_healthy() {
+            self.grip_a_platform(stage);
         }
     }
 
@@ -475,6 +496,9 @@ impl Enemy {
         self.plan = None;
         if self.habits.flies {
             self.take_off();
+            return;
+        }
+        if self.habits.crawls {
             return;
         }
         self.walk();
@@ -515,6 +539,7 @@ impl Enemy {
             Projectile::Pip => shot::spit_a_pip(self.body.position, self.facing, stage),
             Projectile::Zest => shot::throw_a_zest(self.body.position, stage),
             Projectile::Ball => self.throw_the_ball(stage),
+            Projectile::Itself => self.fall_to_pieces(stage),
             Projectile::PearBomb => {
                 self.plan = Some(Plan::WalkBack { delay: shooting.rest });
                 let birth = stage.next_birth();
@@ -548,10 +573,15 @@ impl Enemy {
             if self.habits.plays_ball() && !self.finds_a_target(stage) {
                 return;
             }
-            self.plan = Some(Plan::Shoot { shooting, delay: shooting.aiming });
-            self.halt();
-            self.look.change_to(Gesture::TakingAim);
+            self.take_aim();
         }
+    }
+
+    fn take_aim(&mut self) {
+        let Some(shooting) = self.habits.shooting else { return };
+        self.plan = Some(Plan::Shoot { shooting, delay: shooting.aiming });
+        self.halt();
+        self.look.change_to(Gesture::TakingAim);
     }
 
     fn walk(&mut self) {
@@ -603,7 +633,11 @@ impl Enemy {
     }
 
     fn is_ready(&self) -> bool {
-        self.is_healthy() && self.body.is_stable && self.plan.is_none() && !self.is_about_to_stomp
+        self.is_healthy()
+            && self.body.is_stable
+            && self.plan.is_none()
+            && !self.is_about_to_stomp
+            && self.journey.is_none()
     }
 
     fn is_healthy(&self) -> bool {
@@ -619,7 +653,7 @@ impl Enemy {
     }
 
     pub fn overlaps(&self, position: Position, size: Size) -> bool {
-        self.body.position.overlaps(self.look.size(), position, size)
+        self.body.position.overlaps(self.size(), position, size)
     }
 
     /// Enemies occupy one more cell than the others, under their feet.
@@ -630,13 +664,15 @@ impl Enemy {
             && [feet, feet.left(), feet.right(), feet.above(), feet.below()].contains(&cell)
     }
 
-    fn is_deadly_at(&self, position: Position) -> bool {
-        self.is_healthy() && self.body.position.is_within(self.reach(), position)
+    /// Only a crawler reaches further than its picture.
+    fn kills(&self, igor: &Igor) -> bool {
+        self.is_healthy()
+            && self.body.position.is_within(self.reach(), igor.body.position)
+            && (self.crawl.is_none() || igor.overlaps(self.body.position, self.size()))
     }
 
     fn meet_everyone(&mut self, stage: &mut Stage) {
-        let igor = stage.igor.body.position;
-        if stage.igor.occupies(self.body.position.cell()) && self.is_deadly_at(igor) {
+        if stage.igor.occupies(self.body.position.cell()) && self.kills(&stage.igor) {
             stage.igor.die();
         }
         self.meet_the_spears(stage);
@@ -650,8 +686,7 @@ impl Enemy {
 
     fn meet_the_spears(&mut self, stage: &mut Stage) {
         let cell = self.body.position.cell();
-        let touches =
-            |spear: &Spear| spear.occupies(cell) && spear.overlaps(self.body.position, self.look.size());
+        let touches = |spear: &Spear| spear.occupies(cell) && spear.overlaps(self.body.position, self.size());
         if !self.is_dying() && stage.level.spears().iter().any(touches) {
             self.shatter(stage);
             self.die(None, &mut stage.dice);
@@ -659,18 +694,27 @@ impl Enemy {
     }
 
     fn meet_other_enemies(&mut self, stage: &mut Stage) {
+        let mut kills_a_stunned_crawler = false;
         let cell = self.body.position.cell();
         let own_number = self.number;
         for other in stage.enemies.iter_mut().filter(|other| other.number != own_number) {
             let is_touching = other.occupies(cell)
                 && !other.is_dying()
                 && !self.is_dying()
-                && self.overlaps(other.body.position, other.look.size());
+                && self.overlaps(other.body.position, other.size());
             if is_touching {
+                kills_a_stunned_crawler |=
+                    self.kills_a_stunned_crawler(other) || other.kills_a_stunned_crawler(self);
                 self.strike(other, &mut stage.dice);
                 other.strike(self, &mut stage.dice);
             }
         }
+        stage.breaks_an_unknown_rule |= kills_a_stunned_crawler;
+    }
+
+    /// It looks for a platform before it dies: this rule has not been written.
+    fn kills_a_stunned_crawler(&self, other: &Enemy) -> bool {
+        self.is_a_fast_block_of_ice() && other.crawl.is_some() && !other.is_healthy() && !other.is_frozen()
     }
 
     /// A block of ice kills or knocks what it runs into.
@@ -693,10 +737,11 @@ impl Enemy {
     }
 
     pub fn size(&self) -> Size {
-        self.look.size()
+        self.size_of_a_crawler().unwrap_or_else(|| self.look.size())
     }
 
     pub fn die_in_a_blast(&mut self, stage: &mut Stage) {
+        stage.breaks_an_unknown_rule |= self.crawl.is_some() && !self.is_healthy();
         self.shatter(stage);
         if !self.is_dying() {
             self.die(Some(0.0), &mut stage.dice);
@@ -746,6 +791,7 @@ impl Enemy {
         if self.belongs_to_tuberculoz {
             let _only_boss = dice.roll(1);
         }
+        self.put_itself_together();
         self.condition = Condition::Dying;
         self.is_about_to_stomp = false;
         self.body.velocity = Velocity { x: drift, y: -LEAP_OF_THE_DEAD };
@@ -759,6 +805,8 @@ impl Enemy {
     }
 
     fn knock(&mut self, cycles: f64) {
+        self.put_itself_together();
+        self.let_the_platform_go();
         self.condition = Condition::Knocked { left: cycles };
         self.body.fall_factor = FALL_FACTOR_WHEN_KNOCKED;
         self.weigh_more();
@@ -830,10 +878,13 @@ impl Traveller for Enemy {
                 raise_dust(&mut stage.dice);
             }
         }
-        if !self.habits.flies {
+        if self.habits.crawls {
+            self.land_like_a_crawler(fallen_height, stage);
+        } else if !self.habits.flies {
             self.halt();
             self.walk();
         }
+        self.splash_after_a_fall(fallen_height, stage);
         self.shake_the_ground(stage);
     }
 
@@ -843,18 +894,21 @@ impl Traveller for Enemy {
 
     fn enter_a_cell(&mut self, stage: &mut Stage) {
         let spot = stage.level.spot(self.body.position.cell());
-        if self.body.is_stable && spot.is_next_to_an_edge && !self.habits.flies {
+        if self.body.is_stable && spot.is_next_to_an_edge && !self.habits.flies && !self.habits.crawls {
             self.reach_an_edge(stage);
             self.body.ends_its_travel = true;
         } else {
             self.meet_everyone(stage);
         }
+        self.follow_the_platform(stage);
         self.stay_in_the_sky();
         self.jump_up_if_wanted(stage);
         self.jump_down_if_wanted(stage);
     }
 
     fn end_the_travel(&mut self) {
-        self.body.ignores_friction = self.is_flying() || !self.habits.flies && self.is_ready();
+        self.body.ignores_friction = self.is_flying()
+            || self.is_crawling()
+            || !self.habits.flies && !self.habits.crawls && self.is_ready();
     }
 }

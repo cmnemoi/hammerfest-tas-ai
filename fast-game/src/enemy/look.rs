@@ -19,6 +19,9 @@ pub enum Gesture {
     Shooting,
     /// About to explode, whatever happens.
     Overheating,
+    /// Only a raspberry does it.
+    InPieces,
+    WholeAgain,
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -26,6 +29,8 @@ pub struct Look {
     animations: &'static [Sizes],
     /// Nothing when the pictures follow the frames on their own, whatever the enemy does.
     pictures_per_cycle: Option<f64>,
+    /// Where the enemy goes back when it takes aim for longer than its pictures, if it does.
+    loop_of_the_aim: Option<usize>,
     /// Angry enemies walk in another way.
     is_angry: bool,
     gesture: Gesture,
@@ -37,11 +42,15 @@ pub struct Look {
 /// Knocked enemies shiver, and nobody has seen when: this is their most common size.
 const KNOCKED: Sizes = &[(27.1, 20.9)];
 
+/// A raspberry that takes aim swells, then trembles.
+const FIRST_PICTURE_OF_THE_LOOP: usize = 11;
+
 impl Look {
     pub fn of(kind: EnemyKind) -> Look {
         Look {
             animations: animations_of(kind),
             pictures_per_cycle: pictures_per_cycle(kind),
+            loop_of_the_aim: (kind == EnemyKind::Raspberry).then_some(FIRST_PICTURE_OF_THE_LOOP),
             is_angry: false,
             gesture: Gesture::InTheAir,
             picture: 0,
@@ -81,6 +90,15 @@ impl Look {
         }
     }
 
+    pub fn show_the_next_picture(&mut self) {
+        self.picture = (self.picture + 1).min(self.sizes().len() - 1);
+    }
+
+    /// With the same pictures, from the current one.
+    pub fn go_on_as(&mut self, gesture: Gesture) {
+        self.gesture = gesture;
+    }
+
     fn follows_the_frames(&self) -> bool {
         self.pictures_per_cycle.is_none()
     }
@@ -93,6 +111,9 @@ impl Look {
     }
 
     pub fn animate(&mut self, cycles: f64) {
+        if self.gesture == Gesture::InPieces {
+            return;
+        }
         let (Some(mut progress), Some(pictures_per_cycle)) = (self.progress, self.pictures_per_cycle) else {
             return;
         };
@@ -100,6 +121,11 @@ impl Look {
         while progress >= 1.0 {
             if self.picture + 1 == self.sizes().len() {
                 if self.gesture == Gesture::TakingAim {
+                    if let Some(first) = self.loop_of_the_aim {
+                        self.picture = first;
+                        self.progress = Some(progress - 1.0);
+                        return;
+                    }
                     self.change_to(Gesture::Aiming);
                     return;
                 }
@@ -133,6 +159,7 @@ impl Look {
             Gesture::Thinking => 7,
             Gesture::InTheAir => 8,
             Gesture::Aiming => 9,
+            Gesture::InPieces | Gesture::WholeAgain => 14,
         };
         // Flash stops at the last animation when an enemy has fewer of them.
         self.animations[number.min(self.animations.len() - 1)]
@@ -173,5 +200,6 @@ fn animations_of(kind: EnemyKind) -> &'static [Sizes] {
         EnemyKind::Whale => &sizes::WHALE,
         EnemyKind::Pineapple => &sizes::PINEAPPLE,
         EnemyKind::Crawler => &sizes::CRAWLER,
+        EnemyKind::Raspberry => &sizes::RASPBERRY,
     }
 }
