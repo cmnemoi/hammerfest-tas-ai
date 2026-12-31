@@ -1,36 +1,84 @@
+use crate::bomb::Explosive;
 use crate::level::EnemyKind;
 use crate::shot::ShotKind;
 
 /// What a kind of enemy knows how to do, besides walking on its platform.
 #[derive(Clone, Copy, Debug)]
 pub struct Habits {
+    pub speed: f64,
     pub jumps_over_gaps: bool,
     /// How many cells high a step can be.
     pub highest_climb: i32,
+    /// Out of 1000, each time the enemy could climb.
+    pub chance_to_climb: i32,
     pub shooting: Option<Shooting>,
+    pub end: End,
+    pub starts_to_the_left: bool,
     /// Chances out of 1000 each time the enemy enters a cell, if it ever does it.
     pub chance_to_jump_up: Option<i32>,
     pub chance_to_jump_down: Option<i32>,
     pub chance_to_drop_from_an_edge: Option<i32>,
 }
 
+/// What happens to an enemy that should freeze or die.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum End {
+    /// It freezes or dies.
+    Ordinary,
+    /// It overheats, then explodes, instead.
+    Explosion,
+    /// It freezes or dies, and leaves two small ones when it falls out of the level.
+    TwoSmallOnes,
+    /// It gets out of its peel instead of freezing, and is only knocked instead of dying.
+    NewSkin,
+}
+
 /// How an enemy stops walking to shoot.
 #[derive(Clone, Copy, Debug)]
 pub struct Shooting {
-    pub kind: ShotKind,
+    pub projectile: Projectile,
     /// Out of 1000, each frame.
     pub chance: i32,
     pub aiming: f64,
     pub rest: f64,
 }
 
+#[derive(Clone, Copy, Debug)]
+pub enum Projectile {
+    Shot(ShotKind),
+    Bomb(Explosive),
+}
+
 const WALKS_ONLY: Habits = Habits {
+    speed: 2.0,
     jumps_over_gaps: false,
     highest_climb: 0,
+    chance_to_climb: 1000,
     shooting: None,
+    end: End::Ordinary,
+    starts_to_the_left: false,
     chance_to_jump_up: None,
     chance_to_jump_down: None,
     chance_to_drop_from_an_edge: None,
+};
+
+const SMALL_APRICOT: Habits = Habits {
+    jumps_over_gaps: true,
+    highest_climb: 3,
+    chance_to_jump_up: Some(50),
+    chance_to_drop_from_an_edge: Some(200),
+    starts_to_the_left: true,
+    ..WALKS_ONLY
+};
+
+const PEELED_LYCHEE: Habits = Habits {
+    jumps_over_gaps: true,
+    highest_climb: 3,
+    chance_to_climb: 250,
+    chance_to_jump_up: Some(100),
+    chance_to_jump_down: Some(60),
+    chance_to_drop_from_an_edge: Some(250),
+    ..WALKS_ONLY
 };
 
 impl Habits {
@@ -41,14 +89,47 @@ impl Habits {
             EnemyKind::Apple => Habits {
                 jumps_over_gaps: true,
                 highest_climb: 1,
-                shooting: Some(Shooting { kind: ShotKind::Pip, chance: 20, aiming: 20.0, rest: 12.0 }),
+                shooting: Some(Shooting {
+                    projectile: Projectile::Shot(ShotKind::Pip),
+                    chance: 20,
+                    aiming: 20.0,
+                    rest: 12.0,
+                }),
                 chance_to_jump_up: Some(30),
                 chance_to_drop_from_an_edge: Some(200),
                 ..WALKS_ONLY
             },
             EnemyKind::Lemon => Habits {
                 jumps_over_gaps: true,
-                shooting: Some(Shooting { kind: ShotKind::Zest, chance: 30, aiming: 50.0, rest: 20.0 }),
+                shooting: Some(Shooting {
+                    projectile: Projectile::Shot(ShotKind::Zest),
+                    chance: 30,
+                    aiming: 50.0,
+                    rest: 20.0,
+                }),
+                ..WALKS_ONLY
+            },
+            EnemyKind::Pear => Habits {
+                jumps_over_gaps: true,
+                highest_climb: 1,
+                shooting: Some(Shooting {
+                    projectile: Projectile::Bomb(Explosive::OfAPear),
+                    chance: 40,
+                    aiming: 50.0,
+                    rest: 8.0,
+                }),
+                ..WALKS_ONLY
+            },
+            EnemyKind::Apricot => Habits { end: End::TwoSmallOnes, ..SMALL_APRICOT },
+            EnemyKind::SmallApricot => SMALL_APRICOT,
+            EnemyKind::Lychee => Habits { speed: 1.6, end: End::NewSkin, ..PEELED_LYCHEE },
+            EnemyKind::PeeledLychee => PEELED_LYCHEE,
+            EnemyKind::WalkingBomb => Habits {
+                jumps_over_gaps: true,
+                highest_climb: 3,
+                end: End::Explosion,
+                chance_to_jump_up: Some(100),
+                chance_to_jump_down: Some(60),
                 ..WALKS_ONLY
             },
             EnemyKind::Banana => Habits {

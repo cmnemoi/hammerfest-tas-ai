@@ -3,7 +3,7 @@ use crate::enemy::Enemy;
 use crate::geometry::{CELL_SIZE, Cell, Position, Size, Velocity};
 use crate::keys::Direction;
 use crate::particle::{Splinters, scatter};
-use crate::stage::Stage;
+use crate::stage::{Birth, Stage};
 
 pub const BLAST_RADIUS: f64 = 60.0;
 const BOUNCE: f64 = 0.5;
@@ -13,6 +13,12 @@ const UPWARD_KICK: f64 = 18.0;
 const LEAST_DRIFT: f64 = 1.5;
 const SMALL_DRIFT: f64 = 0.5;
 const CYCLES_BETWEEN_KICKS: f64 = 2.0;
+/// Across and up: pears throw their bombs at 45 degrees.
+const THROW: f64 = 10.0 * std::f64::consts::FRAC_1_SQRT_2;
+const BLAST_RADIUS_OF_A_PEAR_BOMB: f64 = 80.0;
+const POWER_OF_A_PEAR_BOMB: f64 = 30.0;
+const EXTRA_SPEED_OF_KICKED_PEAR_BOMBS: f64 = 3.0;
+const EXTRA_FUSE_OF_KICKED_PEAR_BOMBS: f64 = 16.0;
 const SIZE_OF_A_GREEN_BOMB: Size = Size { width: 22.1, height: 21.0 };
 
 /// Igor has classic bombs when he enters a level. The coloured rays give him other ones.
@@ -27,6 +33,13 @@ pub enum BombKind {
     Blue,
     /// Freezes enemies, as soon as it touches one of them or lands after a kick.
     Green,
+}
+
+/// Whose bomb it is decides whom it hurts.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Explosive {
+    OfIgor(BombKind),
+    OfAPear,
 }
 
 impl BombKind {
@@ -70,9 +83,26 @@ impl BombKind {
     }
 }
 
+impl Explosive {
+    fn fuse(self) -> f64 {
+        match self {
+            Explosive::OfIgor(kind) => kind.fuse(),
+            Explosive::OfAPear => 45.0,
+        }
+    }
+
+    fn cycles_of_the_blast(self) -> f64 {
+        match self {
+            Explosive::OfIgor(kind) => kind.cycles_of_the_blast(),
+            Explosive::OfAPear => 0.5,
+        }
+    }
+}
+
 #[derive(Clone, Copy, Debug)]
 pub struct Bomb {
-    kind: BombKind,
+    explosive: Explosive,
+    pub birth: Birth,
     pub body: Body,
     fuse_left: f64,
     blast_left: f64,
@@ -85,20 +115,35 @@ pub struct Bomb {
 }
 
 impl Bomb {
-    pub fn dropped_at(position: Position, kind: BombKind) -> Bomb {
+    pub fn dropped_by_igor(position: Position, kind: BombKind, birth: Birth) -> Bomb {
+        Bomb::appearing_at(position, Explosive::OfIgor(kind), birth)
+    }
+
+    pub fn thrown_from(position: Position, facing: Direction, explosive: Explosive, birth: Birth) -> Bomb {
+        let mut bomb = Bomb::appearing_at(position, explosive, birth);
+        bomb.body.velocity = Velocity { x: facing.sign() * THROW, y: -THROW };
+        bomb
+    }
+
+    fn appearing_at(position: Position, explosive: Explosive, birth: Birth) -> Bomb {
         let body =
             Body { slides: false, bumps_into_platform_sides: true, ..Body::at(position.lowered(-1.0)) };
         Bomb {
-            kind,
+            explosive,
+            birth,
             body,
-            fuse_left: kind.fuse(),
-            blast_left: kind.cycles_of_the_blast(),
+            fuse_left: explosive.fuse(),
+            blast_left: explosive.cycles_of_the_blast(),
             bounces: false,
             can_be_kicked_in_the_air: true,
             bounce_to_come: None,
             cycles_since_kick: f64::INFINITY,
             is_gone: false,
         }
+    }
+
+    pub fn is_from_igor(&self) -> bool {
+        matches!(self.explosive, Explosive::OfIgor(_))
     }
 
     pub fn position(&self) -> Position {
@@ -139,8 +184,11 @@ impl Bomb {
     }
 
     fn receive_a_kick(&mut self) {
-        if !self.body.is_stable {
-            self.can_be_kicked_in_the_air = false;
+        if self.is_from_igor() {
+            self.can_be_kicked_in_the_air &= self.body.is_stable;
+        } else {
+            self.body.velocity.x *= EXTRA_SPEED_OF_KICKED_PEAR_BOMBS;
+            self.fuse_left += EXTRA_FUSE_OF_KICKED_PEAR_BOMBS;
         }
         self.bounce_to_come = None;
         self.bounces = true;
@@ -170,7 +218,22 @@ impl Bomb {
 
     fn explode(&mut self, stage: &mut Stage) {
         self.fuse_left = 0.0;
-        if let Some((cycles, power)) = self.kind.shaking() {
+        match self.explosive {
+            Explosive::OfIgor(kind) => self.hit_enemies(kind, stage),
+            Explosive::OfAPear => self.hit_igor(stage),
+        }
+    }
+
+    fn hit_igor(&self, stage: &mut Stage) {
+        let igor = &mut stage.igor;
+        if igor.body.position.distance_to(self.body.position) <= BLAST_RADIUS_OF_A_PEAR_BOMB {
+            igor.die();
+            igor.body.undergo_a_blast(self.body.position, BLAST_RADIUS_OF_A_PEAR_BOMB, POWER_OF_A_PEAR_BOMB);
+        }
+    }
+
+    fn hit_enemies(&self, kind: BombKind, stage: &mut Stage) {
+        if let Some((cycles, power)) = kind.shaking() {
             stage.shaking.start(cycles, power);
         }
         let is_of_use = stage.enemies.iter().any(|enemy| !enemy.is_dying() && self.reaches(enemy));
@@ -178,25 +241,25 @@ impl Bomb {
         for index in 0..stage.enemies.len() {
             let mut enemy = stage.enemies[index];
             if self.reaches(&enemy) {
-                self.hit(&mut enemy, stage);
+                self.hit(&mut enemy, kind, stage);
                 stage.enemies[index] = enemy;
             }
         }
         stage.breaks_an_unknown_rule |= stage.level.has_a_secret_to_blow_up(self.body.position, BLAST_RADIUS);
-        if self.kind.scatters_ice() {
+        if kind.scatters_ice() {
             let count = stage.dice.roll(2) as usize + 2;
-            scatter(Splinters::OfABomb, self.body.position, count, stage);
+            scatter(Splinters::Bomb, self.body.position, count, stage);
         }
     }
 
-    fn hit(&self, enemy: &mut Enemy, stage: &mut Stage) {
-        match self.kind {
-            BombKind::Classic | BombKind::Green => enemy.freeze(),
+    fn hit(&self, enemy: &mut Enemy, kind: BombKind, stage: &mut Stage) {
+        match kind {
+            BombKind::Classic | BombKind::Green => enemy.freeze(stage),
             BombKind::Black => enemy.die_in_a_blast(stage),
             BombKind::Blue => enemy.knock_with_a_blast(),
         }
-        enemy.body.undergo_a_blast(self.body.position, BLAST_RADIUS, self.kind.power());
-        match self.kind {
+        enemy.body.undergo_a_blast(self.body.position, BLAST_RADIUS, kind.power());
+        match kind {
             BombKind::Classic | BombKind::Green => {}
             BombKind::Black => enemy.leap_out_of_the_blast(&mut stage.dice),
             BombKind::Blue => enemy.drop_through_the_platform(),
@@ -204,7 +267,7 @@ impl Bomb {
     }
 
     fn explodes_at_the_slightest_touch(&self) -> bool {
-        self.kind == BombKind::Green && !self.is_exploding()
+        self.explosive == Explosive::OfIgor(BombKind::Green) && !self.is_exploding()
     }
 
     fn occupies(&self, cell: Cell) -> bool {
@@ -273,12 +336,10 @@ pub fn meet_enemy(number: usize, stage: &mut Stage) {
     }
 }
 
-pub fn update_all(stage: &mut Stage) {
-    for index in 0..stage.bombs.len() {
-        let mut bomb = stage.bombs[index];
-        bomb.update(stage);
-        stage.bombs[index] = bomb;
-    }
+pub fn update(index: usize, stage: &mut Stage) {
+    let mut bomb = stage.bombs[index];
+    bomb.update(stage);
+    stage.bombs[index] = bomb;
 }
 
 pub fn clean_up(bombs: &mut Vec<Bomb>) {

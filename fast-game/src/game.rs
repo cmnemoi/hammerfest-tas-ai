@@ -8,7 +8,7 @@ use crate::igor::Igor;
 use crate::keys::Keys;
 use crate::level::Level;
 use crate::particle::{self, Particles};
-use crate::stage::Stage;
+use crate::stage::{Birth, Stage};
 use crate::{bomb, letters, shot};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -42,6 +42,7 @@ impl<'level> Game<'level> {
             cycles_before_the_hurry_up: entrance.options.cycles_before_the_hurry_up(),
             clock,
             dice,
+            last_birth: Birth::AT_THE_START,
             shaking: entrance.shaking,
             igor: Igor::entering(&entrance),
             enemies,
@@ -74,8 +75,7 @@ impl<'level> Game<'level> {
             self.outcome = if stage.is_clear() { Outcome::Left } else { Outcome::Died };
             return;
         }
-        enemy::update_all(stage);
-        bomb::update_all(stage);
+        stage.update_enemies_and_bombs();
         shot::update_all(stage);
         stage.particles.wait_one_frame(stage.clock);
         bomb::clean_up(&mut stage.bombs);

@@ -24,7 +24,7 @@ mod spear;
 mod stage;
 
 pub use bomb::BombKind;
-pub use enemy::Condition;
+pub use enemy::{Condition, Enemy};
 pub use entrance::{Entrance, UnreadableEntrance};
 pub use game::{Game, Outcome};
 pub use geometry::{Cell, Position, Velocity};

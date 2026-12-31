@@ -3,7 +3,7 @@
 mod recording;
 
 use fast_game::{
-    BombKind, Condition, Direction, Entrance, Game, Keys, Level, Options, Outcome, Position, Shaking,
+    BombKind, Condition, Direction, Enemy, Entrance, Game, Keys, Level, Options, Outcome, Position, Shaking,
     Velocity,
 };
 use recording::{Frame, Recording, Sighting};
@@ -46,9 +46,7 @@ fn look_at(game: &Game) -> Frame {
     Frame {
         dice: game.dice(),
         igor: Some(game.igor_position()),
-        enemies: game
-            .enemies()
-            .iter()
+        enemies: enemies_out_of_their_peels(game)
             .map(|enemy| Sighting {
                 position: enemy.position(),
                 state: name_of(enemy.condition(), enemy.position()),
@@ -63,6 +61,14 @@ fn look_at(game: &Game) -> Frame {
             })
             .collect(),
     }
+}
+
+/// In the real game, who gets out of a peel takes the number of the peel.
+fn enemies_out_of_their_peels<'game>(game: &'game Game<'_>) -> impl Iterator<Item = &'game Enemy> {
+    let enemies = game.enemies();
+    let children: Vec<usize> = enemies.iter().filter_map(Enemy::child).collect();
+    let own_numbers = (0..enemies.len()).filter(move |number| !children.contains(number));
+    own_numbers.map(|number| &enemies[enemies[number].child().unwrap_or(number)])
 }
 
 fn name_of(condition: Condition, position: Option<Position>) -> String {

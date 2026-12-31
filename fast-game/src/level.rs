@@ -52,6 +52,12 @@ pub enum EnemyKind {
     Apple,
     Banana,
     Lemon,
+    WalkingBomb,
+    Pear,
+    Apricot,
+    SmallApricot,
+    Lychee,
+    PeeledLychee,
     Spear,
 }
 
@@ -126,7 +132,8 @@ impl Level {
     }
 
     pub fn teleporter_at(&self, cell: Cell) -> Option<Teleporter> {
-        self.teleporters.iter().copied().find(|teleporter| teleporter.contains(cell))
+        let is_a_way_in = self.tile_at(cell) == Tile::Ray(Ray::Teleporter);
+        self.teleporters.iter().copied().find(|teleporter| is_a_way_in && teleporter.contains(cell))
     }
 
     /// The cells of the other teleporters that may lead to this cell of a teleporter.
@@ -209,13 +216,17 @@ impl Tiles {
         (0..HIGHEST_CLIMB).find(|&height| !self.at(foot.shifted(0, -height)).is_solid())
     }
 
+    pub fn drawn_at(&self, cell: Cell) -> Option<Tile> {
+        self.0.get(usize::try_from(cell.column).ok()?)?.get(usize::try_from(cell.row).ok()?).copied()
+    }
+
     pub fn at(&self, cell: Cell) -> Tile {
         let Ok(column) = usize::try_from(cell.column) else { return outside_unless_above(cell) };
         if column >= COLUMNS {
             return outside_unless_above(cell);
         }
         if cell.row <= 0 {
-            // The game never lets anyone stand on the top row.
+            // The game never lets anyone stand on the top row, and its rays do nothing.
             return if self.0[column][0].is_solid() { Tile::Wall } else { Tile::Open };
         }
         self.0[column].get(cell.row as usize).copied().unwrap_or(Tile::Outside)

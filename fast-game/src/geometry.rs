@@ -19,6 +19,10 @@ impl Position {
         self.lowered(HALF_CELL).cell()
     }
 
+    pub fn shifted(self, distance: f64) -> Position {
+        Position { x: self.x + distance, ..self }
+    }
+
     pub fn lowered(self, height: f64) -> Position {
         Position { y: self.y + height, ..self }
     }

@@ -53,8 +53,9 @@ impl Teleporter {
     }
 }
 
+/// Those of the top row only let out: nobody can enter them.
 pub fn find_all(tiles: &Tiles) -> Vec<Teleporter> {
-    let is_ray = |cell: Cell| cell.is_on_the_screen() && tiles.at(cell) == Tile::Ray(Ray::Teleporter);
+    let is_ray = |cell: Cell| tiles.drawn_at(cell) == Some(Tile::Ray(Ray::Teleporter));
     let mut teleporters: Vec<Teleporter> = Vec::new();
     for column in 0..COLUMNS as i32 {
         for row in 0..ROWS as i32 {

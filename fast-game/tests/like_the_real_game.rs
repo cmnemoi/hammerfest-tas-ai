@@ -137,6 +137,26 @@ fn the_stars_around_a_portal_roll_dice() {
 }
 
 #[test]
+fn walking_bombs_explode_instead_of_dying() {
+    replay_of("walking_bombs_exploding").is_exactly_like_the_real_game();
+}
+
+#[test]
+fn pears_throw_bombs_and_walk_back() {
+    replay_of("pears_throwing_bombs").is_exactly_like_the_real_game();
+}
+
+#[test]
+fn a_frozen_lychee_gets_out_of_its_peel() {
+    replay_of("a_lychee_losing_its_peel").is_exactly_like_the_real_game();
+}
+
+#[test]
+fn teleporters_of_the_top_row_only_let_out() {
+    replay_of("a_bomb_leaving_by_the_top_of_the_screen").is_exactly_like_the_real_game();
+}
+
+#[test]
 fn igor_dies_when_his_shield_runs_out_near_an_enemy() {
     let replay = replay_of("a_shield_running_out_near_an_enemy");
 

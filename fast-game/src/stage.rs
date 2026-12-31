@@ -1,7 +1,7 @@
-use crate::bomb::Bomb;
+use crate::bomb::{self, Bomb};
 use crate::clock::Clock;
 use crate::dice::Dice;
-use crate::enemy::Enemy;
+use crate::enemy::{self, Enemy};
 use crate::geometry::Position;
 use crate::igor::Igor;
 use crate::level::Level;
@@ -9,6 +9,14 @@ use crate::options::Options;
 use crate::particle::{self, Particles};
 use crate::shaking::Shaking;
 use crate::shot::Shot;
+
+/// The game moves enemies and bombs in the order of their birth.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub struct Birth(u32);
+
+impl Birth {
+    pub const AT_THE_START: Birth = Birth(0);
+}
 
 /// Everything there is in a level being played.
 ///
@@ -20,6 +28,7 @@ pub struct Stage<'level> {
     pub options: Options,
     pub clock: Clock,
     pub dice: Dice,
+    pub last_birth: Birth,
     /// Then the enemies get angrier, in a way that has not been written yet.
     pub cycles_before_the_hurry_up: f64,
     pub shaking: Shaking,
@@ -40,6 +49,35 @@ impl Stage<'_> {
     pub fn choose_igor(&mut self) -> Position {
         let _only_player = self.dice.roll(1);
         self.igor.body.position
+    }
+
+    pub fn next_birth(&mut self) -> Birth {
+        self.last_birth = Birth(self.last_birth.0 + 1);
+        self.last_birth
+    }
+
+    pub fn update_enemies_and_bombs(&mut self) {
+        enemy::let_the_spears_look_for_igor(self);
+        let (mut next_enemy, mut next_bomb) = (0, 0);
+        loop {
+            let enemy_birth = self.enemies.get(next_enemy).map(|enemy| enemy.birth);
+            let bomb_birth = self.bombs.get(next_bomb).map(|bomb| bomb.birth);
+            match (enemy_birth, bomb_birth) {
+                (Some(enemy_birth), Some(bomb_birth)) if bomb_birth < enemy_birth => {
+                    bomb::update(next_bomb, self);
+                    next_bomb += 1;
+                }
+                (Some(_), _) => {
+                    enemy::update(next_enemy, self);
+                    next_enemy += 1;
+                }
+                (None, Some(_)) => {
+                    bomb::update(next_bomb, self);
+                    next_bomb += 1;
+                }
+                (None, None) => break,
+            }
+        }
     }
 
     pub fn is_clear(&self) -> bool {

@@ -8,7 +8,7 @@ use crate::keys::{Direction, Keys};
 use crate::level::{Ray, Tile};
 use crate::particle::raise_dust;
 use crate::shot;
-use crate::stage::Stage;
+use crate::stage::{Birth, Stage};
 
 const JUMP_SPEED: f64 = 18.7;
 const LIFT_OF_A_DROPPED_BOMB: f64 = 7.0;
@@ -133,15 +133,17 @@ impl Igor {
             bomb.kick(self.facing, climbs_a_step);
             has_kicked = true;
         }
-        let burning_bombs = stage.bombs.iter().filter(|bomb| !bomb.is_exploding()).count();
+        let burning_bombs =
+            stage.bombs.iter().filter(|bomb| bomb.is_from_igor() && !bomb.is_exploding()).count();
         if !has_kicked && burning_bombs < MOST_BURNING_BOMBS {
-            stage.bombs.push(self.drop_a_bomb(climbs_a_step));
+            let bomb = self.drop_a_bomb(climbs_a_step, stage.next_birth());
+            stage.bombs.push(bomb);
         }
     }
 
     /// In the air, dropping a bomb lifts Igor and throws the bomb.
-    fn drop_a_bomb(&mut self, climbs_a_step: bool) -> Bomb {
-        let mut bomb = Bomb::dropped_at(self.body.position, self.bombs);
+    fn drop_a_bomb(&mut self, climbs_a_step: bool, birth: Birth) -> Bomb {
+        let mut bomb = Bomb::dropped_by_igor(self.body.position, self.bombs, birth);
         if !self.body.is_stable {
             let vertical_speed = self.body.velocity.y;
             if vertical_speed > -LIFT_OF_A_DROPPED_BOMB {

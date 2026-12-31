@@ -9,6 +9,7 @@ use crate::stage::Stage;
 const MOST_PARTICLES: usize = 16;
 const SHORTEST_LIFE: f64 = 64.0;
 const EXTRA_LIFE: f64 = 64.0;
+const LIFE_OF_A_SPARK: f64 = 32.0;
 const SLOW_SPEED: f64 = 0.5;
 const WALL_BOUNCE: f64 = 0.5;
 const LOWEST_BOUNCE: f64 = 1.5;
@@ -16,7 +17,7 @@ const SCREEN_WIDTH: f64 = 400.0;
 const DUST_GRAINS: usize = 7;
 const ROLLS_PER_DUST_GRAIN: usize = 6;
 
-/// A splinter of ice. It harms nobody, but rolls dice when it appears, and more of them when the
+/// A splinter. It harms nobody, but rolls dice when it appears, and more of them when the
 /// screen is full of splinters.
 #[derive(Clone, Copy, Debug)]
 pub struct Particle {
@@ -30,23 +31,41 @@ pub struct Particle {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Splinters {
-    OfABomb,
-    OfAnEnemy,
+    Bomb,
+    Enemy,
+    Metal,
+    Fire,
+    Peel,
 }
 
 impl Splinters {
     fn bounce(self) -> f64 {
         match self {
-            Splinters::OfABomb => 0.6,
-            Splinters::OfAnEnemy => 0.5,
+            Splinters::Bomb | Splinters::Fire => 0.6,
+            Splinters::Enemy => 0.5,
+            Splinters::Peel => 0.4,
+            Splinters::Metal => 0.3,
         }
     }
 
     fn spread(self) -> f64 {
         match self {
-            Splinters::OfABomb => 1.0,
-            Splinters::OfAnEnemy => 0.3,
+            Splinters::Bomb | Splinters::Metal | Splinters::Fire | Splinters::Peel => 1.0,
+            Splinters::Enemy => 0.3,
         }
+    }
+
+    fn extra_rolls_for_their_look(self) -> usize {
+        match self {
+            Splinters::Metal => 2,
+            Splinters::Peel => 1,
+            Splinters::Bomb | Splinters::Enemy | Splinters::Fire => 0,
+        }
+    }
+
+    fn life(self, dice: &mut Dice) -> f64 {
+        let life = SHORTEST_LIFE + EXTRA_LIFE * f64::from(dice.roll(100)) / 100.0;
+        if self == Splinters::Fire { LIFE_OF_A_SPARK } else { life }
     }
 }
 
@@ -134,11 +153,12 @@ pub fn raise_dust(dice: &mut Dice) {
 
 impl Particle {
     fn appear(splinters: Splinters, origin: Position, dice: &mut Dice) -> Particle {
-        let life_left = SHORTEST_LIFE + EXTRA_LIFE * f64::from(dice.roll(100)) / 100.0;
+        let life_left = splinters.life(dice);
         let rise = f64::from(dice.roll(65)) / 10.0 + 1.5;
         let drift = (1.0 + f64::from(dice.roll(50)) / 10.0) * dice.roll_a_side();
         let _scale = dice.roll(50);
         let _rotation = dice.roll(360);
+        dice.skip(splinters.extra_rolls_for_their_look());
         Particle {
             body: Body { ignores_friction: true, ..Body::at(origin.lowered(-1.0)) },
             plan: Some(Velocity { x: drift * splinters.spread(), y: -rise }),

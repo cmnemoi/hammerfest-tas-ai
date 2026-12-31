@@ -17,6 +17,8 @@ pub enum Gesture {
     TakingAim,
     Aiming,
     Shooting,
+    /// About to explode, whatever happens.
+    Overheating,
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -38,7 +40,7 @@ impl Look {
     pub fn of(kind: EnemyKind, is_angry: bool) -> Look {
         Look {
             animations: animations_of(kind),
-            pictures_per_cycle: if kind == EnemyKind::Cherry { 0.65 } else { 1.0 },
+            pictures_per_cycle: pictures_per_cycle(kind),
             is_angry,
             gesture: Gesture::InTheAir,
             picture: 0,
@@ -61,7 +63,7 @@ impl Look {
     }
 
     pub fn change_to(&mut self, gesture: Gesture) {
-        if self.gesture != gesture {
+        if self.gesture != gesture && self.gesture != Gesture::Overheating {
             *self = Look { gesture, picture: 0, progress: Some(0.0), ..*self };
         }
     }
@@ -98,13 +100,22 @@ impl Look {
             Gesture::Walking => 0,
             Gesture::Frozen => 2,
             Gesture::Knocked => return KNOCKED,
+            Gesture::Overheating => 4,
             Gesture::TakingAim => 5,
             Gesture::Shooting => 6,
             Gesture::Thinking => 7,
             Gesture::InTheAir => 8,
             Gesture::Aiming => 9,
         };
-        self.animations[number]
+        // Flash stops at the last animation when an enemy has fewer of them.
+        self.animations[number.min(self.animations.len() - 1)]
+    }
+}
+
+fn pictures_per_cycle(kind: EnemyKind) -> f64 {
+    match kind {
+        EnemyKind::Cherry | EnemyKind::Apricot | EnemyKind::SmallApricot => 0.65,
+        _ => 1.0,
     }
 }
 
@@ -115,5 +126,11 @@ fn animations_of(kind: EnemyKind) -> &'static [Sizes] {
         EnemyKind::Apple => &sizes::APPLE,
         EnemyKind::Banana => &sizes::BANANA,
         EnemyKind::Lemon => &sizes::LEMON,
+        EnemyKind::Pear => &sizes::PEAR,
+        EnemyKind::Apricot => &sizes::APRICOT,
+        EnemyKind::SmallApricot => &sizes::SMALL_APRICOT,
+        EnemyKind::Lychee => &sizes::LYCHEE,
+        EnemyKind::PeeledLychee => &sizes::PEELED_LYCHEE,
+        EnemyKind::WalkingBomb => &sizes::WALKING_BOMB,
     }
 }

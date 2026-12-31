@@ -3,7 +3,7 @@ mod look;
 mod moves;
 
 use crate::body::{Body, Traveller, advance};
-use crate::bomb;
+use crate::bomb::{self, Bomb};
 use crate::dice::Dice;
 use crate::geometry::{CELL_SIZE, Cell, Position, Size, Velocity};
 use crate::igor::Igor;
@@ -12,13 +12,14 @@ use crate::level::{EnemyKind, EnemySpawn, Tile};
 use crate::particle::{Splinters, raise_dust, scatter};
 use crate::shot;
 use crate::spear::Spear;
-use crate::stage::Stage;
-use habits::{Habits, Shooting};
+use crate::stage::{Birth, Stage};
+use habits::{End, Habits, Projectile, Shooting};
 use look::{Gesture, Look};
 
-const WALKING_SPEED: f64 = 2.0;
 const EXTRA_SPEED_PER_ANGER: f64 = 0.7;
 const MOST_ANGER: u32 = 3;
+/// Even in a nightmare, whoever appears during the level is calm.
+const CALM: u32 = 0;
 const CLOSE_TO_IGOR: f64 = 110.0;
 const TOUCHING_IGOR: f64 = 20.0;
 const FREEZE: f64 = 160.0;
@@ -41,6 +42,12 @@ const DEATH_SHAKING: (f64, f64) = (10.0, 3.0);
 const SPEED_THAT_LEAVES_A_TRAIL: f64 = 2.0;
 const ROLLS_PER_TRAIL_SPARK: usize = 5;
 const CYCLES_BEFORE_SHOOTING: f64 = 96.0;
+const OVERHEATING: f64 = 32.0;
+const ROLLS_WHEN_OVERHEATING: usize = 2;
+const EXPLOSION_RADIUS: f64 = 100.0;
+const EXPLOSION_POWER: f64 = 30.0;
+const HIGHEST_LEAP_OF_A_KNOCKED_LYCHEE: f64 = 11.4;
+const HEIGHT_OF_THE_SMALL_ONES: f64 = -10.0;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Condition {
@@ -61,20 +68,26 @@ enum Plan {
     Move { velocity: Velocity, delay: f64 },
     Shoot { shooting: Shooting, delay: f64 },
     WalkAgain { delay: f64 },
+    WalkBack { delay: f64 },
 }
 
 #[derive(Clone, Copy, Debug)]
 pub struct Enemy {
     number: usize,
+    pub birth: Birth,
     habits: Habits,
     look: Look,
     pub body: Body,
     facing: Direction,
     pub condition: Condition,
     plan: Option<Plan>,
+    /// How long before the explosion, once it is certain.
+    fuse_left: Option<f64>,
     anger: u32,
     has_looked_for_igor: bool,
     is_near_igor: bool,
+    /// Who got out of its peel.
+    child: Option<usize>,
     cycles_before_shooting: f64,
     cycles_before_next_crack: f64,
     /// After a blue bomb, the enemy falls through platforms down to this height.
@@ -87,16 +100,17 @@ pub fn appear(spawns: &[EnemySpawn], anger: u32, dice: &mut Dice) -> Vec<Enemy> 
     walkers.enumerate().map(|(number, spawn)| Enemy::appear(number, *spawn, anger, dice)).collect()
 }
 
-pub fn update_all(stage: &mut Stage) {
+pub fn let_the_spears_look_for_igor(stage: &mut Stage) {
     for _ in 0..std::mem::take(&mut stage.spears_that_have_not_looked_for_igor) {
         stage.choose_igor();
     }
-    for index in 0..stage.enemies.len() {
-        let mut enemy = stage.enemies[index];
-        if !enemy.is_gone {
-            enemy.update(stage);
-            stage.enemies[index] = enemy;
-        }
+}
+
+pub fn update(index: usize, stage: &mut Stage) {
+    let mut enemy = stage.enemies[index];
+    if !enemy.is_gone {
+        enemy.update(stage);
+        stage.enemies[index] = enemy;
     }
 }
 
@@ -116,18 +130,34 @@ pub fn meet_igor(igor: &mut Igor, stage: &Stage) {
 
 impl Enemy {
     fn appear(number: usize, spawn: EnemySpawn, anger: u32, dice: &mut Dice) -> Enemy {
-        let facing = if dice.roll_a_side() < 0.0 { Direction::Left } else { Direction::Right };
+        Enemy::appear_at(spawn.cell.standing_position(), spawn.kind, anger, Birth::AT_THE_START, number, dice)
+    }
+
+    fn appear_at(
+        position: Position,
+        kind: EnemyKind,
+        anger: u32,
+        birth: Birth,
+        number: usize,
+        dice: &mut Dice,
+    ) -> Enemy {
+        let habits = Habits::of(kind);
+        let side = dice.roll_a_side();
+        let goes_left = side < 0.0 || habits.starts_to_the_left;
         Enemy {
             number,
-            habits: Habits::of(spawn.kind),
-            look: Look::of(spawn.kind, anger > 0),
-            body: Body::at(spawn.cell.standing_position().lowered(-1.0)),
-            facing,
+            birth,
+            habits,
+            look: Look::of(kind, anger > 0),
+            body: Body::at(position.lowered(-1.0)),
+            facing: if goes_left { Direction::Left } else { Direction::Right },
             condition: Condition::Healthy,
             plan: None,
+            fuse_left: None,
             anger,
             has_looked_for_igor: false,
             is_near_igor: false,
+            child: None,
             cycles_before_shooting: CYCLES_BEFORE_SHOOTING,
             cycles_before_next_crack: 0.0,
             lands_only_below: None,
@@ -135,13 +165,22 @@ impl Enemy {
         }
     }
 
+    /// Who got out of this peel, among the enemies of the game.
+    pub fn child(&self) -> Option<usize> {
+        self.child
+    }
+
     pub fn is_dying(&self) -> bool {
         self.condition == Condition::Dying
     }
 
     /// Whoever is knocked is not knocked any more once frozen.
-    pub fn freeze(&mut self) {
+    pub fn freeze(&mut self, stage: &mut Stage) {
         if self.is_dying() {
+            return;
+        }
+        if self.habits.end == End::NewSkin {
+            self.lose_its_peel(stage);
             return;
         }
         self.condition = Condition::Frozen { left: FREEZE };
@@ -151,6 +190,61 @@ impl Enemy {
         self.body.ignores_next_platform = false;
         self.plan = None;
         self.look.change_to(Gesture::Frozen);
+        if self.habits.end == End::Explosion && self.fuse_left.is_none() {
+            self.overheat(&mut stage.dice);
+            self.condition = Condition::Healthy;
+            self.body.bumps_into_platform_sides = false;
+        }
+    }
+
+    fn lose_its_peel(&mut self, stage: &mut Stage) {
+        if self.child.is_some() {
+            return;
+        }
+        let number = stage.enemies.len();
+        self.child = Some(number);
+        let position = self.body.position.shifted(CELL_SIZE / 2.0);
+        let birth = stage.next_birth();
+        let mut child =
+            Enemy::appear_at(position, EnemyKind::PeeledLychee, CALM, birth, number, &mut stage.dice);
+        child.get_angrier();
+        child.facing = self.facing;
+        child.look.change_to(Gesture::TakingAim);
+        stage.enemies.push(child);
+        let count = stage.dice.roll(3) as usize + 5;
+        stage.dice.skip(3);
+        scatter(Splinters::Peel, self.body.position, count, stage);
+    }
+
+    fn overheat(&mut self, dice: &mut Dice) {
+        if self.fuse_left.is_none() {
+            self.halt();
+            dice.skip(ROLLS_WHEN_OVERHEATING);
+            self.plan = None;
+            self.fuse_left = Some(OVERHEATING);
+            self.look.change_to(Gesture::Overheating);
+        }
+    }
+
+    fn burn_the_fuse(&mut self, cycles: f64, stage: &mut Stage) {
+        let Some(fuse_left) = &mut self.fuse_left else { return };
+        *fuse_left -= cycles;
+        if *fuse_left <= 0.0 {
+            self.explode(stage);
+        }
+    }
+
+    fn explode(&mut self, stage: &mut Stage) {
+        let origin = self.body.position;
+        if stage.igor.body.position.distance_to(origin) <= EXPLOSION_RADIUS {
+            stage.igor.die();
+            stage.igor.body.undergo_a_blast(origin, EXPLOSION_RADIUS, EXPLOSION_POWER);
+        }
+        let metal = stage.dice.roll(4) as usize + 5;
+        scatter(Splinters::Metal, origin, metal, stage);
+        let sparks = stage.dice.roll(4) as usize;
+        scatter(Splinters::Fire, origin, sparks, stage);
+        self.is_gone = true;
     }
 
     fn update(&mut self, stage: &mut Stage) {
@@ -160,13 +254,35 @@ impl Enemy {
         self.look_for_igor(stage);
         self.recover(cycles);
         self.follow_the_plan(cycles, stage);
+        self.burn_the_fuse(cycles, stage);
+        if self.is_gone {
+            return;
+        }
         self.look.animate(cycles);
+        if self.is_used_to_its_new_skin() {
+            self.look.change_to(Gesture::Walking);
+            self.walk();
+        }
+        if self.fuse_left.is_some() && !self.body.is_stable {
+            self.body.velocity.x = 0.0;
+        }
         advance(self, stage);
         if self.body.is_below_the_screen() {
+            if self.habits.end == End::TwoSmallOnes {
+                self.leave_two_small_ones(stage);
+            }
             let (cycles, power) = DEATH_SHAKING;
             stage.shaking.start(cycles, power);
             self.condition = Condition::Dying;
             self.is_gone = true;
+        }
+        let is_an_empty_peel = self.child.is_some();
+        if is_an_empty_peel {
+            self.is_gone = true;
+            return;
+        }
+        if self.habits.end == End::NewSkin && matches!(self.condition, Condition::Knocked { .. }) {
+            self.body.velocity.y = self.body.velocity.y.max(-HIGHEST_LEAP_OF_A_KNOCKED_LYCHEE);
         }
         self.body.stay_inside_the_borders();
         if self.lands_only_below.is_some_and(|height| self.body.position.y >= height) && !self.is_dying() {
@@ -176,6 +292,22 @@ impl Enemy {
         self.leave_a_trail(stage);
         self.face_the_way();
         self.look_like_falling();
+    }
+
+    fn leave_two_small_ones(&self, stage: &mut Stage) {
+        for side in [-1.0, 1.0] {
+            let x = self.body.position.x + side * CELL_SIZE + CELL_SIZE / 2.0;
+            let position = Position { x, y: HEIGHT_OF_THE_SMALL_ONES };
+            let (birth, number) = (stage.next_birth(), stage.enemies.len());
+            let kind = EnemyKind::SmallApricot;
+            let small_one = Enemy::appear_at(position, kind, CALM, birth, number, &mut stage.dice);
+            stage.enemies.push(small_one);
+        }
+    }
+
+    /// Enemies that take aim want to shoot, except the peeled lychees.
+    fn is_used_to_its_new_skin(&self) -> bool {
+        self.look.gesture() == Gesture::Aiming && self.plan.is_none()
     }
 
     fn look_like_falling(&mut self) {
@@ -205,10 +337,14 @@ impl Enemy {
     }
 
     fn melt(&mut self) {
-        self.anger = (self.anger + 1).min(MOST_ANGER);
-        self.look.get_angry();
+        self.get_angrier();
         self.body.slides = false;
         self.wake_up();
+    }
+
+    fn get_angrier(&mut self) {
+        self.anger = (self.anger + 1).min(MOST_ANGER);
+        self.look.get_angry();
     }
 
     fn wake_up(&mut self) {
@@ -224,7 +360,10 @@ impl Enemy {
 
     fn follow_the_plan(&mut self, cycles: f64, stage: &mut Stage) {
         let Some(plan) = &mut self.plan else { return };
-        let (Plan::Move { delay, .. } | Plan::Shoot { delay, .. } | Plan::WalkAgain { delay }) = plan;
+        let (Plan::Move { delay, .. }
+        | Plan::Shoot { delay, .. }
+        | Plan::WalkAgain { delay }
+        | Plan::WalkBack { delay }) = plan;
         *delay -= cycles;
         if *delay > 0.0 {
             return;
@@ -232,13 +371,30 @@ impl Enemy {
         match self.plan.take() {
             Some(Plan::Move { velocity, .. }) => self.start_moving(velocity),
             Some(Plan::Shoot { shooting, .. }) => {
-                self.plan = Some(Plan::WalkAgain { delay: shooting.rest });
                 self.halt();
                 self.look.change_to(Gesture::Shooting);
-                shot::fire(shooting.kind, self.body.position, self.facing, stage);
+                self.shoot(shooting, stage);
             }
             Some(Plan::WalkAgain { .. }) if self.is_ready() => self.start_moving(self.walking_velocity()),
-            Some(Plan::WalkAgain { .. }) | None => {}
+            Some(Plan::WalkBack { .. }) if self.is_ready() => {
+                self.facing = self.facing.opposite();
+                self.start_moving(self.walking_velocity());
+            }
+            Some(Plan::WalkAgain { .. } | Plan::WalkBack { .. }) | None => {}
+        }
+    }
+
+    fn shoot(&mut self, shooting: Shooting, stage: &mut Stage) {
+        match shooting.projectile {
+            Projectile::Shot(kind) => {
+                self.plan = Some(Plan::WalkAgain { delay: shooting.rest });
+                shot::fire(kind, self.body.position, self.facing, stage);
+            }
+            Projectile::Bomb(explosive) => {
+                self.plan = Some(Plan::WalkBack { delay: shooting.rest });
+                let birth = stage.next_birth();
+                stage.bombs.push(Bomb::thrown_from(self.body.position, self.facing, explosive, birth));
+            }
         }
     }
 
@@ -266,14 +422,14 @@ impl Enemy {
     }
 
     fn walk(&mut self) {
-        if self.is_ready() {
+        if self.is_ready() && self.look.gesture() != Gesture::TakingAim {
             self.plan = Some(Plan::Move { velocity: self.walking_velocity(), delay: 0.0 });
             self.look.change_to(Gesture::Walking);
         }
     }
 
     fn walking_velocity(&self) -> Velocity {
-        let speed = WALKING_SPEED * (1.0 + EXTRA_SPEED_PER_ANGER * f64::from(self.anger));
+        let speed = self.habits.speed * (1.0 + EXTRA_SPEED_PER_ANGER * f64::from(self.anger));
         Velocity { x: self.facing.sign() * speed, y: 0.0 }
     }
 
@@ -315,7 +471,7 @@ impl Enemy {
     }
 
     fn is_healthy(&self) -> bool {
-        self.condition == Condition::Healthy
+        self.condition == Condition::Healthy && self.fuse_left.is_none()
     }
 
     fn is_frozen(&self) -> bool {
@@ -348,8 +504,7 @@ impl Enemy {
             |spear: &Spear| spear.occupies(cell) && spear.overlaps(self.body.position, self.look.size());
         if !self.is_dying() && stage.level.spears().iter().any(touches) {
             self.shatter(stage);
-            let drift = f64::from(stage.dice.roll(200)) / 10.0 * stage.dice.roll_a_side();
-            self.die(drift);
+            self.die(None, &mut stage.dice);
         }
     }
 
@@ -362,21 +517,21 @@ impl Enemy {
                 && !self.is_dying()
                 && self.overlaps(other.body.position, other.look.size());
             if is_touching {
-                self.strike(other);
-                other.strike(self);
+                self.strike(other, &mut stage.dice);
+                other.strike(self, &mut stage.dice);
             }
         }
     }
 
     /// A block of ice kills or knocks what it runs into.
-    fn strike(&self, other: &mut Enemy) {
+    fn strike(&self, other: &mut Enemy, dice: &mut Dice) {
         if !self.is_frozen() || other.is_frozen() {
             return;
         }
         let Velocity { x, y } = self.body.velocity;
         let speed = x.hypot(y);
         if speed >= DEADLY_SPEED {
-            other.die(x);
+            other.die(Some(x), dice);
         } else if speed >= KNOCKING_SPEED {
             other.knock(KNOCK);
         }
@@ -385,7 +540,7 @@ impl Enemy {
     pub fn die_in_a_blast(&mut self, stage: &mut Stage) {
         self.shatter(stage);
         if !self.is_dying() {
-            self.die(0.0);
+            self.die(Some(0.0), &mut stage.dice);
         }
     }
 
@@ -393,7 +548,7 @@ impl Enemy {
     fn shatter(&self, stage: &mut Stage) {
         if self.is_frozen() {
             let count = stage.dice.roll(3) as usize + 2;
-            scatter(Splinters::OfABomb, self.body.position, count, stage);
+            scatter(Splinters::Bomb, self.body.position, count, stage);
         }
     }
 
@@ -420,7 +575,15 @@ impl Enemy {
         }
     }
 
-    fn die(&mut self, drift: f64) {
+    /// Without a given drift, the enemy goes anywhere.
+    fn die(&mut self, drift: Option<f64>, dice: &mut Dice) {
+        match self.habits.end {
+            End::Explosion => return self.overheat(dice),
+            End::NewSkin if self.is_stunned() => return,
+            End::NewSkin => return self.knock(KNOCK),
+            End::Ordinary | End::TwoSmallOnes => {}
+        }
+        let drift = drift.unwrap_or_else(|| f64::from(dice.roll(200)) / 10.0 * dice.roll_a_side());
         self.condition = Condition::Dying;
         self.body.velocity = Velocity { x: drift, y: -LEAP_OF_THE_DEAD };
         self.body.has_substance = false;
@@ -445,7 +608,7 @@ impl Enemy {
             let (cycles, power) = CRACK_SHAKING;
             stage.shaking.start(cycles, power);
             let count = stage.dice.roll(4) as usize + 1;
-            scatter(Splinters::OfAnEnemy, self.body.position, count, stage);
+            scatter(Splinters::Enemy, self.body.position, count, stage);
             self.cycles_before_next_crack = CYCLES_BETWEEN_CRACKS;
         }
         if self.body.is_stable {
@@ -473,7 +636,7 @@ impl Traveller for Enemy {
         self.body.settle_on_the_ground(stage);
         if self.is_frozen() {
             let count = stage.dice.roll(3) as usize + 2;
-            scatter(Splinters::OfAnEnemy, self.body.position, count, stage);
+            scatter(Splinters::Enemy, self.body.position, count, stage);
             if fallen_height >= DUSTY_FALL {
                 raise_dust(&mut stage.dice);
             }
