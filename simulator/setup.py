@@ -1,5 +1,9 @@
-"""Builds the simulator in build/: a patched Ruffle, and the files of each contrée of Eternalfest that it loads."""
+"""Builds the simulator in build/: a patched Ruffle, and the files of each contrée of Eternalfest that it loads.
 
+Usage: setup.py [--keep-simulator]
+"""
+
+import argparse
 import hashlib
 import io
 import json
@@ -15,6 +19,7 @@ from game_files import CONTREES, DOWNLOADS, Files, write
 HERE = Path(__file__).resolve().parent
 BUILD = HERE.parent / "build"
 RUFFLE = BUILD / "ruffle"
+SIMULATOR = BUILD / "tasprobe"
 RUFFLE_REPOSITORY = "https://github.com/ruffle-rs/ruffle"
 RUFFLE_VERSION = "v0.8.0"
 RUFFLE_WITH_A_WINDOW = BUILD / "with-a-window/ruffle"
@@ -35,12 +40,13 @@ def download(url: str) -> bytes:
         return answer.read()
 
 
-def set_up() -> None:
+def set_up(*, keep_simulator: bool) -> None:
     for contree in CONTREES:
         for path, content in {**blobs_of(contree.game, download), **loader_of(contree.game)}.items():
             write(DOWNLOADS / path, content)
     write(BUILD / "map.json", json.dumps(download_names()).encode())
-    build_ruffle()
+    if not (keep_simulator and SIMULATOR.exists()):
+        build_ruffle()
     download_ruffle_with_a_window()
 
 
@@ -102,9 +108,11 @@ def build_ruffle() -> None:
         manifest.write_text(manifest.read_text().replace("members = [\n", 'members = [\n    "tasprobe",\n', 1))
     shutil.copytree(HERE / "harness", RUFFLE / "tasprobe", dirs_exist_ok=True)
     subprocess.run(["cargo", "build", "--release", "-p", "tasprobe"], cwd=RUFFLE, check=True)
-    shutil.copy2(RUFFLE / "target/release/tasprobe", BUILD / "tasprobe")
+    shutil.copy2(RUFFLE / "target/release/tasprobe", SIMULATOR)
 
 
 if __name__ == "__main__":
-    set_up()
-    print("Simulator ready:", BUILD / "tasprobe")
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--keep-simulator", action="store_true", help="do not build it again if it is already there")
+    set_up(keep_simulator=parser.parse_args().keep_simulator)
+    print("Simulator ready:", SIMULATOR)
