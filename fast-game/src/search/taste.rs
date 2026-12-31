@@ -104,7 +104,7 @@ impl Taste {
             .fold(0.0, f64::max);
         let mistakes = game.bombs_for_nothing() as f64 * self.frames_per_bomb_for_nothing;
         if work == 0.0 {
-            last_fall.max(paths.frames_to_fall_out(igor.cell()))
+            last_fall.max(paths.frames_to_leave(igor.cell()))
         } else if igor.y > POINT_OF_NO_RETURN {
             FATAL + work + last_fall + mistakes
         } else {
@@ -112,32 +112,46 @@ impl Taste {
         }
     }
 
+    /// The ray of other bombs is worth a detour when they make up for it.
+    fn frames_of_work(&self, game: &Game, paths: &Paths) -> f64 {
+        let igor = game.igor_position().cell();
+        let detours =
+            paths.detours(igor).filter(|(bombs, _)| *bombs != game.igor_bombs()).map(|(bombs, frames)| {
+                let work = self.frames_of_work_with(bombs, game, paths);
+                if work == 0.0 { 0.0 } else { frames * self.part_of_the_walk + work }
+            });
+        detours.fold(self.frames_of_work_with(game.igor_bombs(), game, paths), f64::min)
+    }
+
     /// The enemies are taken from the easiest one. Each block of ice makes the next ones easier:
     /// it can surf to them, and those that are aligned die of the same push.
-    fn frames_of_work(&self, game: &Game, paths: &Paths) -> f64 {
+    fn frames_of_work_with(&self, bombs: BombKind, game: &Game, paths: &Paths) -> f64 {
         let mut work = 0.0;
         let mut blocks: Vec<Block> = Vec::new();
         let mut surfs: Vec<Surf> = Vec::new();
         let mut standing: Vec<(Position, f64)> = Vec::new();
         for enemy in game.enemies() {
             let Some(place) = enemy.position() else { continue };
-            let descent =
-                paths.frames_to_be_blown_out(place.cell(), game.igor_bombs()) * self.part_of_the_descent;
+            let descent = paths.frames_to_be_blown_out(place.cell(), bombs) * self.part_of_the_descent;
+            let walk = || self.nearest_threat(place, game, paths) * self.part_of_the_walk;
+            let blast =
+                || if bombs == BombKind::Black { self.frames_to_freeze + walk() } else { f64::INFINITY };
             match enemy.condition() {
                 Condition::Dying => {}
                 Condition::Frozen { .. } => {
-                    work += self.frames_to_push + descent;
+                    work += blast().min(self.frames_to_push + descent);
                     if self.surfs {
                         blocks.push(Block { cell: place.cell(), frames_to_aim: self.frames_to_aim_the_ice });
                         surfs.push(Surf::of(place, enemy.body.velocity, game.level()));
                     }
                 }
                 Condition::Knocked { .. } => {
-                    standing.push((place, self.frames_to_push + self.frames_to_freeze / 2.0 + descent));
+                    let push = self.frames_to_push + self.frames_to_freeze / 2.0 + descent;
+                    standing.push((place, blast().min(push)));
                 }
                 Condition::Healthy => {
-                    let walk = self.nearest_threat(place, game, paths) * self.part_of_the_walk;
-                    standing.push((place, self.frames_to_push + self.frames_to_freeze + walk + descent));
+                    let push = self.frames_to_push + self.frames_to_freeze + walk() + descent;
+                    standing.push((place, blast().min(push)));
                 }
             }
         }

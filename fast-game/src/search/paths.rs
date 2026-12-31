@@ -5,7 +5,7 @@ use std::collections::BinaryHeap;
 
 use crate::bomb::BombKind;
 use crate::geometry::{COLUMNS, Cell, ROWS};
-use crate::level::{Level, Tile};
+use crate::level::{Level, Ray, Tile};
 
 const FRAMES_TO_FALL_ONE_CELL: u32 = 3;
 const FRAMES_TO_CROSS_ONE_CELL: u32 = 4;
@@ -23,6 +23,10 @@ pub struct Paths {
     walks: Vec<Vec<u32>>,
     /// The same for a block of ice, which never climbs.
     slides: Vec<Vec<u32>>,
+    /// For each cell, how long Igor takes to leave the level.
+    exits: Vec<u32>,
+    /// The bombs that the rays of the level give, and how long Igor takes to get them from each cell.
+    detours: Vec<(BombKind, Vec<u32>)>,
 }
 
 impl Paths {
@@ -38,6 +42,13 @@ impl Paths {
                 Moves { drop: Some(FRAMES_TO_DROP_THROUGH_A_PLATFORM), ..Moves::FALLING },
             ),
             walks: every_cell().map(|goal| frames_to(&[goal], level, walking)).collect(),
+            exits: frames_to(&bottom, level, walking),
+            detours: BombKind::ALL
+                .into_iter()
+                .map(|bombs| (bombs, rays_that_give(bombs, level)))
+                .filter(|(_, rays)| !rays.is_empty())
+                .map(|(bombs, rays)| (bombs, frames_to(&rays, level, walking)))
+                .collect(),
             slides: every_cell().map(|goal| frames_to(&[goal], level, Moves::FALLING)).collect(),
         }
     }
@@ -47,6 +58,18 @@ impl Paths {
             return 0.0;
         }
         f64::from(self.descents[index_of(from)])
+    }
+
+    pub fn frames_to_leave(&self, from: Cell) -> f64 {
+        if from.row >= ROWS as i32 {
+            return 0.0;
+        }
+        f64::from(self.exits[index_of(from)])
+    }
+
+    /// The other bombs that Igor could go and get.
+    pub fn detours(&self, from: Cell) -> impl Iterator<Item = (BombKind, f64)> {
+        self.detours.iter().map(move |(bombs, frames)| (*bombs, f64::from(frames[index_of(from)])))
     }
 
     pub fn frames_to_be_blown_out(&self, from: Cell, bombs: BombKind) -> f64 {
@@ -67,6 +90,10 @@ impl Paths {
 
 fn every_cell() -> impl Iterator<Item = Cell> {
     (0..ROWS * COLUMNS).map(|index| Cell { column: (index % COLUMNS) as i32, row: (index / COLUMNS) as i32 })
+}
+
+fn rays_that_give(bombs: BombKind, level: &Level) -> Vec<Cell> {
+    every_cell().filter(|&cell| level.tile_at(cell) == Tile::Ray(Ray::Bombs(bombs))).collect()
 }
 
 /// Who is out of the screen counts as being at its nearest edge.
@@ -158,6 +185,40 @@ mod tests {
         let ledge = Cell { column: 4, row: LEDGE - 1 };
 
         assert!(paths().frames_to_walk(floor, ledge) < f64::from(NO_WAY));
+    }
+
+    /// A pit without a bottom on its right only, and a black ray on its edge.
+    fn paths_around_a_pit() -> Paths {
+        let symbol = |column: i32, row: i32| match (column, row) {
+            (0..=EDGE_OF_THE_FLOOR, FLOOR) | (EDGE_OF_THE_FLOOR, LEDGE..=FLOOR) => '1',
+            (9, 16) => 'A',
+            _ => '0',
+        };
+        let tiles: String = (0..COLUMNS as i32)
+            .flat_map(|column| (0..ROWS as i32).map(move |row| symbol(column, row)))
+            .collect();
+        let level = format!("<rayons><r name=\"noir\"/></rayons><plateformes>{tiles}</plateformes>");
+        Paths::of(&Level::parse(&level).unwrap(), true)
+    }
+
+    #[test]
+    fn igor_climbs_out_of_a_pit_but_enemies_do_not() {
+        let bottom = Cell { column: 5, row: FLOOR - 1 };
+
+        assert!(paths_around_a_pit().frames_to_leave(bottom) < f64::from(NO_WAY));
+        assert!(paths_around_a_pit().frames_to_fall_out(bottom) >= f64::from(NO_WAY));
+    }
+
+    #[test]
+    fn a_ray_gives_other_bombs_to_whoever_makes_a_detour() {
+        let near = Cell { column: 8, row: FLOOR - 1 };
+        let far = Cell { column: 2, row: FLOOR - 1 };
+        let paths = paths_around_a_pit();
+        let detour = |from: Cell| paths.detours(from).collect::<Vec<_>>();
+
+        assert_eq!(detour(near).len(), 1);
+        assert_eq!(detour(near)[0].0, BombKind::Black);
+        assert!(detour(near)[0].1 < detour(far)[0].1);
     }
 
     #[test]
