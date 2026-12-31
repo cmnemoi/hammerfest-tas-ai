@@ -1,3 +1,4 @@
+import pytest
 from scene import WATCHED, describe
 
 LEVEL = 10
@@ -72,6 +73,23 @@ def test_bombs_are_told_with_their_state():
 
     assert describe([picture(**bomb)], keys=["S"], level=LEVEL) == [
         "S dice 77 igor 70.0 139.0 bomb 70.0 137.0 exploding"
+    ]
+
+
+@pytest.mark.parametrize(
+    ("seen", "state"),
+    [
+        ({}, "bare"),
+        ({"boss_is_shielded": True}, "shielded"),
+        ({"boss_is_shielded": True, "boss_is_untouchable": True}, "untouchable"),
+        ({"boss_is_untouchable": True, "boss_is_dying": True}, "dying"),
+    ],
+)
+def test_the_boss_is_told_with_its_state(seen, state):
+    boss = {"boss_x": 200.0, "boss_y": 29.0}
+
+    assert describe([picture(**boss, **seen)], keys=[""], level=LEVEL) == [
+        f"- dice 77 igor 70.0 139.0 boss 200.0 29.0 {state}"
     ]
 
 

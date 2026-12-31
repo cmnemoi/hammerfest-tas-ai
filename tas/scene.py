@@ -6,6 +6,7 @@ from real_game import Picture, Value
 
 GAME = "#0::#0::GameManager::SELF::current"
 IGOR = f"{GAME}::lists::4::0"
+BOSS = f"{GAME}::lists::14::0"
 MOST_ENEMIES = 16
 MOST_BOMBS = 12
 LIVES_AT_THE_START = 6
@@ -45,6 +46,11 @@ WATCHED = {
     "igor_is_dying": f"{IGOR}::fl_kill",
     "igor_shield": f"{IGOR}::shieldTimer",
     "igor_is_shielded": f"{IGOR}::fl_shield",
+    "boss_x": f"{BOSS}::x",
+    "boss_y": f"{BOSS}::y",
+    "boss_is_shielded": f"{BOSS}::fl_shield",
+    "boss_is_untouchable": f"{BOSS}::fl_immune",
+    "boss_is_dying": f"{BOSS}::fl_death",
     "cycles_per_frame": "#0::#0::Timer::tmod",
     "best_combo": f"{GAME}::statsMan::stats::0::current",
     "shake_left": f"{GAME}::shakeTimer",
@@ -69,7 +75,13 @@ def describe(pictures: Sequence[Picture], *, keys: Sequence[str], level: int) ->
             return [*lines, f"{story} died"]
         lines.append(
             " ".join(
-                [story, *_describe_igor(picture), *_describe_enemies(picture, enemy_numbers), *_describe_bombs(picture)]
+                [
+                    story,
+                    *_describe_igor(picture),
+                    *_describe_enemies(picture, enemy_numbers),
+                    *_describe_boss(picture),
+                    *_describe_bombs(picture),
+                ]
             )
         )
     return lines
@@ -96,6 +108,13 @@ def _state(picture: Picture, enemy: str) -> str:
         if picture[f"{enemy}_is_{state}"]:
             return state
     return "healthy"
+
+
+def _describe_boss(picture: Picture) -> list[str]:
+    if picture["boss_x"] is None:
+        return []
+    states = [state for state in ("dying", "untouchable", "shielded") if picture[f"boss_is_{state}"]]
+    return ["boss", _coordinate(picture["boss_x"]), _coordinate(picture["boss_y"]), *(states or ["bare"])[:1]]
 
 
 def _describe_bombs(picture: Picture) -> list[str]:
