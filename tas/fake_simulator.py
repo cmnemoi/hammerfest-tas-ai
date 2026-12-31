@@ -46,9 +46,11 @@ def serve(address: str, watched: list[str]) -> None:
             game.call(order[2], order[3])
             pictures.append(game.picture(watched))
         else:
-            for _ in range(int(order[3])):
-                game.advance(order[2])
-                pictures.append(game.picture(watched))
+            for hold in order[2].split(","):
+                keys, frames = hold.split("*")
+                for _ in range(int(frames)):
+                    game.advance(keys)
+                    pictures.append(game.picture(watched))
 
 
 def wait_for_an_order_to_follow(orders) -> list[str]:

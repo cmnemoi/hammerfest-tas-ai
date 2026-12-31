@@ -33,29 +33,34 @@ def _bomb(place: int) -> dict[str, str]:
     }
 
 
-WATCHED = {
+WATCHED_BETWEEN_LEVELS = {
     "level": f"{GAME}::world::currentId",
     "is_locked": f"{GAME}::fl_lock",
-    "lives": f"{IGOR}::lives",
     "igor_x": f"{IGOR}::x",
     "igor_y": f"{IGOR}::y",
     "igor_speed_x": f"{IGOR}::dx",
     "igor_speed_y": f"{IGOR}::dy",
     "igor_direction": f"{IGOR}::dir",
     "igor_fall_start": f"{IGOR}::fallStart",
-    "igor_is_dying": f"{IGOR}::fl_kill",
     "igor_shield": f"{IGOR}::shieldTimer",
+    "cycles_per_frame": "#0::#0::Timer::tmod",
+    "best_combo": f"{GAME}::statsMan::stats::0::current",
+    "shake_left": f"{GAME}::shakeTimer",
+    "shake_total": f"{GAME}::shakeTotal",
+    "shake_power": f"{GAME}::shakePower",
+}
+"""Enough to know how a level is left and how the next one is entered. Reading a value at every frame is slow."""
+
+WATCHED = {
+    **WATCHED_BETWEEN_LEVELS,
+    "lives": f"{IGOR}::lives",
+    "igor_is_dying": f"{IGOR}::fl_kill",
     "igor_is_shielded": f"{IGOR}::fl_shield",
     "boss_x": f"{BOSS}::x",
     "boss_y": f"{BOSS}::y",
     "boss_is_shielded": f"{BOSS}::fl_shield",
     "boss_is_untouchable": f"{BOSS}::fl_immune",
     "boss_is_dying": f"{BOSS}::fl_death",
-    "cycles_per_frame": "#0::#0::Timer::tmod",
-    "best_combo": f"{GAME}::statsMan::stats::0::current",
-    "shake_left": f"{GAME}::shakeTimer",
-    "shake_total": f"{GAME}::shakeTotal",
-    "shake_power": f"{GAME}::shakePower",
     **{name: path for place in range(MOST_ENEMIES) for name, path in _enemy(place).items()},
     **{name: path for place in range(MOST_BOMBS) for name, path in _bomb(place).items()},
 }

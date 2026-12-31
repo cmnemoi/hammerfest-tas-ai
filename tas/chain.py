@@ -11,6 +11,7 @@ import subprocess
 import sys
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
+from itertools import batched
 from pathlib import Path
 from typing import Protocol
 
@@ -19,11 +20,11 @@ from game_files import prepare
 from levels import level_file
 from real_game import Continuation, Hold, Moment, Picture, Played, RealGame
 from run import LevelRoute, Run, keys_of, read_run, write_run
-from scene import WATCHED
+from scene import WATCHED_BETWEEN_LEVELS
 
 ROOT = Path(__file__).resolve().parents[1]
 FIND_ROUTES = ROOT / "fast-game/target/release/find_routes"
-ROUTES_PLAYED_IN_THE_REAL_GAME = 12
+MOST_ROUTES_PLAYED_IN_THE_REAL_GAME = 12
 LONGEST_TRANSITION = 120
 
 type Route = Sequence[Hold]
@@ -91,21 +92,41 @@ class Chain:
         return reached[: self._arrivals_kept]
 
     def _confirm(self, arrival: Arrival, routes: Sequence[Route]) -> list[Arrival]:
-        """Plays routes in the real game, up to the next level."""
-        tried = [list(route) for route in routes[:ROUTES_PLAYED_IN_THE_REAL_GAME]]
-        and_the_transition = [Continuation(arrival.moment, [*route, Hold("", LONGEST_TRANSITION)]) for route in tried]
-        entrances = []
-        for route, played in zip(tried, self._game.play_all(and_the_transition), strict=True):
-            self._game.forget(played.end)
+        """The first routes that work in the real game. The next ones are slower, so they are not played."""
+        confirmed: list[Arrival] = []
+        for next_ones in batched(routes[:MOST_ROUTES_PLAYED_IN_THE_REAL_GAME], self._arrivals_kept):
+            confirmed += self._play_up_to_the_next_level(arrival, next_ones)
+            if len(confirmed) >= self._arrivals_kept:
+                break
+        return confirmed
+
+    def _play_up_to_the_next_level(self, arrival: Arrival, routes: Sequence[Route]) -> list[Arrival]:
+        exits = []
+        attempts = [Continuation(arrival.moment, route) for route in routes]
+        for route, played in zip(routes, self._game.play_all(attempts), strict=True):
             if leaves_on_its_last_frame(route, played.pictures, arrival.level):
-                try:
-                    entrances.append((route, find_entrance(played.pictures, level=arrival.level + 1)))
-                except NeverEntered:
-                    continue
+                exits.append((route, played))
+            else:
+                self._game.forget(played.end)
+
+        probes = [Continuation(exit_play.end, [Hold("", LONGEST_TRANSITION)]) for _, exit_play in exits]
+        entrances = []
+        for (route, exit_play), probe in zip(exits, self._game.play_all(probes), strict=True):
+            self._game.forget(probe.end)
+            try:
+                entrance = find_entrance(exit_play.pictures + probe.pictures, level=arrival.level + 1)
+            except NeverEntered:
+                self._game.forget(exit_play.end)
+                continue
+            entrances.append((route, entrance, exit_play.end))
+
         starts = [
-            Continuation(arrival.moment, [*route, Hold("", entrance.frames_before_the_level - frames_of(route))])
-            for route, entrance in entrances
+            Continuation(moment, [Hold("", entrance.frames_before_the_level - frames_of(route))])
+            for route, entrance, moment in entrances
         ]
+        reached = self._game.play_all(starts)
+        for _, _, moment in entrances:
+            self._game.forget(moment)
         return [
             Arrival(
                 level=arrival.level + 1,
@@ -122,7 +143,7 @@ class Chain:
                     ),
                 ),
             )
-            for (route, entrance), played in zip(entrances, self._game.play_all(starts), strict=True)
+            for (route, entrance, _), played in zip(entrances, reached, strict=True)
         ]
 
 
@@ -175,7 +196,9 @@ def main(first_level: int, last_level: int, rounds: int, arrivals_kept: int, rou
         print(f"level {last.level}: {last.frames} frames, {arrival.frames} since the start", flush=True)
         write_run(Run(run.options, run.time_of_the_first_roll, arrival.routes), route_file)
 
-    with RealGame(prepare(run.options), watched=WATCHED, time_of_the_first_roll=run.time_of_the_first_roll) as game:
+    with RealGame(
+        prepare(run.options), watched=WATCHED_BETWEEN_LEVELS, time_of_the_first_roll=run.time_of_the_first_roll
+    ) as game:
         chain = Chain(game, find_routes_with_the_fast_game(rounds), options=run.options, arrivals_kept=arrivals_kept)
         chain.play_until(last_level + 1, [arrive_after(game, known, run.options)], tell)
 

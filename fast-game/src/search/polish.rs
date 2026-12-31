@@ -10,13 +10,54 @@ const LONGEST_CHANGE: i32 = 12;
 /// Keeps every change that is not worse: one that brings nothing may open the way to a good one.
 pub fn improve(route: &Route, start: &Game, dice: &mut Dice, tries: usize) -> Route {
     let mut best = route.clone();
+    let mut checkpoints = Checkpoints::of(start);
     for _ in 0..tries {
         let changed = change(&best.keys, dice);
-        if let Some(route) = follow(&changed, start).filter(|route| route.frames() <= best.frames()) {
-            best = route;
+        let shared = best.keys.iter().zip(&changed).take_while(|(before, after)| before == after).count();
+        if shared == best.frames() || changed.is_empty() {
+            continue;
+        }
+        // The last key is always played again: it may have to be held on.
+        let (frame, checkpoint) = checkpoints.last_before(shared.min(changed.len() - 1), &best.keys);
+        if let Some(end) =
+            follow(&changed[frame..], checkpoint).filter(|end| frame + end.frames() <= best.frames())
+        {
+            checkpoints.forget_after(frame);
+            best.keys.splice(frame.., end.keys);
+            best.bombs_for_nothing = end.bombs_for_nothing;
         }
     }
     best
+}
+
+/// The game at regular frames of a route, so that a change is not played again from the entrance.
+struct Checkpoints<'level> {
+    games: Vec<Game<'level>>,
+}
+
+impl<'level> Checkpoints<'level> {
+    /// Each game takes memory, and closer ones would hardly save more frames.
+    const FRAMES_BETWEEN_TWO: usize = 16;
+
+    fn of(start: &Game<'level>) -> Checkpoints<'level> {
+        Checkpoints { games: vec![start.clone()] }
+    }
+
+    /// The closest game that does not come after this frame, and its own frame.
+    fn last_before(&mut self, frame: usize, keys: &[Keys]) -> (usize, &Game<'level>) {
+        let place = frame / Self::FRAMES_BETWEEN_TWO;
+        for known in self.games.len()..=place {
+            let mut game = self.games[known - 1].clone();
+            let end = known * Self::FRAMES_BETWEEN_TWO;
+            keys[end - Self::FRAMES_BETWEEN_TWO..end].iter().for_each(|&keys| game.play(keys));
+            self.games.push(game);
+        }
+        (place * Self::FRAMES_BETWEEN_TWO, &self.games[place])
+    }
+
+    fn forget_after(&mut self, frame: usize) {
+        self.games.truncate(frame / Self::FRAMES_BETWEEN_TWO + 1);
+    }
 }
 
 fn change(keys: &[Keys], dice: &mut Dice) -> Vec<Keys> {
@@ -108,5 +149,33 @@ mod tests {
         let cleaned = without_needless_bombs(route, &Game::start(&level, ENTRANCE.parse().unwrap()));
 
         assert_eq!(cleaned.keys[1..5], ["L".parse().unwrap(); 4]);
+    }
+
+    fn improve_from_the_entrance(route: &Route, start: &Game, dice: &mut Dice, tries: usize) -> Route {
+        let mut best = route.clone();
+        for _ in 0..tries {
+            let changed = change(&best.keys, dice);
+            if let Some(route) = follow(&changed, start).filter(|route| route.frames() <= best.frames()) {
+                best = route;
+            }
+        }
+        best
+    }
+
+    #[test]
+    fn the_checkpoints_change_neither_the_routes_nor_the_dice() {
+        let (route, level) = route_through_an_empty_level(&["- L LS LS L", &["-"; 80].join(" ")].join(" "));
+        let start = Game::start(&level, ENTRANCE.parse().unwrap());
+        for seed in [1, 123, 789] {
+            for tries in 1..=100 {
+                let mut dice = Dice::with_state(seed);
+                let mut dice_from_the_entrance = dice;
+
+                let improved = improve(&route, &start, &mut dice, tries);
+
+                let expected = improve_from_the_entrance(&route, &start, &mut dice_from_the_entrance, tries);
+                assert_eq!((improved, dice), (expected, dice_from_the_entrance));
+            }
+        }
     }
 }

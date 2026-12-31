@@ -1,5 +1,5 @@
 //! Each node is a forked process (copy-on-write savestate) connected to the driver.
-//! Driver sends `E <id> <keys> <frames>` (fork a child that plays it) `C <id> <path> <numbers>` (fork a child that calls a method of the game) or `Q`; every node first sends its state.
+//! Driver sends `E <id> <keys>*<frames>,...` (fork a child that plays it) `C <id> <path> <numbers>` (fork a child that calls a method of the game) or `Q`; every node first sends its state.
 use crate::G;
 use std::{collections::HashMap, io::{BufRead, BufReader, Write}, os::unix::net::UnixStream};
 pub fn path(m: &HashMap<String, String>, p: &str) -> String {
@@ -30,13 +30,15 @@ pub fn serve(mut g: G, m: &HashMap<String, String>, a: &[String]) {
                     rows = vec![row(&g, &paths)];
                     continue 'node;
                 }
-                let k = if f[2] == "-" { "" } else { f[2] };
-                for c in "LRUDS".chars() {
-                    match (held.contains(c), k.contains(c)) { (false, true) => g.key(c, true), (true, false) => g.key(c, false), _ => {} }
-                }
-                held = k.into();
                 rows.clear();
-                for _ in 0..f[3].parse().unwrap() { g.step(); rows.push(row(&g, &paths)); }
+                for hold in f[2].split(',') {
+                    let (keys, frames) = hold.split_once('*').unwrap();
+                    for c in "LRUDS".chars() {
+                        match (held.contains(c), keys.contains(c)) { (false, true) => g.key(c, true), (true, false) => g.key(c, false), _ => {} }
+                    }
+                    held = keys.into();
+                    for _ in 0..frames.parse().unwrap() { g.step(); rows.push(row(&g, &paths)); }
+                }
                 continue 'node;
             }
         }

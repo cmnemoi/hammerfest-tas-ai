@@ -1,6 +1,6 @@
 import pytest
 from real_game import Hold
-from run import BrokenRun, LevelRoute, Run, check_run, keys_of, read_run, write_run
+from run import BrokenRun, LevelRoute, Run, check_run, first_frames, keys_of, read_run, write_run
 
 LEVEL_0 = LevelRoute(level=0, entrance="", holds=(Hold("", 2), Hold("R", 1)), wait=2)
 LEVEL_10 = LevelRoute(level=10, entrance="level 10 igor 20.0 …", holds=(Hold("LU", 2),), wait=1)
@@ -58,3 +58,11 @@ def test_the_warp_to_level_10_moves_igor():
     )
 
     check_run(LEVELS, pictures)
+
+
+@pytest.mark.parametrize(
+    ("frames", "first_ones"),
+    [(1, [Hold("L", 1)]), (2, [Hold("L", 2)]), (3, [Hold("L", 2), Hold("R", 1)]), (9, [Hold("L", 2), Hold("R", 3)])],
+)
+def test_the_first_frames_of_some_holds(frames, first_ones):
+    assert first_frames([Hold("L", 2), Hold("R", 3)], frames) == first_ones

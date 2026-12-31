@@ -44,10 +44,11 @@ const SIZES_OF_A_CLASSIC_BOMB: [(f64, f64); 14] = [
     (23.65, 34.05),
     (23.35, 33.8),
 ];
+const MOST_CYCLES_IN_A_FRAME: f64 = 1.0;
 const SIZE_OF_A_GREEN_BOMB: Size = Size { width: 22.1, height: 21.0 };
 
 /// Igor has classic bombs when he enters a level. The coloured rays give him other ones.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum BombKind {
     /// Freezes enemies.
     #[default]
@@ -218,6 +219,12 @@ impl Bomb {
         self.body.velocity = Velocity { x: drift, y: -UPWARD_KICK };
         self.receive_a_kick(dice);
         self.body.is_stable = false;
+    }
+
+    /// By then the last kick is one frame older.
+    pub fn can_be_kicked_during_the_next_frame(&self) -> bool {
+        let cycles_since_kick = self.cycles_since_kick + MOST_CYCLES_IN_A_FRAME;
+        Bomb { cycles_since_kick, ..*self }.can_be_kicked()
     }
 
     fn can_be_kicked(&self) -> bool {

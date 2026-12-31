@@ -54,18 +54,6 @@ class Played:
     end: Moment
 
 
-@dataclass
-class _Ongoing:
-    continuation: Continuation
-    reached: Moment
-    pictures: list[Picture] = field(default_factory=list)
-    holds_played: int = 0
-
-    @property
-    def is_finished(self) -> bool:
-        return self.holds_played == len(self.continuation.holds)
-
-
 class RealGame:
     def __init__(
         self,
@@ -105,24 +93,17 @@ class RealGame:
         """Plays several continuations in parallel, and gives them back in the same order."""
         played: dict[int, Played] = {}
         waiting = list(enumerate(continuations))
-        running: dict[int, tuple[int, _Ongoing]] = {}
+        running: dict[int, int] = {}
         while waiting or running:
             while waiting and len(running) < CONTINUATIONS_AT_ONCE:
                 index, continuation = waiting.pop(0)
-                ongoing = _Ongoing(continuation, continuation.start)
-                if ongoing.is_finished:
-                    played[index] = Played([], continuation.start)
+                if continuation.holds:
+                    running[self._order_to_play(continuation)] = index
                 else:
-                    running[self._play_next_hold(ongoing)] = (index, ongoing)
-            if not running:
-                continue
-            number, pictures, moment = self._wait_for_a_moment()
-            index, ongoing = running.pop(number)
-            self._advance(ongoing, pictures, moment)
-            if ongoing.is_finished:
-                played[index] = Played(ongoing.pictures, ongoing.reached)
-            else:
-                running[self._play_next_hold(ongoing)] = (index, ongoing)
+                    played[index] = Played([], continuation.start)
+            if running:
+                number, pictures, moment = self._wait_for_a_moment()
+                played[running.pop(number)] = Played(pictures, moment)
         return [played[index] for index in range(len(continuations))]
 
     def call(self, start: Moment, method: str, *numbers: float) -> Moment:
@@ -137,16 +118,10 @@ class RealGame:
             moment.orders.write("Q\n")
             moment.orders.close()
 
-    def _advance(self, ongoing: _Ongoing, pictures: list[Picture], moment: Moment) -> None:
-        if ongoing.reached is not ongoing.continuation.start:
-            self.forget(ongoing.reached)
-        ongoing.reached = moment
-        ongoing.pictures += pictures
-        ongoing.holds_played += 1
-
-    def _play_next_hold(self, ongoing: _Ongoing) -> int:
-        hold = ongoing.continuation.holds[ongoing.holds_played]
-        return self._order(ongoing.reached, f"E {{number}} {hold.keys or '-'} {hold.frames}")
+    def _order_to_play(self, continuation: Continuation) -> int:
+        """The keys go in one order: copying the game at each change of keys would be slow."""
+        holds = ",".join(f"{hold.keys or '-'}*{hold.frames}" for hold in continuation.holds)
+        return self._order(continuation.start, f"E {{number}} {holds}")
 
     def _order(self, moment: Moment, order: str) -> int:
         self._last_number += 1
