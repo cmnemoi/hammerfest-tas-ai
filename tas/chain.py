@@ -85,19 +85,32 @@ class Chain:
     def _confirm(self, arrival: Arrival, routes: Sequence[Route]) -> list[Arrival]:
         """Plays routes in the real game, up to the next level."""
         tried = [list(route) for route in routes[:ROUTES_PLAYED_IN_THE_REAL_GAME]]
-        and_the_transition = [Continuation(arrival.moment, [*route, Hold("", LONGEST_TRANSITION)]) for route in tried]
-        entrances = []
-        for route, played in zip(tried, self._game.play_all(and_the_transition), strict=True):
-            self._game.forget(played.end)
+        exits = []
+        attempts = [Continuation(arrival.moment, route) for route in tried]
+        for route, played in zip(tried, self._game.play_all(attempts), strict=True):
             if leaves_on_its_last_frame(route, played.pictures, arrival.level):
-                try:
-                    entrances.append((route, find_entrance(played.pictures, level=arrival.level + 1)))
-                except NeverEntered:
-                    continue
+                exits.append((route, played))
+            else:
+                self._game.forget(played.end)
+
+        probes = [Continuation(exit_play.end, [Hold("", LONGEST_TRANSITION)]) for _, exit_play in exits]
+        entrances = []
+        for (route, exit_play), probe in zip(exits, self._game.play_all(probes), strict=True):
+            self._game.forget(probe.end)
+            try:
+                entrance = find_entrance(exit_play.pictures + probe.pictures, level=arrival.level + 1)
+            except NeverEntered:
+                self._game.forget(exit_play.end)
+                continue
+            entrances.append((route, entrance, exit_play.end))
+
         starts = [
-            Continuation(arrival.moment, [*route, Hold("", entrance.frames_before_the_level - frames_of(route))])
-            for route, entrance in entrances
+            Continuation(moment, [Hold("", entrance.frames_before_the_level - frames_of(route))])
+            for route, entrance, moment in entrances
         ]
+        reached = self._game.play_all(starts)
+        for _, _, moment in entrances:
+            self._game.forget(moment)
         return [
             Arrival(
                 level=arrival.level + 1,
@@ -114,7 +127,7 @@ class Chain:
                     ),
                 ),
             )
-            for (route, entrance), played in zip(entrances, self._game.play_all(starts), strict=True)
+            for (route, entrance, _), played in zip(entrances, reached, strict=True)
         ]
 
 

@@ -10,6 +10,7 @@ OPTIONS = ("nightmare", "boost")
 @dataclass(eq=False)
 class FakeMoment:
     level: int
+    transitioning: bool = False
     picture: dict = field(default_factory=dict)
 
 
@@ -27,6 +28,9 @@ class FakeRealGame:
         self.forgotten.append(moment)
 
     def _play(self, start, frames):
+        if start.transitioning:
+            pictures = [picture(level=start.level, enemies=2 if frame > 3 else 0) for frame in range(1, frames + 1)]
+            return Played(pictures, FakeMoment(start.level))
         leaves_at = self.leaving_frame + self.frames_added_to_leave
         enters_at = self.leaving_frame + 3
         pictures = [
@@ -35,7 +39,7 @@ class FakeRealGame:
             )
             for frame in range(1, frames + 1)
         ]
-        return Played(pictures, FakeMoment(start.level + 1))
+        return Played(pictures, FakeMoment(start.level + 1, transitioning=True))
 
     leaving_frame = 5
 
