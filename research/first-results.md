@@ -152,7 +152,7 @@ Le gain sur les routes, vu sur les premières graines, n'est pas confirmé. La b
 
 La dernière variante est activée. Elle ne change rien dès que le premier tour trouve une route : `find_routes` rend les mêmes routes octet par octet aux niveaux 13 et 17, pour un temps équivalent. Elle ne peut donc rien gagner sur la route actuelle. Elle servira aux niveaux où le premier tour échoue, à condition de demander au moins deux tours.
 
-**Variété dans une exploration (MAP-Elites).** Une situation ne garde qu'un quart environ des parties. Refusée sur les graines 1 à 4 : +3,5 frames pour la moitié des explorations et +12 pour toutes (59 % et 29 % de hasard), avec les niveaux 16 et 17 plus lents. Le bench ne garde que 5 parties, donc cette idée reste mal jugée pour une exploration de 200.
+**Variété dans une exploration (MAP-Elites).** Une situation ne garde qu'un quart environ des parties. Refusée sur les graines 1 à 4 : +3,5 frames pour la moitié des explorations et +12 pour toutes (59 % et 29 % de hasard), avec les niveaux 16 et 17 plus lents. Refusée aussi avec 200 parties, voir plus bas.
 
 ## Paires de niveaux : premiers gains
 
@@ -166,3 +166,23 @@ La dernière variante est activée. Elle ne change rien dès que le premier tour
 Dans les deux cas, le premier niveau dure autant qu'avant. Tout le gain vient du second, abordé par une autre entrée. Sur la paire 16–17, 5 essais sur 55 n'ont donné aucune route valable. La comparaison n'est pas à budget égal : la recherche a essayé 15 et 50 entrées au lieu d'une.
 
 Aucune des deux n'est dans `tas/route.json`. Chacune change l'entrée du niveau suivant, donc la suite est à rechercher : 18 et 19 après la paire 16–17, 14 à 19 après la paire 12–13. Les deux gains ne s'additionnent pas tels quels.
+
+## Le petit bench juge-t-il comme la vraie recherche ?
+
+`bench_search` accepte maintenant le nombre de parties gardées par exploration. Quatre idées déjà jugées avec 5 parties ont été rejugées avec 200 parties et 20 s par recherche, sur les niveaux 12, 13, 16, 17 et 19, graines 1 à 3.
+
+| Idée | Changement médian | Hasard | Remarque |
+|---|---:|---:|---|
+| Sans anticipation | +25 frames | 1,6 % | une seule route sur 9 recherches au niveau 16 |
+| Plan suivi de près | +4 frames | 88 % | 6 routes sur 9 au niveau 16 |
+| Variété | -2 frames | 2 % | acceptée à ce stade |
+| Étapes du plan seules, poids divisé par 4 | -2 frames | 65 % | |
+
+La variété a été reprise sur les dix niveaux avec les graines 4 à 7, soit 60 recherches de chaque côté : 0 frame et 100 % de hasard. Elle est donc refusée. Le 2 % venait sans doute de la chance, puisque quatre idées étaient testées à la fois.
+
+Au bout du compte, les quatre verdicts sont les mêmes qu'avec 5 parties. Le petit bench reste donc le premier filtre. Il exagère toutefois les pertes : suivre le plan de près coûtait 34 frames avec 5 parties.
+
+Deux règles pour la suite :
+
+- une idée acceptée doit l'être aussi sur des graines neuves ;
+- la médiane d'un niveau bouge beaucoup d'une série de graines à l'autre (360 puis 576 frames au niveau 16, sans rien changer). Seules les recherches lancées avec les mêmes graines se comparent.

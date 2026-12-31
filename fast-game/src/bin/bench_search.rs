@@ -16,7 +16,7 @@ use fast_game::{Effort, Entrance, Heuristics, Level, find_routes_within};
 const LEVELS: &str =
     concat!(env!("CARGO_MANIFEST_DIR"), "/../hammerfest-tas/games/hammerfest-deluxe/src/levels/adventure");
 /// Far fewer than the 200 of the real searches: half a second is then enough to find a route most of the
-/// time. An idea about which games to keep has to be measured with 200 of them too, and more time.
+/// time. The verdicts on four ideas were the same with 200 of them, see research/first-results.md.
 const GAMES_KEPT: usize = 5;
 const EFFORT: Effort = Effort {
     games_kept: GAMES_KEPT,
