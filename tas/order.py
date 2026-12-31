@@ -11,7 +11,11 @@ from real_game import Hold, Picture, RealGame
 from run import Run, keys_of
 from scene import GAME, IGOR
 
-OPTIONS = ("boost",)
+OPTIONS_THAT_CHANGE_THE_GAME = ("boost",)
+OPTIONS = (*OPTIONS_THAT_CHANGE_THE_GAME, "insight")
+SHOW_THE_NUMBERS = (Hold("", 10), Hold("X", 2), Hold("", 8))
+"""With the option insight, the first press on X puts its number on each enemy, instead of an outline around the next."""
+
 POINTS_OF_THE_SMALLEST_CRYSTAL = 2_500
 ENEMIES_FOR_THE_LARGEST_CRYSTAL = 10
 
@@ -62,25 +66,25 @@ ORDERS = {
             "15.11.1",
             level=26,
             enemies=4,
-            way_to_the_room_before=(Hold("", 20), Hold("R", 25), Hold("", 34), Hold("L", 20), Hold("", 60)),
+            way_to_the_room_before=(*SHOW_THE_NUMBERS, Hold("R", 25), Hold("", 34), Hold("L", 20), Hold("", 60)),
         ),
         Order(
             "82.2",
             level=44,
             enemies=5,
-            way_to_the_room_before=(Hold("", 20), Hold("R", 25), Hold("", 54), Hold("L", 15), Hold("", 40)),
+            way_to_the_room_before=(*SHOW_THE_NUMBERS, Hold("R", 25), Hold("", 54), Hold("L", 15), Hold("", 40)),
         ),
         Order(
             "54.6",
             level=56,
             enemies=11,
-            way_to_the_room_before=(Hold("", 20), Hold("R", 25), Hold("", 67), Hold("L", 20), Hold("", 40)),
+            way_to_the_room_before=(*SHOW_THE_NUMBERS, Hold("R", 25), Hold("", 67), Hold("L", 20), Hold("", 40)),
         ),
         Order(
             "54.12.1G.8",
             level=59,
             enemies=18,
-            way_to_the_room_before=(Hold("", 20), Hold("L", 25), Hold("", 72), Hold("R", 20), Hold("", 40)),
+            way_to_the_room_before=(*SHOW_THE_NUMBERS, Hold("L", 25), Hold("", 72), Hold("R", 20), Hold("", 40)),
         ),
     )
 }
@@ -138,8 +142,13 @@ def _killed_between(to_kill: Sequence[int], left: Sequence[int]) -> Sequence[int
 
 
 def describe_entrance_of_the_order(order: Order, entrance: Entrance) -> str:
-    """These levels have no place for any object: the option noeffect tells it to the fast game."""
-    arrival = describe_arrival(entrance, (*OPTIONS, "noeffect"), level=order.name, letters=0, rolls=0)
+    """These levels have no place for any object: the option noeffect tells it to the fast game.
+
+    The fast game shows nothing, so it does not know the option insight.
+    """
+    arrival = describe_arrival(
+        entrance, (*OPTIONS_THAT_CHANGE_THE_GAME, "noeffect"), level=order.name, letters=0, rolls=0
+    )
     return f"{arrival} lives {entrance.just_before_the_level['lives']:.0f}"
 
 

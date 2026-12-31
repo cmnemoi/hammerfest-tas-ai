@@ -19,7 +19,7 @@ Write it in the preset that you launch. The clock written in the movie does not 
 | Movie | Contrée | Options |
 |---|---|---|
 | `speedrun.ltm` | `hammerfest-deluxe` | `nightmare`, `boost`, `noeffect` |
-| `order_15.11.1.ltm`, `order_82.2.ltm`, `order_54.6.ltm`, `order_54.12.1G.8.ltm` | `derniers-ordres` | `boost` |
+| `order_15.11.1.ltm`, `order_82.2.ltm`, `order_54.6.ltm`, `order_54.12.1G.8.ltm` | `derniers-ordres` | `boost`, `insight` |
 
 The presets `order-15.11.1` and `order-82.2` of `hammerfest-tas` have everything that these orders need. The orders 54.6 and 54.12.1G.8 have no preset yet. They need the same clock and options, so launch `order-82.2`.
 
@@ -34,8 +34,10 @@ hftas serve
 Launch the preset in another one:
 
 ```console
-hftas run -g derniers-ordres order-15.11.1
+hftas run -g derniers-ordres order-15.11.1 -o insight
 ```
+
+The option `insight` puts its number on each enemy. The run is the same without it.
 
 ## 3. Play the movie
 

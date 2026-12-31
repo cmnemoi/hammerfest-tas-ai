@@ -9,6 +9,7 @@ from order import (
     check_order,
     describe_entrance_of_the_order,
 )
+from run import read_run
 
 ORDER = ORDERS["15.11.1"]
 
@@ -38,6 +39,18 @@ def test_the_entrance_tells_the_fast_game_that_there_is_no_object_and_how_many_l
 
     assert entrance.startswith("level 15.11.1 options boost,noeffect igor 150.0 -201.0 ")
     assert entrance.endswith(" letters 0 rolls 0 shake 0.0 0.0 0.0 lives 12")
+
+
+def pressed_before_the_order(order):
+    way, _ = read_run(order.route).levels
+    return [hold.keys for hold in way.holds].count("X")
+
+
+@pytest.mark.parametrize("order", ORDERS.values(), ids=lambda order: order.name)
+def test_each_enemy_shows_its_number(order):
+    """The first press changes the outline around the next enemy for the numbers, and another would remove them."""
+    assert "insight" in read_run(order.route).options
+    assert pressed_before_the_order(order) == 1
 
 
 def played(*order, lives=12, score=0, level=ORDER.level):
