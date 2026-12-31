@@ -1,3 +1,4 @@
+from collections import Counter
 from unittest import TestCase
 
 from chain import Arrival, Chain, RouteRefusedByTheRealGame
@@ -8,7 +9,7 @@ class RecordingGame:
     def __init__(self, wait):
         self.wait = wait
         self.frames = 0
-        self.live = {0}
+        self.live = Counter([0])
 
     def play_all(self, continuations):
         return [self.play(one.start, sum(hold.frames for hold in one.holds)) for one in continuations]
@@ -16,7 +17,7 @@ class RecordingGame:
     def play(self, start, duration):
         assert start in self.live
         self.frames += duration
-        self.live.add(start + duration)
+        self.live[start + duration] += 1
         return Played([self.picture(frame) for frame in range(start + 1, start + duration + 1)], start + duration)
 
     def picture(self, frame):
@@ -31,7 +32,10 @@ class RecordingGame:
         }
 
     def forget(self, moment):
-        self.live.remove(moment)
+        assert self.live[moment] > 0
+        self.live[moment] -= 1
+        if not self.live[moment]:
+            del self.live[moment]
 
 
 def confirm(game, frames=305):
@@ -45,7 +49,7 @@ class TestTransition(TestCase):
             with self.subTest(wait=wait):
                 game = RecordingGame(wait)
                 arrival = confirm(game)
-                self.assertEqual(game.live, {305 + wait})
+                self.assertEqual(set(game.live), {305 + wait})
                 self.assertEqual(arrival.frames, 305 + wait)
                 self.assertIn(f"dice {305 + wait} ", arrival.entrance)
                 self.assertIn("friction 305 ", arrival.entrance)
@@ -56,4 +60,4 @@ class TestTransition(TestCase):
             game = RecordingGame(wait)
             with self.assertRaises(RouteRefusedByTheRealGame):
                 confirm(game, frames)
-            self.assertEqual(game.live, {0})
+            self.assertEqual(set(game.live), {0})
