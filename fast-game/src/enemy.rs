@@ -105,11 +105,12 @@ pub struct Enemy {
 }
 
 pub fn update(index: usize, stage: &mut Stage) {
-    let mut enemy = stage.enemies[index];
-    if !enemy.is_gone {
-        enemy.update(stage);
-        stage.enemies[index] = enemy;
+    if stage.enemies[index].is_gone {
+        return;
     }
+    let mut enemy = stage.enemies[index];
+    enemy.update(stage);
+    stage.enemies[index] = enemy;
 }
 
 /// Things touch each other when one of them enters a cell that the other occupies.

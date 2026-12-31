@@ -77,7 +77,10 @@ impl Stage<'_> {
         loop {
             let enemy_birth = self.enemies.get(next_enemy).map(|enemy| enemy.birth);
             let bomb_birth = self.bombs.get(next_bomb).map(|bomb| bomb.birth);
-            let next_birth = [enemy_birth, bomb_birth].into_iter().flatten().min();
+            let next_birth = match (enemy_birth, bomb_birth) {
+                (Some(enemy_birth), Some(bomb_birth)) => Some(enemy_birth.min(bomb_birth)),
+                (only_enemy, only_bomb) => only_enemy.or(only_bomb),
+            };
             if let Some(birth) = treasure_birth
                 && next_birth.is_none_or(|next| birth < next)
             {
