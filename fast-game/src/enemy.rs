@@ -417,9 +417,13 @@ impl Enemy {
         }
     }
 
-    /// Ice stops them.
-    pub fn disturbs_saws(&self) -> bool {
-        self.is_frozen()
+    /// Whether it is a block of ice fast enough to hurt what it runs into.
+    pub fn strikes(&self) -> bool {
+        self.is_frozen() && self.body.velocity.x.hypot(self.body.velocity.y) >= KNOCKING_SPEED
+    }
+
+    pub fn size(&self) -> Size {
+        self.look.size()
     }
 
     pub fn die_in_a_blast(&mut self, stage: &mut Stage) {
@@ -542,8 +546,7 @@ impl Traveller for Enemy {
                 stage.igor.die();
             }
             self.meet_the_spears(stage);
-            stage.breaks_an_unknown_rule |=
-                self.disturbs_saws() && saw::may_be_disturbed_from(self.body.position, stage);
+            saw::meet_enemy(self, stage);
             self.meet_other_enemies(stage);
             stage.enemies[self.number] = *self;
             bomb::meet_enemy(self.number, stage);

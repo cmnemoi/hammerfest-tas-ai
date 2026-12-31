@@ -1,14 +1,21 @@
 use crate::dice::Dice;
-use crate::enemy::DEADLY_REACH;
+use crate::enemy::{DEADLY_REACH, Enemy};
 use crate::geometry::{Cell, Position, Size};
 use crate::igor::Igor;
+use crate::keys::Direction;
 use crate::level::Level;
+use crate::particle::{Splinters, scatter, scatter_towards};
 use crate::stage::Stage;
 
 const SPEED: f64 = 3.0;
 const REACH_BELOW: f64 = 28.0;
-/// It turns on itself, so its size keeps changing: this is the largest.
+/// It turns on itself, so its size keeps changing between these two.
+const SMALLEST_SIZE: Size = Size { width: 38.0, height: 38.0 };
 const LARGEST_SIZE: Size = Size { width: 54.0, height: 54.0 };
+const STUN: f64 = 96.0;
+const SPLINTERS_WHEN_STUNNED: usize = 5;
+const SPLINTERS_WHEN_AWAKE: usize = 3;
+const ROLLS_FOR_THE_SHAKING_PICTURE: usize = 4;
 
 /// Goes round the platforms and kills Igor. The level can end without it.
 #[derive(Clone, Copy, Debug)]
@@ -19,6 +26,8 @@ pub struct Saw {
     support: Way,
     reach: f64,
     has_looked_for_igor: bool,
+    /// In cycles.
+    stun_left: f64,
 }
 
 /// One cell further, in one of the four directions.
@@ -69,15 +78,48 @@ impl Saw {
             support,
             reach: DEADLY_REACH,
             has_looked_for_igor: false,
+            stun_left: 0.0,
         })
     }
 
+    pub fn is_stunned(&self) -> bool {
+        self.stun_left > 0.0
+    }
+
+    /// What kills the others only stops it for a while.
+    fn stun(&mut self, stage: &mut Stage) {
+        if !self.is_stunned() {
+            let side = if self.way.columns < 0 { Direction::Left } else { Direction::Right };
+            scatter_towards(Some(side), Splinters::OfMetal, self.position, SPLINTERS_WHEN_STUNNED, stage);
+            let pebbles = stage.dice.roll(4) as usize;
+            scatter_towards(Some(side), Splinters::OfStone, self.position, pebbles, stage);
+        }
+        self.stun_left = STUN;
+    }
+
+    fn recover(&mut self, stage: &mut Stage) {
+        if stage.dice.roll(10) == 0 {
+            scatter(Splinters::Spark, self.position, 1, stage);
+        }
+        self.stun_left -= stage.clock.cycles_per_frame();
+        if !self.is_stunned() {
+            scatter(Splinters::OfStone, self.position, SPLINTERS_WHEN_AWAKE, stage);
+        }
+    }
+
     fn update(&mut self, stage: &mut Stage) {
+        if self.is_stunned() {
+            self.recover(stage);
+        }
         let is_igor_below = stage.choose_igor().y > self.position.y;
         self.reach = if is_igor_below { REACH_BELOW } else { DEADLY_REACH };
         if !self.has_looked_for_igor {
             stage.choose_igor();
             self.has_looked_for_igor = true;
+        }
+        if self.is_stunned() {
+            stage.dice.skip(ROLLS_FOR_THE_SHAKING_PICTURE);
+            return;
         }
         let left = self.position.cell();
         let stride = SPEED * stage.clock.cycles_per_frame();
@@ -90,16 +132,32 @@ impl Saw {
         }
     }
 
-    fn meet_everyone(&self, cell: Cell, stage: &mut Stage) {
+    fn meet_everyone(&mut self, cell: Cell, stage: &mut Stage) {
         if stage.igor.occupies(cell) && self.is_deadly_at(stage.igor.body.position) {
             stage.igor.die();
         }
         let disturbs_a_bomb =
             stage.bombs.iter().any(|bomb| bomb.occupies(cell) && self.may_touch(bomb.position()));
-        let is_disturbed = stage.enemies.iter().any(|enemy| {
-            enemy.disturbs_saws() && enemy.occupies(cell) && self.may_touch(enemy.body.position)
-        });
-        stage.breaks_an_unknown_rule |= disturbs_a_bomb || is_disturbed;
+        stage.breaks_an_unknown_rule |= disturbs_a_bomb;
+        for index in 0..stage.enemies.len() {
+            let enemy = stage.enemies[index];
+            if enemy.occupies(cell) {
+                self.meet_enemy(&enemy, stage);
+            }
+        }
+    }
+
+    /// Only a block of ice with some speed disturbs it.
+    fn meet_enemy(&mut self, enemy: &Enemy, stage: &mut Stage) {
+        if !enemy.strikes() {
+            return;
+        }
+        let position = enemy.body.position;
+        if self.position.overlaps(SMALLEST_SIZE, position, enemy.size()) {
+            self.stun(stage);
+        } else if self.position.overlaps(LARGEST_SIZE, position, enemy.size()) {
+            stage.breaks_an_unknown_rule = true;
+        }
     }
 
     fn follow_the_platform(&mut self, cell: Cell, level: &Level) {
@@ -124,7 +182,7 @@ impl Saw {
     }
 
     pub fn is_deadly_at(&self, position: Position) -> bool {
-        self.position.distance_to(position) <= self.reach
+        !self.is_stunned() && self.position.distance_to(position) <= self.reach
     }
 
     pub fn occupies(&self, cell: Cell) -> bool {
@@ -152,11 +210,26 @@ pub fn meet_igor(igor: &mut Igor, stage: &Stage) {
     }
 }
 
-/// A saw throws bombs away, and stops when ice hits it: these rules have not been written yet.
-pub fn may_be_disturbed_from(position: Position, stage: &Stage) -> bool {
-    stage.saws.iter().any(|saw| saw.occupies(position.cell()) && saw.may_touch(position))
+pub fn meet_enemy(enemy: &Enemy, stage: &mut Stage) {
+    let cell = enemy.body.position.cell();
+    change_those(|saw| saw.occupies(cell), stage, |saw, stage| saw.meet_enemy(enemy, stage));
 }
 
-pub fn is_any_within(radius: f64, center: Position, stage: &Stage) -> bool {
-    stage.saws.iter().any(|saw| saw.position.distance_to(center) <= radius)
+pub fn stun_those(are_hit: impl Fn(Position) -> bool, stage: &mut Stage) {
+    change_those(|saw| are_hit(saw.position), stage, Saw::stun);
+}
+
+fn change_those(are_chosen: impl Fn(&Saw) -> bool, stage: &mut Stage, change: impl Fn(&mut Saw, &mut Stage)) {
+    for index in 0..stage.saws.len() {
+        let mut saw = stage.saws[index];
+        if are_chosen(&saw) {
+            change(&mut saw, stage);
+            stage.saws[index] = saw;
+        }
+    }
+}
+
+/// A saw that is awake throws bombs away: this rule has not been written yet.
+pub fn may_be_disturbed_from(position: Position, stage: &Stage) -> bool {
+    stage.saws.iter().any(|saw| !saw.is_stunned() && saw.occupies(position.cell()) && saw.may_touch(position))
 }

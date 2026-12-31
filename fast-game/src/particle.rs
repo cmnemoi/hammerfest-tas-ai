@@ -4,11 +4,13 @@ use crate::body::{Body, Traveller, advance};
 use crate::clock::{Clock, Friction};
 use crate::dice::Dice;
 use crate::geometry::{CELL_SIZE, Position, Velocity};
+use crate::keys::Direction;
 use crate::stage::Stage;
 
 const MOST_PARTICLES: usize = 16;
 const SHORTEST_LIFE: f64 = 64.0;
 const EXTRA_LIFE: f64 = 64.0;
+const LIFE_OF_A_SPARK: f64 = 32.0;
 const SLOW_SPEED: f64 = 0.5;
 const WALL_BOUNCE: f64 = 0.5;
 const LOWEST_BOUNCE: f64 = 1.5;
@@ -16,7 +18,7 @@ const SCREEN_WIDTH: f64 = 400.0;
 const DUST_GRAINS: usize = 7;
 const ROLLS_PER_DUST_GRAIN: usize = 6;
 
-/// A splinter of ice. It harms nobody, but rolls dice when it appears, and more of them when the
+/// A splinter. It harms nobody, but rolls dice when it appears, and more of them when the
 /// screen is full of splinters.
 #[derive(Clone, Copy, Debug)]
 pub struct Particle {
@@ -32,20 +34,28 @@ pub struct Particle {
 pub enum Splinters {
     OfABomb,
     OfAnEnemy,
+    OfMetal,
+    OfStone,
+    Spark,
 }
 
 impl Splinters {
     fn bounce(self) -> f64 {
         match self {
-            Splinters::OfABomb => 0.6,
+            Splinters::OfABomb | Splinters::OfStone | Splinters::Spark => 0.6,
             Splinters::OfAnEnemy => 0.5,
+            Splinters::OfMetal => 0.3,
         }
+    }
+
+    fn come_in_several_shapes(self) -> bool {
+        self == Splinters::OfMetal
     }
 
     fn spread(self) -> f64 {
         match self {
-            Splinters::OfABomb => 1.0,
             Splinters::OfAnEnemy => 0.3,
+            _ => 1.0,
         }
     }
 }
@@ -89,7 +99,18 @@ pub fn catch_up(stage: &mut Stage) {
     stage.particles.when_last_moved = particles;
 }
 
-pub fn scatter(splinters: Splinters, origin: Position, mut count: usize, stage: &mut Stage) {
+pub fn scatter(splinters: Splinters, origin: Position, count: usize, stage: &mut Stage) {
+    scatter_towards(None, splinters, origin, count, stage);
+}
+
+/// All the splinters go to the same side when it is given.
+pub fn scatter_towards(
+    side: Option<Direction>,
+    splinters: Splinters,
+    origin: Position,
+    mut count: usize,
+    stage: &mut Stage,
+) {
     catch_up(stage);
     let mut particles = std::mem::take(&mut stage.particles.when_last_moved);
     let on_the_screen = Arc::make_mut(&mut particles);
@@ -105,6 +126,9 @@ pub fn scatter(splinters: Splinters, origin: Position, mut count: usize, stage: 
         }
         if origin.x >= SCREEN_WIDTH - CELL_SIZE {
             goes_left = true;
+        }
+        if let Some(side) = side {
+            goes_left = side == Direction::Left;
         }
         if let Some(plan) = &mut particle.plan {
             plan.x = if goes_left { -plan.x.abs() } else { plan.x.abs() };
@@ -137,13 +161,19 @@ impl Particle {
         let life_left = SHORTEST_LIFE + EXTRA_LIFE * f64::from(dice.roll(100)) / 100.0;
         let rise = f64::from(dice.roll(65)) / 10.0 + 1.5;
         let drift = (1.0 + f64::from(dice.roll(50)) / 10.0) * dice.roll_a_side();
+        if splinters.come_in_several_shapes() {
+            dice.skip(1);
+        }
         let _scale = dice.roll(50);
         let _rotation = dice.roll(360);
+        if splinters == Splinters::OfMetal {
+            let _final_scale = dice.roll(40);
+        }
         Particle {
             body: Body { ignores_friction: true, ..Body::at(origin.lowered(-1.0)) },
             plan: Some(Velocity { x: drift * splinters.spread(), y: -rise }),
             bounce: splinters.bounce(),
-            life_left,
+            life_left: if splinters == Splinters::Spark { LIFE_OF_A_SPARK } else { life_left },
             ignores_walls_above: origin.y,
             is_gone: false,
         }

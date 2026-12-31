@@ -150,6 +150,11 @@ fn igor_dies_when_he_touches_a_saw() {
 }
 
 #[test]
+fn a_blast_stuns_a_saw_for_a_while() {
+    replay_of("a_blast_stunning_a_saw").is_exactly_like_the_real_game();
+}
+
+#[test]
 fn enemies_die_when_they_touch_a_spear() {
     replay_of("an_enemy_dying_on_a_spear").is_exactly_like_the_real_game();
 }

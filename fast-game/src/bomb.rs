@@ -183,7 +183,7 @@ impl Bomb {
                 stage.enemies[index] = enemy;
             }
         }
-        stage.breaks_an_unknown_rule |= saw::is_any_within(BLAST_RADIUS, self.body.position, stage);
+        saw::stun_those(|position| self.blows(position), stage);
         stage.breaks_an_unknown_rule |= stage.level.has_a_secret_to_blow_up(self.body.position, BLAST_RADIUS);
         if self.kind.scatters_ice() {
             let count = stage.dice.roll(2) as usize + 2;
@@ -220,10 +220,13 @@ impl Bomb {
     }
 
     /// A bomb on the ground spares those who are under its platform.
-    fn reaches(&self, enemy: &Enemy) -> bool {
-        let position = enemy.body.position;
+    fn blows(&self, position: Position) -> bool {
         let is_under_the_platform = self.body.is_stable && position.y > self.body.position.y + CELL_SIZE;
-        !enemy.is_gone && !is_under_the_platform && position.distance_to(self.body.position) <= BLAST_RADIUS
+        !is_under_the_platform && position.distance_to(self.body.position) <= BLAST_RADIUS
+    }
+
+    fn reaches(&self, enemy: &Enemy) -> bool {
+        !enemy.is_gone && self.blows(enemy.body.position)
     }
 }
 
