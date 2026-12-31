@@ -43,7 +43,7 @@ def _with_the_order_done_by(route: Route, run: Run) -> Run:
 
 
 def find_routes(order: Order, entrance: str, rounds: int, seed: int) -> list[Route]:
-    command = [FIND_ORDER, order.level_file, rounds, ROUTES_PLAYED_IN_THE_REAL_GAME, seed]
+    command = [FIND_ORDER, order.name, order.level_file, rounds, ROUTES_PLAYED_IN_THE_REAL_GAME, seed]
     return read_routes(
         subprocess.run([*map(str, command)], input=entrance, stdout=subprocess.PIPE, text=True, check=True).stdout
     )

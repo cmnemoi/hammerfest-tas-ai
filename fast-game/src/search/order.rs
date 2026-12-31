@@ -1,15 +1,19 @@
 //! Looks for a way to do an order: the enemies must die as they appear, then Igor takes the big crystal.
 //!
-//! Only the order 15.11.1 is known, by `strawberry_throw`. The rest is the same for every order.
+//! Each order needs its own strategy: `strawberry_throw` does 15.11.1, and `kiwi_throws` does 82.2. The rest is
+//! the same for every order.
 
 mod crystal;
 mod deaths;
 mod evolution;
+mod kiwi_throws;
 mod strawberry_throw;
 #[cfg(test)]
 mod the_order_in_the_real_game;
 
+use std::fmt;
 use std::iter::repeat_n;
+use std::str::FromStr;
 
 use super::{FIRST_DICE, LARGEST_DICE, Route, in_parallel, keep_the_quickest};
 use crate::dice::Dice;
@@ -49,6 +53,37 @@ const CATCH: Evolution = Evolution {
     frames_after_the_peak: LONGEST_CATCH,
 };
 
+/// The orders that the search knows how to do.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum KnownOrder {
+    StrawberryThenLitchis,
+    KiwiAmongLitchis,
+}
+
+/// The names that the contrée gives to them.
+impl FromStr for KnownOrder {
+    type Err = UnknownOrder;
+
+    fn from_str(name: &str) -> Result<KnownOrder, UnknownOrder> {
+        match name {
+            "15.11.1" => Ok(KnownOrder::StrawberryThenLitchis),
+            "82.2" => Ok(KnownOrder::KiwiAmongLitchis),
+            unknown => Err(UnknownOrder(unknown.to_owned())),
+        }
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct UnknownOrder(String);
+
+impl fmt::Display for UnknownOrder {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(formatter, "the order {} has no strategy yet", self.0)
+    }
+}
+
+impl std::error::Error for UnknownOrder {}
+
 #[derive(Clone, Copy, Debug)]
 pub struct OrderEffort {
     pub rounds: usize,
@@ -59,11 +94,23 @@ pub struct OrderEffort {
 
 /// The quickest ways to do the order and take the crystal, from the quickest one. The same effort
 /// always finds the same ones.
-pub fn find_order_routes(level: &Level, entrance: Entrance, effort: OrderEffort) -> Vec<Route> {
+pub fn find_order_routes(
+    order: KnownOrder,
+    level: &Level,
+    entrance: Entrance,
+    effort: OrderEffort,
+) -> Vec<Route> {
     let start = Game::start(level, entrance);
     let mut dice = Dice::with_state(FIRST_DICE + effort.seed);
-    let throws = find_throws(&start, effort.rounds, &mut dice);
-    let orders = find_orders(&start, throws, &mut dice);
+    let mut orders = match order {
+        KnownOrder::StrawberryThenLitchis => {
+            let throws = find_throws(&start, effort.rounds, &mut dice);
+            find_orders(&start, throws, &mut dice)
+        }
+        KnownOrder::KiwiAmongLitchis => kiwi_throws::find_orders(&start, effort.rounds, &mut dice),
+    };
+    orders.sort_by_key(Vec::len);
+    orders.truncate(ORDERS_KEPT);
     let mut routes = in_every_search(&mut dice, |mut dice| {
         pick(&orders, &mut dice).and_then(|order| catch_the_crystal(&start, order, CATCH, &mut dice))
     });
@@ -192,6 +239,12 @@ mod tests {
     use the_order_in_the_real_game::{keys_played, start};
 
     const FRAMES_OF_THE_ORDER: usize = 628;
+
+    #[test]
+    fn an_order_without_strategy_is_refused() {
+        assert_eq!("82.2".parse(), Ok(KnownOrder::KiwiAmongLitchis));
+        assert_eq!("82.3".parse::<KnownOrder>(), Err(UnknownOrder("82.3".to_owned())));
+    }
 
     fn dice() -> Dice {
         Dice::with_state(FIRST_DICE)

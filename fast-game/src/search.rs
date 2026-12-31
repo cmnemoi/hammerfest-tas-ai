@@ -34,7 +34,7 @@ use deadline::Deadline;
 use exploration::{Exploration, Findings};
 pub use heuristics::Heuristics;
 use heuristics::Share;
-pub use order::{OrderEffort, find_order_routes};
+pub use order::{KnownOrder, OrderEffort, UnknownOrder, find_order_routes};
 use paths::Paths;
 use taste::Taste;
 
