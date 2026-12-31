@@ -1,0 +1,93 @@
+"""Writes the run as a libTAS movie.
+
+The clock of libTAS runs while Ruffle loads the game, and the dice take their seed from the clock at
+the first roll. So the clock has to start earlier than the seed, by the time that loading takes.
+
+Usage: libtas_movie.py MOVIE.ltm
+"""
+
+import io
+import sys
+import tarfile
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
+
+from run import ROUTE, Run, keys_of, read_run
+
+FRAMES_PER_SECOND = 40
+MICROSECONDS_OF_LOADING = 100_000
+"""Measured with Ruffle 0.8.0 and libTAS 1.4.8: the first roll comes at the 4th frame."""
+FRAMES_BEFORE_THE_CLICK = 200
+FRAMES_BEFORE_THE_KEYS = FRAMES_BEFORE_THE_CLICK + 2
+CODES = {"L": "ff51", "U": "ff52", "R": "ff53", "D": "ff54", "S": "20"}
+MOUSE_ON_PLAY = "|M210:260:A:.....:0|"
+CLICK_ON_PLAY = "|M210:260:A:1....:0|"
+CALLS_TO_THE_CLOCK_BEFORE_IT_ADVANCES = 2000
+"""The clock then advances by 1 ms, to wake up a game that waits. Ruffle makes more or less than 100 calls
+per frame from one time to another: with so few, the same movie does not always play the same."""
+
+
+def clock_at_the_launch(run: Run) -> int:
+    """In microseconds since 1970."""
+    return run.time_of_the_first_roll - MICROSECONDS_OF_LOADING
+
+
+def frames_of(run: Run) -> list[str]:
+    """What is held at each frame, as libTAS writes it."""
+    menu = [MOUSE_ON_PLAY] * FRAMES_BEFORE_THE_KEYS
+    menu[FRAMES_BEFORE_THE_CLICK] = CLICK_ON_PLAY
+    return menu + [_frame(hold.keys) for hold in keys_of(run.levels) for _ in range(hold.frames)]
+
+
+def write_movie(run: Run, movie: Path) -> None:
+    frames = frames_of(run)
+    contents = {
+        "config.ini": _settings(len(frames), clock_at_the_launch(run)),
+        "inputs": "".join(f"{frame}\n" for frame in frames),
+        "annotations.txt": "",
+        "editor.ini": "",
+    }
+    with tarfile.open(movie, "w:gz") as archive:
+        for name, text in contents.items():
+            entry = tarfile.TarInfo(name)
+            entry.size = len(text.encode())
+            archive.addfile(entry, io.BytesIO(text.encode()))
+
+
+def _frame(keys: str) -> str:
+    codes = ":".join(CODES[key] for key in keys)
+    return f"|K{codes}{MOUSE_ON_PLAY}" if codes else MOUSE_ON_PLAY
+
+
+def _settings(frame_count: int, clock: int) -> str:
+    seconds, microseconds = divmod(clock, 1_000_000)
+    general = {
+        "game_name": "ruffle",
+        "frame_count": frame_count,
+        "mouse_support": "true",
+        "nb_controllers": 0,
+        "initial_time_sec": seconds,
+        "initial_time_nsec": microseconds * 1000,
+        "framerate_num": FRAMES_PER_SECOND,
+        "framerate_den": 1,
+        "rerecord_count": 0,
+        "auto_restart": "false",
+        "variable_framerate": "false",
+    }
+    time_tracking = {"clock_gettime_monotonic": CALLS_TO_THE_CLOCK_BEFORE_IT_ADVANCES}
+    return _section("General", general) + _section("mainthread_timetrack", time_tracking)
+
+
+def _section(name: str, settings: dict[str, str | int]) -> str:
+    return "\n".join([f"[{name}]", *(f"{key}={value}" for key, value in settings.items()), "", ""])
+
+
+def main(movie: Path) -> None:
+    run = read_run(ROUTE)
+    write_movie(run, movie)
+    clock = datetime(1970, 1, 1, tzinfo=UTC) + timedelta(microseconds=clock_at_the_launch(run))
+    print(f"{movie}: {len(frames_of(run))} frames, clock at the launch {clock.isoformat(timespec='microseconds')}")
+
+
+if __name__ == "__main__":
+    main(Path(sys.argv[1]))

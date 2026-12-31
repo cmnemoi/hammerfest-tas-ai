@@ -30,7 +30,22 @@ So each search minimises the frame where Igor leaves the level.
 ## Results
 
 The route goes through level 0 then levels 10 to 19 in one go in the real game, without any savestate.
-Levels 20 and up are not done, and nothing has been checked in libTAS yet.
+Levels 20 and up are not done. The run plays the same in libTAS 1.4.8 with Ruffle 0.8.0 as in the
+simulator: same dice and same place of Igor at each of the 3288 frames.
+
+## Play the route in libTAS
+
+```sh
+python tas/libtas_movie.py build/libtas/run.ltm
+```
+
+It prints the clock that libTAS must have at the launch: it is 100 ms before the seed of the dice, kept in
+`tas/route.json`, because the clock runs while the game loads. In `hammerfest-tas`, this is the `clock` of the
+preset. The first 202 frames of the movie are the menu.
+
+The movie asks for 40 frames per second, and for `clock_gettime() monotonic` time tracking with a threshold of
+2000. The box in the settings of libTAS sets it to 100: the clock then sometimes advances by itself, and the
+same movie does not always play the same.
 
 | Level | Frames | Record |
 |---|---|---|
