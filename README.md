@@ -29,8 +29,8 @@ So each search minimises the frame where Igor leaves the level.
 
 ## Results
 
-The route goes through level 0 then levels 10 to 15 in one go in the real game, without any savestate.
-The next levels are not done, and nothing has been checked in libTAS yet.
+The route goes through level 0 then levels 10 to 19 in one go in the real game, without any savestate.
+Levels 20 and up are not done, and nothing has been checked in libTAS yet.
 
 | Level | Frames | Record |
 |---|---|---|
@@ -40,6 +40,10 @@ The next levels are not done, and nothing has been checked in libTAS yet.
 | 13 | 357 | 358 |
 | 14 | 192 | 295 |
 | 15 | 224 | 350 |
+| 16 | 349 | 479 |
+| 17 | 314 | 393 |
+| 18 | 209 | 329 |
+| 19 | 199 | 485 |
 
 A second is 40 frames. Frames count from the moment the level becomes playable.
 
