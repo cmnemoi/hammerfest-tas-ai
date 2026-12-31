@@ -14,7 +14,7 @@ from pathlib import Path
 from entrance import Entrance, describe_arrival
 from game_files import DERNIERS_ORDRES, prepare
 from real_game import Hold, Picture, RealGame
-from run import keys_of, read_run
+from run import Run, keys_of, read_run
 from scene import GAME, IGOR
 
 ROUTE = Path(__file__).with_name("order_15.11.1.json")
@@ -94,15 +94,18 @@ def describe_entrance_of_the_order(entrance: Entrance) -> str:
     return f"{arrival} lives {entrance.just_before_the_level['lives']:.0f}"
 
 
-def main() -> None:
-    run = read_run(ROUTE)
+def play_order(run: Run) -> OrderDone:
+    """In the real game, from the menu."""
     with RealGame(
         prepare(run.options, DERNIERS_ORDRES),
         watched=WATCHED,
         time_of_the_first_roll=run.time_of_the_first_roll,
     ) as game:
-        pictures = game.play(game.beginning, keys_of(run.levels)).pictures
-    done = check_order(pictures)
+        return check_order(game.play(game.beginning, keys_of(run.levels)).pictures)
+
+
+def main() -> None:
+    done = play_order(read_run(ROUTE))
     for death in done.deaths:
         print(f"frame {death.frame}: enemy {death.enemy} dies")
     print(f"frame {done.frames_until_the_crystal}: Igor takes the crystal, {POINTS_OF_THE_CRYSTAL:,} points")

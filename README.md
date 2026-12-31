@@ -79,6 +79,16 @@ python tas/order.py                                       # play the order 15.11
 python video/film_run.py build/order_15.11.1.mp4 --order  # film it
 ```
 
+This looks for a quicker way, with the entrance of the current one:
+
+```sh
+(cd fast-game && cargo build --release)
+python tas/find_order.py 30 1    # 30 rounds with the seed 1, 12 minutes on 4 cores
+```
+
+Only an order that the real game confirms, and that is quicker, replaces `tas/order_15.11.1.json`. One part of the
+search knows this level: `fast-game/src/search/order/strawberry_throw.rs`. Another order needs its own.
+
 The order 15.11.1 is done in 632 frames, 15.8 seconds, with real keys and without losing a life.
 `analysis/orders/15.11.1.md` tells how.
 
