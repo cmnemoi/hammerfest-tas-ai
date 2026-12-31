@@ -81,6 +81,12 @@ def quickest_routes(level: int, entrances: Sequence[str], program: Path) -> list
         ]
 
 
+def without_the_first_frame(route: Route) -> list[Hold]:
+    """A scene starts when the first frame of the level is over: Igor was above the screen, where he obeys no key."""
+    first, *others = route
+    return [Hold(first.keys, first.frames - 1), *others] if first.frames > 1 else others
+
+
 def keys_at_each_frame(holds: Sequence[Hold]) -> list[str]:
     return [hold.keys for hold in holds for _ in range(hold.frames)]
 
@@ -113,7 +119,7 @@ def record(
         if find_routes:
             routes = quickest_routes(level, [entrance for _, entrance in starts], find_routes)
             starts = [start for start, route in zip(starts, routes, strict=True) if route]
-            scripts = [list(route) for route in routes if route]
+            scripts = [without_the_first_frame(route) for route in routes if route]
         scenes = [Continuation(moment, holds) for (moment, _), holds in zip(starts, scripts, strict=True)]
         for number, played in enumerate(game.play_all(scenes)):
             moment, entrance = starts[number]
