@@ -77,7 +77,7 @@ impl Route {
 /// The quickest routes found, from the quickest one. The same effort always finds the same ones.
 pub fn find_routes(level: &Level, entrance: Entrance, effort: Effort) -> Vec<Route> {
     let start = Game::start(level, entrance);
-    let paths = Paths::of(level);
+    let paths = Paths::of(level, effort.heuristics.jumps_from_the_ground);
     let mut search = Search::starting(&paths, effort);
     for _ in 0..effort.rounds {
         let explorations = search.next_round(Deadline::NEVER);
@@ -106,7 +106,7 @@ pub fn find_routes_within(
     let end = Deadline::after(computing);
     let end_of_the_explorations = Deadline::after(computing.mul_f64(PART_OF_THE_TIME_FOR_EXPLORING));
     let start = Game::start(level, entrance);
-    let paths = Paths::of(level);
+    let paths = Paths::of(level, effort.heuristics.jumps_from_the_ground);
     let mut search = Search::starting(&paths, effort);
     while !end_of_the_explorations.has_passed() {
         let explorations = search.next_round(end_of_the_explorations);

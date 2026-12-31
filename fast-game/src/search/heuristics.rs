@@ -3,7 +3,7 @@
 use std::{fmt, str::FromStr};
 
 /// How many tastes in a hundred follow a guess.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Share(i32);
 
 impl Share {
@@ -16,8 +16,8 @@ impl Share {
     }
 }
 
-/// None is on by default: a guess is used only once it has passed the bench.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+/// A guess is used for the run only once it has passed the bench: see `Heuristics::PROVEN`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Heuristics {
     /// A frozen enemy is a weapon against the others.
     pub surf: Share,
@@ -25,6 +25,8 @@ pub struct Heuristics {
     pub bombs_for_nothing: Share,
     /// Igor or his bomb waits where the enemies are about to be.
     pub foresight: Share,
+    /// Igor cannot jump from the void to come back to the enemies.
+    pub jumps_from_the_ground: bool,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -34,7 +36,7 @@ impl fmt::Display for UnknownHeuristic {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(
             formatter,
-            "unknown heuristic {}: use surf, bombs_for_nothing or foresight, with a share like surf:50",
+            "unknown heuristic {}: use surf, bombs_for_nothing, foresight or jumps_from_the_ground, with a share like surf:50",
             self.0
         )
     }
@@ -43,8 +45,14 @@ impl fmt::Display for UnknownHeuristic {
 impl std::error::Error for UnknownHeuristic {}
 
 impl Heuristics {
-    pub const NONE: Heuristics =
-        Heuristics { surf: Share::NONE, bombs_for_nothing: Share::NONE, foresight: Share::NONE };
+    /// Those that have passed the bench.
+    pub const PROVEN: Heuristics = Heuristics { foresight: Share::ALL, ..Heuristics::NONE };
+    pub const NONE: Heuristics = Heuristics {
+        surf: Share::NONE,
+        bombs_for_nothing: Share::NONE,
+        foresight: Share::NONE,
+        jumps_from_the_ground: false,
+    };
 }
 
 impl FromStr for Heuristics {
@@ -52,7 +60,7 @@ impl FromStr for Heuristics {
 
     /// Reads `surf,bombs_for_nothing:50`, or `-` for none.
     fn from_str(text: &str) -> Result<Heuristics, UnknownHeuristic> {
-        let mut heuristics = Heuristics::default();
+        let mut heuristics = Heuristics::NONE;
         for word in text.split(',').filter(|word| *word != "-") {
             let unknown = || UnknownHeuristic(word.to_owned());
             let (name, share) = match word.split_once(':') {
@@ -62,6 +70,7 @@ impl FromStr for Heuristics {
             match name {
                 "surf" => heuristics.surf = share,
                 "bombs_for_nothing" => heuristics.bombs_for_nothing = share,
+                "jumps_from_the_ground" => heuristics.jumps_from_the_ground = true,
                 "foresight" => heuristics.foresight = share,
                 _ => return Err(unknown()),
             }
@@ -76,8 +85,8 @@ mod tests {
 
     #[test]
     fn a_guess_that_is_not_named_is_off() {
-        assert_eq!("-".parse(), Ok(Heuristics::default()));
-        assert_eq!("surf".parse(), Ok(Heuristics { surf: Share::ALL, ..Heuristics::default() }));
+        assert_eq!("-".parse(), Ok(Heuristics::NONE));
+        assert_eq!("surf".parse(), Ok(Heuristics { surf: Share::ALL, ..Heuristics::NONE }));
     }
 
     #[test]
