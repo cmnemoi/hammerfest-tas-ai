@@ -170,7 +170,7 @@ fn a_frozen_kiwi_knocks_litchis_above_a_hole_as_in_the_order_82_2() {
 }
 
 #[test]
-fn black_bombs_lift_litchis_above_a_wall_as_in_the_order_54_6() {
+fn a_black_bomb_pushes_litchis_through_a_wall_as_in_the_order_54_6() {
     replay_of("the_order_54_6").is_exactly_like_the_real_game();
 }
 

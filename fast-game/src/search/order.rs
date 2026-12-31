@@ -1,8 +1,9 @@
 //! Looks for a way to do an order: the enemies must die as they appear, then Igor takes the big crystal.
 //!
-//! Each order needs its own strategy: `strawberry_throw` does 15.11.1, and `kiwi_throws` does 82.2. The rest is
-//! the same for every order.
+//! Each order needs its own strategy: `strawberry_throw` does 15.11.1, `kiwi_throws` does 82.2, and
+//! `black_bombs` does 54.6. The rest is the same for every order.
 
+mod black_bombs;
 mod crystal;
 mod deaths;
 mod evolution;
@@ -58,6 +59,7 @@ const CATCH: Evolution = Evolution {
 pub enum KnownOrder {
     StrawberryThenLitchis,
     KiwiAmongLitchis,
+    LitchisBesideTheWall,
 }
 
 /// The names that the contrée gives to them.
@@ -68,6 +70,7 @@ impl FromStr for KnownOrder {
         match name {
             "15.11.1" => Ok(KnownOrder::StrawberryThenLitchis),
             "82.2" => Ok(KnownOrder::KiwiAmongLitchis),
+            "54.6" => Ok(KnownOrder::LitchisBesideTheWall),
             unknown => Err(UnknownOrder(unknown.to_owned())),
         }
     }
@@ -108,6 +111,7 @@ pub fn find_order_routes(
             find_orders(&start, throws, &mut dice)
         }
         KnownOrder::KiwiAmongLitchis => kiwi_throws::find_orders(&start, effort.rounds, &mut dice),
+        KnownOrder::LitchisBesideTheWall => black_bombs::find_orders(&start, effort.rounds, &mut dice),
     };
     orders.sort_by_key(Vec::len);
     orders.truncate(ORDERS_KEPT);
@@ -243,6 +247,7 @@ mod tests {
     #[test]
     fn an_order_without_strategy_is_refused() {
         assert_eq!("82.2".parse(), Ok(KnownOrder::KiwiAmongLitchis));
+        assert_eq!("54.6".parse(), Ok(KnownOrder::LitchisBesideTheWall));
         assert_eq!("82.3".parse::<KnownOrder>(), Err(UnknownOrder("82.3".to_owned())));
     }
 
