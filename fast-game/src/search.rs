@@ -32,6 +32,7 @@ use taste::Taste;
 
 const CHOICES: [&str; 14] = ["-", "L", "R", "U", "LU", "RU", "S", "LS", "RS", "LUS", "RUS", "D", "LD", "RD"];
 const FIRST_DICE: u32 = 20_190_610;
+const ROLL_FOR_THE_JUMPS: u32 = 0x2545_f491;
 const LARGEST_DICE: i32 = i32::MAX;
 const PART_OF_THE_TIME_FOR_EXPLORING: f64 = 0.8;
 const IMPROVEMENTS_IN_A_ROW: usize = 100;
@@ -77,7 +78,7 @@ impl Route {
 /// The quickest routes found, from the quickest one. The same effort always finds the same ones.
 pub fn find_routes(level: &Level, entrance: Entrance, effort: Effort) -> Vec<Route> {
     let start = Game::start(level, entrance);
-    let paths = Paths::of(level, effort.heuristics.jumps_from_the_ground);
+    let paths = [false, true].map(|jumps_only_from_the_ground| Paths::of(level, jumps_only_from_the_ground));
     let mut search = Search::starting(&paths, effort);
     for _ in 0..effort.rounds {
         let explorations = search.next_round(Deadline::NEVER);
@@ -106,7 +107,7 @@ pub fn find_routes_within(
     let end = Deadline::after(computing);
     let end_of_the_explorations = Deadline::after(computing.mul_f64(PART_OF_THE_TIME_FOR_EXPLORING));
     let start = Game::start(level, entrance);
-    let paths = Paths::of(level, effort.heuristics.jumps_from_the_ground);
+    let paths = [false, true].map(|jumps_only_from_the_ground| Paths::of(level, jumps_only_from_the_ground));
     let mut search = Search::starting(&paths, effort);
     while !end_of_the_explorations.has_passed() {
         let explorations = search.next_round(end_of_the_explorations);
@@ -131,14 +132,15 @@ fn without_needless_bombs(routes: Vec<Route>, start: &Game) -> Vec<Route> {
 
 /// What is known so far, and what to explore next.
 struct Search<'level> {
-    paths: &'level Paths,
+    /// With jumps from anywhere, then only from the ground.
+    paths: &'level [Paths; 2],
     effort: Effort,
     dice: Dice,
     routes: Vec<Route>,
 }
 
 impl<'level> Search<'level> {
-    fn starting(paths: &'level Paths, effort: Effort) -> Search<'level> {
+    fn starting(paths: &'level [Paths; 2], effort: Effort) -> Search<'level> {
         let dice = Dice::with_state(FIRST_DICE + effort.seed);
         Search { paths, effort, dice, routes: Vec::new() }
     }
@@ -147,7 +149,7 @@ impl<'level> Search<'level> {
         let Effort { heuristics, games_kept, longest_route, explorations_in_a_round, .. } = self.effort;
         (0..explorations_in_a_round)
             .map(|_| Exploration {
-                paths: self.paths,
+                paths: &self.paths[usize::from(self.jumps_only_from_the_ground())],
                 taste: Taste::pick(heuristics, &mut self.dice),
                 games_kept,
                 longest_route: self.routes.first().map_or(longest_route, Route::frames),
@@ -155,6 +157,12 @@ impl<'level> Search<'level> {
                 deadline,
             })
             .collect()
+    }
+
+    /// This roll is apart, so that the searches measured before this guess was written stay the same.
+    fn jumps_only_from_the_ground(&self) -> bool {
+        let mut dice = Dice::with_state(self.dice.state() ^ ROLL_FOR_THE_JUMPS);
+        self.effort.heuristics.jumps_from_the_ground.includes(dice.roll(100) + 1)
     }
 
     fn learn(&mut self, routes: impl IntoIterator<Item = Route>) {

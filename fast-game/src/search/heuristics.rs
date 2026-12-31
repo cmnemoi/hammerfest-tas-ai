@@ -26,7 +26,7 @@ pub struct Heuristics {
     /// Igor or his bomb waits where the enemies are about to be.
     pub foresight: Share,
     /// Igor cannot jump from the void to come back to the enemies.
-    pub jumps_from_the_ground: bool,
+    pub jumps_from_the_ground: Share,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -51,7 +51,7 @@ impl Heuristics {
         surf: Share::NONE,
         bombs_for_nothing: Share::NONE,
         foresight: Share::NONE,
-        jumps_from_the_ground: false,
+        jumps_from_the_ground: Share::NONE,
     };
 }
 
@@ -70,7 +70,7 @@ impl FromStr for Heuristics {
             match name {
                 "surf" => heuristics.surf = share,
                 "bombs_for_nothing" => heuristics.bombs_for_nothing = share,
-                "jumps_from_the_ground" => heuristics.jumps_from_the_ground = true,
+                "jumps_from_the_ground" => heuristics.jumps_from_the_ground = share,
                 "foresight" => heuristics.foresight = share,
                 _ => return Err(unknown()),
             }
