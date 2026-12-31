@@ -73,7 +73,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          submodules: true # hammerfest-tas knows how to launch libTAS.
+          submodules: recursive # hammerfest-tas knows how to launch libTAS, and its levels name the enemies.
       - name: Look for the film of this route
         id: film
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
