@@ -41,6 +41,8 @@ pub enum WayOut {
     #[default]
     Bottom,
     Portal,
+    /// The special object of the level, when it is one.
+    Umbrella,
 }
 
 pub fn takes_igor(stage: &mut Stage) -> bool {

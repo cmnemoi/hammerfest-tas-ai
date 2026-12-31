@@ -42,6 +42,14 @@ fn igor_leaves_a_level_without_enemies_by_falling_out_of_it() {
 }
 
 #[test]
+fn a_green_umbrella_takes_igor_three_levels_further() {
+    let replay = replay_of("a_green_umbrella");
+
+    replay.is_exactly_like_the_real_game();
+    replay.igor_skips_levels(3);
+}
+
+#[test]
 fn igor_enters_a_level_with_the_speed_of_his_last_jump() {
     replay_of("entering_while_jumping").is_exactly_like_the_real_game();
 }

@@ -40,6 +40,7 @@ mod spear;
 mod special_object;
 mod stage;
 mod torch;
+mod treasure;
 mod tuberculoz;
 
 pub use bat::{Bat, Guard};
@@ -57,4 +58,5 @@ pub use search::{
     find_routes_within, finish_otherwise,
 };
 pub use shaking::Shaking;
+pub use treasure::{ODDS, Treasure, treasure_of};
 pub use tuberculoz::Tuberculoz;

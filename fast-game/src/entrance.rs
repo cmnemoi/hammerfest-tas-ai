@@ -120,6 +120,7 @@ fn read_way_out(text: &str) -> Result<WayOut, UnreadableEntrance> {
     match words_after("leaves_by", text) {
         Err(_) => Ok(WayOut::Bottom),
         Ok(["portal"]) => Ok(WayOut::Portal),
+        Ok(["umbrella"]) => Ok(WayOut::Umbrella),
         Ok([_]) => Err(UnreadableEntrance::Unreadable("leaves_by")),
     }
 }

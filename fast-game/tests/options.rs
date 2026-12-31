@@ -26,13 +26,9 @@ fn an_option_whose_rules_are_not_known_is_refused() {
 }
 
 #[test]
-fn a_run_with_the_objects_that_help_igor_is_refused() {
-    let error = "nightmare,boost".parse::<Options>().unwrap_err();
-
-    assert_eq!(
-        error.to_string(),
-        "the objects that help Igor are not known: the option noeffect must remove them"
-    );
+fn the_objects_have_effects_unless_the_player_refuses_them() {
+    assert!("nightmare,boost".parse::<Options>().unwrap().objects_have_effects);
+    assert!(!"nightmare,boost,noeffect".parse::<Options>().unwrap().objects_have_effects);
 }
 
 #[test]

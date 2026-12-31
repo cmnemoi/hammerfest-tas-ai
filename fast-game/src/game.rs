@@ -20,6 +20,7 @@ use crate::scripted_objects::{self, ScriptedObjects};
 use crate::special_object::{self, SpecialObjects};
 use crate::stage::{Birth, Stage};
 use crate::torch::Torch;
+use crate::treasure::{self, Treasure};
 use crate::tuberculoz::Tuberculoz;
 use crate::tuberculoz::trophies::{self, Trophies};
 use crate::{ball_of_fire, bomb, letters, piece, shot, tuberculoz};
@@ -27,7 +28,7 @@ use crate::{ball_of_fire, bomb, letters, piece, shot, tuberculoz};
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Outcome {
     Playing,
-    /// Igor fell out of the level after its last enemy, or took its door.
+    /// Igor fell out of the level after its last enemy, or took its door or an umbrella.
     Left,
     Died,
     /// The real game goes on, but this one does not know the rules of what has just happened.
@@ -46,7 +47,9 @@ impl<'level> Game<'level> {
             Clock::entering_a_level(entrance.cycles_per_frame, entrance.cycles_per_frame_before_transition);
         let mut dice = Dice::with_state(entrance.dice);
         letters::draw(entrance.letters_to_draw, &mut dice);
-        dice.skip(entrance.rolls_for_the_items);
+        let gives_items = entrance.rolls_for_the_items > 0;
+        let treasure = gives_items.then(|| Treasure::draw(level, &mut dice)).flatten();
+        dice.skip(entrance.rolls_for_the_items - treasure.map_or(0, |_| treasure::ROLLS));
         let Crowd { enemies, saws, spears_that_have_not_looked_for_igor } =
             crowd::appear(level, entrance.options.anger_of_the_enemies_at_first(), &mut dice);
         let tuberculoz = entrance.has_tuberculoz.then(|| Tuberculoz::arriving(&mut dice));
@@ -80,7 +83,7 @@ impl<'level> Game<'level> {
             shots: Vec::new(),
             pieces: Vec::new(),
             ball_of_fire: None,
-            gifts: (entrance.rolls_for_the_items > 0).then_some(Gifts::TO_COME),
+            gifts: (entrance.rolls_for_the_items > 0).then(|| Gifts::hiding(treasure)),
             glint: level.has_a_glint().then_some(Glint::ToHang),
             is_portal_open: false,
             way_out: entrance.way_out,
@@ -118,10 +121,15 @@ impl<'level> Game<'level> {
         glasses::let_igor_take_them(stage);
         trophies::count_the_dead(stage);
         stage.breaks_an_unknown_rule |= special_object::is_igor_near_one(stage);
+        if self.levels_skipped().is_some() {
+            self.outcome = Outcome::Left;
+            return;
+        }
+        let stage = &mut self.stage;
         if igor.body.is_below_the_screen() {
             self.outcome = match (stage.is_clear(), stage.way_out) {
                 (true, WayOut::Bottom) => Outcome::Left,
-                (true, WayOut::Portal) => Outcome::Unknown,
+                (true, WayOut::Portal | WayOut::Umbrella) => Outcome::Unknown,
                 (false, _) => Outcome::Died,
             };
             return;
@@ -163,6 +171,11 @@ impl<'level> Game<'level> {
 
     pub fn useful_keys(&self) -> Option<UsefulKeys> {
         self.stage.igor.useful_keys(&self.stage.bombs)
+    }
+
+    /// Once Igor has taken an umbrella.
+    pub fn levels_skipped(&self) -> Option<u32> {
+        self.stage.gifts.and_then(|gifts| gifts.levels_skipped())
     }
 
     pub fn is_portal_open(&self) -> bool {

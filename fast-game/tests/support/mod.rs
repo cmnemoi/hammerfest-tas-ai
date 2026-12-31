@@ -20,6 +20,7 @@ pub struct Replay {
     real: Recording,
     frames: Vec<Frame>,
     outcome: Outcome,
+    levels_skipped: Option<u32>,
 }
 
 pub fn replay_of(name: &str) -> Replay {
@@ -34,7 +35,7 @@ pub fn replay_of(name: &str) -> Replay {
         }
         frames.push(look_at(&game));
     }
-    Replay { real, frames, outcome: game.outcome() }
+    Replay { real, frames, outcome: game.outcome(), levels_skipped: game.levels_skipped() }
 }
 
 /// The levels of the official game have a number, and the orders have a name like `15.11.1`.
@@ -145,6 +146,10 @@ impl Replay {
             compare(number, "bombs", &real.bombs, &fast.bombs);
             assert_eq!(real.dice, fast.dice, "frame {number}, dice");
         }
+    }
+
+    pub fn igor_skips_levels(&self, levels: u32) {
+        assert_eq!(self.levels_skipped, Some(levels));
     }
 
     pub fn igor_dies(&self) {

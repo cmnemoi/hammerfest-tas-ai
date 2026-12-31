@@ -66,8 +66,11 @@ impl Paths {
         let that_open_the_portal: Vec<Cell> = free_cells()
             .filter(|&cell| portal.is_some_and(|portal| portal.is_opened_by(cell, false)))
             .collect();
+        let near_the_treasure: Vec<Cell> =
+            level.places_for_the_treasure().iter().map(|place| place.cell()).collect();
         let goals_of_the_exit = match way_out {
             WayOut::Portal => &near_the_portal,
+            WayOut::Umbrella => &near_the_treasure,
             WayOut::Bottom if door.is_empty() => &bottom,
             WayOut::Bottom => &door,
         };
