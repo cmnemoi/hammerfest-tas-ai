@@ -172,6 +172,16 @@ fn the_peel_of_a_lychee_disappears_at_once() {
 }
 
 #[test]
+fn kiwis_leave_mines_that_wait_for_igor() {
+    replay_of("kiwis_leaving_mines").is_exactly_like_the_real_game();
+}
+
+#[test]
+fn whales_bounce_everywhere() {
+    replay_of("whales_bouncing_everywhere").is_exactly_like_the_real_game();
+}
+
+#[test]
 fn igor_dies_when_his_shield_runs_out_near_an_enemy() {
     let replay = replay_of("a_shield_running_out_near_an_enemy");
 

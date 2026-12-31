@@ -133,5 +133,7 @@ fn animations_of(kind: EnemyKind) -> &'static [Sizes] {
         EnemyKind::PeeledLychee => &sizes::PEELED_LYCHEE,
         EnemyKind::WalkingBomb => &sizes::WALKING_BOMB,
         EnemyKind::Strawberry => &sizes::STRAWBERRY,
+        EnemyKind::Kiwi => &sizes::KIWI,
+        EnemyKind::Whale => &sizes::WHALE,
     }
 }

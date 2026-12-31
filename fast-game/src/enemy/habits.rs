@@ -1,10 +1,12 @@
-use crate::bomb::Explosive;
 use crate::level::EnemyKind;
 
 /// What a kind of enemy knows how to do, besides walking on its platform.
 #[derive(Clone, Copy, Debug)]
 pub struct Habits {
     pub speed: f64,
+    /// How much of its speed the enemy gains each time it gets angrier.
+    pub extra_speed_per_anger: f64,
+    pub flies: bool,
     pub jumps_over_gaps: bool,
     /// How many cells high a step can be.
     pub highest_climb: i32,
@@ -36,6 +38,8 @@ pub enum End {
 #[derive(Clone, Copy, Debug)]
 pub struct Shooting {
     pub projectile: Projectile,
+    /// How long before the first shot, at least.
+    pub truce: f64,
     /// Out of 1000, each frame.
     pub chance: i32,
     pub aiming: f64,
@@ -48,13 +52,18 @@ pub enum Projectile {
     Pip,
     /// Straight up or down, towards Igor.
     Zest,
-    Bomb(Explosive),
+    PearBomb,
+    Mine,
     /// There is only one ball, that the enemies of this kind throw to each other.
     Ball,
 }
 
+const LONG_TRUCE: f64 = 96.0;
+
 const WALKS_ONLY: Habits = Habits {
     speed: 2.0,
+    extra_speed_per_anger: 0.7,
+    flies: false,
     jumps_over_gaps: false,
     highest_climb: 0,
     chance_to_climb: 1000,
@@ -99,6 +108,7 @@ impl Habits {
                 highest_climb: 1,
                 shooting: Some(Shooting {
                     projectile: Projectile::Pip,
+                    truce: LONG_TRUCE,
                     chance: 20,
                     aiming: 20.0,
                     rest: 12.0,
@@ -111,6 +121,7 @@ impl Habits {
                 jumps_over_gaps: true,
                 shooting: Some(Shooting {
                     projectile: Projectile::Zest,
+                    truce: LONG_TRUCE,
                     chance: 30,
                     aiming: 50.0,
                     rest: 20.0,
@@ -121,7 +132,8 @@ impl Habits {
                 jumps_over_gaps: true,
                 highest_climb: 1,
                 shooting: Some(Shooting {
-                    projectile: Projectile::Bomb(Explosive::OfAPear),
+                    projectile: Projectile::PearBomb,
+                    truce: LONG_TRUCE,
                     chance: 40,
                     aiming: 50.0,
                     rest: 8.0,
@@ -131,10 +143,28 @@ impl Habits {
             EnemyKind::Strawberry => Habits {
                 shooting: Some(Shooting {
                     projectile: Projectile::Ball,
+                    truce: LONG_TRUCE,
                     chance: 40,
                     aiming: 0.0,
                     rest: 10.0,
                 }),
+                ..WALKS_ONLY
+            },
+            EnemyKind::Whale => Habits { speed: 4.0, extra_speed_per_anger: 0.5, flies: true, ..WALKS_ONLY },
+            EnemyKind::Kiwi => Habits {
+                speed: 1.4,
+                extra_speed_per_anger: 1.75,
+                jumps_over_gaps: true,
+                highest_climb: 3,
+                shooting: Some(Shooting {
+                    projectile: Projectile::Mine,
+                    truce: 0.0,
+                    chance: 30,
+                    aiming: 32.0,
+                    rest: 19.2,
+                }),
+                chance_to_jump_up: Some(100),
+                chance_to_jump_down: Some(200),
                 ..WALKS_ONLY
             },
             EnemyKind::Apricot => Habits { end: End::TwoSmallOnes, ..SMALL_APRICOT },

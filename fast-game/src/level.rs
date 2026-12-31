@@ -59,6 +59,8 @@ pub enum EnemyKind {
     Lychee,
     PeeledLychee,
     Strawberry,
+    Kiwi,
+    Whale,
     Spear,
 }
 

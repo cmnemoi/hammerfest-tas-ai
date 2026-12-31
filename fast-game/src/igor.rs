@@ -120,36 +120,40 @@ impl Igor {
             self.drop_or_kick_a_bomb(stage);
         } else if keys.down && self.is_down_key_released {
             self.is_down_key_released = false;
+            let mut dice = stage.dice;
             for bomb in self.bombs_within_reach(stage) {
-                bomb.kick_upwards(self.facing);
+                bomb.kick_upwards(self.facing, &mut dice);
             }
+            stage.dice = dice;
         }
     }
 
     fn drop_or_kick_a_bomb(&mut self, stage: &mut Stage) {
         let climbs_a_step = self.faces_a_step(stage);
         let mut has_kicked = false;
+        let mut dice = stage.dice;
         for bomb in self.bombs_within_reach(stage) {
-            bomb.kick(self.facing, climbs_a_step);
+            bomb.kick(self.facing, climbs_a_step, &mut dice);
             has_kicked = true;
         }
+        stage.dice = dice;
         let burning_bombs =
             stage.bombs.iter().filter(|bomb| bomb.is_from_igor() && !bomb.is_exploding()).count();
         if !has_kicked && burning_bombs < MOST_BURNING_BOMBS {
-            let bomb = self.drop_a_bomb(climbs_a_step, stage.next_birth());
+            let bomb = self.drop_a_bomb(climbs_a_step, stage);
             stage.bombs.push(bomb);
         }
     }
 
     /// In the air, dropping a bomb lifts Igor and throws the bomb.
-    fn drop_a_bomb(&mut self, climbs_a_step: bool, birth: Birth) -> Bomb {
-        let mut bomb = Bomb::dropped_by_igor(self.body.position, self.bombs, birth);
+    fn drop_a_bomb(&mut self, climbs_a_step: bool, stage: &mut Stage) -> Bomb {
+        let mut bomb = Bomb::dropped_by_igor(self.body.position, self.bombs, stage.next_birth());
         if !self.body.is_stable {
             let vertical_speed = self.body.velocity.y;
             if vertical_speed > -LIFT_OF_A_DROPPED_BOMB {
                 self.body.velocity.y = -LIFT_OF_A_DROPPED_BOMB;
             }
-            bomb.kick(self.facing, climbs_a_step);
+            bomb.kick(self.facing, climbs_a_step, &mut stage.dice);
         }
         bomb
     }

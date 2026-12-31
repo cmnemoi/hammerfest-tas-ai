@@ -1,4 +1,5 @@
 use crate::body::{Body, Traveller, advance};
+use crate::dice::Dice;
 use crate::enemy::Enemy;
 use crate::geometry::{CELL_SIZE, Cell, Position, Size, Velocity};
 use crate::keys::Direction;
@@ -15,9 +16,11 @@ const SMALL_DRIFT: f64 = 0.5;
 const CYCLES_BETWEEN_KICKS: f64 = 2.0;
 /// Across and up: pears throw their bombs at 45 degrees.
 const THROW: f64 = 10.0 * std::f64::consts::FRAC_1_SQRT_2;
-const BLAST_RADIUS_OF_A_PEAR_BOMB: f64 = 80.0;
-const POWER_OF_A_PEAR_BOMB: f64 = 30.0;
-const EXTRA_SPEED_OF_KICKED_PEAR_BOMBS: f64 = 3.0;
+const SIGHT_OF_A_MINE: f64 = 50.0;
+const LEAP_OF_A_MINE: f64 = 7.0;
+const FUSE_OF_A_MINE_THAT_SEES_IGOR: f64 = 35.2;
+const FUSE_OF_A_KICKED_MINE: f64 = 22.4;
+const EXTRA_SPEED_OF_KICKED_ENEMY_BOMBS: f64 = 3.0;
 const EXTRA_FUSE_OF_KICKED_PEAR_BOMBS: f64 = 16.0;
 const SIZE_OF_A_GREEN_BOMB: Size = Size { width: 22.1, height: 21.0 };
 
@@ -37,9 +40,11 @@ pub enum BombKind {
 
 /// Whose bomb it is decides whom it hurts.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Explosive {
+enum Explosive {
     OfIgor(BombKind),
     OfAPear,
+    /// Left by a kiwi, it waits for Igor.
+    Mine,
 }
 
 impl BombKind {
@@ -88,13 +93,14 @@ impl Explosive {
         match self {
             Explosive::OfIgor(kind) => kind.fuse(),
             Explosive::OfAPear => 45.0,
+            Explosive::Mine => 480.0,
         }
     }
 
     fn cycles_of_the_blast(self) -> f64 {
         match self {
             Explosive::OfIgor(kind) => kind.cycles_of_the_blast(),
-            Explosive::OfAPear => 0.5,
+            Explosive::OfAPear | Explosive::Mine => 0.5,
         }
     }
 }
@@ -111,6 +117,8 @@ pub struct Bomb {
     can_be_kicked_in_the_air: bool,
     bounce_to_come: Option<Velocity>,
     cycles_since_kick: f64,
+    has_been_planted: bool,
+    is_mine_awake: bool,
     is_gone: bool,
 }
 
@@ -119,8 +127,12 @@ impl Bomb {
         Bomb::appearing_at(position, Explosive::OfIgor(kind), birth)
     }
 
-    pub fn thrown_from(position: Position, facing: Direction, explosive: Explosive, birth: Birth) -> Bomb {
-        let mut bomb = Bomb::appearing_at(position, explosive, birth);
+    pub fn left_by_a_kiwi(position: Position, birth: Birth) -> Bomb {
+        Bomb::appearing_at(position, Explosive::Mine, birth)
+    }
+
+    pub fn thrown_by_a_pear(position: Position, facing: Direction, birth: Birth) -> Bomb {
+        let mut bomb = Bomb::appearing_at(position, Explosive::OfAPear, birth);
         bomb.body.velocity = Velocity { x: facing.sign() * THROW, y: -THROW };
         bomb
     }
@@ -138,6 +150,8 @@ impl Bomb {
             can_be_kicked_in_the_air: true,
             bounce_to_come: None,
             cycles_since_kick: f64::INFINITY,
+            has_been_planted: false,
+            is_mine_awake: false,
             is_gone: false,
         }
     }
@@ -154,7 +168,7 @@ impl Bomb {
         self.fuse_left <= 0.0
     }
 
-    pub fn kick(&mut self, direction: Direction, climbs_a_step: bool) {
+    pub fn kick(&mut self, direction: Direction, climbs_a_step: bool, dice: &mut Dice) {
         if !self.can_be_kicked() {
             return;
         }
@@ -162,10 +176,10 @@ impl Bomb {
             self.body.position.y -= CELL_SIZE / 2.0 + 1.0;
         }
         self.body.velocity = Velocity { x: direction.sign() * KICK.x, y: KICK.y };
-        self.receive_a_kick();
+        self.receive_a_kick(dice);
     }
 
-    pub fn kick_upwards(&mut self, direction: Direction) {
+    pub fn kick_upwards(&mut self, direction: Direction, dice: &mut Dice) {
         if !self.can_be_kicked() {
             return;
         }
@@ -174,7 +188,7 @@ impl Bomb {
             drift = direction.sign() * SMALL_DRIFT;
         }
         self.body.velocity = Velocity { x: drift, y: -UPWARD_KICK };
-        self.receive_a_kick();
+        self.receive_a_kick(dice);
         self.body.is_stable = false;
     }
 
@@ -183,12 +197,20 @@ impl Bomb {
         !was_just_kicked && !self.is_exploding() && (self.can_be_kicked_in_the_air || self.body.is_stable)
     }
 
-    fn receive_a_kick(&mut self) {
+    fn receive_a_kick(&mut self, dice: &mut Dice) {
         if self.is_from_igor() {
             self.can_be_kicked_in_the_air &= self.body.is_stable;
         } else {
-            self.body.velocity.x *= EXTRA_SPEED_OF_KICKED_PEAR_BOMBS;
-            self.fuse_left += EXTRA_FUSE_OF_KICKED_PEAR_BOMBS;
+            self.body.velocity.x *= EXTRA_SPEED_OF_KICKED_ENEMY_BOMBS;
+        }
+        match self.explosive {
+            Explosive::OfIgor(_) => {}
+            Explosive::OfAPear => self.fuse_left += EXTRA_FUSE_OF_KICKED_PEAR_BOMBS,
+            Explosive::Mine => {
+                self.wake_the_mine_up();
+                self.fuse_left = FUSE_OF_A_KICKED_MINE;
+                self.body.velocity.x *= 0.8 + f64::from(dice.roll(10)) / 10.0;
+            }
         }
         self.bounce_to_come = None;
         self.bounces = true;
@@ -214,21 +236,41 @@ impl Bomb {
         advance(self, stage);
         self.is_gone = self.body.is_below_the_screen();
         self.body.stay_inside_the_borders();
+        self.watch_for_igor(stage);
+    }
+
+    fn watch_for_igor(&mut self, stage: &Stage) {
+        self.has_been_planted |= self.body.is_stable;
+        let igor = &stage.igor;
+        let is_igor_close = igor.body.position.distance_to(self.body.position) <= SIGHT_OF_A_MINE;
+        if self.explosive == Explosive::Mine && self.has_been_planted && is_igor_close && !igor.is_dead {
+            self.wake_the_mine_up();
+        }
+    }
+
+    fn wake_the_mine_up(&mut self) {
+        if !self.is_mine_awake {
+            self.is_mine_awake = true;
+            self.body.velocity.y = -LEAP_OF_A_MINE;
+            self.fuse_left = FUSE_OF_A_MINE_THAT_SEES_IGOR;
+        }
     }
 
     fn explode(&mut self, stage: &mut Stage) {
         self.fuse_left = 0.0;
         match self.explosive {
             Explosive::OfIgor(kind) => self.hit_enemies(kind, stage),
-            Explosive::OfAPear => self.hit_igor(stage),
+            Explosive::OfAPear => self.hit_igor(80.0, 30.0, stage),
+            Explosive::Mine if self.is_mine_awake => self.hit_igor(BLAST_RADIUS, 50.0, stage),
+            Explosive::Mine => self.is_gone = true,
         }
     }
 
-    fn hit_igor(&self, stage: &mut Stage) {
+    fn hit_igor(&self, radius: f64, power: f64, stage: &mut Stage) {
         let igor = &mut stage.igor;
-        if igor.body.position.distance_to(self.body.position) <= BLAST_RADIUS_OF_A_PEAR_BOMB {
+        if igor.body.position.distance_to(self.body.position) <= radius {
             igor.die();
-            igor.body.undergo_a_blast(self.body.position, BLAST_RADIUS_OF_A_PEAR_BOMB, POWER_OF_A_PEAR_BOMB);
+            igor.body.undergo_a_blast(self.body.position, radius, power);
         }
     }
 

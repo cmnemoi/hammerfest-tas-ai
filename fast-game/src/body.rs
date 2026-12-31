@@ -24,6 +24,10 @@ pub struct Body {
     /// Whether the ground slows the body less than the air does.
     pub slides: bool,
     pub ignores_friction: bool,
+    /// Nothing pulls it down, and ceilings stop it.
+    pub floats: bool,
+    /// Blasts push it further, but only across.
+    pub is_caught_in_flight: bool,
     /// Without substance, the body falls through platforms and walls.
     pub has_substance: bool,
     pub ignores_walls: bool,
@@ -49,6 +53,8 @@ pub trait Traveller {
     fn land(&mut self, _fallen_height: f64, stage: &mut Stage) {
         self.body().settle_on_the_ground(stage);
     }
+
+    fn hit_a_ceiling(&mut self) {}
 
     fn enter_a_cell(&mut self, _stage: &mut Stage) {}
 
@@ -105,6 +111,10 @@ fn take_a_stride(traveller: &mut impl Traveller, stride: &mut Stride, stage: &mu
             land(traveller, stage);
         }
     }
+    if traveller.body().reaches_a_ceiling(origin, stride, stage) {
+        stride.y = 0.0;
+        traveller.hit_a_ceiling();
+    }
     let (left, entered) = (origin.cell(), traveller.body().position.cell());
     if left != entered {
         change_cell(traveller, left, entered, stride, stage);
@@ -148,6 +158,8 @@ impl Body {
             is_stable: false,
             slides: true,
             ignores_friction: false,
+            floats: false,
+            is_caught_in_flight: false,
             has_substance: true,
             ignores_walls: false,
             lands_on_platforms: true,
@@ -196,6 +208,9 @@ impl Body {
         self.velocity.x = angle.cos() * strength;
         self.velocity.y = if self.is_stable {
             BLAST_ON_THE_GROUND
+        } else if self.is_caught_in_flight {
+            self.velocity.x *= 2.0;
+            0.0
         } else {
             (self.velocity.y + angle.sin() * strength).max(FASTEST_BLAST)
         };
@@ -220,7 +235,7 @@ impl Body {
         if self.velocity.y != 0.0 || !stage.level.is_ground(self.position.cell_under_feet()) {
             self.is_stable = false;
         }
-        if self.is_stable || self.ignores_next_gravity {
+        if self.is_stable || self.ignores_next_gravity || self.floats {
             return;
         }
         let gravity = if self.velocity.y < 0.0 {
@@ -284,6 +299,14 @@ impl Body {
             && stride.y >= 0.0
             && !stage.level.is_ground(origin.cell_under_feet())
             && stage.level.spot(self.position.cell_under_feet()).is_top_of_a_platform
+    }
+
+    fn reaches_a_ceiling(&self, origin: Position, stride: &Stride, stage: &Stage) -> bool {
+        let head = |feet: Position| feet.lowered(-LONGEST_STRIDE / 2.0).cell();
+        self.floats
+            && stride.y <= 0.0
+            && !stage.level.is_solid(head(origin))
+            && stage.level.is_solid(head(self.position))
     }
 
     fn falls_into_the_side_of_a_platform(&self, left: Cell, entered: Cell, stage: &Stage) -> bool {

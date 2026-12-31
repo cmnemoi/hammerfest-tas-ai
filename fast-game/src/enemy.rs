@@ -1,4 +1,5 @@
 pub mod ball_game;
+mod flight;
 mod habits;
 mod look;
 mod moves;
@@ -14,10 +15,10 @@ use crate::particle::{Splinters, raise_dust, scatter};
 use crate::shot;
 use crate::spear::Spear;
 use crate::stage::{Birth, Stage};
+use flight::Vertical;
 use habits::{End, Habits, Projectile, Shooting};
 use look::{Gesture, Look};
 
-const EXTRA_SPEED_PER_ANGER: f64 = 0.7;
 const MOST_ANGER: u32 = 3;
 /// Even in a nightmare, whoever gets out of a peel is calm.
 const CALM: u32 = 0;
@@ -42,13 +43,13 @@ const CRACK_SHAKING: (f64, f64) = (6.4, 2.0);
 const DEATH_SHAKING: (f64, f64) = (10.0, 3.0);
 const SPEED_THAT_LEAVES_A_TRAIL: f64 = 2.0;
 const ROLLS_PER_TRAIL_SPARK: usize = 5;
-const CYCLES_BEFORE_SHOOTING: f64 = 96.0;
 const OVERHEATING: f64 = 32.0;
 const ROLLS_WHEN_OVERHEATING: usize = 2;
 const EXPLOSION_RADIUS: f64 = 100.0;
 const EXPLOSION_POWER: f64 = 30.0;
 const HIGHEST_LEAP_OF_A_KNOCKED_LYCHEE: f64 = 11.4;
 const MOST_DRIFT_OF_THE_PEEL: i32 = 20;
+const REACH_OF_A_KIWI: f64 = 22.0;
 const HEIGHT_OF_THE_SMALL_ONES: f64 = -10.0;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -150,7 +151,7 @@ impl Enemy {
         let habits = Habits::of(kind);
         let side = dice.roll_a_side();
         let goes_left = side < 0.0 || habits.starts_to_the_left;
-        Enemy {
+        let mut enemy = Enemy {
             number,
             birth,
             habits,
@@ -160,16 +161,22 @@ impl Enemy {
             condition: Condition::Healthy,
             plan: None,
             fuse_left: None,
-            anger,
+            anger: CALM,
             has_looked_for_igor: false,
             is_near_igor: false,
             child: None,
             ball_player: habits.plays_ball().then_some(ball_game::Player::WITHOUT_THE_BALL),
-            cycles_before_shooting: CYCLES_BEFORE_SHOOTING,
+            cycles_before_shooting: habits.shooting.map_or(0.0, |shooting| shooting.truce),
             cycles_before_next_crack: 0.0,
             lands_only_below: None,
             is_gone: false,
+        };
+        if habits.flies {
+            enemy.take_off();
         }
+        // Those who fly take off before they get angry.
+        enemy.anger = anger;
+        enemy
     }
 
     pub fn number(&self) -> usize {
@@ -201,6 +208,10 @@ impl Enemy {
         self.body.ignores_next_platform = false;
         self.plan = None;
         self.look.change_to(Gesture::Frozen);
+        if self.is_flying() {
+            self.body.is_caught_in_flight = true;
+            self.stop_flying();
+        }
         if self.habits.end == End::Explosion && self.fuse_left.is_none() {
             self.overheat(&mut stage.dice);
             self.condition = Condition::Healthy;
@@ -303,6 +314,7 @@ impl Enemy {
             self.body.lands_on_platforms = true;
             self.lands_only_below = None;
         }
+        self.keep_flying();
         self.leave_a_trail(stage);
         self.face_the_way();
         self.look_like_falling();
@@ -327,7 +339,11 @@ impl Enemy {
     }
 
     fn look_like_falling(&mut self) {
-        if self.is_healthy() && !self.body.is_stable && self.look.gesture() == Gesture::Walking {
+        if self.is_healthy()
+            && !self.habits.flies
+            && !self.body.is_stable
+            && self.look.gesture() == Gesture::Walking
+        {
             self.look.change_to(Gesture::InTheAir);
         }
     }
@@ -368,6 +384,10 @@ impl Enemy {
         self.body.fall_factor = 1.0;
         self.body.bumps_into_platform_sides = false;
         self.plan = None;
+        if self.habits.flies {
+            self.take_off();
+            return;
+        }
         self.walk();
         if !self.body.is_stable {
             self.look.change_to(Gesture::InTheAir);
@@ -406,10 +426,15 @@ impl Enemy {
             Projectile::Pip => shot::spit_a_pip(self.body.position, self.facing, stage),
             Projectile::Zest => shot::throw_a_zest(self.body.position, stage),
             Projectile::Ball => self.throw_the_ball(stage),
-            Projectile::Bomb(explosive) => {
+            Projectile::PearBomb => {
                 self.plan = Some(Plan::WalkBack { delay: shooting.rest });
                 let birth = stage.next_birth();
-                stage.bombs.push(Bomb::thrown_from(self.body.position, self.facing, explosive, birth));
+                stage.bombs.push(Bomb::thrown_by_a_pear(self.body.position, self.facing, birth));
+            }
+            Projectile::Mine => {
+                let place = self.body.position.shifted(self.facing.sign() * REACH_OF_A_KIWI);
+                let birth = stage.next_birth();
+                stage.bombs.push(Bomb::left_by_a_kiwi(place, birth));
             }
         }
     }
@@ -448,8 +473,11 @@ impl Enemy {
     }
 
     fn walking_velocity(&self) -> Velocity {
-        let speed = self.habits.speed * (1.0 + EXTRA_SPEED_PER_ANGER * f64::from(self.anger));
-        Velocity { x: self.facing.sign() * speed, y: 0.0 }
+        Velocity { x: self.facing.sign() * self.speed(), y: 0.0 }
+    }
+
+    fn speed(&self) -> f64 {
+        self.habits.speed * (1.0 + self.habits.extra_speed_per_anger * f64::from(self.anger))
     }
 
     fn halt(&mut self) {
@@ -467,7 +495,7 @@ impl Enemy {
     }
 
     fn face_the_way(&mut self) {
-        if self.is_stunned() {
+        if self.is_stunned() || self.habits.flies {
             return;
         }
         if self.body.velocity.x < 0.0 {
@@ -607,6 +635,9 @@ impl Enemy {
         self.body.velocity = Velocity { x: drift, y: -LEAP_OF_THE_DEAD };
         self.body.has_substance = false;
         self.body.fall_factor = FALL_FACTOR_OF_THE_DEAD;
+        if self.habits.flies {
+            self.stop_flying();
+        }
         self.plan = None;
     }
 
@@ -617,6 +648,9 @@ impl Enemy {
         self.body.ignores_next_platform = false;
         self.plan = None;
         self.look.change_to(Gesture::Knocked);
+        if self.habits.flies {
+            self.stop_flying();
+        }
     }
 
     fn crack(&mut self, stage: &mut Stage) {
@@ -642,6 +676,15 @@ impl Traveller for Enemy {
     }
 
     fn hit_a_wall(&mut self, stage: &mut Stage) {
+        if self.is_flying() {
+            return self.bounce_on_a_wall(self.facing.opposite());
+        }
+        if self.habits.flies {
+            if stage.level.tile_at(self.body.position.cell()) != Tile::Wall {
+                self.body.velocity.x = -self.body.velocity.x;
+            }
+            return;
+        }
         self.climb_if_possible(stage);
         let is_inside_a_wall = stage.level.tile_at(self.body.position.cell()) == Tile::Wall;
         let can_turn_back = !self.is_healthy() || self.body.is_stable;
@@ -651,7 +694,15 @@ impl Traveller for Enemy {
         self.crack(stage);
     }
 
+    fn hit_a_ceiling(&mut self) {
+        self.bounce_towards(Vertical::Down);
+    }
+
     fn land(&mut self, fallen_height: f64, stage: &mut Stage) {
+        if self.is_flying() {
+            return self.bounce_towards(Vertical::Up);
+        }
+        self.body.is_caught_in_flight = false;
         self.body.settle_on_the_ground(stage);
         if self.is_frozen() {
             let count = stage.dice.roll(3) as usize + 2;
@@ -660,13 +711,15 @@ impl Traveller for Enemy {
                 raise_dust(&mut stage.dice);
             }
         }
-        self.halt();
-        self.walk();
+        if !self.habits.flies {
+            self.halt();
+            self.walk();
+        }
     }
 
     fn enter_a_cell(&mut self, stage: &mut Stage) {
         let spot = stage.level.spot(self.body.position.cell());
-        if self.body.is_stable && spot.is_next_to_an_edge {
+        if self.body.is_stable && spot.is_next_to_an_edge && !self.habits.flies {
             self.reach_an_edge(stage);
             self.body.ends_its_travel = true;
         } else {
@@ -681,11 +734,12 @@ impl Traveller for Enemy {
             bomb::meet_enemy(self.number, stage);
             *self = stage.enemies[self.number];
         }
+        self.stay_in_the_sky();
         self.jump_up_if_wanted(stage);
         self.jump_down_if_wanted(stage);
     }
 
     fn end_the_travel(&mut self) {
-        self.body.ignores_friction = self.is_ready();
+        self.body.ignores_friction = self.is_flying() || !self.habits.flies && self.is_ready();
     }
 }
