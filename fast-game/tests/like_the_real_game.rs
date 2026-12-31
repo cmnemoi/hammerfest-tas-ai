@@ -268,6 +268,11 @@ fn green_bombs_freeze_enemies_as_soon_as_they_touch_them() {
 }
 
 #[test]
+fn the_dice_choose_between_teleporters_of_different_lengths() {
+    replay_of("teleporters_of_different_lengths").is_exactly_like_the_real_game();
+}
+
+#[test]
 fn a_ray_gives_igor_other_bombs() {
     replay_of("crossing_a_ray").is_exactly_like_the_real_game();
 }

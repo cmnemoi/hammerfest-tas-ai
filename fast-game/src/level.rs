@@ -9,7 +9,7 @@ use crate::geometry::{COLUMNS, Cell, Position, ROWS};
 use crate::spear::Spear;
 use script::{Passage, Script, TileChange};
 use std::{fmt, path::Path};
-pub use teleporter::Teleporter;
+pub use teleporter::{Exit, Teleporter};
 pub use terrain::Spot;
 use terrain::Terrain;
 
@@ -169,16 +169,22 @@ impl Level {
 
     /// The cells of the other teleporters that may lead to this cell of a teleporter.
     pub fn ways_into(&self, exit: Teleporter, cell: Cell) -> impl Iterator<Item = Cell> {
-        let others = self.teleporters.iter().filter(move |&&other| other != exit);
-        others
-            .map(move |&other| exit.leads(cell, other))
-            .filter(|&entrance| self.teleporter_at(entrance).is_some())
+        let leads_here = move |entrance: Teleporter, way_in: Cell| {
+            let exits = teleporter::possible_exits(entrance, way_in, &self.teleporters);
+            exits.iter().any(|possible| possible.teleporter == exit && possible.place.cell() == cell)
+        };
+        let others = self.teleporters.iter().copied().filter(move |&other| other != exit);
+        others.flat_map(move |other| {
+            other
+                .cells()
+                .filter(move |&way_in| self.teleporter_at(way_in).is_some() && leads_here(other, way_in))
+        })
     }
 
     /// The game chooses where each lit teleporter leads, only to light the other one up too.
     pub fn light_teleporters_up(&self, igor: Position, dice: &mut Dice) {
         for &teleporter in self.teleporters.iter().filter(|teleporter| teleporter.is_lit_by(igor)) {
-            self.exit_of(teleporter, dice);
+            self.exit_of(teleporter, teleporter.first_cell(), dice);
         }
     }
 
@@ -195,8 +201,8 @@ impl Level {
         self.script.has_a_glint
     }
 
-    pub fn exit_of(&self, entrance: Teleporter, dice: &mut Dice) -> Option<Teleporter> {
-        teleporter::choose_exit(entrance, &self.teleporters, dice)
+    pub fn exit_of(&self, entrance: Teleporter, cell: Cell, dice: &mut Dice) -> Option<Exit> {
+        teleporter::choose_exit(entrance, cell, &self.teleporters, dice)
     }
 
     pub fn has_a_secret_near(&self, cell: Cell) -> bool {

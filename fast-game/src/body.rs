@@ -204,9 +204,9 @@ impl Body {
         if self.last_teleporter == Some(entrance) {
             return false;
         }
-        let Some(exit) = stage.level.exit_of(entrance, &mut stage.dice) else { return false };
-        self.position = entrance.leads(cell, exit).standing_position().lowered(-1.0);
-        self.last_teleporter = Some(exit);
+        let Some(exit) = stage.level.exit_of(entrance, cell, &mut stage.dice) else { return false };
+        self.position = exit.place;
+        self.last_teleporter = Some(exit.teleporter);
         self.ends_its_travel = true;
         true
     }

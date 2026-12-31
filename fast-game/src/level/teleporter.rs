@@ -3,6 +3,7 @@ use crate::dice::Dice;
 use crate::geometry::{CELL_SIZE, COLUMNS, Cell, Position, ROWS};
 
 const REACH: f64 = 4.0 * CELL_SIZE;
+const HEIGHT_ABOVE_THE_GROUND: f64 = 1.0;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Teleporter {
@@ -14,6 +15,15 @@ impl Teleporter {
     pub fn contains(self, cell: Cell) -> bool {
         (self.first.column..=self.last.column).contains(&cell.column)
             && (self.first.row..=self.last.row).contains(&cell.row)
+    }
+
+    pub fn first_cell(self) -> Cell {
+        self.first
+    }
+
+    pub fn cells(self) -> impl Iterator<Item = Cell> {
+        let columns = self.first.column..=self.last.column;
+        columns.flat_map(move |column| (self.first.row..=self.last.row).map(move |row| Cell { column, row }))
     }
 
     /// Where one comes out of the other teleporter after entering this one.
@@ -36,6 +46,17 @@ impl Teleporter {
         }
     }
 
+    fn middle(self) -> Position {
+        let first = self.first.standing_position().lowered(-HEIGHT_ABOVE_THE_GROUND);
+        let cells = f64::from(self.last.column - self.first.column + self.last.row - self.first.row + 1);
+        let half_of_its_length = cells * CELL_SIZE / 2.0;
+        if self.is_vertical() {
+            first.lowered(half_of_its_length)
+        } else {
+            first.shifted(half_of_its_length - CELL_SIZE / 2.0)
+        }
+    }
+
     fn is_vertical(self) -> bool {
         self.first.column == self.last.column
     }
@@ -53,17 +74,18 @@ impl Teleporter {
     }
 }
 
-/// Those of the top row only let out: nobody can enter them.
+/// In the order in which the game draws them, on which the dice depend. Those of the top row only let out:
+/// nobody can enter them.
 pub fn find_all(tiles: &Tiles) -> Vec<Teleporter> {
     let is_ray = |cell: Cell| tiles.drawn_at(cell) == Some(Tile::Ray(Ray::Teleporter));
     let mut teleporters: Vec<Teleporter> = Vec::new();
-    for column in 0..COLUMNS as i32 {
-        for row in 0..ROWS as i32 {
+    for row in 0..ROWS as i32 {
+        for column in 0..COLUMNS as i32 {
             let first = Cell { column, row };
             if !is_ray(first) || teleporters.iter().any(|teleporter| teleporter.contains(first)) {
                 continue;
             }
-            let step = if is_ray(first.below()) { (0, 1) } else { (1, 0) };
+            let step = if is_ray(first.right()) { (1, 0) } else { (0, 1) };
             let mut last = first;
             while is_ray(last.shifted(step.0, step.1)) {
                 last = last.shifted(step.0, step.1);
@@ -74,10 +96,97 @@ pub fn find_all(tiles: &Tiles) -> Vec<Teleporter> {
     teleporters
 }
 
-/// Chooses the one that faces the entrance, or else rolls the dice between those of the same shape.
-pub fn choose_exit(entrance: Teleporter, teleporters: &[Teleporter], dice: &mut Dice) -> Option<Teleporter> {
-    let others = teleporters.iter().copied().filter(|&other| other != entrance);
-    let alike: Vec<Teleporter> = others.filter(|&other| entrance.has_the_shape_of(other)).collect();
-    let facing = alike.iter().copied().find(|&other| entrance.faces(other));
-    facing.or_else(|| alike.get(dice.roll(alike.len() as i32) as usize).copied())
+/// The teleporter through which one comes out, and where.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Exit {
+    pub teleporter: Teleporter,
+    pub place: Position,
+}
+
+/// Nobody rolls the dice when a teleporter faces the entrance.
+pub fn choose_exit(
+    entrance: Teleporter,
+    cell: Cell,
+    teleporters: &[Teleporter],
+    dice: &mut Dice,
+) -> Option<Exit> {
+    let exits = possible_exits(entrance, cell, teleporters);
+    let is_known_beforehand = exits
+        .first()
+        .is_some_and(|exit| entrance.has_the_shape_of(exit.teleporter) && entrance.faces(exit.teleporter));
+    let chosen = if is_known_beforehand { 0 } else { dice.roll(exits.len() as i32) };
+    exits.get(chosen as usize).copied()
+}
+
+/// The one that faces the entrance, or else those of the same shape, or else all of them. When there is only
+/// one that suits, one comes out as far from its end as one came in. Otherwise one comes out in the middle.
+pub fn possible_exits(entrance: Teleporter, cell: Cell, teleporters: &[Teleporter]) -> Vec<Exit> {
+    let others = || teleporters.iter().copied().filter(|&other| other != entrance);
+    let as_far_from_the_end = |teleporter: Teleporter| Exit {
+        teleporter,
+        place: entrance.leads(cell, teleporter).standing_position().lowered(-HEIGHT_ABOVE_THE_GROUND),
+    };
+    let in_the_middle = |teleporter: Teleporter| Exit { teleporter, place: teleporter.middle() };
+    let alike: Vec<Teleporter> = others().filter(|&other| entrance.has_the_shape_of(other)).collect();
+    if let Some(&facing) = alike.iter().find(|&&other| entrance.faces(other)) {
+        return vec![as_far_from_the_end(facing)];
+    }
+    match alike[..] {
+        [] => others().map(in_the_middle).collect(),
+        [only] => vec![as_far_from_the_end(only)],
+        _ => alike.into_iter().map(in_the_middle).collect(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn horizontal(column: i32, row: i32, length: i32) -> Teleporter {
+        let first = Cell { column, row };
+        Teleporter { first, last: first.shifted(length - 1, 0) }
+    }
+
+    fn comes_out_of(entrance: Teleporter, cell: Cell, others: &[Teleporter]) -> Vec<Exit> {
+        let teleporters: Vec<Teleporter> = [&[entrance], others].concat();
+        let mut dice = Dice::with_state(1);
+        (0..20).filter_map(|_| choose_exit(entrance, cell, &teleporters, &mut dice)).collect()
+    }
+
+    #[test]
+    fn one_comes_out_of_the_only_teleporter_of_the_same_shape_as_far_from_its_end() {
+        let entrance = horizontal(2, 22, 3);
+        let alike = horizontal(10, 5, 3);
+        let exits = comes_out_of(entrance, Cell { column: 3, row: 22 }, &[alike, horizontal(15, 5, 2)]);
+
+        let place = Position { x: 230.0, y: 119.0 };
+        assert!(exits.iter().all(|&exit| exit == Exit { teleporter: alike, place }));
+    }
+
+    #[test]
+    fn without_any_teleporter_of_the_same_shape_one_comes_out_in_the_middle_of_any_other_one() {
+        let entrance = horizontal(10, 22, 2);
+        let left = horizontal(3, 2, 6);
+        let right = horizontal(12, 2, 5);
+        let exits = comes_out_of(entrance, Cell { column: 11, row: 22 }, &[left, right]);
+
+        assert!(exits.contains(&Exit { teleporter: left, place: Position { x: 120.0, y: 59.0 } }));
+        assert!(exits.contains(&Exit { teleporter: right, place: Position { x: 290.0, y: 59.0 } }));
+    }
+
+    #[test]
+    fn one_comes_out_in_the_middle_when_several_teleporters_have_the_same_shape() {
+        let entrance = horizontal(2, 22, 2);
+        let exits =
+            comes_out_of(entrance, Cell { column: 3, row: 22 }, &[horizontal(5, 2, 2), horizontal(5, 10, 2)]);
+
+        assert!(exits.iter().all(|exit| exit.place.x.to_bits() == 120.0_f64.to_bits()));
+    }
+
+    #[test]
+    fn a_teleporter_alone_leads_nowhere() {
+        let entrance = horizontal(2, 22, 2);
+
+        assert_eq!(comes_out_of(entrance, Cell { column: 3, row: 22 }, &[]), []);
+    }
 }
