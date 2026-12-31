@@ -96,3 +96,8 @@ def test_igor_must_take_the_crystal():
 
 def test_five_enemies_make_a_larger_crystal():
     assert ORDERS["82.2"].points_of_the_crystal == 62_500
+
+
+def test_a_crystal_is_never_larger_than_the_one_of_ten_enemies():
+    assert ORDERS["54.6"].enemies == 11
+    assert ORDERS["54.6"].points_of_the_crystal == 250_000
