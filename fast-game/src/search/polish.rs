@@ -60,7 +60,7 @@ impl<'level> Checkpoints<'level> {
     }
 }
 
-fn change(keys: &[Keys], dice: &mut Dice) -> Vec<Keys> {
+pub fn change(keys: &[Keys], dice: &mut Dice) -> Vec<Keys> {
     let mut changed = keys.to_vec();
     let place = dice.roll(keys.len() as i32) as usize;
     let end = (place + 1 + dice.roll(LONGEST_CHANGE) as usize).min(keys.len());
@@ -83,6 +83,11 @@ fn change(keys: &[Keys], dice: &mut Dice) -> Vec<Keys> {
 /// The route that these keys make, if they lead out of the level. The last keys are held on for a
 /// while when there are too few of them.
 fn follow(keys: &[Keys], start: &Game) -> Option<Route> {
+    follow_to_the_end(keys, start).map(|(route, _)| route)
+}
+
+/// The same route, and the game just after it.
+pub fn follow_to_the_end<'level>(keys: &[Keys], start: &Game<'level>) -> Option<(Route, Game<'level>)> {
     let last = *keys.last()?;
     let mut game = start.clone();
     let mut played = Vec::with_capacity(keys.len());
@@ -91,7 +96,7 @@ fn follow(keys: &[Keys], start: &Game) -> Option<Route> {
         played.push(keys);
         match game.outcome() {
             Outcome::Playing => {}
-            Outcome::Left => return Some(Route::ending_like(&game, played)),
+            Outcome::Left => return Some((Route::ending_like(&game, played), game)),
             Outcome::Died | Outcome::Unknown => return None,
         }
     }

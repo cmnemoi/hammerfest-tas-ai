@@ -2,6 +2,7 @@ use crate::ball_of_fire::BallOfFire;
 use crate::bat::{self, Bat, fireball};
 use crate::bomb::{self, Bomb};
 use crate::clock::Clock;
+use crate::combos::Combos;
 use crate::crowd::{self, LoneLook};
 use crate::dice::Dice;
 use crate::elevator::Elevator;
@@ -63,6 +64,7 @@ pub struct Stage<'level> {
     pub elevator: Elevator,
     pub bombs: Vec<Bomb>,
     pub bombs_for_nothing: usize,
+    pub combos: Combos,
     pub particles: Particles,
     pub shots: Vec<Shot>,
     /// Of the raspberries that go somewhere else.

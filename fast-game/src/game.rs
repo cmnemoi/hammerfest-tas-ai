@@ -1,6 +1,7 @@
 use crate::bat::Bat;
 use crate::bomb::BombKind;
 use crate::clock::Clock;
+use crate::combos::Combos;
 use crate::crowd::{self, Crowd};
 use crate::dice::Dice;
 use crate::elevator::{self, Elevator};
@@ -79,6 +80,7 @@ impl<'level> Game<'level> {
             saws,
             bombs: Vec::new(),
             bombs_for_nothing: 0,
+            combos: Combos::default(),
             particles: Particles::default(),
             shots: Vec::new(),
             pieces: Vec::new(),
@@ -173,6 +175,11 @@ impl<'level> Game<'level> {
         self.stage.igor.useful_keys(&self.stage.bombs)
     }
 
+    /// If the level hides one, and Igor wants to leave with it.
+    pub fn place_of_the_umbrella(&self) -> Option<Position> {
+        self.stage.gifts.and_then(|gifts| gifts.place_of_the_umbrella(&self.stage))
+    }
+
     /// Once Igor has taken an umbrella.
     pub fn levels_skipped(&self) -> Option<u32> {
         self.stage.gifts.and_then(|gifts| gifts.levels_skipped())
@@ -220,6 +227,11 @@ impl<'level> Game<'level> {
     /// How many bombs have exploded without touching any enemy.
     pub fn bombs_for_nothing(&self) -> usize {
         self.stage.bombs_for_nothing
+    }
+
+    /// How many different letters of CRYSTAL the next level draws, if it has a place for its objects.
+    pub fn letters_of_the_next_level(&self) -> usize {
+        self.stage.combos.best().max(1)
     }
 
     pub fn bombs(&self) -> &[bomb::Bomb] {

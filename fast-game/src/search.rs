@@ -15,11 +15,13 @@ mod foresight;
 mod heuristics;
 mod history;
 mod hunt;
+mod luck;
 mod order;
 mod paths;
 mod polish;
 mod surf;
 mod taste;
+mod umbrella;
 
 use std::iter;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -37,9 +39,11 @@ use exploration::{Exploration, Findings};
 pub use finishes::finish_otherwise;
 pub use heuristics::Heuristics;
 use heuristics::Share;
+pub use luck::{LuckEffort, make_a_wish_come_true};
 pub use order::{KnownOrder, OrderEffort, UnknownOrder, find_order_routes};
 use paths::Paths;
 use taste::Taste;
+pub use umbrella::{UmbrellaEffort, Wish, find_umbrella_routes};
 
 /// Each jump comes after the same keys without it.
 const CHOICES: [&str; 14] = ["-", "L", "R", "U", "LU", "RU", "S", "LS", "RS", "LUS", "RUS", "D", "LD", "RD"];

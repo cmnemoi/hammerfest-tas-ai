@@ -1,6 +1,9 @@
 //! Looks for quick ways out of a level, from the entrances given in the standard input.
 //!
-//! Usage: `find_routes LEVEL_FILE ROUNDS ROUTES_WANTED`
+//! Usage: `find_routes LEVEL_FILE ROUNDS ROUTES_WANTED [NEXT_LEVEL_FILE LEVELS_TO_SKIP]`
+//!
+//! With `level013.lvl 2,3` at the end, it only keeps the routes after which level 13 hides an umbrella
+//! that skips two or three levels.
 //!
 //! It writes one route per line: the place of the entrance in the input, how many frames it
 //! takes, then the keys: `0 12 L*3 RU*8 -*1`.
@@ -8,38 +11,91 @@
 use std::error::Error;
 use std::path::Path;
 
-use fast_game::{Effort, Entrance, Heuristics, Level, find_routes};
+use fast_game::{
+    Effort, Entrance, Heuristics, Level, LuckEffort, Route, UmbrellaEffort, WayOut, Wish, find_routes,
+    find_umbrella_routes, make_a_wish_come_true,
+};
 
 const GAMES_KEPT: usize = 200;
 const EXPLORATIONS_IN_A_ROUND: usize = 16;
 const IMPROVEMENTS_TRIED: usize = 5000;
 const LONGEST_ROUTE: usize = 1500;
 const LONGEST_ROUTE_AGAINST_TUBERCULOZ: usize = 4000;
+const ROUTES_CHANGED_FOR_LUCK: usize = 24;
+const LUCK: LuckEffort = LuckEffort {
+    changes_tried: 10_000,
+    most_frames_lost: 30,
+    routes_wanted: ROUTES_CHANGED_FOR_LUCK,
+    seed: 0,
+};
 
 fn main() -> Result<(), Box<dyn Error>> {
     let arguments: Vec<String> = std::env::args().skip(1).collect();
-    let [level, rounds, routes_wanted] = &arguments[..] else {
-        return Err("usage: find_routes LEVEL_FILE ROUNDS ROUTES_WANTED".into());
+    let [level, rounds, routes_wanted, next @ ..] = &arguments[..] else {
+        return Err(
+            "usage: find_routes LEVEL_FILE ROUNDS ROUTES_WANTED [NEXT_LEVEL_FILE LEVELS_TO_SKIP]".into()
+        );
     };
     let level = Level::load(Path::new(level))?;
-    let mut effort = Effort {
-        games_kept: GAMES_KEPT,
-        explorations_in_a_round: EXPLORATIONS_IN_A_ROUND,
-        rounds: rounds.parse()?,
-        longest_route: LONGEST_ROUTE,
-        improvements_tried: IMPROVEMENTS_TRIED,
-        routes_wanted: routes_wanted.parse()?,
-        heuristics: Heuristics::PROVEN,
-        seed: 0,
+    let next = match next {
+        [next_level, levels] => Some((
+            Level::load(Path::new(next_level))?,
+            levels.split(',').map(str::parse).collect::<Result<Vec<u32>, _>>()?,
+        )),
+        _ => None,
     };
+    let wish = next.as_ref().map(|(next_level, levels)| Wish { next_level, levels_to_skip: levels.clone() });
+    let search = Search { level, wish, rounds: rounds.parse()?, routes_wanted: routes_wanted.parse()? };
     for (place, line) in std::io::stdin().lines().enumerate() {
-        let entrance: Entrance = line?.parse()?;
-        if entrance.has_tuberculoz {
-            effort.longest_route = LONGEST_ROUTE_AGAINST_TUBERCULOZ;
-        }
-        for route in find_routes(&level, entrance, effort) {
+        for route in search.routes_from(line?.parse()?) {
             println!("{place} {} {}", route.frames(), route.holds());
         }
     }
     Ok(())
+}
+
+struct Search<'level> {
+    level: Level,
+    wish: Option<Wish<'level>>,
+    rounds: usize,
+    routes_wanted: usize,
+}
+
+impl Search<'_> {
+    fn routes_from(&self, entrance: Entrance) -> Vec<Route> {
+        if entrance.way_out == WayOut::Umbrella {
+            return self.umbrella_routes_from(entrance);
+        }
+        let mut effort = Effort {
+            games_kept: GAMES_KEPT,
+            explorations_in_a_round: EXPLORATIONS_IN_A_ROUND,
+            rounds: self.rounds,
+            longest_route: LONGEST_ROUTE,
+            improvements_tried: IMPROVEMENTS_TRIED,
+            routes_wanted: self.routes_wanted,
+            heuristics: Heuristics::PROVEN,
+            seed: 0,
+        };
+        if entrance.has_tuberculoz {
+            effort.longest_route = LONGEST_ROUTE_AGAINST_TUBERCULOZ;
+        }
+        let Some(wish) = &self.wish else {
+            return find_routes(&self.level, entrance, effort);
+        };
+        effort.routes_wanted = ROUTES_CHANGED_FOR_LUCK;
+        let routes = find_routes(&self.level, entrance, effort);
+        let luck = LuckEffort { routes_wanted: self.routes_wanted, ..LUCK };
+        make_a_wish_come_true(&routes, &self.level, entrance, wish, luck)
+    }
+
+    fn umbrella_routes_from(&self, entrance: Entrance) -> Vec<Route> {
+        let effort = UmbrellaEffort {
+            games_kept: GAMES_KEPT,
+            explorations_in_a_round: EXPLORATIONS_IN_A_ROUND,
+            rounds: self.rounds,
+            routes_wanted: self.routes_wanted,
+            seed: 0,
+        };
+        find_umbrella_routes(&self.level, entrance, self.wish.as_ref(), effort)
+    }
 }

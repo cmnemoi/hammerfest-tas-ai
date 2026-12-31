@@ -10,7 +10,7 @@ use crate::portal::WayOut;
 use crate::stage::{Birth, Stage};
 use crate::treasure::Treasure;
 
-const CYCLES_BEFORE_THE_TREASURE: f64 = 8.0 * CYCLES_PER_SECOND;
+pub const CYCLES_BEFORE_THE_TREASURE: f64 = 8.0 * CYCLES_PER_SECOND;
 const LIFE_OF_THE_TREASURE: f64 = 8.0 * CYCLES_PER_SECOND;
 const ROLLS_OF_A_STAR: usize = 4;
 /// Close enough to pick the treasure up, or almost.
@@ -60,7 +60,7 @@ impl Gifts {
         self.age_of_the_level += cycles;
         if let Some(treasure) = &mut self.shown {
             treasure.life_left -= cycles;
-        } else if self.age_of_the_level >= CYCLES_BEFORE_THE_TREASURE {
+        } else if self.age_of_the_level >= CYCLES_BEFORE_THE_TREASURE && stage.can_have_objects() {
             self.shown = Some(Shown { birth: stage.next_birth(), life_left: LIFE_OF_THE_TREASURE });
         }
         let letters_due = (self.age_of_the_level / CYCLES_BETWEEN_LETTERS) as u32;
@@ -72,6 +72,10 @@ impl Gifts {
         stage.breaks_an_unknown_rule |= self.birth_of_the_treasure().is_some()
             && self.umbrella(stage).is_none()
             && stage.level.places_for_the_treasure().iter().any(is_near);
+    }
+
+    pub fn place_of_the_umbrella(&self, stage: &Stage) -> Option<Position> {
+        self.umbrella(stage).map(|(place, _)| place)
     }
 
     /// Where it is, and how many levels it skips, if Igor wants to leave with it.
