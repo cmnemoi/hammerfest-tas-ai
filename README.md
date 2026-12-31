@@ -35,7 +35,8 @@ simulator: same dice and same place of Igor at each of the 3109 frames.
 
 ## Play the route in libTAS
 
-Open `tas/route.ltm`. It is written from `tas/route.json`, and a test fails when it is not up to date:
+Open `tas/route.ltm`. It is written from `tas/route.json`, and a test fails when it is not up to date. This writes it
+again, with the movie of the order below:
 
 ```sh
 python tas/libtas_movie.py
@@ -80,6 +81,16 @@ python video/film_run.py build/order_15.11.1.mp4 --order  # film it
 
 The order 15.11.1 is done in 632 frames, 15.8 seconds, with real keys and without losing a life.
 `analysis/orders/15.11.1.md` tells how.
+
+`tas/order_15.11.1.ltm` is its libTAS movie, of 1574 frames. It gives the same order in libTAS 1.4.8 with Ruffle 0.8.0.
+It needs the only option `boost`, and the same clock as the speedrun. So `hammerfest-tas` needs this preset in
+`presets/derniers-ordres.toml`, to launch with `hftas run -g derniers-ordres order-15.11.1`:
+
+```toml
+[presets."order-15.11.1"]
+options = ["boost"]
+clock = 2026-10-04T19:33:38.901Z
+```
 
 ## Install
 
