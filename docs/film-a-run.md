@@ -18,7 +18,7 @@ libTAS plays the run on a screen that you do not see and records each frame. Run
 
 The game or libTAS sometimes crashes. The command then shows the error and records the run once more. A second crash makes it fail.
 
-While libTAS records, the command also plays the run in the real game. It fails if that run goes wrong, or if 12 pictures of the film differ: libTAS reports no error when Igor dies on the way.
+While libTAS records, the command also plays the run once in the real game. It fails if that run goes wrong, or if 12 pictures of the film differ: libTAS reports no error when Igor dies on the way.
 
 ## Film without libTAS
 

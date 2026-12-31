@@ -18,16 +18,16 @@ import subprocess
 import sys
 import tempfile
 import threading
-from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
-from concurrent.futures import ProcessPoolExecutor
+from collections.abc import Callable, Iterable, Iterator, Mapping
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
 from datetime import UTC, datetime, timedelta
 from functools import partial
 from pathlib import Path
 
 import numpy as np
-from convert_inputs import inputs_of, write_inputs
-from film_run import FilmingFailed, take_pictures
+from convert_inputs import write_inputs
+from film_run import FilmingFailed
 from game_files import RUN_ID, Contree, prepare
 from hftas.ruffle import Launch, libtas_command
 from libtas_movie import FRAMES_BEFORE_THE_CLICK, FRAMES_PER_SECOND, clock_at_the_launch, movie_of, write_movie
@@ -63,33 +63,21 @@ def make(name: str) -> Path:
     video = BUILD / "films" / f"{name}.mp4"
     video.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=video.parent) as folder:
-        encoded, of_the_game = Path(folder) / video.name, Path(folder) / "game"
-        of_the_game.mkdir()
-        frames = compared_frames(length_of(run), COMPARED_PICTURES)
-        prepare(run.options, kept.contree)
-        with ProcessPoolExecutor() as real_games:
-            replays = [
-                real_games.submit(play, name),
-                real_games.submit(write_text, name),
-                real_games.submit(take_pictures, run, kept.contree, frames, of_the_game),
-            ]
+        encoded = Path(folder) / video.name
+        photographs = {
+            frame: Path(folder) / f"{frame:05}.png" for frame in compared_frames(length_of(run), COMPARED_PICTURES)
+        }
+        prepare(run.options, kept.contree)  # Now, or the two games would both write the same files.
+        with ThreadPoolExecutor() as beside_the_recording:
+            text = beside_the_recording.submit(write_inputs, kept, photographs)
             recorded = record_despite_a_crash(partial(record, run, movie, kept.contree), Path(folder))
             subprocess.run(mp4_without_the_menu(recorded, run, encoded), check=True)
-            for replay in replays:
-                replay.result()
-        check_that_the_run_went_well(compared_pictures(encoded, frames, of_the_game, Path(folder)))
+        written = text.result()
+        check_that_the_run_went_well(compared_pictures(encoded, photographs, Path(folder)))
         encoded.replace(video)
-    for file in (movie, inputs_of(kept.route)):
+    for file in (movie, written):
         shutil.copy2(file, video.with_name(f"{name}{file.suffix}"))
     return video
-
-
-def play(name: str) -> None:
-    RUNS[name].play(read_run(RUNS[name].route))
-
-
-def write_text(name: str) -> None:
-    write_inputs(RUNS[name])
 
 
 def record_despite_a_crash(record: Callable[[Path], Path], folder: Path) -> Path:
@@ -226,13 +214,13 @@ def length_of(run: Run) -> int:
     return sum(hold.frames for hold in keys_of(run.levels))
 
 
-def compared_pictures(video: Path, frames: Sequence[int], of_the_game: Path, folder: Path) -> Iterator[ComparedPicture]:
+def compared_pictures(video: Path, photographs: Mapping[int, Path], folder: Path) -> Iterator[ComparedPicture]:
     of_the_film = folder / "film"
     of_the_film.mkdir()
-    chosen = "+".join(f"eq(n\\,{frame})" for frame in frames)
+    chosen = "+".join(f"eq(n\\,{frame})" for frame in photographs)
     reads = ["ffmpeg", "-v", "error", "-i", str(video), "-vf", f"select={chosen}", "-fps_mode", "passthrough"]
     subprocess.run([*reads, str(of_the_film / "%05d.png")], check=True)
-    for frame, filmed, played in zip(frames, sorted(of_the_film.iterdir()), sorted(of_the_game.iterdir()), strict=True):
+    for (frame, played), filmed in zip(photographs.items(), sorted(of_the_film.iterdir()), strict=True):
         yield frame, Image.open(filmed), Image.open(played)
 
 

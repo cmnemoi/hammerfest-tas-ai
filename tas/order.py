@@ -1,11 +1,5 @@
-"""The orders of Les derniers ordres: how to reach each one from the menu, and which enemies must die, in order.
+"""The orders of Les derniers ordres: how to reach each one from the menu, and which enemies must die, in order."""
 
-As a program, it plays an order in the real game in one go, from the menu, and checks that it is done.
-
-Usage: order.py NAME
-"""
-
-import sys
 from collections.abc import Sequence
 from dataclasses import dataclass
 from itertools import dropwhile, pairwise
@@ -14,7 +8,7 @@ from pathlib import Path
 from entrance import Entrance, describe_arrival
 from game_files import DERNIERS_ORDRES, prepare
 from real_game import Hold, Picture, RealGame
-from run import Run, keys_of, read_run
+from run import Run, keys_of
 from scene import GAME, IGOR
 
 OPTIONS = ("boost",)
@@ -142,13 +136,8 @@ def play_order(order: Order, run: Run) -> OrderDone:
         return check_order(order, game.play(game.beginning, keys_of(run.levels)).pictures)
 
 
-def tell_order(order: Order, run: Run) -> None:
-    done = play_order(order, run)
+def tell_order(order: Order, pictures: Sequence[Picture]) -> None:
+    done = check_order(order, pictures)
     for death in done.deaths:
         print(f"frame {death.frame}: enemy {death.enemy} dies")
     print(f"frame {done.frames_until_the_crystal}: Igor takes the crystal, {order.points_of_the_crystal:,} points")
-
-
-if __name__ == "__main__":
-    asked = ORDERS[sys.argv[1]]
-    tell_order(asked, read_run(asked.route))
