@@ -106,9 +106,9 @@ def check_run(levels: Sequence[LevelRoute], pictures: Sequence[Picture]) -> None
         start = exit_frame + route.wait
 
 
-def main() -> None:
+def play_run(run: Run) -> None:
+    """In the real game, from the menu. A run that does not go well raises BrokenRun."""
     watched = WATCHED_TO_KNOW_THE_LEVEL | {"igor_x": f"{IGOR}::x"}
-    run = read_run(ROUTE)
     with RealGame(
         prepare(run.options), watched=watched, time_of_the_first_roll=run.time_of_the_first_roll
     ) as real_game:
@@ -120,4 +120,4 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    play_run(read_run(ROUTE))
