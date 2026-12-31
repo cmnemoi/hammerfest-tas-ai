@@ -11,11 +11,10 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::thread;
 use std::time::Duration;
 
-use fast_game::{Effort, Entrance, Heuristics, Level, Plan, find_routes_within};
+use fast_game::{Effort, Entrance, Heuristics, Level, find_routes_within};
 
 const LEVELS: &str =
     concat!(env!("CARGO_MANIFEST_DIR"), "/../hammerfest-tas/games/hammerfest-deluxe/src/levels/adventure");
-const PLANS: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../analysis/plans");
 /// Far fewer than in the real searches: half a second is then enough to find a route most of the time.
 const GAMES_KEPT: usize = 5;
 const EFFORT: Effort = Effort {
@@ -26,7 +25,6 @@ const EFFORT: Effort = Effort {
     improvements_tried: 0,
     routes_wanted: 5,
     heuristics: Heuristics::NONE,
-    plan: None,
     seed: 0,
 };
 
@@ -70,9 +68,7 @@ fn measure(case: &Case, heuristics: Heuristics, computing: Duration) -> String {
     let Case { level_number, entrance_number, entrance, seed } = case;
     let level = Level::load(Path::new(&format!("{LEVELS}/level{level_number:0>3}.lvl")))
         .expect("the levels come with the submodule: git submodule update --init --recursive");
-    let plan = std::fs::read_to_string(format!("{PLANS}/{level_number:0>3}.toml")).ok();
-    let plan: Option<Plan> = plan.map(|text| text.parse().expect("tas/check_plans.py checks the plans"));
-    let effort = Effort { heuristics, plan: plan.as_ref(), seed: *seed, ..EFFORT };
+    let effort = Effort { heuristics, seed: *seed, ..EFFORT };
     let routes = find_routes_within(computing, &level, *entrance, effort);
     let frames = routes.first().map_or("-".to_owned(), |route| route.frames().to_string());
     format!("{level_number} {entrance_number} {seed} {frames}")

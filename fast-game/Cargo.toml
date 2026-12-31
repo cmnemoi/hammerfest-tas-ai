@@ -23,7 +23,3 @@ missing_panics_doc = "allow"
 lto = "fat"
 codegen-units = 1
 debug = "line-tables-only"
-
-[dependencies]
-serde = { version = "1.0.230", features = ["derive"] }
-toml = "1.2.3"

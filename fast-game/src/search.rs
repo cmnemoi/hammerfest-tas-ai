@@ -10,7 +10,6 @@
 mod deadline;
 mod exploration;
 mod foresight;
-mod guide;
 mod heuristics;
 mod paths;
 mod polish;
@@ -25,10 +24,8 @@ use crate::entrance::Entrance;
 use crate::game::Game;
 use crate::keys::Keys;
 use crate::level::Level;
-use crate::plan::Plan;
 use deadline::Deadline;
 use exploration::Exploration;
-use guide::Guide;
 pub use heuristics::Heuristics;
 use paths::Paths;
 use taste::Taste;
@@ -42,7 +39,7 @@ const PART_OF_THE_TIME_FOR_EXPLORING: f64 = 0.8;
 const IMPROVEMENTS_IN_A_ROW: usize = 100;
 
 #[derive(Clone, Copy, Debug)]
-pub struct Effort<'plan> {
+pub struct Effort {
     /// How many games of an exploration go on after each choice.
     pub games_kept: usize,
     pub explorations_in_a_round: usize,
@@ -51,8 +48,6 @@ pub struct Effort<'plan> {
     pub improvements_tried: usize,
     pub routes_wanted: usize,
     pub heuristics: Heuristics,
-    /// Followed by the share of the explorations that the heuristics tell.
-    pub plan: Option<&'plan Plan>,
     /// Another seed finds other routes.
     pub seed: u32,
 }
@@ -85,8 +80,7 @@ impl Route {
 pub fn find_routes(level: &Level, entrance: Entrance, effort: Effort) -> Vec<Route> {
     let start = Game::start(level, entrance);
     let paths = [false, true].map(|jumps_only_from_the_ground| Paths::of(level, jumps_only_from_the_ground));
-    let guide = effort.plan.map(|plan| Guide::of(plan, &paths[1]));
-    let mut search = Search::starting(&paths, guide.as_ref(), effort);
+    let mut search = Search::starting(&paths, effort);
     for _ in 0..effort.rounds {
         let explorations = search.next_round(Deadline::NEVER);
         search.learn(in_parallel(&explorations, |exploration| exploration.run(&start)));
@@ -115,8 +109,7 @@ pub fn find_routes_within(
     let end_of_the_explorations = Deadline::after(computing.mul_f64(PART_OF_THE_TIME_FOR_EXPLORING));
     let start = Game::start(level, entrance);
     let paths = [false, true].map(|jumps_only_from_the_ground| Paths::of(level, jumps_only_from_the_ground));
-    let guide = effort.plan.map(|plan| Guide::of(plan, &paths[1]));
-    let mut search = Search::starting(&paths, guide.as_ref(), effort);
+    let mut search = Search::starting(&paths, effort);
     while !end_of_the_explorations.has_passed() {
         let explorations = search.next_round(end_of_the_explorations);
         search.learn(explorations.iter().flat_map(|exploration| exploration.run(&start)));
@@ -142,37 +135,27 @@ fn without_needless_bombs(routes: Vec<Route>, start: &Game) -> Vec<Route> {
 struct Search<'level> {
     /// With jumps from anywhere, then only from the ground.
     paths: &'level [Paths; 2],
-    guide: Option<&'level Guide<'level>>,
-    effort: Effort<'level>,
+    effort: Effort,
     dice: Dice,
     routes: Vec<Route>,
 }
 
 impl<'level> Search<'level> {
-    fn starting(
-        paths: &'level [Paths; 2],
-        guide: Option<&'level Guide<'level>>,
-        effort: Effort<'level>,
-    ) -> Search<'level> {
+    fn starting(paths: &'level [Paths; 2], effort: Effort) -> Search<'level> {
         let dice = Dice::with_state(FIRST_DICE + effort.seed);
-        Search { paths, guide, effort, dice, routes: Vec::new() }
+        Search { paths, effort, dice, routes: Vec::new() }
     }
 
     fn next_round(&mut self, deadline: Deadline) -> Vec<Exploration<'level>> {
         let Effort { heuristics, games_kept, longest_route, explorations_in_a_round, .. } = self.effort;
         (0..explorations_in_a_round)
-            .map(|_| {
-                let paths = &self.paths[usize::from(self.jumps_only_from_the_ground())];
-                let taste = Taste::pick(heuristics, &mut self.dice);
-                Exploration {
-                    paths,
-                    guide: self.guide.filter(|_| taste.weight_of_the_plan > 0.0),
-                    taste,
-                    games_kept,
-                    longest_route: self.routes.first().map_or(longest_route, Route::frames),
-                    first_keys: self.beginning_of_a_route(),
-                    deadline,
-                }
+            .map(|_| Exploration {
+                paths: &self.paths[usize::from(self.jumps_only_from_the_ground())],
+                taste: Taste::pick(heuristics, &mut self.dice),
+                games_kept,
+                longest_route: self.routes.first().map_or(longest_route, Route::frames),
+                first_keys: self.beginning_of_a_route(),
+                deadline,
             })
             .collect()
     }

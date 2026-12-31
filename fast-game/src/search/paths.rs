@@ -42,38 +42,38 @@ impl Paths {
         }
     }
 
-    /// Who is out of the screen counts as being at its nearest edge.
-    pub fn index_of(cell: Cell) -> usize {
-        let column = cell.column.clamp(0, COLUMNS as i32 - 1) as usize;
-        let row = cell.row.clamp(0, ROWS as i32 - 1) as usize;
-        row * COLUMNS + column
-    }
-
     pub fn frames_to_fall_out(&self, from: Cell) -> f64 {
         if from.row >= ROWS as i32 {
             return 0.0;
         }
-        f64::from(self.descents[Paths::index_of(from)])
+        f64::from(self.descents[index_of(from)])
     }
 
     pub fn frames_to_be_blown_out(&self, from: Cell, bombs: BombKind) -> f64 {
         if bombs == BombKind::Blue && from.row < ROWS as i32 {
-            return f64::from(self.descents_with_blue_bombs[Paths::index_of(from)]);
+            return f64::from(self.descents_with_blue_bombs[index_of(from)]);
         }
         self.frames_to_fall_out(from)
     }
 
     pub fn frames_to_walk(&self, from: Cell, to: Cell) -> f64 {
-        f64::from(self.walks[Paths::index_of(to)][Paths::index_of(from)])
+        f64::from(self.walks[index_of(to)][index_of(from)])
     }
 
     pub fn frames_to_slide(&self, from: Cell, to: Cell) -> f64 {
-        f64::from(self.slides[Paths::index_of(to)][Paths::index_of(from)])
+        f64::from(self.slides[index_of(to)][index_of(from)])
     }
 }
 
 fn every_cell() -> impl Iterator<Item = Cell> {
     (0..ROWS * COLUMNS).map(|index| Cell { column: (index % COLUMNS) as i32, row: (index / COLUMNS) as i32 })
+}
+
+/// Who is out of the screen counts as being at its nearest edge.
+fn index_of(cell: Cell) -> usize {
+    let column = cell.column.clamp(0, COLUMNS as i32 - 1) as usize;
+    let row = cell.row.clamp(0, ROWS as i32 - 1) as usize;
+    row * COLUMNS + column
 }
 
 /// How long the moves that not everyone can make take.
@@ -99,8 +99,8 @@ fn frames_to(goals: &[Cell], level: &Level, moves: Moves) -> Vec<u32> {
     let mut frames = vec![NO_WAY; ROWS * COLUMNS];
     let mut to_visit = BinaryHeap::new();
     for &goal in goals {
-        frames[Paths::index_of(goal)] = 0;
-        to_visit.push(Reverse((0, Paths::index_of(goal))));
+        frames[index_of(goal)] = 0;
+        to_visit.push(Reverse((0, index_of(goal))));
     }
     let is_free = |cell: Cell| !level.tile_at(cell).is_solid();
     while let Some(Reverse((so_far, index))) = to_visit.pop() {
@@ -123,9 +123,9 @@ fn frames_to(goals: &[Cell], level: &Level, moves: Moves) -> Vec<u32> {
         for (origin, move_frames) in origins {
             let Some(move_frames) = move_frames.filter(|_| origin.is_on_the_screen()) else { continue };
             let total = so_far + move_frames;
-            if total < frames[Paths::index_of(origin)] {
-                frames[Paths::index_of(origin)] = total;
-                to_visit.push(Reverse((total, Paths::index_of(origin))));
+            if total < frames[index_of(origin)] {
+                frames[index_of(origin)] = total;
+                to_visit.push(Reverse((total, index_of(origin))));
             }
         }
     }

@@ -29,7 +29,6 @@ fn main() -> Result<(), Box<dyn Error>> {
         improvements_tried: IMPROVEMENTS_TRIED,
         routes_wanted: routes_wanted.parse()?,
         heuristics: Heuristics::PROVEN,
-        plan: None,
         seed: 0,
     };
     for (place, line) in std::io::stdin().lines().enumerate() {
