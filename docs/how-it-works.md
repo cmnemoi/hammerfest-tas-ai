@@ -26,7 +26,7 @@ The seed comes from the clock, at the first roll. This is why a libTAS movie nee
 
 A level ends when Igor crosses the bottom of the screen, one frame after the last enemy at the earliest. For the speedrun, the search looks for the earliest exit.
 
-An order has another goal: the enemies must die in the order in which they appear, and Igor must then take the crystal. The search goes in three steps, told in [How the order 15.11.1 is done](order-15.11.1.md).
+An order has another goal: the enemies must die in the order in which they appear, and Igor must then take the crystal. Each order has its own strategy: see [how the order 15.11.1 is done](order-15.11.1.md) and [how the order 82.2 is done](order-82.2.md).
 
 ## The settings of the libTAS movies
 

@@ -87,3 +87,12 @@ The category is [any% no wrong warp, no RNG](https://www.speedrun.com/hammerfest
 | Crystal taken | 632 | 15.8 |
 
 Igor loses no life. [How the order is done](order-15.11.1.md) tells the rest.
+
+## The order 82.2
+
+| | Frames | Seconds |
+|---|---|---|
+| Last enemy dead | 1018 | 25.5 |
+| Crystal taken | 1030 | 25.8 |
+
+Igor loses no life. [How the order is done](order-82.2.md) tells the rest.
