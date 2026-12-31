@@ -251,6 +251,24 @@ Ces chiffres ne concernent que l'exploration. Pour la commande `find_routes` ent
 
 Après la fusion avec les règles de Tuberculoz, des touches au hasard donnent les mêmes images que `main` : 2,5 millions d'images sur 103 niveaux, dont 600 000 contre Tuberculoz. La mort de Tuberculoz n'est jamais arrivée pendant ce contrôle, mais `find_routes` le bat avec les mêmes trois routes de 2 255 frames dans les deux versions. Contre lui, le gain n'est que de 4 % (203 s de calcul contre 211 s, en un passage).
 
+## Trouver la case d'une position : 19 % de calcul en moins
+
+Le profil par ligne montre que 28 % du temps passait à convertir une position en case, jusqu'à 8 fois par pas. Même mesure que ci-dessus, au niveau 26, routes identiques dans tous les cas.
+
+| Essai | Temps | Décision |
+|---|---:|---|
+| `f64::floor` au lieu d'un arrondi à la main | -9 à -11 % | gardé |
+| Cases calculées une fois par pas | -8 % | gardé |
+| **Les deux ensemble** | **-19 %** | |
+| Multiplication vérifiée au lieu de la division | +7 % | refusé |
+| Conversion sans contrôle, en code `unsafe` | -5 % | refusé : trop peu pour du code `unsafe` |
+| Trois divisions regroupées | +1 % | refusé : le compilateur n'en fait pas une seule instruction |
+| Une seule division pour compter les pas | aucun gain | refusé |
+
+La recherche n'occupe que 3,4 à 3,8 cœurs sur 4. Donner à chaque cœur la tâche suivante dès qu'il est libre ne change pas la durée (+0,4 % sur 4 niveaux) : pas gardé.
+
+Durée réelle de `find_routes` sur 4 cœurs, niveaux 13, 26, 37, 45, 55 et 59, en un passage : 36,5 s contre 55,5 s pour `main` avant ces travaux, soit 34 % de moins, avec les mêmes routes. Cette mesure a été faite avec la file commune, qui n'y change rien.
+
 ## Foresight partagé et adaptatif : refusé
 
 Le foresight joue environ 60 % des frames de l'exploration. Dans plus de 75 % des cas, Igor est en l'air pendant qu'une bombe brûle.
