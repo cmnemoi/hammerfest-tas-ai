@@ -21,7 +21,7 @@ The levels before 15 keep their route. The real game plays each new one, and the
 Search with 30 rounds and the seed 1:
 
 ```console
-python tas/find_order.py 30 1
+python tas/find_order.py 15.11.1 30 1
 ```
 
 It takes 12 minutes on 4 cores. The program replaces `tas/order_15.11.1.json` if the real game confirms a quicker order, and leaves it alone otherwise. Another seed finds other ways.
