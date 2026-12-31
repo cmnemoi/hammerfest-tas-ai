@@ -3,6 +3,10 @@ use ruffle_core::events::{KeyDescriptor, KeyLocation, LogicalKey, MouseButton, N
 use ruffle_core::{FloatDuration, Player, PlayerBuilder, PlayerEvent, TAS_CLOCK_MS};
 use std::{sync::{Arc, Mutex, atomic::Ordering}, time::{Duration, Instant}};
 
+/// A third of the time went to the allocator of the system.
+#[global_allocator]
+static ALLOCATOR: mimalloc::MiMalloc = mimalloc::MiMalloc;
+
 mod nav;
 struct Log;
 impl LogBackend for Log {
