@@ -313,6 +313,11 @@ fn a_saw_throws_sparks_when_it_touches_igor() {
 }
 
 #[test]
+fn a_saw_that_wakes_up_goes_on_as_it_did_on_its_last_platform() {
+    replay_of("a_saw_waking_up").is_exactly_like_the_real_game();
+}
+
+#[test]
 #[ignore = "needs the recordings made by tas/record_scenes.py in build/recordings"]
 fn random_games_are_all_the_same() {
     let has_failed = |name: &String| {

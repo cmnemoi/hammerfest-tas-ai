@@ -26,15 +26,26 @@ pub struct Saw {
     /// It acts just after them.
     enemies_before_it: usize,
     pub position: Position,
-    /// The last one where a platform supported it: it goes back there when it recovers.
-    supported_position: Position,
-    way: Way,
-    /// Where the platform is.
-    support: Way,
+    course: Course,
+    /// The last place where a platform supported it: it goes back there when it recovers, and goes on as it did.
+    last_supported: Supported,
     reach: f64,
     has_looked_for_igor: bool,
     /// In cycles.
     stun_left: f64,
+}
+
+#[derive(Clone, Copy, Debug)]
+struct Course {
+    way: Way,
+    /// Where the platform is.
+    support: Way,
+}
+
+#[derive(Clone, Copy, Debug)]
+struct Supported {
+    position: Position,
+    course: Course,
 }
 
 /// One cell further, in one of the four directions.
@@ -79,12 +90,13 @@ impl Saw {
         };
         let starts: Vec<(Way, Way)> = POSSIBLE_STARTS.into_iter().filter(is_possible).collect();
         let &(way, support) = starts.get(dice.roll(starts.len() as i32) as usize)?;
+        let position = cell.standing_position();
+        let course = Course { way, support };
         Some(Saw {
             enemies_before_it,
-            position: cell.standing_position(),
-            supported_position: cell.standing_position(),
-            way,
-            support,
+            position,
+            course,
+            last_supported: Supported { position, course },
             reach: DEADLY_REACH,
             has_looked_for_igor: false,
             stun_left: 0.0,
@@ -98,7 +110,7 @@ impl Saw {
     /// What kills the others only stops it for a while.
     fn stun(&mut self, stage: &mut Stage) {
         if !self.is_stunned() {
-            let side = if self.way.columns < 0 { Direction::Left } else { Direction::Right };
+            let side = if self.course.way.columns < 0 { Direction::Left } else { Direction::Right };
             scatter_towards(Some(side), Splinters::Metal, self.position, SPLINTERS_WHEN_STUNNED, stage);
             let pebbles = stage.dice.roll(4) as usize;
             scatter_towards(Some(side), Splinters::Stone, self.position, pebbles, stage);
@@ -112,7 +124,7 @@ impl Saw {
         }
         self.stun_left -= stage.clock.cycles_per_frame();
         if !self.is_stunned() {
-            self.position = self.supported_position;
+            Supported { position: self.position, course: self.course } = self.last_supported;
             scatter(Splinters::Stone, self.position, SPLINTERS_WHEN_AWAKE, stage);
         }
     }
@@ -139,8 +151,8 @@ impl Saw {
     fn advance(&mut self, stage: &mut Stage) {
         let left = self.position.cell();
         let stride = SPEED * stage.clock.cycles_per_frame();
-        self.position.x += f64::from(self.way.columns) * stride;
-        self.position.y += f64::from(self.way.rows) * stride;
+        self.position.x += f64::from(self.course.way.columns) * stride;
+        self.position.y += f64::from(self.course.way.rows) * stride;
         let entered = self.position.cell();
         if entered != left {
             self.meet_everyone(entered, stage);
@@ -148,8 +160,8 @@ impl Saw {
                 self.follow_the_platform(entered, stage.level);
             }
         }
-        if stage.level.is_solid(self.support.from(entered)) {
-            self.supported_position = self.position;
+        if stage.level.is_solid(self.course.support.from(entered)) {
+            self.last_supported = Supported { position: self.position, course: self.course };
         }
     }
 
@@ -204,23 +216,21 @@ impl Saw {
     }
 
     fn follow_the_platform(&mut self, cell: Cell, level: &Level) {
-        if !level.is_solid(self.support.from(cell)) {
-            let around_the_corner = self.support;
-            self.support = self.way.opposite();
-            self.turn(around_the_corner, cell);
+        let Course { way, support } = self.course;
+        if !level.is_solid(support.from(cell)) {
+            self.turn(Course { way: support, support: way.opposite() }, cell);
         }
         for _ in 0..4 {
-            if !level.is_solid(self.way.from(cell)) {
+            let Course { way, support } = self.course;
+            if !level.is_solid(way.from(cell)) {
                 return;
             }
-            let away_from_the_platform = self.support.opposite();
-            self.support = self.way;
-            self.turn(away_from_the_platform, cell);
+            self.turn(Course { way: support.opposite(), support: way }, cell);
         }
     }
 
-    fn turn(&mut self, way: Way, cell: Cell) {
-        self.way = way;
+    fn turn(&mut self, course: Course, cell: Cell) {
+        self.course = course;
         self.position = cell.standing_position();
     }
 
