@@ -319,4 +319,6 @@ C'est un seul passage par réglage : ces écarts ne sont pas séparés du hasard
 
 ### Une balle qui frôle Igor
 
-L'essai 1 × 85 s'est arrêté au niveau 68 : le vrai jeu a refusé les 12 routes essayées. Dans les deux qui ont été rejouées image par image, Igor meurt à la frame 151, très probablement touché par la balle d'une fraise. Le jeu rapide la fait passer à 0,1 pixel de lui, car il lui donne une taille fixe (`SIZE` dans `igor.rs`), alors que dans le vrai jeu elle change avec son image. Les 12 routes se ressemblaient trop pour qu'une seule échappe à l'erreur. La règle n'est pas encore corrigée.
+L'essai 1 × 85 s'est arrêté au niveau 68 : le vrai jeu a refusé les 12 routes essayées. Dans les deux qui ont été rejouées image par image, Igor meurt à la frame 151, très probablement touché par la balle d'une fraise. Le jeu rapide la fait passer à 0,1 pixel de lui, car il lui donnait alors une taille fixe, alors que dans le vrai jeu elle change avec son image. Les 12 routes se ressemblaient trop pour qu'une seule échappe à l'erreur.
+
+La règle est corrigée depuis : `tas/measure_igor.py` mesure Igor dans le vrai jeu, et `fast-game/src/igor/look.rs` rejoue ses animations. Sur 100 parties au hasard, 19 images sur 36 745 n'ont pas encore la bonne taille : une chute recommencée au niveau 85 et un coup de pied dans une bombe au niveau 33. La cause de ces deux cas n'est pas connue.

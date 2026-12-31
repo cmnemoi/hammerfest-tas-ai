@@ -264,6 +264,12 @@ fn teleporters_of_the_top_row_only_let_out() {
     replay_of("a_bomb_leaving_by_the_top_of_the_screen").is_exactly_like_the_real_game();
 }
 
+/// He is wider when he runs than when he lands.
+#[test]
+fn a_ball_that_grazes_igor_touches_his_picture() {
+    replay_of("a_ball_grazing_igor_as_he_starts_to_run").is_exactly_like_the_real_game();
+}
+
 #[test]
 fn strawberries_throw_their_ball_to_each_other() {
     replay_of("strawberries_playing_ball").is_exactly_like_the_real_game();

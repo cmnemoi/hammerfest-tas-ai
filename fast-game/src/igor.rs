@@ -1,3 +1,6 @@
+mod look;
+mod sizes;
+
 use crate::bat::fireball;
 use crate::body::{Body, Traveller, advance};
 use crate::bomb::{Bomb, BombKind};
@@ -12,6 +15,7 @@ use crate::piece;
 use crate::saw;
 use crate::shot;
 use crate::stage::Stage;
+use look::{Gesture, Look};
 
 const JUMP_SPEED: f64 = 18.7;
 const LIFT_OF_A_DROPPED_BOMB: f64 = 7.0;
@@ -28,9 +32,6 @@ const SPEED_THAT_BREAKS_WALLS: f64 = 10.0;
 const PATIENCE: f64 = 256.0;
 const HIGHEST_STEP: i32 = 1;
 const ROLLS_OF_THE_SHINE_AROUND_NEW_BOMBS: usize = 1;
-/// In the real game his size changes by a few pixels with his picture, so a graze may differ.
-const SIZE: Size = Size { width: 31.0, height: 44.0 };
-const LARGEST_SIZE: Size = Size { width: 52.0, height: 54.0 };
 
 /// Which keys would change something if they were held during the next frame.
 #[derive(Clone, Copy, Debug)]
@@ -43,6 +44,7 @@ pub struct UsefulKeys {
 #[derive(Clone, Copy, Debug)]
 pub struct Igor {
     pub body: Body,
+    look: Look,
     facing: Direction,
     shield_left: f64,
     pub is_dead: bool,
@@ -75,6 +77,7 @@ impl Igor {
         let is_knocked = entrance.cycles_before_igor_recovers > 0.0;
         Igor {
             body,
+            look: Look::ENTERING,
             facing: entrance.facing,
             shield_left: entrance.shield_left,
             is_dead: false,
@@ -95,8 +98,12 @@ impl Igor {
             self.obey(keys, stage);
         }
         self.recover(stage.clock.cycles_per_frame());
+        self.look.animate(stage.clock.cycles_per_frame(), self.body.is_stable);
         self.wear_out_the_shield(stage);
         advance(self, stage);
+        if !self.body.is_stable && self.body.velocity.y >= 0.0 {
+            self.look.fall();
+        }
         self.body.stay_inside_the_borders();
         self.get_bored(stage);
     }
@@ -118,6 +125,11 @@ impl Igor {
     pub fn knock(&mut self, cycles: f64) {
         if !self.is_knocked() {
             self.dizziness = Some(Dizziness::Knocked { left: cycles });
+            self.look.begin(if self.body.is_stable {
+                Gesture::KnockedOnTheGround
+            } else {
+                Gesture::KnockedInTheAir
+            });
         }
     }
 
@@ -138,7 +150,10 @@ impl Igor {
         {
             self.dizziness = self.body.is_stable.then_some(Dizziness::GettingUp { left: TIME_TO_GET_UP });
             if self.body.is_stable {
+                self.look.begin(Gesture::GettingUp);
                 self.body.velocity.x = 0.0;
+            } else {
+                self.look.begin(Gesture::Falling);
             }
         }
         self.dizziness = match self.dizziness {
@@ -194,25 +209,24 @@ impl Igor {
         cell.is_on_the_screen() && [feet, feet.left(), feet.right(), feet.above()].contains(&cell)
     }
 
-    /// Whatever his picture is.
-    pub fn may_be_touched_by(&self, position: Position, size: Size) -> bool {
-        self.body.position.overlaps(LARGEST_SIZE, position, size)
-    }
-
     pub fn overlaps(&self, position: Position, size: Size) -> bool {
-        self.body.position.overlaps(SIZE, position, size)
+        self.body.position.overlaps(self.look.size(), position, size)
     }
 
     fn obey(&mut self, keys: Keys, stage: &mut Stage) {
-        match keys.direction {
-            Some(direction) => {
-                self.body.velocity.x = direction.sign() * stage.options.igor_speed();
-                self.facing = direction;
+        if let Some(direction) = keys.direction {
+            self.body.velocity.x = direction.sign() * stage.options.igor_speed();
+            self.facing = direction;
+            if self.body.is_stable {
+                self.look.walk(stage.options.makes_igor_run());
             }
-            None => self.body.velocity.x *= stage.clock.friction(Friction::Braking) * BRAKING_FACTOR,
+        } else {
+            self.body.velocity.x *= stage.clock.friction(Friction::Braking) * BRAKING_FACTOR;
+            self.look.stop_walking();
         }
         if self.body.is_stable && keys.jump {
             self.body.velocity.y = -JUMP_SPEED;
+            self.look.begin(Gesture::Jumping);
         }
         self.is_bomb_key_released |= !keys.bomb;
         self.is_down_key_released |= !keys.down;
@@ -221,24 +235,35 @@ impl Igor {
             self.drop_or_kick_a_bomb(stage);
         } else if keys.down && self.is_down_key_released {
             self.is_down_key_released = false;
+            let mut has_kicked = false;
             let mut dice = stage.dice;
             for bomb in self.bombs_within_reach(stage) {
+                has_kicked |= bomb.can_be_kicked();
                 bomb.kick_upwards(self.facing, &mut dice);
             }
             stage.dice = dice;
+            if has_kicked {
+                self.look.begin(Gesture::Kicking);
+            }
         }
     }
 
     fn drop_or_kick_a_bomb(&mut self, stage: &mut Stage) {
         let climbs_a_step = self.faces_a_step(stage);
+        let mut is_near_a_bomb = false;
         let mut has_kicked = false;
         let mut dice = stage.dice;
         for bomb in self.bombs_within_reach(stage) {
+            is_near_a_bomb = true;
+            has_kicked |= bomb.can_be_kicked();
             bomb.kick(self.facing, climbs_a_step, &mut dice);
-            has_kicked = true;
         }
         stage.dice = dice;
-        if !has_kicked && can_have_one_more(&stage.bombs) {
+        if has_kicked {
+            self.look.begin(Gesture::Kicking);
+        }
+        if !is_near_a_bomb && can_have_one_more(&stage.bombs) {
+            self.look.begin(if self.body.is_stable { Gesture::DroppingABomb } else { Gesture::Kicking });
             let bomb = self.drop_a_bomb(climbs_a_step, stage);
             stage.bombs.push(bomb);
         }
@@ -289,6 +314,7 @@ impl Traveller for Igor {
 
     fn land(&mut self, fallen_height: f64, stage: &mut Stage) {
         self.body.settle_on_the_ground(stage);
+        self.look.land();
         if fallen_height >= DUSTY_FALL {
             raise_dust(&mut stage.dice);
         }

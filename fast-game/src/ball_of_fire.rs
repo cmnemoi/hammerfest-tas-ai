@@ -65,7 +65,7 @@ impl BallOfFire {
 
     fn may_touch_something(&self, stage: &Stage) -> bool {
         let burns = self.cycles_before_it_burns <= 0.0;
-        let is_near_igor = stage.igor.may_be_touched_by(self.position, LARGEST_SIZE);
+        let is_near_igor = stage.igor.overlaps(self.position, LARGEST_SIZE);
         let is_near_a_bomb =
             stage.bombs.iter().any(|bomb| bomb.may_be_touched_by(self.position, LARGEST_SIZE));
         burns && (is_near_igor || is_near_a_bomb)

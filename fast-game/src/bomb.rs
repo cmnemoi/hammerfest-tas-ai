@@ -270,7 +270,7 @@ impl Bomb {
         Bomb { cycles_since_kick, ..*self }.can_be_kicked()
     }
 
-    fn can_be_kicked(&self) -> bool {
+    pub fn can_be_kicked(&self) -> bool {
         let was_just_kicked = self.cycles_since_kick <= CYCLES_BETWEEN_KICKS;
         !was_just_kicked && !self.is_exploding() && (self.can_be_kicked_in_the_air || self.body.is_stable)
     }
