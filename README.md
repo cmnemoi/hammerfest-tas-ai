@@ -68,6 +68,17 @@ frame late, and every key is then one frame early. Once Igor is there, fast-forw
 
 A second is 40 frames. Frames count from the moment the level becomes playable.
 
+## Play an order of Les derniers ordres
+
+The simulator also plays the contrée [Les derniers ordres](https://gitlab.com/eternalfest/games/derniers-ordres).
+Here the goal is not speed but an order: the enemies of a level must die in a set order.
+
+```sh
+python tas/order.py    # go to the order 15.11.1 from the menu, and tell which enemies must die
+```
+
+The order itself is not done yet. `analysis/orders/15.11.1.md` holds what is known about it.
+
 ## Install
 
 You need git, a C compiler and the [Linux libraries Ruffle needs](https://github.com/ruffle-rs/ruffle/tree/master/desktop#linux).
