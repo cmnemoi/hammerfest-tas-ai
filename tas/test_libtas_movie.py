@@ -6,12 +6,13 @@ from libtas_movie import (
     FRAMES_BEFORE_THE_CLICK,
     FRAMES_BEFORE_THE_KEYS,
     FRAMES_PER_SECOND,
+    MOVIE,
     clock_at_the_launch,
     frames_of,
     write_movie,
 )
 from real_game import Hold
-from run import LevelRoute, Run
+from run import ROUTE, LevelRoute, Run, read_run
 
 SECOND = 1_000_000
 RUN = Run(
@@ -37,11 +38,15 @@ def test_the_mouse_clicks_once_on_play():
     assert clicks == [FRAMES_BEFORE_THE_KEYS - 2]
 
 
+def files_of(movie):
+    with tarfile.open(movie) as archive:
+        return {name: archive.extractfile(name).read().decode() for name in archive.getnames()}
+
+
 @pytest.fixture
 def movie(tmp_path):
     write_movie(RUN, tmp_path / "run.ltm")
-    with tarfile.open(tmp_path / "run.ltm") as archive:
-        yield {name: archive.extractfile(name).read().decode() for name in archive.getnames()}
+    return files_of(tmp_path / "run.ltm")
 
 
 def test_libtas_finds_every_frame_and_the_clock_in_the_movie(movie):
@@ -68,3 +73,17 @@ def test_the_downloads_have_15_seconds_to_end_before_the_click():
 
 def test_the_movie_holds_the_frames_of_the_run(movie):
     assert movie["inputs"].splitlines() == frames_of(RUN)
+
+
+def test_the_movie_in_the_repository_is_the_one_of_the_current_route(tmp_path):
+    """To write it again: python tas/libtas_movie.py"""
+    write_movie(read_run(ROUTE), tmp_path / "run.ltm")
+
+    assert files_of(MOVIE) == files_of(tmp_path / "run.ltm")
+
+
+def test_the_same_run_always_gives_the_same_file(tmp_path):
+    write_movie(RUN, tmp_path / "one.ltm")
+    write_movie(RUN, tmp_path / "other.ltm")
+
+    assert (tmp_path / "one.ltm").read_bytes() == (tmp_path / "other.ltm").read_bytes()

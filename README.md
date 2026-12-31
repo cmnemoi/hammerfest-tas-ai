@@ -35,11 +35,13 @@ simulator: same dice and same place of Igor at each of the 3288 frames.
 
 ## Play the route in libTAS
 
+Open `tas/route.ltm`. It is written from `tas/route.json`, and a test fails when it is not up to date:
+
 ```sh
-python tas/libtas_movie.py build/libtas/run.ltm
+python tas/libtas_movie.py
 ```
 
-It prints the clock that libTAS must have at the launch: it is 100 ms before the seed of the dice, kept in
+This prints the clock that libTAS must have at the launch: it is 100 ms before the seed of the dice, kept in
 `tas/route.json`, because the clock runs while the game loads. In `hammerfest-tas`, this is the `clock` of the
 preset. The first 602 frames of the movie are the menu.
 

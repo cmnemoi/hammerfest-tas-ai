@@ -3,17 +3,18 @@
 The clock of libTAS runs while Ruffle loads the game, and the dice take their seed from the clock at
 the first roll. So the clock has to start earlier than the seed, by the time that loading takes.
 
-Usage: libtas_movie.py MOVIE.ltm
+Usage: libtas_movie.py
 """
 
+import gzip
 import io
-import sys
 import tarfile
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 from run import ROUTE, Run, keys_of, read_run
 
+MOVIE = ROUTE.with_suffix(".ltm")
 FRAMES_PER_SECOND = 40
 MICROSECONDS_OF_LOADING = 100_000
 """Measured with Ruffle 0.8.0 and libTAS 1.4.8: the first roll comes at the 4th frame."""
@@ -48,11 +49,13 @@ def write_movie(run: Run, movie: Path) -> None:
         "annotations.txt": "",
         "editor.ini": "",
     }
-    with tarfile.open(movie, "w:gz") as archive:
+    archived = io.BytesIO()
+    with tarfile.open(fileobj=archived, mode="w") as archive:
         for name, text in contents.items():
             entry = tarfile.TarInfo(name)
             entry.size = len(text.encode())
             archive.addfile(entry, io.BytesIO(text.encode()))
+    movie.write_bytes(gzip.compress(archived.getvalue(), mtime=0))
 
 
 def _frame(keys: str) -> str:
@@ -83,12 +86,12 @@ def _section(name: str, settings: dict[str, str | int]) -> str:
     return "\n".join([f"[{name}]", *(f"{key}={value}" for key, value in settings.items()), "", ""])
 
 
-def main(movie: Path) -> None:
+def main() -> None:
     run = read_run(ROUTE)
-    write_movie(run, movie)
+    write_movie(run, MOVIE)
     clock = datetime(1970, 1, 1, tzinfo=UTC) + timedelta(microseconds=clock_at_the_launch(run))
-    print(f"{movie}: {len(frames_of(run))} frames, clock at the launch {clock.isoformat(timespec='microseconds')}")
+    print(f"{MOVIE.name}: {len(frames_of(run))} frames, clock at the launch {clock.isoformat(timespec='microseconds')}")
 
 
 if __name__ == "__main__":
-    main(Path(sys.argv[1]))
+    main()
