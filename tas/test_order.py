@@ -25,6 +25,8 @@ def test_the_entrance_tells_the_fast_game_that_there_is_no_object_and_how_many_l
         "shake_left": None,
         "shake_power": None,
         "shake_total": None,
+        "is_bomb_key_locked": None,
+        "is_down_key_locked": None,
         "lives": 12.0,
     }
 

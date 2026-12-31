@@ -6,6 +6,7 @@ from real_game import Hold, Played
 from run import LevelRoute
 
 OPTIONS = ("nightmare", "boost")
+KEYS_RELEASED = {"is_bomb_key_locked": False, "is_down_key_locked": False}
 
 
 @dataclass(eq=False)
@@ -58,7 +59,11 @@ def picture(*, level, is_locked):
         "best_combo",
     ]
     shaking = ["shake_left", "shake_power", "shake_total"]
-    return dict.fromkeys([*numbers, *shaking, "cycles_per_frame", "dice"], 0) | {"level": level, "is_locked": is_locked}
+    return dict.fromkeys([*numbers, *shaking, "cycles_per_frame", "dice"], 0) | {
+        "level": level,
+        "is_locked": is_locked,
+        **KEYS_RELEASED,
+    }
 
 
 def test_a_route_is_read_with_its_holds():

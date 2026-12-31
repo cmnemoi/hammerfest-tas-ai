@@ -22,7 +22,7 @@ class RecordingGame:
 
     def picture(self, frame):
         names = "igor_y igor_speed_x igor_speed_y igor_direction igor_fall_start igor_shield best_combo"
-        names += " shake_left shake_power shake_total"
+        names += " shake_left shake_power shake_total is_bomb_key_locked is_down_key_locked"
         return dict.fromkeys(names.split(), 0) | {
             "level": 12 if frame < 305 else 13,
             "is_locked": 305 <= frame <= 305 + self.wait,

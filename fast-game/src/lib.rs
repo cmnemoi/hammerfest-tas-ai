@@ -34,7 +34,7 @@ mod tuberculoz;
 pub use bat::{Bat, Guard};
 pub use bomb::BombKind;
 pub use enemy::{Condition, Enemy};
-pub use entrance::{Entrance, UnreadableEntrance};
+pub use entrance::{Entrance, LockedKeys, UnreadableEntrance};
 pub use game::{Game, Outcome};
 pub use geometry::{Cell, Position, Velocity};
 pub use keys::{Direction, Keys, UnknownKey};

@@ -46,6 +46,8 @@ def test_an_entrance_is_described_with_all_that_the_level_inherits():
         shake_left=8.2,
         shake_power=3.0,
         shake_total=10.0,
+        is_bomb_key_locked=False,
+        is_down_key_locked=False,
         cycles_per_frame=0.8003,
     )
     entrance = find_entrance([picture(10, LOCKED), exit_frame, between_the_levels, picture(11, PLAYED)], level=11)
@@ -54,6 +56,15 @@ def test_an_entrance_is_described_with_all_that_the_level_inherits():
         "level 11 options nightmare,boost igor 12.5 -201.0 speed -5.5 0.0 facing -1.0 falling_from 310.5 shield 0.0"
         " cycles 0.8003 friction 0.8007 dice 42 letters 1 rolls 4 shake 8.2 3.0 10.0"
     )
+
+
+def test_a_key_still_locked_by_the_previous_level_is_told():
+    seen = dict.fromkeys([*WATCHED_BETWEEN_LEVELS, "dice"]) | {"is_bomb_key_locked": True, "is_down_key_locked": True}
+    entrance = find_entrance(
+        [seen | picture(79, LOCKED), seen | picture(80, LOCKED), seen | picture(80, PLAYED)], level=80
+    )
+
+    assert describe_entrance(entrance, ["nightmare", "boost"]).endswith(" locked_keys DS")
 
 
 def test_the_warp_rolls_the_dice_once_more_than_a_normal_entrance():

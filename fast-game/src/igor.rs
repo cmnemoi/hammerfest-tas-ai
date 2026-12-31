@@ -77,8 +77,8 @@ impl Igor {
             is_dead: false,
             bombs: entrance.bombs,
             is_above_the_screen: true,
-            is_bomb_key_released: true,
-            is_down_key_released: true,
+            is_bomb_key_released: !entrance.locked_keys.bomb,
+            is_down_key_released: !entrance.locked_keys.down,
             dizziness: None,
             cycles_without_moving: 0.0,
         }
