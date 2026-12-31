@@ -4,11 +4,15 @@ import pytest
 from film_with_sound import (
     FILMS,
     FilmingFailed,
+    check_that_the_run_went_well,
+    compared_frames,
+    different_points,
     longest_part,
     mp4_without_the_menu,
     served,
     settings_of_libtas,
 )
+from PIL import Image
 from real_game import Hold
 from run import LevelRoute, Run
 
@@ -63,3 +67,33 @@ def test_the_film_starts_with_the_run_and_not_with_the_menu(tmp_path):
 
 def test_the_speedrun_and_the_order_can_be_filmed():
     assert set(FILMS) == {"speedrun", "order"}
+
+
+def picture(color, *, corner=None):
+    drawn = Image.new("RGB", (100, 100), color)
+    if corner:
+        drawn.paste(corner, (0, 0, 10, 10))
+    return drawn
+
+
+def test_the_film_is_compared_with_the_real_game_up_to_its_last_frame():
+    assert compared_frames(frames=100, count=4) == [25, 50, 75, 99]
+
+
+def test_the_compression_of_the_film_is_not_a_difference():
+    assert different_points(picture((100, 100, 100)), picture((110, 105, 100))) == 0
+
+
+def test_igor_elsewhere_is_a_difference():
+    assert different_points(picture("black"), picture("black", corner="white")) == pytest.approx(0.01)
+
+
+def test_a_film_like_the_real_game_is_kept():
+    check_that_the_run_went_well([(25, picture("black"), picture("black"))])
+
+
+def test_a_film_where_the_run_went_wrong_is_refused():
+    same, other = picture("black"), picture("white")
+
+    with pytest.raises(FilmingFailed, match="frame 50"):
+        check_that_the_run_went_well([(25, same, same), (50, same, other)])

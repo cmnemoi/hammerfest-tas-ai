@@ -1,7 +1,8 @@
 """Films the speedrun or the order 15.11.1 with its sound: libTAS plays the movie in Ruffle and records both.
 
-It writes the libTAS movie next to the route, then the film in build/films. It needs libTAS, Xvfb, ffmpeg
-and a Vulkan driver: a software one works.
+It writes the libTAS movie next to the route, then puts the film and a copy of the movie in build/films. A film
+that does not look like the real game is refused: libTAS ends without any error when Igor dies on the way.
+It needs the simulator, libTAS, Xvfb, ffmpeg and a Vulkan driver: a software one works.
 
 Usage: film_with_sound.py {speedrun,order}...
 """
@@ -10,31 +11,38 @@ import argparse
 import http.server
 import json
 import os
+import shutil
 import subprocess
 import tempfile
 import threading
-from collections.abc import Iterator
+from collections.abc import Iterable, Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from functools import partial
 from pathlib import Path
 
+import numpy as np
 import order
 import run as speedrun
+from film_run import FilmingFailed, take_pictures
 from game_files import DERNIERS_ORDRES, HAMMERFEST_DELUXE, RUN_ID, Contree, prepare
 from hftas.ruffle import Launch, libtas_command
 from libtas_movie import FRAMES_PER_SECOND, clock_at_the_launch, movie_of, write_movie
+from PIL import Image
 from run import Run, keys_of, read_run
 from setup import RUFFLE_WITH_A_WINDOW
 
 BUILD = Path(__file__).resolve().parents[1] / "build"
 SCREEN = "1024x768x24"
 LONGEST_ERROR = 1000
+COMPARED_PICTURES = 12
+SHADES_LOST_BY_THE_COMPRESSION = 40
+MOST_DIFFERENT_POINTS = 0.02
+"""A good film has 0.6 % of them at most. With a clock 100 ms late, the order ended with 12 %."""
 
-
-class FilmingFailed(Exception):
-    pass
+type ComparedPicture = tuple[int, Image.Image, Image.Image]
+"""A frame of the run, in the film and in the real game."""
 
 
 @dataclass(frozen=True)
@@ -58,6 +66,8 @@ def make(film: Film) -> Path:
     with tempfile.TemporaryDirectory(dir=video.parent) as folder:
         recorded = record(run, movie, film.contree, Path(folder))
         subprocess.run(mp4_without_the_menu(recorded, run, video), check=True)
+        check_that_the_run_went_well(compared_pictures(video, run, film.contree, Path(folder)))
+    shutil.copy2(movie, video.with_suffix(".ltm"))
     return video
 
 
@@ -131,11 +141,45 @@ def longest_part(folder: Path) -> Path:
 
 def mp4_without_the_menu(recorded: Path, run: Run, video: Path) -> list[str]:
     """The recording ends with the run, so its start is counted from the end."""
-    seconds = sum(hold.frames for hold in keys_of(run.levels)) / FRAMES_PER_SECOND
+    seconds = length_of(run) / FRAMES_PER_SECOND
     picture = ["-c:v", "libx264", "-crf", "18", "-pix_fmt", "yuv420p"]
     sound = ["-c:a", "aac", "-b:a", "192k"]
     reads = ["-sseof", str(-seconds), "-i", str(recorded)]
     return ["ffmpeg", "-v", "error", "-y", *reads, *picture, *sound, "-movflags", "+faststart", str(video)]
+
+
+def length_of(run: Run) -> int:
+    return sum(hold.frames for hold in keys_of(run.levels))
+
+
+def compared_pictures(video: Path, run: Run, contree: Contree, folder: Path) -> Iterator[ComparedPicture]:
+    frames = compared_frames(length_of(run), COMPARED_PICTURES)
+    of_the_game, of_the_film = folder / "game", folder / "film"
+    of_the_game.mkdir()
+    of_the_film.mkdir()
+    take_pictures(run, contree, frames, of_the_game)
+    chosen = "+".join(f"eq(n\\,{frame})" for frame in frames)
+    reads = ["ffmpeg", "-v", "error", "-i", str(video), "-vf", f"select={chosen}", "-fps_mode", "passthrough"]
+    subprocess.run([*reads, str(of_the_film / "%05d.png")], check=True)
+    for frame, filmed, played in zip(frames, sorted(of_the_film.iterdir()), sorted(of_the_game.iterdir()), strict=True):
+        yield frame, Image.open(filmed), Image.open(played)
+
+
+def compared_frames(frames: int, count: int) -> list[int]:
+    """The film starts one frame before the run, so it ends without its last frame."""
+    return [min(round(frames * share / count), frames - 1) for share in range(1, count + 1)]
+
+
+def check_that_the_run_went_well(pictures: Iterable[ComparedPicture]) -> None:
+    for frame, filmed, played in pictures:
+        if (share := different_points(filmed, played)) > MOST_DIFFERENT_POINTS:
+            raise FilmingFailed(f"at frame {frame}, {share:.0%} of the film is not like the real game")
+
+
+def different_points(filmed: Image.Image, played: Image.Image) -> float:
+    """The share of the points whose light is different."""
+    light = [np.asarray(picture.convert("L"), dtype=int) for picture in (filmed, played.resize(filmed.size))]
+    return float((np.abs(light[0] - light[1]) > SHADES_LOST_BY_THE_COMPRESSION).mean())
 
 
 def main() -> None:
