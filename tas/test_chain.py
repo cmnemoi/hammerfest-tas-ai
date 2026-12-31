@@ -20,8 +20,10 @@ class FakeRealGame:
     def __init__(self, frames_added_to_leave=0):
         self.frames_added_to_leave = frames_added_to_leave
         self.forgotten = []
+        self.keys_played = []
 
     def play_all(self, continuations):
+        self.keys_played += [one.holds[0].keys for one in continuations if one.holds[0].keys]
         return [self._play(one.start, sum(hold.frames for hold in one.holds)) for one in continuations]
 
     def forget(self, moment):
@@ -99,3 +101,25 @@ def test_a_route_that_does_not_leave_the_real_game_when_it_says_is_refused():
 
     with pytest.raises(RouteRefusedByTheRealGame):
         chain.play_until(11, [start])
+
+
+def test_no_slower_route_is_played_once_enough_of_them_work():
+    game = FakeRealGame()
+    routes = [[Hold("L", 5)], [Hold("R", 5)], [Hold("D", 5)]]
+    chain = Chain(game, lambda level, entrance: routes, options=OPTIONS, arrivals_kept=2)
+    start = Arrival(level=10, entrance="", moment=FakeMoment(10), frames=0, routes=())
+
+    ends = chain.play_until(11, [start])
+
+    assert [end.routes[0].holds for end in ends] == [(Hold("L", 5),), (Hold("R", 5),)]
+    assert game.keys_played == ["L", "R"]
+
+
+def test_the_next_route_is_played_when_the_quickest_one_is_refused():
+    routes = [[Hold("L", 4)], [Hold("R", 5)]]
+    chain = Chain(FakeRealGame(), lambda level, entrance: routes, options=OPTIONS, arrivals_kept=1)
+    start = Arrival(level=10, entrance="", moment=FakeMoment(10), frames=0, routes=())
+
+    end = chain.play_until(11, [start])[0]
+
+    assert end.routes[0].holds == (Hold("R", 5),)

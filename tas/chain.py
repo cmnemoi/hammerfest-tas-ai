@@ -11,6 +11,7 @@ import subprocess
 import sys
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
+from itertools import batched
 from pathlib import Path
 from typing import Protocol
 
@@ -23,7 +24,7 @@ from scene import WATCHED_BETWEEN_LEVELS
 ROOT = Path(__file__).resolve().parents[1]
 FIND_ROUTES = ROOT / "fast-game/target/release/find_routes"
 LEVELS = ROOT / "hammerfest-tas/games/hammerfest-deluxe/src/levels/adventure"
-ROUTES_PLAYED_IN_THE_REAL_GAME = 12
+MOST_ROUTES_PLAYED_IN_THE_REAL_GAME = 12
 LONGEST_TRANSITION = 120
 
 type Route = Sequence[Hold]
@@ -83,11 +84,18 @@ class Chain:
         return reached[: self._arrivals_kept]
 
     def _confirm(self, arrival: Arrival, routes: Sequence[Route]) -> list[Arrival]:
-        """Plays routes in the real game, up to the next level."""
-        tried = [list(route) for route in routes[:ROUTES_PLAYED_IN_THE_REAL_GAME]]
+        """The first routes that work in the real game. The next ones are slower, so they are not played."""
+        confirmed: list[Arrival] = []
+        for next_ones in batched(routes[:MOST_ROUTES_PLAYED_IN_THE_REAL_GAME], self._arrivals_kept):
+            confirmed += self._play_up_to_the_next_level(arrival, next_ones)
+            if len(confirmed) >= self._arrivals_kept:
+                break
+        return confirmed
+
+    def _play_up_to_the_next_level(self, arrival: Arrival, routes: Sequence[Route]) -> list[Arrival]:
         exits = []
-        attempts = [Continuation(arrival.moment, route) for route in tried]
-        for route, played in zip(tried, self._game.play_all(attempts), strict=True):
+        attempts = [Continuation(arrival.moment, route) for route in routes]
+        for route, played in zip(routes, self._game.play_all(attempts), strict=True):
             if leaves_on_its_last_frame(route, played.pictures, arrival.level):
                 exits.append((route, played))
             else:
