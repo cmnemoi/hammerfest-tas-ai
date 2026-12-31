@@ -70,6 +70,7 @@ impl Igor {
             fall_start: entrance.falling_from,
             ..Body::at(entrance.position)
         };
+        let is_knocked = entrance.cycles_before_igor_recovers > 0.0;
         Igor {
             body,
             facing: entrance.facing,
@@ -79,7 +80,8 @@ impl Igor {
             is_above_the_screen: true,
             is_bomb_key_released: !entrance.locked_keys.bomb,
             is_down_key_released: !entrance.locked_keys.down,
-            dizziness: None,
+            dizziness: is_knocked
+                .then_some(Dizziness::Knocked { left: entrance.cycles_before_igor_recovers }),
             cycles_without_moving: 0.0,
         }
     }

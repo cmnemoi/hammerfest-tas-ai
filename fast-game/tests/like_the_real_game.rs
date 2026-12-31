@@ -190,6 +190,16 @@ fn enemies_come_out_when_igor_passes_under_two_torches() {
 }
 
 #[test]
+fn a_portal_that_igor_opens_takes_him_once_the_level_is_clear() {
+    replay_of("a_portal_that_igor_opens_and_takes").is_exactly_like_the_real_game();
+}
+
+#[test]
+fn igor_is_knocked_when_he_comes_out_of_a_portal() {
+    replay_of("the_cave_of_nausea").is_exactly_like_the_real_game();
+}
+
+#[test]
 fn a_glint_on_a_wall_rolls_dice_while_it_is_dark() {
     replay_of("a_glint").is_exactly_like_the_real_game();
 }

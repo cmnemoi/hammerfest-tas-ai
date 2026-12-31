@@ -23,6 +23,7 @@ mod letters;
 mod level;
 mod options;
 mod particle;
+mod portal;
 mod saw;
 mod scripted_objects;
 mod search;
@@ -43,6 +44,7 @@ pub use geometry::{Cell, Position, Velocity};
 pub use keys::{Direction, Keys, UnknownKey};
 pub use level::{EnemyKind, EnemySpawn, Level, LevelError, Ray, Tile};
 pub use options::{Options, RefusedOptions};
+pub use portal::WayOut;
 pub use search::{
     Effort, Heuristics, KnownOrder, OrderEffort, Route, UnknownOrder, find_order_routes, find_routes,
     find_routes_within,

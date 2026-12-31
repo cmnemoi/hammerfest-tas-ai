@@ -13,6 +13,7 @@ use crate::igor::Igor;
 use crate::level::Level;
 use crate::options::Options;
 use crate::particle::{self, Particles};
+use crate::portal::WayOut;
 use crate::saw::Saw;
 use crate::scripted_objects::ScriptedObjects;
 use crate::shaking::Shaking;
@@ -63,6 +64,8 @@ pub struct Stage<'level> {
     pub gifts: Option<Gifts>,
     pub glint: Option<Glint>,
     pub torches: Vec<Torch>,
+    pub is_portal_open: bool,
+    pub way_out: WayOut,
     /// Something happened whose effects have not been written yet: what follows would be wrong.
     pub breaks_an_unknown_rule: bool,
 }
@@ -80,6 +83,9 @@ impl<'level> Stage<'level> {
     }
 
     pub fn update_enemies_and_bombs(&mut self) {
+        for _ in 0..self.special_objects.count_the_older_than_the_enemies() {
+            Gifts::sparkle(&mut self.dice);
+        }
         crowd::start_a_frame(self);
         crowd::update_those_after(0, self);
         bat::update(self);

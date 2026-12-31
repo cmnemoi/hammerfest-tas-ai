@@ -6,15 +6,15 @@ mod terrain;
 use crate::bomb::BombKind;
 use crate::dice::Dice;
 use crate::geometry::{COLUMNS, Cell, Position, ROWS};
+use crate::portal::FloatingPortal;
 use crate::spear::Spear;
 use script::{Passage, Script, ScriptedObject, TileChange};
-use std::{fmt, path::Path};
+use std::{fmt, iter, path::Path};
 pub use teleporter::{Exit, Teleporter};
 pub use terrain::Spot;
 use terrain::Terrain;
 
 const HIGHEST_CLIMB: i32 = 4;
-const ROLLS_OF_A_STAR: usize = 5;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Tile {
@@ -204,13 +204,12 @@ impl Level {
         }
     }
 
-    /// Nobody touches the stars around the portals, but they roll dice at each frame.
-    pub fn let_the_portals_sparkle(&self, dice: &mut Dice) {
-        for _ in 0..self.portals {
-            if dice.roll(5) == 0 {
-                dice.skip(ROLLS_OF_A_STAR);
-            }
-        }
+    pub fn portals(&self) -> usize {
+        self.portals
+    }
+
+    pub fn floating_portal(&self) -> Option<FloatingPortal> {
+        self.script.floating_portal
     }
 
     pub fn is_near_the_door_of_the_boss(&self, cell: Cell) -> bool {
@@ -248,6 +247,17 @@ impl Level {
 
     pub fn spears(&self) -> &[Spear] {
         &self.spears
+    }
+
+    /// Where an object that appears in a cell ends up.
+    pub fn landing_place(&self, cell: Cell) -> Position {
+        let mut cells_below = iter::successors(Some(cell), |above| Some(above.below()))
+            .take_while(|below| below.is_on_the_screen());
+        cells_below.find(|above| self.is_solid(above.below())).unwrap_or(cell).standing_position()
+    }
+
+    pub fn objects_from_the_start(&self) -> &[Cell] {
+        &self.script.objects_from_the_start
     }
 
     pub fn objects_of_the_script(&self) -> &[ScriptedObject] {

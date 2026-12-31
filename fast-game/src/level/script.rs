@@ -5,6 +5,7 @@ mod element;
 use super::{EnemyKind, EnemySpawn, LevelError, Ray, Tile};
 use crate::bomb::BombKind;
 use crate::geometry::Cell;
+use crate::portal::{FloatingPortal, Opening};
 use element::Element;
 
 /// How close to a portal Igor goes through it.
@@ -29,6 +30,9 @@ pub struct Script {
     pub secrets_to_blow_up: Vec<Cell>,
     pub has_a_glint: bool,
     pub torches: usize,
+    pub floating_portal: Option<FloatingPortal>,
+    /// The script gives them before the enemies appear.
+    pub objects_from_the_start: Vec<Cell>,
     /// The first given comes first.
     pub objects: Vec<ScriptedObject>,
     /// Igor leaves the level of Tuberculoz by staying near a cell.
@@ -100,6 +104,14 @@ impl Script {
                 self.follow_inside(element, moment)?;
             }
             "$t_option" | "$multi" | "$mirror" | "$ninja" => {}
+            "$t_pos" if only_opens_a_portal(element) => {
+                let near =
+                    Opening::WhenIgorIsNear { cell: element.cell("$x", "$y")?, reach: element.number("$d")? };
+                for portal in element.children.iter().filter(|child| child.name == "$e_openPortal") {
+                    self.floating_portal =
+                        Some(FloatingPortal { place: portal.cell("$x", "$y")?, opening: near });
+                }
+            }
             "$t_pos" if only_moves_platforms_once(element) => self.passages.push(read_passage(element)?),
             "$t_pos" if triggers(element, OPEN_THE_DOOR_OF_THE_BOSS) => {
                 self.door_of_the_boss = Some((element.cell("$x", "$y")?, element.number("$d")?));
@@ -110,9 +122,18 @@ impl Script {
             "$exp" if triggers(element, FREE_THE_FRUITS) => self.prison = Some(element.cell("$x", "$y")?),
             "$t_pos" => self.secrets_near.push((element.cell("$x", "$y")?, element.number("$d")?)),
             "$enter" => self.secrets_near.push((element.cell("$x", "$y")?, 0.0)),
+            "$e_openPortal" if matches!(moment, Moment::End) => {
+                self.floating_portal = Some(FloatingPortal {
+                    place: element.cell("$x", "$y")?,
+                    opening: Opening::AfterTheLastEnemy,
+                });
+            }
             "$e_openPortal" => self.secrets_near.push((element.cell("$x", "$y")?, REACH_OF_A_PORTAL)),
             "$exp" => self.secrets_to_blow_up.push(element.cell("$x", "$y")?),
             _ if moves_platforms(element) => self.changes_at(moment).extend(read_changes(element)?),
+            _ if is_a_special_object(element) && matches!(moment, Moment::Start) => {
+                self.objects_from_the_start.push(element.cell("$x", "$y")?);
+            }
             _ if is_a_picture_of("$ting", element) => self.has_a_glint = true,
             _ if is_a_picture_of("$torch", element) => self.torches += 1,
             "$e_ctrigger" if element.number("$id")? == HIDE_THE_WAY_OUT => {}
@@ -170,6 +191,11 @@ fn read_changes(line: &Element) -> Result<Vec<TileChange>, LevelError> {
 fn triggers(element: &Element, consequence: f64) -> bool {
     let mut triggers = element.children.iter().filter(|child| child.name == "$e_ctrigger");
     triggers.any(|trigger| trigger.number("$id") == Ok(consequence))
+}
+
+fn only_opens_a_portal(place: &Element) -> bool {
+    let mut consequences = place.children.iter().filter(|child| has_consequences(child)).peekable();
+    consequences.peek().is_some() && consequences.all(|child| child.name == "$e_openPortal")
 }
 
 fn only_moves_platforms_once(place: &Element) -> bool {
