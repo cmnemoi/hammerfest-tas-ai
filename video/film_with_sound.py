@@ -1,8 +1,8 @@
 """Films the runs of the project with their sound: libTAS plays the movie in Ruffle and records both.
 
 It writes the libTAS movie and the text of the keys next to the route, then puts the film and a copy of both in
-build/films. A film
-that does not look like the real game is refused: libTAS ends without any error when Igor dies on the way.
+build/films. A run that the real game refuses, or a film that does not look like the real game, is an error: libTAS
+ends without any error when Igor dies on the way.
 It needs the simulator, libTAS, Xvfb, ffmpeg and a Vulkan driver: a software one works.
 
 Usage: film_with_sound.py RUN...
@@ -18,14 +18,15 @@ import subprocess
 import sys
 import tempfile
 import threading
-from collections.abc import Callable, Iterable, Iterator, Mapping
+from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
+from concurrent.futures import ProcessPoolExecutor
 from contextlib import contextmanager
 from datetime import UTC, datetime, timedelta
 from functools import partial
 from pathlib import Path
 
 import numpy as np
-from convert_inputs import write_inputs
+from convert_inputs import inputs_of, write_inputs
 from film_run import FilmingFailed, take_pictures
 from game_files import RUN_ID, Contree, prepare
 from hftas.ruffle import Launch, libtas_command
@@ -62,14 +63,33 @@ def make(name: str) -> Path:
     video = BUILD / "films" / f"{name}.mp4"
     video.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=video.parent) as folder:
-        recorded = record_despite_a_crash(partial(record, run, movie, kept.contree), Path(folder))
-        encoded = Path(folder) / video.name
-        subprocess.run(mp4_without_the_menu(recorded, run, encoded), check=True)
-        check_that_the_run_went_well(compared_pictures(encoded, run, kept.contree, Path(folder)))
+        encoded, of_the_game = Path(folder) / video.name, Path(folder) / "game"
+        of_the_game.mkdir()
+        frames = compared_frames(length_of(run), COMPARED_PICTURES)
+        prepare(run.options, kept.contree)
+        with ProcessPoolExecutor() as real_games:
+            replays = [
+                real_games.submit(play, name),
+                real_games.submit(write_text, name),
+                real_games.submit(take_pictures, run, kept.contree, frames, of_the_game),
+            ]
+            recorded = record_despite_a_crash(partial(record, run, movie, kept.contree), Path(folder))
+            subprocess.run(mp4_without_the_menu(recorded, run, encoded), check=True)
+            for replay in replays:
+                replay.result()
+        check_that_the_run_went_well(compared_pictures(encoded, frames, of_the_game, Path(folder)))
         encoded.replace(video)
-    for file in (movie, write_inputs(kept)):
+    for file in (movie, inputs_of(kept.route)):
         shutil.copy2(file, video.with_name(f"{name}{file.suffix}"))
     return video
+
+
+def play(name: str) -> None:
+    RUNS[name].play(read_run(RUNS[name].route))
+
+
+def write_text(name: str) -> None:
+    write_inputs(RUNS[name])
 
 
 def record_despite_a_crash(record: Callable[[Path], Path], folder: Path) -> Path:
@@ -206,12 +226,9 @@ def length_of(run: Run) -> int:
     return sum(hold.frames for hold in keys_of(run.levels))
 
 
-def compared_pictures(video: Path, run: Run, contree: Contree, folder: Path) -> Iterator[ComparedPicture]:
-    frames = compared_frames(length_of(run), COMPARED_PICTURES)
-    of_the_game, of_the_film = folder / "game", folder / "film"
-    of_the_game.mkdir()
+def compared_pictures(video: Path, frames: Sequence[int], of_the_game: Path, folder: Path) -> Iterator[ComparedPicture]:
+    of_the_film = folder / "film"
     of_the_film.mkdir()
-    take_pictures(run, contree, frames, of_the_game)
     chosen = "+".join(f"eq(n\\,{frame})" for frame in frames)
     reads = ["ffmpeg", "-v", "error", "-i", str(video), "-vf", f"select={chosen}", "-fps_mode", "passthrough"]
     subprocess.run([*reads, str(of_the_film / "%05d.png")], check=True)
