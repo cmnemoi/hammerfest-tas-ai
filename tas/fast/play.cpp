@@ -1,4 +1,0 @@
-#include "game.hpp"
-int main(int c,char**v){consts();Level L;load(L,10);Sim s;s.init(&L,70,139.634,1,true);s.entering=false;s.log=true; s.e[0].dy=.702;s.e[0].skipG=false; int dirs[4]={atoi(v[1]),atoi(v[2]),atoi(v[3]),atoi(v[4])};
- for(int y=0;y<25;y++){for(int x=0;x<20;x++)putchar(L.m[x][y]>0?'0'+L.m[x][y]:L.m[x][y]<0?'a'-L.m[x][y]:'.');puts("");}
- for(int i=0;i<4;i++)s.e[1+i].dir=dirs[i]; string k;int n;int f=0; while(cin>>k>>n)while(n--){In i{0,0,0,0};for(char c:k){if(c=='L')i.dir=-1;if(c=='R')i.dir=1;if(c=='U')i.up=1;if(c=='S')i.bomb=1;if(c=='D')i.down=1;} s.step(i);f++; if(f%8==0||s.out||s.dead){printf("%d I %.0f %.0f",f,s.e[0].x,s.e[0].y);for(int q=1;q<s.n;q++)printf(" | %c%s %.0f %.0f",s.e[q].k,s.e[q].fr?"*":s.e[q].kill?"+":"",s.e[q].x,s.e[q].y);puts("");} if(s.out||s.dead){printf("out %d dead %d\n",s.out,s.dead);return 0;}} }

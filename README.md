@@ -6,39 +6,42 @@ by finding its own plan for each level instead of copying the record.
 
 To make a TAS by hand, use [hammerfest-tas](https://github.com/cmnemoi/hammerfest-tas). It is a submodule here.
 
-This is an experiment: the scripts are dense and only cover the first steps.
-
 ## How it works
 
 ```mermaid
 flowchart LR
-  V[Record video] -->|keys, enemy deaths, splits| A[One analysis per level]
+  V[Record video] -->|keys, enemy deaths, splits| A[One plan per level]
   G[Game source and maps] --> A
-  A -->|ideas to try| F[Fast C++ copy of the game<br>thousands of games per second]
-  F -->|best key sequences| R[Real game in Ruffle<br>savestates, no screen]
-  R -->|confirmed| T[TAS]
+  E[State of the real game<br>at the entrance of a level] --> F
+  F[Fast copy of the game in Rust<br>thousands of games per second] -->|quickest routes| R[Real game in Ruffle<br>savestates, no screen]
+  R -->|the route that works best| E
   R -->|differs| F
 ```
 
-1. `video/` reads the keys shown on screen in the record video, the level number and the enemy deaths.
-2. `analysis/` holds the result: one file per level with the map, the runner's keys and the level script.
-3. `tas/fast/` replays the game rules in C++ to search quickly. It is an approximation and uses its own random numbers. `fast-game/` is its replacement in Rust, tested frame by frame against recordings of the real game. For now it only knows how Igor moves.
-4. `simulator/` runs the real game in a patched Ruffle without a screen. Each savestate is a forked process.
+- `simulator/` runs the real game in a patched Ruffle without a screen. Each savestate is a forked process.
+- `fast-game/` holds the rules of the game in Rust, with the same dice, and the search. Its tests compare every frame with recordings of the real game.
+- `tas/chain.py` finds a route for each level, starting where the previous one was left, with the luck of the real game. `tas/route.json` is the result.
+- `analysis/plans/` holds one plan per level, checked by `tas/check_plans.py`. The search does not follow them yet.
+- `video/` films the route in the real game, and compares it with the record.
 
 A level ends when Igor crosses the bottom line, one frame after the last enemy at the earliest.
 So each search minimises the frame where Igor leaves the level.
 
 ## Results
 
-| | Status |
-|---|---|
-| Level 0 | Replays exactly in the simulator, but goes to level 1, not to level 10 like the record |
-| Level 10 | Cleared in 127 frames (3.17 s). The runner's keys take 202 frames (5.05 s) from the same start |
-| Level 2 | Search failed |
-| Levels 11 and up | Fast copy only, not confirmed in the real game |
-| libTAS | No movie yet. Nothing has been checked there |
+The route goes through level 0 then levels 10 to 15 in one go in the real game, without any savestate.
+The next levels are not done, and nothing has been checked in libTAS yet.
 
-Frames count from the moment the level becomes playable.
+| Level | Frames | Record |
+|---|---|---|
+| 10 | 127 | 204 |
+| 11 | 226 | 345 |
+| 12 | 305 | 369 |
+| 13 | 357 | 358 |
+| 14 | 192 | 295 |
+| 15 | 224 | 350 |
+
+A second is 40 frames. Frames count from the moment the level becomes playable.
 
 ## Install
 
@@ -57,18 +60,20 @@ No game file is stored in this repository.
 ## Try it
 
 ```sh
-python tas/replay_level10.py     # our level 10 against the runner's
-python tas/exit_timing.py        # how early can Igor leave level 10?
+mise run check                              # play the route in the real game
+python video/film_run.py build/run.mp4      # film it
+python tas/check_plans.py                   # check the plans
 ```
 
-Search a level with the fast copy (level, seconds, search number):
+Is a guess of the search worth it? The bench gives the same computing time to each search, with and without it:
 
 ```sh
-cd tas/fast
-g++ -O3 -std=c++20 -o search.bin search.cpp
-./search.bin 11 60 1
+cd fast-game
+cargo run --release --bin bench_search -- - 20 1 2 < bench/entrances.txt > before.txt
+cargo run --release --bin bench_search -- surf 20 1 2 < bench/entrances.txt > after.txt
+python ../tas/compare_searches.py before.txt after.txt
 ```
 
-The scripts in `video/` need the record video as `build/video/wr.mp4` and run from `build/video/`, in this order:
+The other scripts in `video/` need the record video as `build/video/wr.mp4` and run from `build/video/`, in this order:
 `decode_keys.py N` and `detect_kills.py N` for N from 0 to 3, then `merge.py`, `read_level.py`, `stats.py`, `level_files.py`.
 They only work for this video. Their results are already in `analysis/`.

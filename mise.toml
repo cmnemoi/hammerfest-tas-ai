@@ -18,15 +18,16 @@ run = [
 ]
 
 [tasks.check]
-description = "Check that the simulator replays level 0 exactly as recorded"
+description = "Play the whole route in one go in the real game"
 dir = "{{config_root}}"
-run = "python tas/replay_level0.py"
+run = "python tas/run.py"
 
 [tasks.check-python]
 description = "Lint and test the Python code"
 dir = "{{config_root}}"
 run = [
-  "ruff check routing video/compare_with_record.py video/film_real_level10.py video/test_compare_with_record.py",
+  "ruff check routing simulator tas video/*compare_with_record.py video/*film_run.py",
+  "python tas/check_plans.py",
   "pytest",
 ]
 
