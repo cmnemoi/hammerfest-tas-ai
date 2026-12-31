@@ -23,10 +23,6 @@ pub struct Heuristics {
     pub surf: Share,
     /// A bomb that touches nobody is a mistake.
     pub bombs_for_nothing: Share,
-    /// As long as no route is known, explorations go on from the best unfinished games.
-    pub unfinished_games: Share,
-    /// The polishing also tries to remove bombs, and refuses those that bring nothing.
-    pub fewer_bombs: Share,
     /// Igor or his bomb waits where the enemies are about to be.
     pub foresight: Share,
 }
@@ -38,7 +34,7 @@ impl fmt::Display for UnknownHeuristic {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(
             formatter,
-            "unknown heuristic {}: use surf, bombs_for_nothing, unfinished_games, fewer_bombs or foresight, with a share like surf:50",
+            "unknown heuristic {}: use surf, bombs_for_nothing or foresight, with a share like surf:50",
             self.0
         )
     }
@@ -47,13 +43,8 @@ impl fmt::Display for UnknownHeuristic {
 impl std::error::Error for UnknownHeuristic {}
 
 impl Heuristics {
-    pub const NONE: Heuristics = Heuristics {
-        surf: Share::NONE,
-        bombs_for_nothing: Share::NONE,
-        unfinished_games: Share::NONE,
-        fewer_bombs: Share::NONE,
-        foresight: Share::NONE,
-    };
+    pub const NONE: Heuristics =
+        Heuristics { surf: Share::NONE, bombs_for_nothing: Share::NONE, foresight: Share::NONE };
 }
 
 impl FromStr for Heuristics {
@@ -71,9 +62,7 @@ impl FromStr for Heuristics {
             match name {
                 "surf" => heuristics.surf = share,
                 "bombs_for_nothing" => heuristics.bombs_for_nothing = share,
-                "unfinished_games" => heuristics.unfinished_games = share,
                 "foresight" => heuristics.foresight = share,
-                "fewer_bombs" => heuristics.fewer_bombs = share,
                 _ => return Err(unknown()),
             }
         }

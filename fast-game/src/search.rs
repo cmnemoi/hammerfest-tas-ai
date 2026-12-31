@@ -25,7 +25,7 @@ use crate::game::Game;
 use crate::keys::Keys;
 use crate::level::Level;
 use deadline::Deadline;
-use exploration::{Beginning, Exploration, Explored};
+use exploration::Exploration;
 pub use heuristics::Heuristics;
 use paths::Paths;
 use taste::Taste;
@@ -81,19 +81,18 @@ pub fn find_routes(level: &Level, entrance: Entrance, effort: Effort) -> Vec<Rou
     let mut search = Search::starting(&paths, effort);
     for _ in 0..effort.rounds {
         let explorations = search.next_round(Deadline::NEVER);
-        search.learn(in_parallel(&explorations, |exploration| [exploration.run(&start)]));
+        search.learn(in_parallel(&explorations, |exploration| exploration.run(&start)));
     }
-    let refuses_bombs = search.refuses_bombs();
     let changes: Vec<(Route, Dice)> = search
         .routes
         .into_iter()
         .map(|route| (route, Dice::with_state(search.dice.roll(LARGEST_DICE) as u32)))
         .collect();
     let mut improved = in_parallel(&changes, |(route, dice)| {
-        [polish::improve(route, &start, &mut dice.clone(), effort.improvements_tried, refuses_bombs)]
+        [polish::improve(route, &start, &mut dice.clone(), effort.improvements_tried)]
     });
     keep_the_quickest(&mut improved, effort.routes_wanted);
-    improved
+    without_needless_bombs(improved, &start)
 }
 
 /// The same search with one thread and a time to compute instead of a number of rounds: it tells
@@ -111,16 +110,23 @@ pub fn find_routes_within(
     let mut search = Search::starting(&paths, effort);
     while !end_of_the_explorations.has_passed() {
         let explorations = search.next_round(end_of_the_explorations);
-        search.learn(explorations.iter().map(|exploration| exploration.run(&start)));
+        search.learn(explorations.iter().flat_map(|exploration| exploration.run(&start)));
     }
-    let refuses_bombs = search.refuses_bombs();
     while !search.routes.is_empty() && !end.has_passed() {
         for route in &mut search.routes {
-            *route = polish::improve(route, &start, &mut search.dice, IMPROVEMENTS_IN_A_ROW, refuses_bombs);
+            *route = polish::improve(route, &start, &mut search.dice, IMPROVEMENTS_IN_A_ROW);
         }
     }
     keep_the_quickest(&mut search.routes, effort.routes_wanted);
-    search.routes
+    without_needless_bombs(search.routes, &start)
+}
+
+fn without_needless_bombs(routes: Vec<Route>, start: &Game) -> Vec<Route> {
+    let mut cleaned: Vec<Route> =
+        routes.into_iter().map(|route| polish::without_needless_bombs(route, start)).collect();
+    cleaned.sort_by_key(Route::rank);
+    cleaned.dedup();
+    cleaned
 }
 
 /// What is known so far, and what to explore next.
@@ -129,13 +135,12 @@ struct Search<'level> {
     effort: Effort,
     dice: Dice,
     routes: Vec<Route>,
-    beginnings: Vec<Beginning>,
 }
 
 impl<'level> Search<'level> {
     fn starting(paths: &'level Paths, effort: Effort) -> Search<'level> {
         let dice = Dice::with_state(FIRST_DICE + effort.seed);
-        Search { paths, effort, dice, routes: Vec::new(), beginnings: Vec::new() }
+        Search { paths, effort, dice, routes: Vec::new() }
     }
 
     fn next_round(&mut self, deadline: Deadline) -> Vec<Exploration<'level>> {
@@ -144,43 +149,25 @@ impl<'level> Search<'level> {
             .map(|_| Exploration {
                 paths: self.paths,
                 taste: Taste::pick(heuristics, &mut self.dice),
-                judge: Taste::average(heuristics),
                 games_kept,
                 longest_route: self.routes.first().map_or(longest_route, Route::frames),
-                first_keys: self.beginning_of_a_good_game(),
+                first_keys: self.beginning_of_a_route(),
                 deadline,
             })
             .collect()
     }
 
-    fn learn(&mut self, explored: impl IntoIterator<Item = Explored>) {
-        for Explored { routes, furthest } in explored {
-            self.routes.extend(routes);
-            self.beginnings.push(furthest);
-        }
-        self.beginnings.sort_by(|one, other| one.frames_to_go.total_cmp(&other.frames_to_go));
-        self.beginnings.truncate(self.effort.routes_wanted);
+    fn learn(&mut self, routes: impl IntoIterator<Item = Route>) {
+        self.routes.extend(routes);
         keep_the_quickest(&mut self.routes, self.effort.routes_wanted);
     }
 
-    fn beginning_of_a_good_game(&mut self) -> Vec<Keys> {
-        let goes_on = self.effort.heuristics.unfinished_games.includes(self.dice.roll(100) + 1);
-        let games: Vec<&[Keys]> = if !self.routes.is_empty() {
-            self.routes.iter().map(|route| &route.keys[..]).collect()
-        } else if goes_on {
-            self.beginnings.iter().map(|beginning| &beginning.keys[..]).collect()
-        } else {
-            Vec::new()
-        };
-        if games.is_empty() {
+    fn beginning_of_a_route(&mut self) -> Vec<Keys> {
+        if self.routes.is_empty() {
             return Vec::new();
         }
-        let keys = games[self.dice.roll(games.len() as i32) as usize];
-        keys[..self.dice.roll(keys.len() as i32 + 1) as usize].to_vec()
-    }
-
-    fn refuses_bombs(&mut self) -> bool {
-        self.effort.heuristics.fewer_bombs.includes(self.dice.roll(100) + 1)
+        let route = &self.routes[self.dice.roll(self.routes.len() as i32) as usize];
+        route.keys[..self.dice.roll(route.frames() as i32) as usize].to_vec()
     }
 }
 

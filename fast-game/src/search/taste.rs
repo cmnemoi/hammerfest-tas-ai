@@ -2,7 +2,7 @@
 //! only once it has left the level.
 
 use super::foresight::Foresight;
-use super::heuristics::{Heuristics, Share};
+use super::heuristics::Heuristics;
 use super::paths::Paths;
 use super::surf::Surf;
 use crate::bomb::{Bomb, BombKind};
@@ -55,20 +55,6 @@ struct Block {
     frames_to_aim: f64,
 }
 
-/// A taste between all the others.
-const AVERAGE: Taste = Taste {
-    frames_between_choices: 5,
-    frames_to_freeze: 60.0,
-    frames_to_push: 30.0,
-    part_of_the_walk: 0.5,
-    part_of_the_descent: 1.0,
-    counts_bombs_as_threats: true,
-    frames_per_bomb_for_nothing: 0.0,
-    weight_of_the_future: 0.0,
-    surfs: false,
-    frames_to_aim_the_ice: 60.0,
-};
-
 impl Taste {
     /// Each guess takes as many rolls whether it is on or off: the other ones stay the same.
     pub fn pick(heuristics: Heuristics, dice: &mut Dice) -> Taste {
@@ -90,10 +76,6 @@ impl Taste {
             frames_to_aim_the_ice: f64::from(between(10, 150)),
             weight_of_the_future: weight_of_the_future(heuristics, later_dice),
         }
-    }
-
-    pub fn average(heuristics: Heuristics) -> Taste {
-        Taste { surfs: heuristics.surf != Share::NONE, ..AVERAGE }
     }
 
     pub fn looks_ahead(&self) -> bool {

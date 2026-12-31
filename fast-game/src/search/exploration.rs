@@ -15,27 +15,10 @@ const CHOICES_BETWEEN_FORESIGHTS: usize = 2;
 pub struct Exploration<'level> {
     pub paths: &'level Paths,
     pub taste: Taste,
-    /// The same for all the explorations, to compare what they found.
-    pub judge: Taste,
     pub games_kept: usize,
     pub longest_route: usize,
     pub first_keys: Vec<Keys>,
     pub deadline: Deadline,
-}
-
-#[derive(Clone, Debug)]
-pub struct Explored {
-    /// The routes that leave first. They all take about as long.
-    pub routes: Vec<Route>,
-    /// The game that came the closest to leaving.
-    pub furthest: Beginning,
-}
-
-#[derive(Clone, Debug)]
-pub struct Beginning {
-    pub keys: Vec<Keys>,
-    /// According to the judge.
-    pub frames_to_go: f64,
 }
 
 #[derive(Clone, Debug)]
@@ -45,11 +28,11 @@ struct Attempt<'level> {
 }
 
 impl Exploration<'_> {
-    pub fn run(&self, start: &Game) -> Explored {
+    /// The routes that leave first. They all take about as long.
+    pub fn run(&self, start: &Game) -> Vec<Route> {
         let mut game = start.clone();
         self.first_keys.iter().for_each(|&keys| game.play(keys));
         let mut attempts = vec![Attempt { game, keys: self.first_keys.clone() }];
-        let mut furthest = Beginning { keys: Vec::new(), frames_to_go: f64::INFINITY };
         let mut choices_made = 0;
         while !attempts.is_empty()
             && attempts[0].keys.len() < self.longest_route
@@ -59,20 +42,15 @@ impl Exploration<'_> {
             let (over, going_on): (Vec<Attempt>, Vec<Attempt>) =
                 next.partition(|attempt| attempt.game.outcome() == Outcome::Left);
             if !over.is_empty() {
-                let routes =
-                    over.into_iter().map(|attempt| Route::ending_like(&attempt.game, attempt.keys)).collect();
-                return Explored { routes, furthest };
+                return over
+                    .into_iter()
+                    .map(|attempt| Route::ending_like(&attempt.game, attempt.keys))
+                    .collect();
             }
             attempts = self.keep_the_most_promising(going_on, choices_made);
             choices_made += 1;
-            if let Some(attempt) = attempts.first() {
-                let frames_to_go = self.judge.frames_to_go(&attempt.game, self.paths);
-                if frames_to_go < furthest.frames_to_go {
-                    furthest = Beginning { keys: attempt.keys.clone(), frames_to_go };
-                }
-            }
         }
-        Explored { routes: Vec::new(), furthest }
+        Vec::new()
     }
 
     fn continuations<'game>(&self, attempt: &Attempt<'game>) -> Vec<Attempt<'game>> {
