@@ -4,7 +4,7 @@ A second is 40 frames. We count from the moment the level becomes playable.
 
 ## The speedrun
 
-The category is [any% no wrong warp, no RNG](https://www.speedrun.com/hammerfest?h=any-noww-no-rng&x=wk61ryxd-ylqdwpmn.1gn636ol). The route goes through level 0, then the levels 10 to 79: 26507 frames from the menu, or 662.7 seconds. Levels 80 and up are not done.
+The category is [any% no wrong warp, no RNG](https://www.speedrun.com/hammerfest?h=any-noww-no-rng&x=wk61ryxd-ylqdwpmn.1gn636ol). The route goes through level 0, then the levels 10 to 103, through the cave of nausea (97.0) instead of level 98: 40273 frames from the menu, or 16 minutes and 46.8 seconds. It ends when Igor takes the elevator of the last level.
 
 | Level | Frames | Record |
 |---|---|---|
@@ -78,6 +78,30 @@ The category is [any% no wrong warp, no RNG](https://www.speedrun.com/hammerfest
 | 77 | 365 | 510 |
 | 78 | 220 | 254 |
 | 79 | 217 | 333 |
+| 80 | 335 | 534 |
+| 81 | 556 | 987 |
+| 82 | 294 | 83 |
+| 83 | 625 | 623 |
+| 84 | 508 | 835 |
+| 85 | 530 | 985 |
+| 86 | 407 | 769 |
+| 87 | 422 | 1418 |
+| 88 | 370 | 483 |
+| 89 | 246 | 486 |
+| 90 | 308 | 609 |
+| 91 | 415 | 782 |
+| 92 | 695 | 1310 |
+| 93 | 298 | 422 |
+| 94 | 331 | 667 |
+| 95 | 863 | 650 |
+| 96 | 936 | 1667 |
+| 97 | 550 | 909 |
+| 97.0 | 253 | 462 |
+| 99 | 301 | 938 |
+| 100 | 684 | 995 |
+| 101 | 2125 | 4091 |
+| 102 | 102 | 910 |
+| 103 | 176 | ? |
 
 ## The order 15.11.1
 
