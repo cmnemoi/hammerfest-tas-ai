@@ -29,6 +29,7 @@ const HIGHEST_STEP: i32 = 1;
 const ROLLS_OF_THE_SHINE_AROUND_NEW_BOMBS: usize = 1;
 /// In the real game his size changes by a few pixels with his picture, so a graze may differ.
 const SIZE: Size = Size { width: 31.0, height: 44.0 };
+const LARGEST_SIZE: Size = Size { width: 52.0, height: 54.0 };
 
 /// Which keys would change something if they were held during the next frame.
 #[derive(Clone, Copy, Debug)]
@@ -187,6 +188,11 @@ impl Igor {
     pub fn occupies(&self, cell: Cell) -> bool {
         let feet = self.body.position.cell();
         cell.is_on_the_screen() && [feet, feet.left(), feet.right(), feet.above()].contains(&cell)
+    }
+
+    /// Whatever his picture is.
+    pub fn may_be_touched_by(&self, position: Position, size: Size) -> bool {
+        self.body.position.overlaps(LARGEST_SIZE, position, size)
     }
 
     pub fn overlaps(&self, position: Position, size: Size) -> bool {

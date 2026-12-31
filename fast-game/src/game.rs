@@ -17,7 +17,7 @@ use crate::particle::{self, Particles};
 use crate::stage::{Birth, Stage};
 use crate::tuberculoz::Tuberculoz;
 use crate::tuberculoz::trophies::{self, Trophies};
-use crate::{bomb, letters, shot, tuberculoz};
+use crate::{ball_of_fire, bomb, letters, shot, tuberculoz};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Outcome {
@@ -66,6 +66,7 @@ impl<'level> Game<'level> {
             bombs_for_nothing: 0,
             particles: Particles::default(),
             shots: Vec::new(),
+            ball_of_fire: None,
             gifts: (entrance.rolls_for_the_items > 0).then_some(Gifts::TO_COME),
             glint: level.has_a_glint().then_some(Glint::ToHang),
             breaks_an_unknown_rule: false,
@@ -102,6 +103,7 @@ impl<'level> Game<'level> {
         }
         stage.update_enemies_and_bombs();
         shot::update_all(stage);
+        ball_of_fire::update(stage);
         stage.particles.wait_one_frame(stage.clock);
         bomb::clean_up(&mut stage.bombs);
         shot::clean_up(&mut stage.shots);
@@ -161,6 +163,11 @@ impl<'level> Game<'level> {
     /// Until it has left the screen.
     pub fn bat(&self) -> Option<&Bat> {
         self.stage.bat.as_ref().filter(|bat| !bat.is_gone)
+    }
+
+    /// Once the game has lost its patience.
+    pub fn ball_of_fire(&self) -> Option<Position> {
+        self.stage.ball_of_fire.map(|ball| ball.position())
     }
 
     pub fn tuberculoz(&self) -> Option<&Tuberculoz> {

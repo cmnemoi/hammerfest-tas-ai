@@ -1,6 +1,7 @@
 //! The game loses patience with a slow Igor.
 
-use crate::options::Options;
+use crate::ball_of_fire::BallOfFire;
+use crate::options::{HURRY_UPS, Options};
 use crate::stage::Stage;
 
 #[derive(Clone, Copy, Debug)]
@@ -25,14 +26,13 @@ pub fn update(stage: &mut Stage) {
     if hurry_ups.cycles_before_the_next_one > 0.0 {
         return;
     }
-    if hurry_ups.so_far > 0 {
-        // Nobody has seen the ball of fire yet.
-        stage.breaks_an_unknown_rule = true;
-        return;
-    }
     hurry_ups.so_far += 1;
-    hurry_ups.cycles_before_the_next_one =
-        stage.options.cycles_before_the_hurry_up(stage.lives, hurry_ups.so_far);
+    hurry_ups.cycles_before_the_next_one = if hurry_ups.so_far < HURRY_UPS {
+        stage.options.cycles_before_the_hurry_up(stage.lives, hurry_ups.so_far)
+    } else {
+        stage.ball_of_fire = Some(BallOfFire::RISING);
+        f64::INFINITY
+    };
     for enemy in stage.enemies.iter_mut().filter(|enemy| !enemy.is_gone) {
         enemy.hurry_up();
     }

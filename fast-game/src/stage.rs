@@ -1,3 +1,4 @@
+use crate::ball_of_fire::BallOfFire;
 use crate::bat::{self, Bat, fireball};
 use crate::bomb::{self, Bomb};
 use crate::clock::Clock;
@@ -54,6 +55,8 @@ pub struct Stage<'level> {
     pub bombs_for_nothing: usize,
     pub particles: Particles,
     pub shots: Vec<Shot>,
+    /// Once the game has lost its patience.
+    pub ball_of_fire: Option<BallOfFire>,
     /// Some levels have none.
     pub gifts: Option<Gifts>,
     pub glint: Option<Glint>,

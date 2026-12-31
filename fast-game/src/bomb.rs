@@ -46,6 +46,7 @@ const SIZES_OF_A_CLASSIC_BOMB: [(f64, f64); 14] = [
     (23.65, 34.05),
     (23.35, 33.8),
 ];
+const LARGEST_SIZE: Size = Size { width: 28.9, height: 42.2 };
 const MOST_CYCLES_IN_A_FRAME: f64 = 1.0;
 const SIZE_OF_A_GREEN_BOMB: Size = Size { width: 22.1, height: 21.0 };
 
@@ -454,6 +455,10 @@ impl Bomb {
 
     pub fn go_out(&mut self) {
         self.is_gone = true;
+    }
+
+    pub fn may_be_touched_by(&self, fire: Position, size: Size) -> bool {
+        !self.is_exploding() && self.body.position.overlaps(LARGEST_SIZE, fire, size)
     }
 
     pub fn is_touched_by_fire(&self, cell: Cell, fire: Position, size: Size) -> bool {

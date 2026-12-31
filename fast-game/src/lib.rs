@@ -3,6 +3,7 @@
 //! The names follow the domain, not the original source. The tests compare every frame with
 //! recordings of the real game, so a rule that differs from it is a bug here.
 
+mod ball_of_fire;
 mod bat;
 mod body;
 mod bomb;
