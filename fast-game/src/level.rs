@@ -201,6 +201,14 @@ impl Level {
         self.script.door_of_the_boss.is_some_and(|(door, reach)| door.distance_to(cell) <= reach)
     }
 
+    pub fn is_near_the_elevator(&self, cell: Cell) -> bool {
+        self.script.elevator.is_some_and(|(elevator, reach)| elevator.distance_to(cell) <= reach)
+    }
+
+    pub fn has_a_prison_to_blow_up(&self, center: Position, radius: f64) -> bool {
+        self.script.prison.is_some_and(|prison| prison.standing_position().distance_to(center) <= radius)
+    }
+
     pub fn has_a_glint(&self) -> bool {
         self.script.has_a_glint
     }

@@ -11,6 +11,8 @@ const REACH_OF_A_PORTAL: f64 = 1.0;
 
 /// Removes the arrow that shows the way out.
 const HIDE_THE_WAY_OUT: f64 = 2.0;
+const FREE_THE_FRUITS: f64 = 3.0;
+const TAKE_THE_ELEVATOR: f64 = 4.0;
 const OPEN_THE_DOOR_OF_THE_BOSS: f64 = 5.0;
 
 #[derive(Clone, Debug, Default)]
@@ -25,6 +27,10 @@ pub struct Script {
     pub has_a_glint: bool,
     /// Igor leaves the level of Tuberculoz by staying near a cell.
     pub door_of_the_boss: Option<(Cell, f64)>,
+    /// Igor leaves the last level there, once the fruits are free.
+    pub elevator: Option<(Cell, f64)>,
+    /// A bomb frees the fruits from there.
+    pub prison: Option<Cell>,
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -74,9 +80,13 @@ impl Script {
             }
             "$t_option" | "$multi" | "$mirror" | "$ninja" => {}
             "$t_pos" if only_moves_platforms_once(element) => self.passages.push(read_passage(element)?),
-            "$t_pos" if opens_the_door_of_the_boss(element) => {
+            "$t_pos" if triggers(element, OPEN_THE_DOOR_OF_THE_BOSS) => {
                 self.door_of_the_boss = Some((element.cell("$x", "$y")?, element.number("$d")?));
             }
+            "$t_pos" if triggers(element, TAKE_THE_ELEVATOR) => {
+                self.elevator = Some((element.cell("$x", "$y")?, element.number("$d")?));
+            }
+            "$exp" if triggers(element, FREE_THE_FRUITS) => self.prison = Some(element.cell("$x", "$y")?),
             "$t_pos" => self.secrets_near.push((element.cell("$x", "$y")?, element.number("$d")?)),
             "$enter" => self.secrets_near.push((element.cell("$x", "$y")?, 0.0)),
             "$e_openPortal" => self.secrets_near.push((element.cell("$x", "$y")?, REACH_OF_A_PORTAL)),
@@ -104,7 +114,7 @@ impl Script {
 fn moves_platforms(element: &Element) -> bool {
     match element.name {
         "$e_rem" => true,
-        "$e_add" => element.number("$type").is_ok_and(|ray| ray == 0.0),
+        "$e_add" => !element.has("$type") || element.number("$type").is_ok_and(|ray| ray == 0.0),
         _ => false,
     }
 }
@@ -117,9 +127,9 @@ fn read_changes(line: &Element) -> Result<Vec<TileChange>, LevelError> {
     Ok(cells.map(|cell| TileChange { cell, tile }).collect())
 }
 
-fn opens_the_door_of_the_boss(place: &Element) -> bool {
-    let mut triggers = place.children.iter().filter(|child| child.name == "$e_ctrigger");
-    triggers.any(|trigger| trigger.number("$id") == Ok(OPEN_THE_DOOR_OF_THE_BOSS))
+fn triggers(element: &Element, consequence: f64) -> bool {
+    let mut triggers = element.children.iter().filter(|child| child.name == "$e_ctrigger");
+    triggers.any(|trigger| trigger.number("$id") == Ok(consequence))
 }
 
 fn only_moves_platforms_once(place: &Element) -> bool {

@@ -3,7 +3,7 @@
 use std::cmp::Reverse;
 use std::collections::BinaryHeap;
 
-use crate::bomb::BombKind;
+use crate::bomb::{BLAST_RADIUS, BombKind};
 use crate::geometry::{COLUMNS, Cell, ROWS};
 use crate::level::{Level, Ray, Tile};
 
@@ -25,6 +25,8 @@ pub struct Paths {
     slides: Vec<Vec<u32>>,
     /// For each cell, how long Igor takes to leave the level.
     exits: Vec<u32>,
+    /// For each cell, how long it takes to get where a bomb frees the fruits of the last level.
+    ways_to_the_prison: Option<Vec<u32>>,
     /// The cells of the rays that give each kind of bombs.
     rays: Vec<(BombKind, Vec<Cell>)>,
 }
@@ -40,7 +42,13 @@ pub struct Detour {
 impl Paths {
     pub fn of(level: &Level, jumps_only_from_the_ground: bool) -> Paths {
         let bottom: Vec<Cell> = every_cell().filter(|cell| cell.row as usize == ROWS - 1).collect();
-        let door: Vec<Cell> = every_cell().filter(|&cell| level.is_near_the_door_of_the_boss(cell)).collect();
+        let is_a_door =
+            |cell: &Cell| level.is_near_the_door_of_the_boss(*cell) || level.is_near_the_elevator(*cell);
+        let door: Vec<Cell> = every_cell().filter(is_a_door).collect();
+        let near_the_prison: Vec<Cell> = every_cell()
+            .filter(|&cell| !level.is_solid(cell))
+            .filter(|cell| level.has_a_prison_to_blow_up(cell.standing_position(), BLAST_RADIUS))
+            .collect();
         let ways_out = if door.is_empty() { &bottom } else { &door };
         let walking =
             Moves { climb: Some(FRAMES_TO_CLIMB_ONE_CELL), jumps_only_from_the_ground, ..Moves::FALLING };
@@ -53,6 +61,8 @@ impl Paths {
             ),
             walks: every_cell().map(|goal| frames_to(&[goal], level, walking)).collect(),
             exits: frames_to(ways_out, level, walking),
+            ways_to_the_prison: (!near_the_prison.is_empty())
+                .then(|| frames_to(&near_the_prison, level, walking)),
             rays: BombKind::ALL
                 .into_iter()
                 .map(|bombs| (bombs, rays_that_give(bombs, level)))
@@ -74,6 +84,11 @@ impl Paths {
             return 0.0;
         }
         f64::from(self.exits[index_of(from)])
+    }
+
+    /// Nothing when the level has no prison.
+    pub fn frames_to_the_prison(&self, from: Cell) -> Option<f64> {
+        self.ways_to_the_prison.as_ref().map(|frames| f64::from(frames[index_of(from)]))
     }
 
     /// The other bombs that Igor could go and get, each from the nearest ray.

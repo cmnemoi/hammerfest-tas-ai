@@ -3,6 +3,7 @@ use crate::bomb::BombKind;
 use crate::clock::Clock;
 use crate::crowd::{self, Crowd};
 use crate::dice::Dice;
+use crate::elevator::{self, Elevator};
 use crate::enemy::{Condition, Enemy};
 use crate::entrance::Entrance;
 use crate::geometry::Position;
@@ -21,7 +22,7 @@ use crate::{bomb, letters, shot, tuberculoz};
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Outcome {
     Playing,
-    /// Igor fell out of the level after its last enemy.
+    /// Igor fell out of the level after its last enemy, or took its door.
     Left,
     Died,
     /// The real game goes on, but this one does not know the rules of what has just happened.
@@ -58,6 +59,7 @@ impl<'level> Game<'level> {
             bat: entrance.has_the_bat.then(Bat::arriving),
             tuberculoz,
             trophies: Trophies::default(),
+            elevator: Elevator::default(),
             spears_that_have_not_looked_for_igor,
             saws,
             bombs: Vec::new(),
@@ -80,10 +82,11 @@ impl<'level> Game<'level> {
         }
         stage.level.let_the_portals_sparkle(&mut stage.dice);
         stage.move_the_platforms();
-        if tuberculoz::lets_igor_out(stage) {
+        if tuberculoz::lets_igor_out(stage) || elevator::takes_igor(stage) {
             self.outcome = Outcome::Left;
             return;
         }
+        let keys = if stage.elevator == Elevator::Open { Keys::default() } else { keys };
         gifts::update(stage);
         hurry_up::update(stage);
         stage.breaks_an_unknown_rule |= stage.level.has_a_secret_near(stage.igor.body.position.cell());
@@ -162,6 +165,10 @@ impl<'level> Game<'level> {
 
     pub fn tuberculoz(&self) -> Option<&Tuberculoz> {
         self.stage.tuberculoz.as_ref()
+    }
+
+    pub fn has_called_the_elevator(&self) -> bool {
+        self.stage.elevator != Elevator::Away
     }
 
     /// How many bombs have exploded without touching any enemy.

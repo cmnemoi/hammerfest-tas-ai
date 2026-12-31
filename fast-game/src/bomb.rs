@@ -7,7 +7,7 @@ use crate::keys::Direction;
 use crate::particle::{Splinters, scatter};
 use crate::saw;
 use crate::stage::{Birth, Stage};
-use crate::tuberculoz;
+use crate::{elevator, tuberculoz};
 
 pub const BLAST_RADIUS: f64 = 60.0;
 const BOUNCE: f64 = 0.5;
@@ -366,6 +366,7 @@ impl Bomb {
             }
         }
         saw::stun_those(|position| self.blows(position), stage);
+        elevator::undergo_a_blast(self.body.position, BLAST_RADIUS, stage);
         stage.breaks_an_unknown_rule |= stage.level.has_a_secret_to_blow_up(self.body.position, BLAST_RADIUS);
         if kind.scatters_ice() {
             let count = stage.dice.roll(2) as usize + 2;

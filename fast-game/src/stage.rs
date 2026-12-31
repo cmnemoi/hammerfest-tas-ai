@@ -3,6 +3,7 @@ use crate::bomb::{self, Bomb};
 use crate::clock::Clock;
 use crate::crowd::{self, LoneLook};
 use crate::dice::Dice;
+use crate::elevator::Elevator;
 use crate::enemy::{self, Enemy};
 use crate::geometry::Position;
 use crate::gifts::Gifts;
@@ -48,6 +49,7 @@ pub struct Stage<'level> {
     pub bat: Option<Bat>,
     pub tuberculoz: Option<Tuberculoz>,
     pub trophies: Trophies,
+    pub elevator: Elevator,
     pub bombs: Vec<Bomb>,
     pub bombs_for_nothing: usize,
     pub particles: Particles,

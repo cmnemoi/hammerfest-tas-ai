@@ -9,6 +9,7 @@ mod bomb;
 mod clock;
 mod crowd;
 mod dice;
+mod elevator;
 mod enemy;
 mod entrance;
 mod game;

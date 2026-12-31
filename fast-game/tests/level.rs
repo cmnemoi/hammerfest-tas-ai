@@ -186,3 +186,19 @@ fn places_that_bring_enemies_or_open_a_portal_are_secrets() {
     assert!(level_43.has_a_secret_near(Cell { column: 6, row: 16 }));
     assert!(level_47.has_a_secret_near(Cell { column: 14, row: 17 }));
 }
+
+#[test]
+fn a_platform_added_without_a_kind_is_made_of_ground() {
+    let script =
+        r#"<![CDATA[<$t_option $n="deluxe"><$e_add $x1="19" $x2="19" $y1="11" $y2="12"/></$t_option>]]>"#;
+    let level = level_drawn_with_script(&"0".repeat(500), script).unwrap();
+
+    assert_eq!(level.tile_at(Cell { column: 19, row: 11 }), Tile::Ground);
+}
+
+#[test]
+fn the_three_levels_after_the_bat_can_be_played() {
+    for number in 101..=103 {
+        assert!(official_level(number).is_ok(), "level {number}");
+    }
+}
