@@ -20,6 +20,8 @@ pub struct Paths {
     descents_with_blue_bombs: Vec<u32>,
     /// For each cell, how long Igor takes to reach it from each other cell.
     walks: Vec<Vec<u32>>,
+    /// The same for a block of ice, which never climbs.
+    slides: Vec<Vec<u32>>,
 }
 
 impl Paths {
@@ -36,6 +38,9 @@ impl Paths {
                 .map(|goal| {
                     frames_to(&[goal], level, Moves { climb: Some(FRAMES_TO_CLIMB_ONE_CELL), drop: None })
                 })
+                .collect(),
+            slides: every_cell()
+                .map(|goal| frames_to(&[goal], level, Moves { climb: None, drop: None }))
                 .collect(),
         }
     }
@@ -56,6 +61,10 @@ impl Paths {
 
     pub fn frames_to_walk(&self, from: Cell, to: Cell) -> f64 {
         f64::from(self.walks[index_of(to)][index_of(from)])
+    }
+
+    pub fn frames_to_slide(&self, from: Cell, to: Cell) -> f64 {
+        f64::from(self.slides[index_of(to)][index_of(from)])
     }
 }
 

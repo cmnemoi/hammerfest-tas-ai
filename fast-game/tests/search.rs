@@ -2,7 +2,7 @@
 
 use std::path::Path;
 
-use fast_game::{Effort, Entrance, Game, Level, Outcome, Route, find_routes};
+use fast_game::{Effort, Entrance, Game, Heuristics, Level, Outcome, Route, find_routes};
 
 const LEVEL_10: &str = "../hammerfest-tas/games/hammerfest-deluxe/src/levels/adventure/level010.lvl";
 const RECORDING_OF_LEVEL_10: &str = include_str!("recordings/killing_three_enemies_with_ice.txt");
@@ -13,6 +13,8 @@ const LITTLE_EFFORT: Effort = Effort {
     longest_route: 400,
     improvements_tried: 100,
     routes_wanted: 3,
+    heuristics: Heuristics::NONE,
+    seed: 0,
 };
 
 fn level_without_enemies() -> Level {
@@ -37,7 +39,7 @@ fn frames_to_leave(level: &Level, route: &Route) -> Option<usize> {
 #[test]
 fn nothing_is_quicker_than_falling_through_an_empty_level() {
     let level = level_without_enemies();
-    let falling = Route { keys: vec!["-".parse().unwrap(); 400] };
+    let falling = Route { keys: vec!["-".parse().unwrap(); 400], bombs_for_nothing: 0 };
 
     let routes = find_routes(&level, entrance(), LITTLE_EFFORT);
 

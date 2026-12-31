@@ -1,0 +1,106 @@
+//! The guesses that can be switched on and off, to measure what each one brings.
+
+use std::{fmt, str::FromStr};
+
+/// How many tastes in a hundred follow a guess.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Share(i32);
+
+impl Share {
+    pub const NONE: Share = Share(0);
+    const ALL: Share = Share(100);
+
+    /// Whether the taste that drew this number, from 1 to 100, follows the guess.
+    pub fn includes(self, drawn: i32) -> bool {
+        drawn <= self.0
+    }
+}
+
+/// None is on by default: a guess is used only once it has passed the bench.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Heuristics {
+    /// A frozen enemy is a weapon against the others.
+    pub surf: Share,
+    /// A bomb that touches nobody is a mistake.
+    pub bombs_for_nothing: Share,
+    /// As long as no route is known, explorations go on from the best unfinished games.
+    pub unfinished_games: Share,
+    /// The polishing also tries to remove bombs, and refuses those that bring nothing.
+    pub fewer_bombs: Share,
+    /// Igor or his bomb waits where the enemies are about to be.
+    pub foresight: Share,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct UnknownHeuristic(String);
+
+impl fmt::Display for UnknownHeuristic {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(
+            formatter,
+            "unknown heuristic {}: use surf, bombs_for_nothing, unfinished_games, fewer_bombs or foresight, with a share like surf:50",
+            self.0
+        )
+    }
+}
+
+impl std::error::Error for UnknownHeuristic {}
+
+impl Heuristics {
+    pub const NONE: Heuristics = Heuristics {
+        surf: Share::NONE,
+        bombs_for_nothing: Share::NONE,
+        unfinished_games: Share::NONE,
+        fewer_bombs: Share::NONE,
+        foresight: Share::NONE,
+    };
+}
+
+impl FromStr for Heuristics {
+    type Err = UnknownHeuristic;
+
+    /// Reads `surf,bombs_for_nothing:50`, or `-` for none.
+    fn from_str(text: &str) -> Result<Heuristics, UnknownHeuristic> {
+        let mut heuristics = Heuristics::default();
+        for word in text.split(',').filter(|word| *word != "-") {
+            let unknown = || UnknownHeuristic(word.to_owned());
+            let (name, share) = match word.split_once(':') {
+                Some((name, share)) => (name, Share(share.parse().map_err(|_| unknown())?)),
+                None => (word, Share::ALL),
+            };
+            match name {
+                "surf" => heuristics.surf = share,
+                "bombs_for_nothing" => heuristics.bombs_for_nothing = share,
+                "unfinished_games" => heuristics.unfinished_games = share,
+                "foresight" => heuristics.foresight = share,
+                "fewer_bombs" => heuristics.fewer_bombs = share,
+                _ => return Err(unknown()),
+            }
+        }
+        Ok(heuristics)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_guess_that_is_not_named_is_off() {
+        assert_eq!("-".parse(), Ok(Heuristics::default()));
+        assert_eq!("surf".parse(), Ok(Heuristics { surf: Share::ALL, ..Heuristics::default() }));
+    }
+
+    #[test]
+    fn a_guess_can_be_kept_for_some_of_the_tastes() {
+        let half: Heuristics = "surf:50".parse().unwrap();
+
+        assert!(half.surf.includes(50));
+        assert!(!half.surf.includes(51));
+    }
+
+    #[test]
+    fn a_guess_with_a_wrong_name_is_refused() {
+        assert!("surf,surfing".parse::<Heuristics>().is_err());
+    }
+}

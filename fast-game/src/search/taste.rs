@@ -1,7 +1,10 @@
 //! How good a game looks before it is over. These guesses only guide the search: a route counts
 //! only once it has left the level.
 
+use super::foresight::Foresight;
+use super::heuristics::{Heuristics, Share};
 use super::paths::Paths;
+use super::surf::Surf;
 use crate::bomb::{Bomb, BombKind};
 use crate::dice::Dice;
 use crate::enemy::Condition;
@@ -12,6 +15,9 @@ use crate::geometry::{CELL_SIZE, Cell, Position, ROWS};
 const FRAMES_PER_CELL_OF_FALL: f64 = 3.0;
 /// Below the last cells nothing stops Igor: he leaves the level, or dies if it is too early.
 const POINT_OF_NO_RETURN: f64 = ROWS as f64 * CELL_SIZE;
+/// As long as the fuse of a classic bomb.
+const FRAMES_FORESEEN: usize = 57;
+const OTHER_ROLLS: u32 = 0x5bd1_e995;
 const FATAL: f64 = 1000.0;
 
 /// How many frames each thing left to do seems to take.
@@ -24,10 +30,49 @@ pub struct Taste {
     part_of_the_descent: f64,
     /// Whether to go to the enemies rather than to wait for them near a bomb.
     counts_bombs_as_threats: bool,
+    /// What a bomb that touches nobody costs, besides the time it takes.
+    frames_per_bomb_for_nothing: f64,
+    /// How much the near future counts, from 0 to 1.
+    weight_of_the_future: f64,
+    /// Whether a frozen enemy is a weapon against the others.
+    surfs: bool,
+    /// How long it takes to throw a block of ice in the right direction.
+    frames_to_aim_the_ice: f64,
 }
 
+/// These rolls are apart, so that the tastes measured before this guess was written stay the same.
+fn weight_of_the_future(heuristics: Heuristics, mut dice: Dice) -> f64 {
+    let is_followed = heuristics.foresight.includes(dice.roll(100) + 1);
+    let weight = f64::from(20 + dice.roll(81)) / 100.0;
+    if is_followed { weight } else { 0.0 }
+}
+
+/// A place from which ice can go on to other enemies.
+#[derive(Clone, Copy, Debug)]
+struct Block {
+    cell: Cell,
+    /// Nothing for a block that is already on its way through an enemy.
+    frames_to_aim: f64,
+}
+
+/// A taste between all the others.
+const AVERAGE: Taste = Taste {
+    frames_between_choices: 5,
+    frames_to_freeze: 60.0,
+    frames_to_push: 30.0,
+    part_of_the_walk: 0.5,
+    part_of_the_descent: 1.0,
+    counts_bombs_as_threats: true,
+    frames_per_bomb_for_nothing: 0.0,
+    weight_of_the_future: 0.0,
+    surfs: false,
+    frames_to_aim_the_ice: 60.0,
+};
+
 impl Taste {
-    pub fn pick(dice: &mut Dice) -> Taste {
+    /// Each guess takes as many rolls whether it is on or off: the other ones stay the same.
+    pub fn pick(heuristics: Heuristics, dice: &mut Dice) -> Taste {
+        let later_dice = Dice::with_state(dice.state() ^ OTHER_ROLLS);
         let mut between = |least: i32, most: i32| least + dice.roll(most - least + 1);
         Taste {
             frames_between_choices: between(3, 8) as usize,
@@ -36,42 +81,125 @@ impl Taste {
             part_of_the_walk: f64::from(between(10, 100)) / 100.0,
             part_of_the_descent: f64::from(between(20, 100)) / 100.0,
             counts_bombs_as_threats: between(0, 1) == 1,
+            frames_per_bomb_for_nothing: {
+                let is_followed = heuristics.bombs_for_nothing.includes(between(1, 100));
+                let frames = f64::from(between(5, 40));
+                if is_followed { frames } else { 0.0 }
+            },
+            surfs: heuristics.surf.includes(between(1, 100)),
+            frames_to_aim_the_ice: f64::from(between(10, 150)),
+            weight_of_the_future: weight_of_the_future(heuristics, later_dice),
         }
+    }
+
+    pub fn average(heuristics: Heuristics) -> Taste {
+        Taste { surfs: heuristics.surf != Share::NONE, ..AVERAGE }
+    }
+
+    pub fn looks_ahead(&self) -> bool {
+        self.weight_of_the_future > 0.0
+    }
+
+    /// The same as `frames_to_go`, corrected by what is about to happen.
+    pub fn frames_to_go_foreseen(&self, game: &Game, paths: &Paths) -> f64 {
+        let Foresight { later, enemies_that_come_to_igor } = Foresight::of(game, FRAMES_FORESEEN);
+        let now = self.frames_to_go(game, paths);
+        let frames_saved_by_the_burning_bombs = now - self.frames_to_go(&later, paths);
+        let frames_saved_by_a_bomb_dropped_now = enemies_that_come_to_igor as f64 * self.frames_to_freeze;
+        let frames_saved = frames_saved_by_the_burning_bombs + frames_saved_by_a_bomb_dropped_now;
+        now - self.weight_of_the_future * frames_saved
     }
 
     pub fn frames_to_go(&self, game: &Game, paths: &Paths) -> f64 {
         let igor = game.igor_position();
-        let enemies =
-            || game.enemies().iter().filter_map(|enemy| Some((enemy.condition(), enemy.position()?)));
-        let work: f64 =
-            enemies().map(|(condition, place)| self.frames_of_work_on(condition, place, game, paths)).sum();
-        let last_fall = enemies()
+        let work = self.frames_of_work(game, paths);
+        let enemies = game.enemies().iter().filter_map(|enemy| Some((enemy.condition(), enemy.position()?)));
+        let last_fall = enemies
             .map(|(condition, place)| match condition {
                 Condition::Dying => f64::from(ROWS as i32 - place.cell().row) * FRAMES_PER_CELL_OF_FALL,
                 _ => paths.frames_to_fall_out(place.cell()),
             })
             .fold(0.0, f64::max);
+        let mistakes = game.bombs_for_nothing() as f64 * self.frames_per_bomb_for_nothing;
         if work == 0.0 {
             last_fall.max(paths.frames_to_fall_out(igor.cell()))
         } else if igor.y > POINT_OF_NO_RETURN {
-            FATAL + work + last_fall
+            FATAL + work + last_fall + mistakes
         } else {
-            work + last_fall
+            work + last_fall + mistakes
         }
     }
 
-    fn frames_of_work_on(&self, condition: Condition, place: Position, game: &Game, paths: &Paths) -> f64 {
-        let descent =
-            paths.frames_to_be_blown_out(place.cell(), game.igor_bombs()) * self.part_of_the_descent;
-        match condition {
-            Condition::Dying => 0.0,
-            Condition::Frozen { .. } => self.frames_to_push + descent,
-            Condition::Knocked { .. } => self.frames_to_push + self.frames_to_freeze / 2.0 + descent,
-            Condition::Healthy => {
-                let walk = self.nearest_threat(place, game, paths) * self.part_of_the_walk;
-                self.frames_to_push + self.frames_to_freeze + walk + descent
+    /// The enemies are taken from the easiest one. Each block of ice makes the next ones easier:
+    /// it can surf to them, and those that are aligned die of the same push.
+    fn frames_of_work(&self, game: &Game, paths: &Paths) -> f64 {
+        let mut work = 0.0;
+        let mut blocks: Vec<Block> = Vec::new();
+        let mut surfs: Vec<Surf> = Vec::new();
+        let mut standing: Vec<(Position, f64)> = Vec::new();
+        for enemy in game.enemies() {
+            let Some(place) = enemy.position() else { continue };
+            let descent =
+                paths.frames_to_be_blown_out(place.cell(), game.igor_bombs()) * self.part_of_the_descent;
+            match enemy.condition() {
+                Condition::Dying => {}
+                Condition::Frozen { .. } => {
+                    work += self.frames_to_push + descent;
+                    if self.surfs {
+                        blocks.push(Block { cell: place.cell(), frames_to_aim: self.frames_to_aim_the_ice });
+                        surfs.push(Surf::of(place, enemy.body.velocity, game.level()));
+                    }
+                }
+                Condition::Knocked { .. } => {
+                    standing.push((place, self.frames_to_push + self.frames_to_freeze / 2.0 + descent));
+                }
+                Condition::Healthy => {
+                    let walk = self.nearest_threat(place, game, paths) * self.part_of_the_walk;
+                    standing.push((place, self.frames_to_push + self.frames_to_freeze + walk + descent));
+                }
             }
         }
+        standing.retain(|(place, _)| {
+            let frames = surfs.iter().filter_map(|surf| surf.frames_to_kill(place.cell())).min();
+            work += frames.map_or(0.0, |frames| frames as f64 * self.part_of_the_walk);
+            frames.is_none()
+        });
+        while !standing.is_empty() {
+            let (next, frames, block) = self.easiest_of(&standing, &blocks, paths);
+            standing.swap_remove(next);
+            if self.surfs {
+                blocks.push(block);
+            }
+            work += frames;
+        }
+        work
+    }
+
+    /// Which enemy is the easiest to kill, in how many frames, and where the ice is after that.
+    fn easiest_of(
+        &self,
+        standing: &[(Position, f64)],
+        blocks: &[Block],
+        paths: &Paths,
+    ) -> (usize, f64, Block) {
+        let mut easiest = (0, f64::INFINITY, Block { cell: standing[0].0.cell(), frames_to_aim: 0.0 });
+        for (index, (place, frames_with_a_bomb)) in standing.iter().enumerate() {
+            let cell = place.cell();
+            if *frames_with_a_bomb < easiest.1 {
+                let block = Block { cell, frames_to_aim: self.frames_to_aim_the_ice };
+                easiest = (index, *frames_with_a_bomb, block);
+            }
+            for from in blocks {
+                let surf =
+                    from.frames_to_aim + paths.frames_to_slide(from.cell, cell) * self.part_of_the_walk;
+                if surf < easiest.1 {
+                    let is_aligned = from.cell.row == cell.row;
+                    let frames_to_aim = if is_aligned { 0.0 } else { self.frames_to_aim_the_ice };
+                    easiest = (index, surf, Block { cell, frames_to_aim });
+                }
+            }
+        }
+        easiest
     }
 
     fn nearest_threat(&self, enemy: Position, game: &Game, paths: &Paths) -> f64 {

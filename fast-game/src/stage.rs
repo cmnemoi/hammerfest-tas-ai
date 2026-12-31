@@ -25,6 +25,7 @@ pub struct Stage<'level> {
     pub igor: Igor,
     pub enemies: Vec<Enemy>,
     pub bombs: Vec<Bomb>,
+    pub bombs_for_nothing: usize,
     pub particles: Vec<Particle>,
     pub pips: Vec<Pip>,
     /// Something happened whose effects have not been written yet: what follows would be wrong.

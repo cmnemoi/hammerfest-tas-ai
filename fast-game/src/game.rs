@@ -45,6 +45,7 @@ impl<'level> Game<'level> {
             igor: Igor::entering(&entrance),
             enemies,
             bombs: Vec::new(),
+            bombs_for_nothing: 0,
             particles: Vec::new(),
             pips: Vec::new(),
             breaks_an_unknown_rule: false,
@@ -89,8 +90,16 @@ impl<'level> Game<'level> {
         self.outcome
     }
 
+    pub fn level(&self) -> &Level {
+        self.stage.level
+    }
+
     pub fn igor_position(&self) -> Position {
         self.stage.igor.body.position
+    }
+
+    pub fn igor_stands(&self) -> bool {
+        self.stage.igor.body.is_stable
     }
 
     pub fn igor_bombs(&self) -> BombKind {
@@ -103,6 +112,11 @@ impl<'level> Game<'level> {
 
     pub fn enemies(&self) -> &[Enemy] {
         &self.stage.enemies
+    }
+
+    /// How many bombs have exploded without touching any enemy.
+    pub fn bombs_for_nothing(&self) -> usize {
+        self.stage.bombs_for_nothing
     }
 
     pub fn bombs(&self) -> &[bomb::Bomb] {

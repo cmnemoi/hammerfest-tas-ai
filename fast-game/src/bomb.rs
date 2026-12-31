@@ -5,7 +5,7 @@ use crate::keys::Direction;
 use crate::particle::{Splinters, scatter};
 use crate::stage::Stage;
 
-const BLAST_RADIUS: f64 = 60.0;
+pub const BLAST_RADIUS: f64 = 60.0;
 const BOUNCE: f64 = 0.5;
 const LOWEST_BOUNCE: f64 = 2.0;
 const KICK: Velocity = Velocity { x: 3.5, y: -7.4 };
@@ -173,6 +173,8 @@ impl Bomb {
         if let Some((cycles, power)) = self.kind.shaking() {
             stage.shaking.start(cycles, power);
         }
+        let is_of_use = stage.enemies.iter().any(|enemy| !enemy.is_dying() && self.reaches(enemy));
+        stage.bombs_for_nothing += usize::from(!is_of_use);
         for index in 0..stage.enemies.len() {
             let mut enemy = stage.enemies[index];
             if self.reaches(&enemy) {

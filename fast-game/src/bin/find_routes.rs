@@ -8,7 +8,7 @@
 use std::error::Error;
 use std::path::Path;
 
-use fast_game::{Effort, Entrance, Level, Route, find_routes};
+use fast_game::{Effort, Entrance, Heuristics, Level, Route, find_routes};
 
 const GAMES_KEPT: usize = 200;
 const EXPLORATIONS_IN_A_ROUND: usize = 16;
@@ -28,6 +28,8 @@ fn main() -> Result<(), Box<dyn Error>> {
         longest_route: LONGEST_ROUTE,
         improvements_tried: IMPROVEMENTS_TRIED,
         routes_wanted: routes_wanted.parse()?,
+        heuristics: Heuristics::default(),
+        seed: 0,
     };
     for (place, line) in std::io::stdin().lines().enumerate() {
         let entrance: Entrance = line?.parse()?;
