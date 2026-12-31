@@ -14,7 +14,7 @@ use crate::hurry_up::{self, HurryUps};
 use crate::igor::{Igor, UsefulKeys};
 use crate::keys::Keys;
 use crate::level::Level;
-use crate::particle::{self, Particles};
+use crate::particle::Particles;
 use crate::portal::{self, WayOut};
 use crate::scripted_objects::{self, ScriptedObjects};
 use crate::special_object::{self, SpecialObjects};
@@ -128,7 +128,7 @@ impl<'level> Game<'level> {
         stage.update_enemies_and_bombs();
         shot::update_all(stage);
         ball_of_fire::update(stage);
-        stage.particles.wait_one_frame(stage.clock);
+        stage.particles.wait_one_frame();
         bomb::clean_up(&mut stage.bombs);
         shot::clean_up(&mut stage.shots);
         stage.shaking.shake(stage.clock.cycles_per_frame(), &mut stage.dice);
@@ -140,11 +140,6 @@ impl<'level> Game<'level> {
         } else if stage.breaks_an_unknown_rule {
             self.outcome = Outcome::Unknown;
         }
-    }
-
-    /// Does now some work that the games going on from this one would each have to do. It changes nothing else.
-    pub fn prepare_to_be_continued(&mut self) {
-        particle::catch_up(&mut self.stage);
     }
 
     pub fn outcome(&self) -> Outcome {
@@ -224,5 +219,42 @@ impl Enemy {
 
     pub fn condition(&self) -> Condition {
         self.condition
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::geometry::Cell;
+    use crate::particle::{Splinters, scatter, where_they_are};
+    use std::path::Path;
+
+    const LEVEL_53: &str = "../hammerfest-tas/games/hammerfest-deluxe/src/levels/adventure/level053.lvl";
+    const ENTRANCE: &str = "level 53 options nightmare,boost,noeffect igor 70.0 139.0 speed 0.0 0.0 facing 1.0 falling_from 380.0 shield 208.0 cycles 0.8 friction 0.8 dice 1662076203 letters 1 rolls 5 shake 0.0 0.0 0.0";
+    const ABOVE_THE_FLOOR_THAT_OPENS_AT_THE_END: Cell = Cell { column: 9, row: 20 };
+
+    fn splinters_left_after(frames: usize, stage: &mut Stage) -> usize {
+        for _ in 0..frames {
+            stage.clock.tick();
+            stage.move_the_platforms();
+            stage.particles.wait_one_frame();
+        }
+        where_they_are(stage).len()
+    }
+
+    #[test]
+    fn splinters_fall_out_of_the_level_through_a_floor_that_opens() {
+        let level = Level::load(Path::new(LEVEL_53)).unwrap();
+        let mut closed = Game::start(&level, ENTRANCE.parse().unwrap()).stage;
+        closed.clock.tick();
+        let origin = ABOVE_THE_FLOOR_THAT_OPENS_AT_THE_END.standing_position();
+        scatter(Splinters::Enemy, origin, 10, &mut closed);
+        closed.particles.wait_one_frame();
+        splinters_left_after(30, &mut closed);
+
+        let mut open = closed.clone();
+        open.enemies.clear();
+
+        assert!(splinters_left_after(40, &mut open) < splinters_left_after(40, &mut closed));
     }
 }

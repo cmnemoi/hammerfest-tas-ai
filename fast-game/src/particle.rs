@@ -1,4 +1,4 @@
-use std::sync::Arc;
+use std::sync::{Arc, Mutex, PoisonError};
 
 use crate::body::{Body, Traveller, advance};
 use crate::clock::{Clock, Friction};
@@ -82,49 +82,152 @@ impl Splinters {
     }
 }
 
-/// The splinters on the screen. They change nothing until new ones appear, so they only move then:
-/// most games are given up before that.
+/// The splinters on the screen. Only their number changes the game, and only once there are too many:
+/// nobody looks at them until then, and most games are given up before that.
 #[derive(Clone, Debug, Default)]
 pub struct Particles {
-    when_last_moved: Arc<Vec<Particle>>,
-    delay: Option<Delay>,
+    bursts: Arc<Vec<Burst>>,
+    frame: usize,
 }
 
+/// Splinters that have appeared together.
+#[derive(Clone, Debug)]
+struct Burst {
+    first_frame: usize,
+    fall: Arc<Fall>,
+    removals: Vec<Removal>,
+}
+
+/// To make room for new splinters. The removed one still counts until the end of the frame.
 #[derive(Clone, Copy, Debug)]
-struct Delay {
+struct Removal {
+    particle: usize,
+    frame: usize,
+}
+
+/// How splinters fall. Games that begin alike share it, so that it is computed once for all of them.
+#[derive(Debug)]
+struct Fall {
+    at_first: Vec<Particle>,
     first_clock: Clock,
+    seen: Mutex<FallSeen>,
+}
+
+#[derive(Clone, Debug)]
+struct FallSeen {
+    particles: Vec<Particle>,
+    next_clock: Clock,
     frames: usize,
+    lifetimes: Vec<Option<usize>>,
 }
 
 impl Particles {
-    /// Where they are only counts once they have caught up.
-    pub fn bodies(&mut self) -> impl Iterator<Item = (Birth, &mut Body)> {
-        let particles = Arc::make_mut(&mut self.when_last_moved).iter_mut();
-        particles.filter(|particle| !particle.is_gone).map(|particle| (particle.birth, &mut particle.body))
+    pub fn wait_one_frame(&mut self) {
+        self.frame += 1;
     }
 
-    pub fn wait_one_frame(&mut self, clock: Clock) {
-        if !self.when_last_moved.is_empty() {
-            self.delay.get_or_insert(Delay { first_clock: clock, frames: 0 }).frames += 1;
+    fn may_be_too_many_with(&self, arriving: usize) -> bool {
+        let most_on_the_screen: usize = self.bursts.iter().map(|burst| burst.fall.at_first.len()).sum();
+        most_on_the_screen + arriving > MOST_PARTICLES
+    }
+
+    fn add(&mut self, particles: Vec<Particle>, clock: Clock) {
+        if particles.is_empty() {
+            return;
         }
+        let burst = Burst {
+            first_frame: self.frame,
+            fall: Arc::new(Fall::of(particles, clock)),
+            removals: Vec::new(),
+        };
+        Arc::make_mut(&mut self.bursts).push(burst);
     }
 }
 
-/// Makes the frames that the particles have waited for happen, in the level as it is.
-pub fn catch_up(stage: &mut Stage) {
-    let Some(Delay { first_clock, frames }) = stage.particles.delay.take() else { return };
-    let mut particles = std::mem::take(&mut stage.particles.when_last_moved);
-    let now = std::mem::replace(&mut stage.clock, first_clock);
-    let moving = Arc::make_mut(&mut particles);
-    for _ in 0..frames {
-        for particle in moving.iter_mut() {
-            particle.update(stage);
-        }
-        moving.retain(|particle| !particle.is_gone);
-        stage.clock.tick();
+impl Burst {
+    fn particles_left(&self, frame: usize, stage: &mut Stage) -> Vec<usize> {
+        let is_removed = |particle: usize| {
+            self.removals.iter().any(|removal| removal.particle == particle && removal.frame < frame)
+        };
+        let mut particles = self.fall.particles_left_after(frame - self.first_frame, stage);
+        particles.retain(|&particle| !is_removed(particle));
+        particles
     }
-    stage.clock = now;
-    stage.particles.when_last_moved = particles;
+
+    fn where_they_are(&self, frame: usize, stage: &mut Stage) -> Vec<Particle> {
+        let particles = self.fall.after(frame - self.first_frame, stage);
+        let particles_left = self.particles_left(frame, stage).into_iter();
+        particles_left
+            .map(|index| {
+                let has_just_been_removed = self.removals.iter().any(|removal| removal.particle == index);
+                Particle { is_gone: particles[index].is_gone || has_just_been_removed, ..particles[index] }
+            })
+            .collect()
+    }
+}
+
+impl Fall {
+    fn of(particles: Vec<Particle>, first_clock: Clock) -> Fall {
+        let seen = FallSeen {
+            particles: particles.clone(),
+            next_clock: first_clock,
+            frames: 0,
+            lifetimes: vec![None; particles.len()],
+        };
+        Fall { at_first: particles, first_clock, seen: Mutex::new(seen) }
+    }
+
+    fn particles_left_after(&self, frames: usize, stage: &mut Stage) -> Vec<usize> {
+        let mut seen = self.seen.lock().unwrap_or_else(PoisonError::into_inner);
+        seen.watch_until(frames, stage);
+        let is_left = |lifetime: &Option<usize>| lifetime.is_none_or(|lifetime| lifetime > frames);
+        (0..).zip(&seen.lifetimes).filter(|(_, lifetime)| is_left(lifetime)).map(|(index, _)| index).collect()
+    }
+
+    fn after(&self, frames: usize, stage: &mut Stage) -> Vec<Particle> {
+        let mut seen = Fall::of(self.at_first.clone(), self.first_clock)
+            .seen
+            .into_inner()
+            .unwrap_or_else(PoisonError::into_inner);
+        seen.watch_until(frames, stage);
+        seen.particles
+    }
+}
+
+impl FallSeen {
+    fn watch_until(&mut self, frames: usize, stage: &mut Stage) {
+        let now = std::mem::replace(&mut stage.clock, self.next_clock);
+        while self.frames < frames {
+            self.frames += 1;
+            for (particle, lifetime) in self.particles.iter_mut().zip(&mut self.lifetimes) {
+                if lifetime.is_none() {
+                    particle.update(stage);
+                    *lifetime = particle.is_gone.then_some(self.frames);
+                }
+            }
+            stage.clock.tick();
+        }
+        self.next_clock = std::mem::replace(&mut stage.clock, now);
+    }
+}
+
+/// To call when something changes how the splinters will fall from now on.
+pub fn fall_anew(stage: &mut Stage) {
+    fall_anew_after(stage, |_| {});
+}
+
+/// Something moves the splinters that are still on the screen, in the order of their birth.
+pub fn fall_anew_after(stage: &mut Stage, moves: impl FnOnce(&mut [Particle])) {
+    let mut particles = where_they_are(stage);
+    moves(&mut particles);
+    stage.particles.bursts = Arc::default();
+    stage.particles.add(particles, stage.clock);
+}
+
+pub fn where_they_are(stage: &mut Stage) -> Vec<Particle> {
+    let frame = stage.particles.frame;
+    let bursts = Arc::clone(&stage.particles.bursts);
+    bursts.iter().flat_map(|burst| burst.where_they_are(frame, stage)).collect()
 }
 
 pub fn scatter(splinters: Splinters, origin: Position, count: usize, stage: &mut Stage) {
@@ -139,13 +242,10 @@ pub fn scatter_towards(
     mut count: usize,
     stage: &mut Stage,
 ) {
-    catch_up(stage);
-    let mut particles = std::mem::take(&mut stage.particles.when_last_moved);
-    let on_the_screen = Arc::make_mut(&mut particles);
-    if on_the_screen.len() + count > MOST_PARTICLES {
-        count = count.div_ceil(2);
-        remove_some(on_the_screen, count, &mut stage.dice);
+    if stage.particles.may_be_too_many_with(count) {
+        count = make_room_for(count, stage);
     }
+    let mut particles = Vec::with_capacity(count);
     let mut goes_left = stage.dice.roll(2) == 0;
     for _ in 0..count {
         let birth = stage.next_birth();
@@ -163,21 +263,29 @@ pub fn scatter_towards(
             plan.x = if goes_left { -plan.x.abs() } else { plan.x.abs() };
         }
         goes_left = !goes_left;
-        on_the_screen.push(particle);
+        particles.push(particle);
     }
-    stage.particles.when_last_moved = particles;
+    stage.particles.add(particles, stage.clock);
 }
 
-fn remove_some(particles: &mut [Particle], arriving: usize, dice: &mut Dice) {
-    let excess = (particles.len() + arriving).saturating_sub(MOST_PARTICLES);
-    let mut candidates: Vec<usize> = (0..particles.len()).collect();
-    for _ in 0..excess {
-        if candidates.is_empty() {
-            break;
-        }
-        let chosen = dice.roll(candidates.len() as i32) as usize;
-        particles[candidates.remove(chosen)].is_gone = true;
+/// Returns how many splinters may appear.
+fn make_room_for(arriving: usize, stage: &mut Stage) -> usize {
+    let mut bursts = std::mem::take(&mut stage.particles.bursts);
+    let frame = stage.particles.frame;
+    let mut candidates: Vec<(usize, usize)> = Vec::new();
+    for (index, burst) in bursts.iter().enumerate() {
+        candidates.extend(burst.particles_left(frame, stage).into_iter().map(|particle| (index, particle)));
     }
+    let is_full = candidates.len() + arriving > MOST_PARTICLES;
+    let arriving = if is_full { arriving.div_ceil(2) } else { arriving };
+    let excess = (candidates.len() + arriving).saturating_sub(MOST_PARTICLES);
+    for _ in 0..excess.min(candidates.len()) {
+        let chosen = stage.dice.roll(candidates.len() as i32) as usize;
+        let (burst, particle) = candidates.remove(chosen);
+        Arc::make_mut(&mut bursts)[burst].removals.push(Removal { particle, frame });
+    }
+    stage.particles.bursts = bursts;
+    arriving
 }
 
 /// Dust falls from a platform when something heavy lands on it.
@@ -186,6 +294,10 @@ pub fn raise_dust(dice: &mut Dice) {
 }
 
 impl Particle {
+    pub fn body_on_the_screen(&mut self) -> Option<(Birth, &mut Body)> {
+        (!self.is_gone).then_some((self.birth, &mut self.body))
+    }
+
     fn appear(splinters: Splinters, origin: Position, birth: Birth, dice: &mut Dice) -> Particle {
         let life_left = splinters.life(dice);
         let rise = f64::from(dice.roll(65)) / 10.0 + 1.5;

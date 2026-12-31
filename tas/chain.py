@@ -3,12 +3,10 @@
 The fast game finds the routes of a level, and the real game plays them. A route counts only if it
 leaves the real level at the very frame that was announced. The place, the speed and the dice with
 which it arrives in the next level are then the start of the next search.
-
-Usage: chain.py FIRST_LEVEL LAST_LEVEL ROUNDS ARRIVALS_KEPT ROUTE_FILE
 """
 
+import argparse
 import subprocess
-import sys
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from itertools import batched
@@ -33,6 +31,7 @@ from scene import WATCHED_BETWEEN_LEVELS
 
 ROOT = Path(__file__).resolve().parents[1]
 FIND_ROUTES = ROOT / "fast-game/target/release/find_routes"
+FINISH_OTHERWISE = ROOT / "fast-game/target/release/finish_otherwise"
 MOST_ROUTES_PLAYED_IN_THE_REAL_GAME = 12
 FRAMES_OF_THE_ELEVATOR = 540
 LONGEST_TRANSITION = 120
@@ -40,6 +39,7 @@ LONGEST_TRANSITION_THROUGH_A_PORTAL = 240
 
 type Route = Sequence[Hold]
 type RouteFinder = Callable[[Level, str], Sequence[Route]]
+type RouteFinisher = Callable[[LevelRoute], Sequence[Route]]
 
 
 class PlaysMoments(Protocol):
@@ -68,14 +68,25 @@ class Arrival:
     routes: tuple[LevelRoute, ...]
 
 
+def keep_its_end(route: LevelRoute) -> Sequence[Route]:
+    return []
+
+
 class Chain:
     def __init__(
-        self, game: PlaysMoments, find_routes: RouteFinder, *, options: Sequence[str], arrivals_kept: int
+        self,
+        game: PlaysMoments,
+        find_routes: RouteFinder,
+        *,
+        options: Sequence[str],
+        arrivals_kept: int,
+        finish_otherwise: RouteFinisher = keep_its_end,
     ) -> None:
         self._game = game
         self._find_routes = find_routes
         self._options = options
         self._arrivals_kept = arrivals_kept
+        self._finish_otherwise = finish_otherwise
 
     def play_until(
         self, level: Level, arrivals: Sequence[Arrival], on_progress: Callable[[Arrival], None] = lambda arrival: None
@@ -98,9 +109,16 @@ class Chain:
                 f"no route of level {arrivals[0].level} works in the real game from {arrivals[0].entrance}"
             )
         reached.sort(key=lambda arrival: arrival.frames)
+        kept = [*reached[: self._arrivals_kept], *self._enter_elsewhere(reached[0], arrivals)]
         for dropped in [*arrivals, *reached[self._arrivals_kept :]]:
             self._game.forget(dropped.moment)
-        return reached[: self._arrivals_kept]
+        return sorted(kept, key=lambda arrival: arrival.frames)
+
+    def _enter_elsewhere(self, quickest: Arrival, before_the_level: Sequence[Arrival]) -> list[Arrival]:
+        """The same route, but with other ends: Igor enters the next level at other places or with other dice."""
+        *routes_before, route = quickest.routes
+        start = next(arrival for arrival in before_the_level if arrival.routes == tuple(routes_before))
+        return self._play_up_to_the_next_level(start, self._finish_otherwise(route))
 
     def _confirm(self, arrival: Arrival, routes: Sequence[Route]) -> list[Arrival]:
         """The first routes that work in the real game. The next ones are slower, so they are not played."""
@@ -201,6 +219,16 @@ def find_routes_with_the_fast_game(rounds: int, *, program: Path = FIND_ROUTES) 
     return find_routes
 
 
+def finish_otherwise_with_the_fast_game(finishes: int, *, program: Path = FINISH_OTHERWISE) -> RouteFinisher:
+    def finish_otherwise(route: LevelRoute) -> list[Route]:
+        command = [str(program), str(level_file(route.level)), str(finishes)]
+        known = f"{route.entrance}\n{' '.join(f'{hold.keys or "-"}*{hold.frames}' for hold in route.holds)}"
+        found = subprocess.run(command, input=known, capture_output=True, text=True, check=True)
+        return list(read_routes(found.stdout))
+
+    return finish_otherwise
+
+
 def arrive_after(game: PlaysFromTheBeginning, known: Sequence[LevelRoute], options: Sequence[str]) -> Arrival:
     """Plays the first levels again, in one go."""
     before = game.play(game.beginning, keys_of(known))
@@ -213,7 +241,9 @@ def arrive_after(game: PlaysFromTheBeginning, known: Sequence[LevelRoute], optio
     return Arrival(level, describe_entrance(entrance, options), before.end, len(before.pictures), tuple(known))
 
 
-def main(first_level: Level, last_level: Level, rounds: int, arrivals_kept: int, route_file: Path) -> None:
+def main(
+    first_level: Level, last_level: Level, rounds: int, arrivals_kept: int, route_file: Path, other_entrances: int
+) -> None:
     run = read_run(route_file)
     known = [route for route in run.levels if route.level in levels_before(first_level)]
 
@@ -225,11 +255,27 @@ def main(first_level: Level, last_level: Level, rounds: int, arrivals_kept: int,
     with RealGame(
         prepare(run.options), watched=WATCHED_BETWEEN_LEVELS, time_of_the_first_roll=run.time_of_the_first_roll
     ) as game:
-        chain = Chain(game, find_routes_with_the_fast_game(rounds), options=run.options, arrivals_kept=arrivals_kept)
+        chain = Chain(
+            game,
+            find_routes_with_the_fast_game(rounds),
+            options=run.options,
+            arrivals_kept=arrivals_kept,
+            finish_otherwise=finish_otherwise_with_the_fast_game(other_entrances),
+        )
         chain.play_until(level_after(last_level), [arrive_after(game, known, run.options)], tell)
 
 
 if __name__ == "__main__":
-    first, last = map(read_level, sys.argv[1:3])
-    rounds, kept = map(int, sys.argv[3:5])
-    main(first, last, rounds, kept, Path(sys.argv[5]))
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("first_level", type=read_level)
+    parser.add_argument("last_level", type=read_level)
+    parser.add_argument("rounds", type=int)
+    parser.add_argument("arrivals_kept", type=int)
+    parser.add_argument("route_file", type=Path)
+    parser.add_argument(
+        "--other-entrances",
+        type=int,
+        default=0,
+        help="how many other ends of a level to try, so that Igor enters the next one elsewhere",
+    )
+    main(**vars(parser.parse_args()))

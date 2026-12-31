@@ -74,6 +74,20 @@ struct Stride {
     y: f64,
 }
 
+/// Finding the cells of a position is slow, and each stride needs them many times.
+#[derive(Clone, Copy)]
+struct Footing {
+    position: Position,
+    cell: Cell,
+    cell_under_feet: Cell,
+}
+
+impl Footing {
+    fn at(position: Position) -> Footing {
+        Footing { position, cell: position.cell(), cell_under_feet: position.cell_under_feet() }
+    }
+}
+
 /// Moves a body during one frame.
 pub fn advance(traveller: &mut impl Traveller, stage: &mut Stage) {
     traveller.body().undergo_gravity(stage);
@@ -93,41 +107,52 @@ fn travel(traveller: &mut impl Traveller, stage: &mut Stage) {
     let (x, y) = (x * cycles, y * cycles);
     let strides = (x.abs() / LONGEST_STRIDE).ceil().max((y.abs() / LONGEST_STRIDE).ceil());
     let mut stride = Stride { x: x / strides, y: y / strides };
+    let mut origin = Footing::at(traveller.body().position);
     for _ in 0..strides as u32 {
         if traveller.body().ends_its_travel {
             break;
         }
-        take_a_stride(traveller, &mut stride, stage);
+        origin = take_a_stride(traveller, origin, &mut stride, stage);
     }
 }
 
-fn take_a_stride(traveller: &mut impl Traveller, stride: &mut Stride, stage: &mut Stage) {
-    let origin = traveller.body().position;
-    traveller.body().previous_position = origin;
-    traveller.body().position = Position { x: origin.x + stride.x, y: origin.y + stride.y };
+/// Returns where the next stride starts from.
+fn take_a_stride(
+    traveller: &mut impl Traveller,
+    origin: Footing,
+    stride: &mut Stride,
+    stage: &mut Stage,
+) -> Footing {
+    let Position { x, y } = origin.position;
+    traveller.body().previous_position = origin.position;
+    traveller.body().position = Position { x: x + stride.x, y: y + stride.y };
+    let mut arrival = Footing::at(traveller.body().position);
     for is_blocked in [Body::pushes_against_a_wall, Body::is_inside_a_wall, Body::falls_on_a_wall] {
-        if is_blocked(traveller.body(), origin, stride, stage) {
-            traveller.body().position.x = origin.x;
+        if is_blocked(traveller.body(), origin, arrival, stride, stage) {
+            traveller.body().position.x = x;
             stride.x = 0.0;
             traveller.hit_a_wall(stage);
+            arrival = Footing::at(traveller.body().position);
         }
     }
-    if traveller.body().reaches_a_platform(origin, stride, stage) {
+    if traveller.body().reaches_a_platform(origin, arrival, stride, stage) {
         if traveller.body().ignores_next_platform {
             traveller.body().ignores_next_platform = false;
         } else {
             stride.y = 0.0;
             land(traveller, stage);
+            arrival = Footing::at(traveller.body().position);
         }
     }
-    if traveller.body().reaches_a_ceiling(origin, stride, stage) {
+    if traveller.body().reaches_a_ceiling(origin.position, stride, stage) {
         stride.y = 0.0;
         traveller.hit_a_ceiling();
     }
-    let (left, entered) = (origin.cell(), traveller.body().position.cell());
-    if left != entered {
-        change_cell(traveller, left, entered, stride, stage);
+    if origin.cell == arrival.cell {
+        return arrival;
     }
+    change_cell(traveller, origin.cell, arrival.cell, stride, stage);
+    Footing::at(traveller.body().position)
 }
 
 fn change_cell(
@@ -282,38 +307,38 @@ impl Body {
         self.has_substance && !self.ignores_walls
     }
 
-    fn pushes_against_a_wall(&self, origin: Position, _stride: &Stride, stage: &Stage) -> bool {
+    fn pushes_against_a_wall(&self, origin: Footing, _: Footing, _: &Stride, stage: &Stage) -> bool {
         if self.velocity.x == 0.0 || !self.has_walls_to_hit() {
             return false;
         }
         let half_a_body = LONGEST_STRIDE / 2.0;
-        let front = Position { x: origin.x + half_a_body.copysign(self.velocity.x), ..origin };
-        stage.level.is_solid(front.cell())
+        let front = origin.position.shifted(half_a_body.copysign(self.velocity.x));
+        stage.level.is_solid(Cell { column: front.column(), ..origin.cell })
     }
 
-    fn is_inside_a_wall(&self, origin: Position, _stride: &Stride, stage: &Stage) -> bool {
+    fn is_inside_a_wall(&self, origin: Footing, arrival: Footing, _: &Stride, stage: &Stage) -> bool {
         let is_leaving_the_screen =
             !self.ignores_borders && !(LEFT_BORDER..RIGHT_BORDER).contains(&self.position.x);
-        let same_height = Position { y: origin.y, ..self.position };
-        is_leaving_the_screen || self.has_walls_to_hit() && stage.level.is_solid(same_height.cell())
+        let same_height = Cell { column: arrival.cell.column, ..origin.cell };
+        is_leaving_the_screen || self.has_walls_to_hit() && stage.level.is_solid(same_height)
     }
 
-    fn falls_on_a_wall(&self, origin: Position, stride: &Stride, stage: &Stage) -> bool {
+    fn falls_on_a_wall(&self, origin: Footing, arrival: Footing, stride: &Stride, stage: &Stage) -> bool {
         self.has_walls_to_hit()
             && stride.y > 0.0
-            && stage.level.tile_at(origin.cell_under_feet()) != Tile::Wall
-            && stage.level.tile_at(self.position.cell_under_feet()) == Tile::Wall
+            && stage.level.tile_at(origin.cell_under_feet) != Tile::Wall
+            && stage.level.tile_at(arrival.cell_under_feet) == Tile::Wall
     }
 
     fn can_land(&self) -> bool {
         self.has_substance && self.lands_on_platforms
     }
 
-    fn reaches_a_platform(&self, origin: Position, stride: &Stride, stage: &Stage) -> bool {
+    fn reaches_a_platform(&self, origin: Footing, arrival: Footing, stride: &Stride, stage: &Stage) -> bool {
         self.can_land()
             && stride.y >= 0.0
-            && !stage.level.is_ground(origin.cell_under_feet())
-            && stage.level.spot(self.position.cell_under_feet()).is_top_of_a_platform
+            && !stage.level.is_ground(origin.cell_under_feet)
+            && stage.level.spot(arrival.cell_under_feet).is_top_of_a_platform
     }
 
     fn reaches_a_ceiling(&self, origin: Position, stride: &Stride, stage: &Stage) -> bool {

@@ -322,8 +322,11 @@ impl Bomb {
     fn watch_for_igor(&mut self, stage: &Stage) {
         self.has_been_planted |= self.body.is_stable;
         let igor = &stage.igor;
-        let is_igor_close = igor.body.position.distance_to(self.body.position) <= SIGHT_OF_A_MINE;
-        if self.explosive == Explosive::Mine && self.has_been_planted && is_igor_close && !igor.is_dead {
+        if self.explosive == Explosive::Mine
+            && self.has_been_planted
+            && !igor.is_dead
+            && igor.body.position.is_within(SIGHT_OF_A_MINE, self.body.position)
+        {
             self.wake_the_mine_up();
         }
     }
@@ -351,7 +354,7 @@ impl Bomb {
 
     fn hit_igor(&self, radius: f64, power: f64, stage: &mut Stage) {
         let igor = &mut stage.igor;
-        if igor.body.position.distance_to(self.body.position) <= radius {
+        if igor.body.position.is_within(radius, self.body.position) {
             igor.die();
             igor.body.undergo_a_blast(self.body.position, radius, power);
         }
@@ -404,7 +407,7 @@ impl Bomb {
             return;
         }
         body.velocity.y *= 3.0;
-        if body.position.distance_to(self.body.position) <= BLAST_RADIUS / 2.0 {
+        if body.position.is_within(BLAST_RADIUS / 2.0, self.body.position) {
             body.velocity.x *= 0.5;
             body.velocity.y *= 2.0;
         }
@@ -422,7 +425,7 @@ impl Bomb {
                 let (cycles, power) = LIFT_SHAKING;
                 stage.shaking.start(cycles, power);
             }
-        } else if igor.position.distance_to(origin) <= BLAST_RADIUS {
+        } else if igor.position.is_within(BLAST_RADIUS, origin) {
             igor.undergo_a_blast(origin, BLAST_RADIUS, kind.power());
         }
     }
@@ -479,7 +482,7 @@ impl Bomb {
     /// A bomb on the ground spares those who are under its platform.
     pub fn blows(&self, position: Position) -> bool {
         let is_under_the_platform = self.body.is_stable && position.y > self.body.position.y + CELL_SIZE;
-        !is_under_the_platform && position.distance_to(self.body.position) <= BLAST_RADIUS
+        !is_under_the_platform && position.is_within(BLAST_RADIUS, self.body.position)
     }
 
     fn reaches(&self, enemy: &Enemy) -> bool {

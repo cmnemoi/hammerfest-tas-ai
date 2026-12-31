@@ -10,8 +10,10 @@
 mod archive;
 mod deadline;
 mod exploration;
+mod finishes;
 mod foresight;
 mod heuristics;
+mod history;
 mod hunt;
 mod order;
 mod paths;
@@ -32,6 +34,7 @@ use crate::level::Level;
 use archive::Archive;
 use deadline::Deadline;
 use exploration::{Exploration, Findings};
+pub use finishes::finish_otherwise;
 pub use heuristics::Heuristics;
 use heuristics::Share;
 pub use order::{KnownOrder, OrderEffort, UnknownOrder, find_order_routes};

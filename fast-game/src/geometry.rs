@@ -12,7 +12,11 @@ pub struct Position {
 
 impl Position {
     pub fn cell(self) -> Cell {
-        Cell { column: round_down(self.x / CELL_SIZE), row: round_down((self.y - HALF_CELL) / CELL_SIZE) }
+        Cell { column: self.column(), row: round_down((self.y - HALF_CELL) / CELL_SIZE) }
+    }
+
+    pub fn column(self) -> i32 {
+        round_down(self.x / CELL_SIZE)
     }
 
     pub fn cell_under_feet(self) -> Cell {
@@ -37,12 +41,16 @@ impl Position {
     pub fn distance_to(self, other: Position) -> f64 {
         (other.x - self.x).hypot(other.y - self.y)
     }
+
+    /// Most things are far from each other, which is seen without the distance itself.
+    pub fn is_within(self, reach: f64, other: Position) -> bool {
+        let is_close_along_each_axis = (other.x - self.x).abs() <= reach && (other.y - self.y).abs() <= reach;
+        is_close_along_each_axis && self.distance_to(other) <= reach
+    }
 }
 
-/// Faster than `f64::floor`, which is a call to the C library on processors as old as the default target.
 fn round_down(number: f64) -> i32 {
-    let towards_zero = number as i32;
-    towards_zero - i32::from(f64::from(towards_zero) > number)
+    number.floor() as i32
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]

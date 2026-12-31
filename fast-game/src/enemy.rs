@@ -115,11 +115,12 @@ pub struct Enemy {
 }
 
 pub fn update(index: usize, stage: &mut Stage) {
-    let mut enemy = stage.enemies[index];
-    if !enemy.is_gone {
-        enemy.update(stage);
-        stage.enemies[index] = enemy;
+    if stage.enemies[index].is_gone {
+        return;
     }
+    let mut enemy = stage.enemies[index];
+    enemy.update(stage);
+    stage.enemies[index] = enemy;
 }
 
 /// Things touch each other when one of them enters a cell that the other occupies.
@@ -341,7 +342,7 @@ impl Enemy {
 
     fn explode(&mut self, stage: &mut Stage) {
         let origin = self.body.position;
-        if stage.igor.body.position.distance_to(origin) <= EXPLOSION_RADIUS {
+        if stage.igor.body.position.is_within(EXPLOSION_RADIUS, origin) {
             stage.igor.die();
             stage.igor.body.undergo_a_blast(origin, EXPLOSION_RADIUS, EXPLOSION_POWER);
         }
@@ -443,7 +444,7 @@ impl Enemy {
         }
         let sight = CLOSE_TO_IGOR * f64::from(self.anger + 1);
         self.is_near_igor =
-            self.is_healthy() && self.body.position.distance_to(stage.igor.body.position) <= sight;
+            self.is_healthy() && self.body.position.is_within(sight, stage.igor.body.position);
     }
 
     fn recover(&mut self, cycles: f64) {
@@ -630,7 +631,7 @@ impl Enemy {
     }
 
     fn is_deadly_at(&self, position: Position) -> bool {
-        self.is_healthy() && self.body.position.distance_to(position) <= self.reach()
+        self.is_healthy() && self.body.position.is_within(self.reach(), position)
     }
 
     fn meet_everyone(&mut self, stage: &mut Stage) {

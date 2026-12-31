@@ -8,6 +8,8 @@ use crate::enemy::{Condition, Enemy};
 use crate::game::{Game, Outcome};
 use crate::keys::Keys;
 
+const FRAMES_BETWEEN_CHECKPOINTS: usize = 16;
+
 pub struct Foresight<'level> {
     /// The game at the end, or just before Igor dies.
     pub later: Game<'level>,
@@ -18,12 +20,17 @@ pub struct Foresight<'level> {
 impl<'level> Foresight<'level> {
     /// Looks ahead for as long as the fuse of a bomb dropped now would burn.
     pub fn of(game: &Game<'level>, frames: usize) -> Foresight<'level> {
+        let mut checkpoint = game.clone();
         let mut later = game.clone();
         for frames_waited in 0..frames {
+            let frames_since_the_checkpoint = frames_waited % FRAMES_BETWEEN_CHECKPOINTS;
+            if frames_since_the_checkpoint == 0 && frames_waited > 0 {
+                checkpoint = later.clone();
+            }
             later.play(Keys::default());
             if later.outcome() != Outcome::Playing {
-                let just_before = after_waiting(game, frames_waited);
-                return Foresight { later: just_before, enemies_that_come_to_igor: 0 };
+                (0..frames_since_the_checkpoint).for_each(|_| checkpoint.play(Keys::default()));
+                return Foresight { later: checkpoint, enemies_that_come_to_igor: 0 };
             }
         }
         let enemies_that_come_to_igor = if game.igor_stands() { enemies_around_igor(&later) } else { 0 };
@@ -31,18 +38,12 @@ impl<'level> Foresight<'level> {
     }
 }
 
-fn after_waiting<'level>(game: &Game<'level>, frames: usize) -> Game<'level> {
-    let mut later = game.clone();
-    (0..frames).for_each(|_| later.play(Keys::default()));
-    later
-}
-
 fn enemies_around_igor(game: &Game) -> usize {
     let igor = game.igor_position();
     let healthy = game.enemies().iter().filter(|enemy| enemy.condition() == Condition::Healthy);
     healthy
         .filter_map(Enemy::position)
-        .filter(|place| place.y <= igor.y + 1.0 && place.distance_to(igor) <= BLAST_RADIUS)
+        .filter(|place| place.y <= igor.y + 1.0 && place.is_within(BLAST_RADIUS, igor))
         .count()
 }
 

@@ -87,14 +87,14 @@ Règle retenue : faire d'abord ce qui accélère la recherche, avec un effort fa
 |---:|---|---|---|---|
 | 1 | Profiler les allocations et `Game::play` | Faible | Indispensable | Fait |
 | 2 | Checkpoints dans `polish` | Faible | Élevé | Fait : 22 à 30 % de temps en moins |
-| 3 | Historique des inputs par parents | Faible | Élevé | Écarté : toutes les copies mémoire font 6 % du profil |
+| 3 | Historique des inputs par parents | Faible | Élevé | Fait avec l'expérience 9 |
 | 4 | Protocole Ruffle par route entière | Moyen | Très élevé | Fait, avec trois autres gains côté Ruffle : ×18 sur la validation |
 | 5 | Optimisation conjointe des niveaux 12 et 13 | Moyen | Très élevé | Premiers essais : 660 frames contre 675, et 707 contre 762 pour 16–17. Pas encore intégrés à la route |
 | 6 | Recherche guidée par les TOML | Moyen | Très élevé | Refusé par le bench : aucun gain, et le niveau 13 perdu en suivant le plan de près |
-| 7 | Actions dépendantes de l'état | Moyen | Élevé | Touches inutiles sautées : gardé, 24 % de calcul en moins et de meilleures routes au bench. Choix jusqu'à un événement : à faire |
+| 7 | Actions dépendantes de l'état | Moyen | Élevé | Touches inutiles sautées : gardé, 24 % de calcul en moins et de meilleures routes au bench. Choix jusqu'à un événement : refusés |
 | 8 | MAP-Elites / Go-Explore | Moyen | Très élevé | Archive gardée contre les échecs, sans gain sur les routes ; variété refusée |
-| 9 | État `Game` sans allocations | Moyen | Élevé | À faire, allocations à environ 5 % du profil |
-| 10 | Foresight partagé et adaptatif | Élevé | Très élevé | À faire |
+| 9 | État `Game` sans allocations | Moyen | Élevé | Fait, avec la recherche des cases : `find_routes` dure 34 % de moins, routes identiques |
+| 10 | Foresight partagé et adaptatif | Élevé | Très élevé | Refusé par le bench : regarder moins loin ou moins souvent donne de moins bonnes routes, et retirer les parties jumelles ne change rien |
 | 11 | Catalogue automatique de tricks | Élevé | Imprévisible | À faire |
 | 12 | Heuristique apprise | Élevé | Très élevé | À part |
 | 13 | SIMD | Élevé | Moyen à élevé | À part |

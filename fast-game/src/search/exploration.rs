@@ -1,8 +1,8 @@
 use std::collections::HashMap;
-use std::iter::repeat_n;
 
 use super::archive::{Archive, Situation};
 use super::deadline::Deadline;
+use super::history::History;
 use super::paths::Paths;
 use super::taste::{Resemblance, Taste, resemblance};
 use super::{CHOICES, Route};
@@ -35,7 +35,7 @@ pub struct Findings {
 #[derive(Clone, Debug)]
 struct Attempt<'level> {
     game: Game<'level>,
-    keys: Vec<Keys>,
+    history: History,
 }
 
 impl Exploration<'_> {
@@ -44,21 +44,20 @@ impl Exploration<'_> {
         let mut archive = Archive::default();
         let mut game = start.clone();
         self.first_keys.iter().for_each(|&keys| game.play(keys));
-        let mut attempts = vec![Attempt { game, keys: self.first_keys.clone() }];
+        let mut attempts = vec![Attempt { game, history: History::of(&self.first_keys) }];
         let mut choices_made = 0;
         while !attempts.is_empty()
-            && attempts[0].keys.len() < self.longest_route
+            && attempts[0].history.frames() < self.longest_route
             && !self.deadline.has_passed()
         {
-            for attempt in &mut attempts {
-                attempt.game.prepare_to_be_continued();
-            }
             let next = attempts.iter().flat_map(|attempt| self.continuations(attempt));
             let (over, going_on): (Vec<Attempt>, Vec<Attempt>) =
                 next.partition(|attempt| attempt.game.outcome() == Outcome::Left);
             if !over.is_empty() {
-                let routes =
-                    over.into_iter().map(|attempt| Route::ending_like(&attempt.game, attempt.keys)).collect();
+                let routes = over
+                    .into_iter()
+                    .map(|attempt| Route::ending_like(&attempt.game, attempt.history.to_keys()))
+                    .collect();
                 return Findings { routes, archive };
             }
             attempts = self.keep_the_most_promising(going_on, choices_made);
@@ -66,7 +65,7 @@ impl Exploration<'_> {
             if self.fills_the_archive {
                 for attempt in &attempts {
                     if let Some(situation) = Situation::of(&attempt.game) {
-                        archive.remember(situation, &attempt.keys);
+                        archive.remember(situation, &attempt.history);
                     }
                 }
             }
@@ -95,15 +94,9 @@ impl Exploration<'_> {
         choices_made: usize,
     ) -> Vec<Attempt<'game>> {
         let looks_ahead = self.taste.looks_ahead() && choices_made.is_multiple_of(CHOICES_BETWEEN_FORESIGHTS);
-        let mut ranked: Vec<(f64, Attempt)> = attempts
-            .into_iter()
-            .map(|attempt| (self.taste.frames_to_go(&attempt.game, self.paths), attempt))
-            .collect();
-        ranked.sort_by(|(one, _), (other, _)| one.total_cmp(other));
+        let ranked = from_the_least(attempts, |attempt| self.taste.frames_to_go(&attempt.game, self.paths));
         let mut already_kept: HashMap<Resemblance, usize> = HashMap::new();
         let promising = ranked
-            .into_iter()
-            .map(|(_, attempt)| attempt)
             .filter(|attempt| {
                 let alike = already_kept.entry(resemblance(&attempt.game)).or_default();
                 *alike += 1;
@@ -115,13 +108,18 @@ impl Exploration<'_> {
     }
 
     fn keep_those_with_the_best_future<'game>(&self, attempts: Vec<Attempt<'game>>) -> Vec<Attempt<'game>> {
-        let mut ranked: Vec<(f64, Attempt)> = attempts
-            .into_iter()
-            .map(|attempt| (self.taste.frames_to_go_foreseen(&attempt.game, self.paths), attempt))
-            .collect();
-        ranked.sort_by(|(one, _), (other, _)| one.total_cmp(other));
-        ranked.into_iter().map(|(_, attempt)| attempt).take(self.games_kept).collect()
+        let ranked =
+            from_the_least(attempts, |attempt| self.taste.frames_to_go_foreseen(&attempt.game, self.paths));
+        ranked.take(self.games_kept).collect()
     }
+}
+
+/// Games are big: they stay where they are while their places are sorted.
+fn from_the_least<Item>(items: Vec<Item>, estimate: impl Fn(&Item) -> f64) -> impl Iterator<Item = Item> {
+    let mut ranking: Vec<(f64, usize)> = items.iter().map(estimate).zip(0..).collect();
+    ranking.sort_by(|(one, _), (other, _)| one.total_cmp(other));
+    let mut items: Vec<Option<Item>> = items.into_iter().map(Some).collect();
+    ranking.into_iter().filter_map(move |(_, place)| items[place].take())
 }
 
 /// Whether these keys give the same game as other ones, during which only some keys were useful.
@@ -154,10 +152,8 @@ fn hold<'level>(attempt: &Attempt<'level>, keys: Keys, frames: usize) -> Held<'l
         frames_held += 1;
     }
     let is_over = matches!(game.outcome(), Outcome::Died | Outcome::Unknown);
-    let attempt = (!is_over).then(|| {
-        let keys = attempt.keys.iter().copied().chain(repeat_n(keys, frames_held)).collect();
-        Attempt { game, keys }
-    });
+    let history = attempt.history.then(keys, frames_held);
+    let attempt = (!is_over).then_some(Attempt { game, history });
     Held { attempt, useful_keys }
 }
 
@@ -209,8 +205,9 @@ mod tests {
             deadline: Deadline::NEVER,
             fills_the_archive: false,
         };
-        let continuations = exploration.continuations(&Attempt { game: game.clone(), keys: Vec::new() });
-        continuations.iter().map(|attempt| attempt.keys[0].to_string()).collect()
+        let continuations =
+            exploration.continuations(&Attempt { game: game.clone(), history: History::default() });
+        continuations.iter().map(|attempt| attempt.history.to_keys()[0].to_string()).collect()
     }
 
     #[test]
@@ -280,7 +277,7 @@ mod tests {
     }
 
     fn every_choice_that_adds_nothing_is_like_another_one(game: &Game) {
-        let attempt = Attempt { game: game.clone(), keys: Vec::new() };
+        let attempt = Attempt { game: game.clone(), history: History::default() };
         let held: Vec<(Keys, Held)> = CHOICES
             .iter()
             .map(|choice| choice.parse().unwrap())

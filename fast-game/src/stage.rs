@@ -101,7 +101,10 @@ impl<'level> Stage<'level> {
         loop {
             let enemy_birth = self.enemies.get(next_enemy).map(|enemy| enemy.birth);
             let bomb_birth = self.bombs.get(next_bomb).map(|bomb| bomb.birth);
-            let next_birth = [enemy_birth, bomb_birth].into_iter().flatten().min();
+            let next_birth = match (enemy_birth, bomb_birth) {
+                (Some(enemy_birth), Some(bomb_birth)) => Some(enemy_birth.min(bomb_birth)),
+                (only_enemy, only_bomb) => only_enemy.or(only_bomb),
+            };
             if let Some(birth) = self.first_sparkle_after(last_sparkle)
                 && next_birth.is_none_or(|next| birth < next)
             {
@@ -163,7 +166,7 @@ impl<'level> Stage<'level> {
 
     fn change_level(&mut self, level: &'level Level) {
         if !std::ptr::eq(self.level, level) {
-            particle::catch_up(self);
+            particle::fall_anew(self);
             self.level = level;
         }
     }

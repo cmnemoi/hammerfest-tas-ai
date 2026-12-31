@@ -211,4 +211,89 @@ Avec 200 parties, le temps pour atteindre la route médiane ne change pas de fa�
 
 Coût d'un tour de `find_routes`, une entrée par niveau : 131 s de calcul contre 172 s aux niveaux 12, 13, 16 et 17, soit 24 % de moins. Les routes d'un seul tour sont tantôt meilleures, tantôt moins bonnes, ce qu'une seule graine ne permet pas de juger.
 
-Reste à essayer dans cette famille : des choix qui durent jusqu'à un événement (atterrir, atteindre une bombe) au lieu de 3 à 8 frames fixes.
+Après la fusion avec les niveaux 20 à 39 et leurs nouveaux ennemis, le même contrôle porte sur 191 809 essais sautés aux niveaux 10 à 39 : tous donnent la même partie. Sur ces 30 niveaux, avec 5 parties, 2 s par recherche et les graines 1 à 4, le changement médian est de -23 frames (moins de 0,1 % de hasard).
+
+## Choix qui durent jusqu'à un événement : refusés
+
+Une touche est tenue jusqu'à ce que quelque chose change, au lieu de 3 à 8 frames fixes : Igor quitte le sol ou s'y pose, une bombe arrive à portée ou s'en éloigne, il change de bombes, il peut de nouveau obéir, ou un ennemi change d'état. Comme les durées varient, les parties sont comparées par fenêtre de temps, avec les frames déjà jouées dans leur estimation.
+
+Bench de 2 s par recherche avec 5 parties, une entrée pour chacun des niveaux 10 à 39, graines 1 à 4.
+
+| Variante | Changement médian | Hasard | Recherches sans route, sur 120 |
+|---|---:|---:|---:|
+| Recherche actuelle | | | 6 |
+| Nouvelle boucle, sans événement | 0 | 67 % | 4 |
+| Au moins 3 frames, au plus la durée actuelle | +2 | 65 % | 3 |
+| Au moins 3 frames, au plus 2 fois la durée actuelle | -2 | 52 % | 4, dont toutes celles du niveau 16 |
+| Au moins 3 frames, au plus 3 fois | +0,5 | 93 % | 1 |
+| Comme la troisième, en s'arrêtant aussi pour un événement des 3 premières frames | -1 | 52 % | 3 |
+| La même, au moins 2 frames | -1 | 65 % | 2 |
+| La même, au moins 3 frames, pour la moitié des explorations | 0 | 93 % | 1 |
+
+Aucune variante ne change les routes de façon mesurable. Le nombre d'échecs baisse un peu, mais il est trop faible au départ pour conclure. Le code n'est pas gardé. Aucun essai avec 200 parties n'a été fait.
+
+## `Game` sans allocations : 27 à 37 % de calcul en moins, mêmes routes
+
+Mesure à effort fixe : une exploration de 40 parties, 4 fois, avec la même graine. Les deux versions jouent à tour de rôle sur le même cœur, et chaque temps est comparé à ceux de la référence juste avant et juste après. Sans cette précaution, la même version varie de 20 % d'un moment à l'autre sur cette machine.
+
+| Changement | Temps | Remarque |
+|---|---:|---|
+| mimalloc, touches partagées entre les parties, tri des places au lieu des parties, foresight repris au dernier point de reprise quand Igor meurt | -16 % | mesurés ensemble, au niveau 26 |
+| Distance calculée seulement si les deux axes sont assez proches | -3 % | au niveau 26 |
+| Chute des éclats calculée une fois pour toutes les parties qui la partagent | -10 % | au niveau 26 |
+| **Total, niveaux 13, 37 et 45** | **-27 %, -28 %, -37 %** | |
+
+Seul le nombre d'éclats change la partie, et seulement quand l'écran déborde. Entre 94 et 98 % de leurs mouvements étaient calculés plusieurs fois.
+
+Les routes de `find_routes` sont identiques à l'octet près aux niveaux 13, 17, 22, 26, 31, 37, 45 et 55. Réduire la taille d'un ennemi (ses habitudes en référence) ne change pas le temps : pas gardé.
+
+Ces chiffres ne concernent que l'exploration. Pour la commande `find_routes` entière, polissage compris, le gain est plus petit : 182 s de calcul contre 232 s pour `main`, soit 21 % de moins, en un passage sur les niveaux 13, 17, 26, 37, 45, 52, 55 et 59.
+
+Après la fusion avec les règles de Tuberculoz, des touches au hasard donnent les mêmes images que `main` : 2,5 millions d'images sur 103 niveaux, dont 600 000 contre Tuberculoz. La mort de Tuberculoz n'est jamais arrivée pendant ce contrôle, mais `find_routes` le bat avec les mêmes trois routes de 2 255 frames dans les deux versions. Contre lui, le gain n'est que de 4 % (203 s de calcul contre 211 s, en un passage).
+
+## Trouver la case d'une position : 19 % de calcul en moins
+
+Le profil par ligne montre que 28 % du temps passait à convertir une position en case, jusqu'à 8 fois par pas. Même mesure que ci-dessus, au niveau 26, routes identiques dans tous les cas.
+
+| Essai | Temps | Décision |
+|---|---:|---|
+| `f64::floor` au lieu d'un arrondi à la main | -9 à -11 % | gardé |
+| Cases calculées une fois par pas | -8 % | gardé |
+| **Les deux ensemble** | **-19 %** | |
+| Multiplication vérifiée au lieu de la division | +7 % | refusé |
+| Conversion sans contrôle, en code `unsafe` | -5 % | refusé : trop peu pour du code `unsafe` |
+| Trois divisions regroupées | +1 % | refusé : le compilateur n'en fait pas une seule instruction |
+| Une seule division pour compter les pas | aucun gain | refusé |
+
+La recherche n'occupe que 3,4 à 3,8 cœurs sur 4. Donner à chaque cœur la tâche suivante dès qu'il est libre ne change pas la durée (+0,4 % sur 4 niveaux) : pas gardé.
+
+Durée réelle de `find_routes` sur 4 cœurs, niveaux 13, 26, 37, 45, 55 et 59, en un passage : 36,5 s contre 55,5 s pour `main` avant ces travaux, soit 34 % de moins, avec les mêmes routes. Cette mesure a été faite avec la file commune, qui n'y change rien.
+
+## Foresight partagé et adaptatif : refusé
+
+Le foresight joue environ 60 % des frames de l'exploration. Dans plus de 75 % des cas, Igor est en l'air pendant qu'une bombe brûle.
+
+Bench de 0,5 s par recherche avec 5 parties, une entrée pour chacun des niveaux 10 à 59, graines 1 à 4.
+
+| Variante | Changement médian | Hasard | Recherches sans route, sur 200 | Niveaux perdus |
+|---|---:|---:|---:|---|
+| Recherche actuelle | | | 28 | |
+| Témoin, mêmes réglages | 0 | 4,7 % | 29 | |
+| En l'air, arrêt dès que les bombes ont explosé | +24 | 0,1 % | 38 | 53 |
+| En l'air, arrêt 15 frames après | +19 | 0,1 % | 36 | 53 |
+| 45 frames au lieu de 57 | +5,5 | 22 % | 38 | 16, 53 |
+| Tous les 3 choix au lieu de 2 | +4 | 32 % | 32 | 53 |
+| 1,5 partie examinée par partie gardée, au lieu de 2 | 0 | 88 % | 36 | 21, 53, 58 |
+
+Le témoin a 4,7 % de hasard sans aucune différence de code : un résultat juste sous le seuil de 5 % doit donc être confirmé. Des futurs arrêtés à des moments différents se comparent sans doute mal entre eux, ce qui expliquerait les deux pires variantes ; ce n'est pas vérifié.
+
+### Parties jumelles
+
+Avec 40 parties, 7 à 28 % des parties gardées sont exactement dans le même état qu'une autre, atteint par d'autres touches. N'en garder qu'une ne perd aucune possibilité, mais ne rend pas les routes plus courtes :
+
+| Bench | Changement médian | Hasard | Recherches sans route |
+|---|---:|---:|---:|
+| 5 parties, 0,5 s, niveaux 10 à 59, graines 1 à 4 | 0 | 71 % | 25 sur 200, contre 28 |
+| 200 parties, 20 s, niveaux 10 à 19, graines 1 et 2 | 0 | 89 % | 0 sur 60, contre 0 |
+
+Le code n'est pas gardé.

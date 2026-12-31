@@ -11,7 +11,7 @@ use crate::dice::Dice;
 use crate::geometry::{Position, Velocity};
 use crate::hurry_up::HurryUps;
 use crate::keys::Direction;
-use crate::particle::{Splinters, scatter};
+use crate::particle::{self, Splinters, scatter};
 use crate::shot;
 use crate::stage::Stage;
 use gesture::{Gesture, Playing};
@@ -573,6 +573,7 @@ impl Tuberculoz {
         self.body.velocity =
             Velocity { x: (SCREEN_WIDTH / 2.0 - self.body.position.x) * DRIFT_OF_DEATH, y: -LEAP_OF_DEATH };
         stage.clock.slow_down(CYCLES_OF_SLOW_TIME);
+        particle::fall_anew(stage);
         stage.enemies.iter_mut().for_each(|enemy| enemy.is_gone = true);
         stage.bombs.clear();
         stage.shots.clear();

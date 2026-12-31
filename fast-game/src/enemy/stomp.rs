@@ -67,12 +67,12 @@ impl Enemy {
         stage.shaking.start(cycles, power);
         let origin = self.body.position;
         stage.igor.feel_the_ground_shake(KNOCK_ON_THE_GROUND);
-        for bomb in stage.bombs.iter_mut().filter(|bomb| bomb.position().distance_to(origin) <= RADIUS) {
+        for bomb in stage.bombs.iter_mut().filter(|bomb| bomb.position().is_within(RADIUS, origin)) {
             bomb.body.undergo_a_blast(origin, RADIUS, POWER);
             bomb.body.velocity.y -= EXTRA_LIFT;
         }
         let igor = &mut stage.igor;
-        if igor.body.position.distance_to(origin) <= RADIUS {
+        if igor.body.position.is_within(RADIUS, origin) {
             igor.body.undergo_a_blast(origin, RADIUS, POWER_ON_IGOR);
             igor.body.velocity.y -= EXTRA_LIFT;
             igor.knock(KNOCK_NEARBY);

@@ -29,7 +29,7 @@ impl Spear {
     }
 
     pub fn is_deadly_at(&self, position: Position) -> bool {
-        self.position.distance_to(position) <= REACH
+        self.position.is_within(REACH, position)
     }
 
     /// Spears occupy one more cell than Igor, under them.

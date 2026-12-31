@@ -3,6 +3,10 @@
 //! The names follow the domain, not the original source. The tests compare every frame with
 //! recordings of the real game, so a rule that differs from it is a bug here.
 
+/// Games are copied all the time: the allocator of the system is slow at that.
+#[global_allocator]
+static ALLOCATOR: mimalloc::MiMalloc = mimalloc::MiMalloc;
+
 mod ball_of_fire;
 mod bat;
 mod body;
@@ -43,13 +47,13 @@ pub use enemy::{Condition, Enemy};
 pub use entrance::{Entrance, LockedKeys, UnreadableEntrance};
 pub use game::{Game, Outcome};
 pub use geometry::{Cell, Position, Velocity};
-pub use keys::{Direction, Keys, UnknownKey};
+pub use keys::{Direction, Keys, UnknownKey, UnreadableHold, read_holds};
 pub use level::{EnemyKind, EnemySpawn, Level, LevelError, Ray, Tile};
 pub use options::{Options, RefusedOptions};
 pub use portal::WayOut;
 pub use search::{
     Effort, Heuristics, KnownOrder, OrderEffort, Route, UnknownOrder, find_order_routes, find_routes,
-    find_routes_within,
+    find_routes_within, finish_otherwise,
 };
 pub use shaking::Shaking;
 pub use tuberculoz::Tuberculoz;

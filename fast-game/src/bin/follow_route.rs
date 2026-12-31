@@ -9,7 +9,7 @@ use std::error::Error;
 use std::io::read_to_string;
 use std::path::Path;
 
-use fast_game::{BombKind, Condition, Game, Keys, Level, Outcome};
+use fast_game::{BombKind, Condition, Game, Level, Outcome, read_holds};
 
 fn main() -> Result<(), Box<dyn Error>> {
     let level_file = std::env::args().nth(1).ok_or("usage: follow_route LEVEL_FILE")?;
@@ -26,15 +26,6 @@ fn main() -> Result<(), Box<dyn Error>> {
     }
     println!("{}", name_of_outcome(game.outcome()));
     Ok(())
-}
-
-fn read_holds(text: &str) -> Result<Vec<Keys>, Box<dyn Error>> {
-    let mut route = Vec::new();
-    for hold in text.split_whitespace() {
-        let (keys, frames) = hold.split_once('*').ok_or("a hold is written L*3")?;
-        route.extend(std::iter::repeat_n(keys.parse::<Keys>()?, frames.parse()?));
-    }
-    Ok(route)
 }
 
 fn describe(game: &Game) -> String {
