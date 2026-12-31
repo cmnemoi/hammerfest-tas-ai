@@ -96,8 +96,9 @@ impl Route {
 
 /// The quickest routes found, from the quickest one. The same effort always finds the same ones.
 pub fn find_routes(level: &Level, entrance: Entrance, effort: Effort) -> Vec<Route> {
+    let way_out = entrance.way_out;
     let start = Game::start(level, entrance);
-    let paths = [false, true].map(|jumps_only_from_the_ground| Paths::of(level, jumps_only_from_the_ground));
+    let paths = [false, true].map(|only_from_the_ground| Paths::of(level, way_out, only_from_the_ground));
     let mut search = Search::starting(&paths, effort);
     for _ in 0..effort.rounds {
         let explorations = search.next_round(Deadline::NEVER);
@@ -125,8 +126,9 @@ pub fn find_routes_within(
 ) -> Vec<Route> {
     let end = Deadline::after(computing);
     let end_of_the_explorations = Deadline::after(computing.mul_f64(PART_OF_THE_TIME_FOR_EXPLORING));
+    let way_out = entrance.way_out;
     let start = Game::start(level, entrance);
-    let paths = [false, true].map(|jumps_only_from_the_ground| Paths::of(level, jumps_only_from_the_ground));
+    let paths = [false, true].map(|only_from_the_ground| Paths::of(level, way_out, only_from_the_ground));
     let mut search = Search::starting(&paths, effort);
     while !end_of_the_explorations.has_passed() {
         let explorations = search.next_round(end_of_the_explorations);
@@ -245,6 +247,7 @@ fn in_parallel<Input: Sync, Output: Send, Outputs: IntoIterator<Item = Output>>(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::portal::WayOut;
     use std::path::Path;
 
     const LEVEL_10: &str = "../hammerfest-tas/games/hammerfest-deluxe/src/levels/adventure/level010.lvl";
@@ -264,7 +267,8 @@ mod tests {
     fn an_exploration_goes_on_from_one_that_failed_until_a_route_is_known() {
         let level = Level::load(Path::new(LEVEL_10)).unwrap();
         let start = Game::start(&level, ENTRANCE.parse().unwrap());
-        let paths = [false, true].map(|only_from_the_ground| Paths::of(&level, only_from_the_ground));
+        let paths =
+            [false, true].map(|only_from_the_ground| Paths::of(&level, WayOut::Bottom, only_from_the_ground));
         let mut search = Search::starting(&paths, EFFORT);
         let first = search.next_round(Deadline::NEVER);
         search.learn(first.iter().map(|exploration| exploration.run(&start)));

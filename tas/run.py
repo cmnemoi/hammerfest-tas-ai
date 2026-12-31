@@ -12,11 +12,12 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from game_files import prepare
-from real_game import Hold, Picture, RealGame, Value
+from levels import CAVE_OF_NAUSEA, Level, level_after, level_of
+from real_game import Hold, Picture, RealGame
+from scene import IGOR, WATCHED_TO_KNOW_THE_LEVEL
 
 ROUTE = Path(__file__).with_name("route.json")
-LAST_LEVEL = 103
-LEVELS_WHOSE_EXIT_MOVES_IGOR = (0, 101)
+LEVELS_WHOSE_EXIT_MOVES_IGOR = (0, 97, CAVE_OF_NAUSEA, 101)
 
 
 class BrokenRun(Exception):
@@ -25,7 +26,7 @@ class BrokenRun(Exception):
 
 @dataclass(frozen=True)
 class LevelRoute:
-    level: int
+    level: Level
     entrance: str
     holds: tuple[Hold, ...]
     wait: int
@@ -85,36 +86,29 @@ def first_frames(holds: Sequence[Hold], frames: int) -> list[Hold]:
     return first_ones
 
 
-def level_of(picture: Picture) -> Value:
-    """No level follows the last one: Igor takes its elevator, then the credits come."""
-    return LAST_LEVEL + 1 if picture.get("cycles_before_the_credits") else picture["level"]
-
-
 def check_run(levels: Sequence[LevelRoute], pictures: Sequence[Picture]) -> None:
     """The first picture is the one after the first frame of the run."""
     start = 0
-    next_levels = [route.level for route in levels[1:]] + [levels[-1].level + 1]
+    next_levels = [route.level for route in levels[1:]] + [level_after(levels[-1].level)]
     for route, next_level in zip(levels, next_levels, strict=True):
         exit_frame = start + route.frames
         before, after = pictures[exit_frame - 2], pictures[exit_frame - 1]
         if level_of(before) != route.level or level_of(after) == route.level:
             raise BrokenRun(f"the run does not leave level {route.level} at frame {exit_frame}")
         if level_of(after) != next_level:
-            raise BrokenRun(f"level {route.level} leads to level {level_of(after):.0f}, not to level {next_level}")
+            raise BrokenRun(f"level {route.level} leads to level {level_of(after)}, not to level {next_level}")
         entered = pictures[exit_frame + route.wait - 1]
         if entered["igor_x"] != after["igor_x"] and route.level not in LEVELS_WHOSE_EXIT_MOVES_IGOR:
             raise BrokenRun(
                 f"Igor left level {route.level} at {after['igor_x']}"
-                f" and entered level {entered['level']:.0f} at {entered['igor_x']}"
+                f" and entered level {level_of(entered)} at {entered['igor_x']}"
             )
         start = exit_frame + route.wait
 
 
-def main() -> None:
-    game = "#0::#0::GameManager::SELF::current"
-    watched = {"level": f"{game}::world::currentId", "igor_x": f"{game}::lists::4::0::x"}
-    watched |= {"cycles_before_the_credits": f"{game}::endModeTimer"}
-    run = read_run(ROUTE)
+def play_run(run: Run) -> None:
+    """In the real game, from the menu. A run that does not go well raises BrokenRun."""
+    watched = WATCHED_TO_KNOW_THE_LEVEL | {"igor_x": f"{IGOR}::x"}
     with RealGame(
         prepare(run.options), watched=watched, time_of_the_first_roll=run.time_of_the_first_roll
     ) as real_game:
@@ -126,4 +120,4 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    play_run(read_run(ROUTE))

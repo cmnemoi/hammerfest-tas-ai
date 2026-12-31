@@ -19,6 +19,7 @@ from scene import GAME, IGOR
 
 OPTIONS = ("boost",)
 POINTS_OF_THE_SMALLEST_CRYSTAL = 2_500
+ENEMIES_FOR_THE_LARGEST_CRYSTAL = 10
 
 
 @dataclass(frozen=True)
@@ -35,7 +36,7 @@ class Order:
 
     @property
     def points_of_the_crystal(self) -> int:
-        return POINTS_OF_THE_SMALLEST_CRYSTAL * self.enemies**2
+        return POINTS_OF_THE_SMALLEST_CRYSTAL * min(self.enemies, ENEMIES_FOR_THE_LARGEST_CRYSTAL) ** 2
 
     @property
     def route(self) -> Path:
@@ -73,6 +74,12 @@ ORDERS = {
             level=44,
             enemies=5,
             way_to_the_room_before=(Hold("", 20), Hold("R", 25), Hold("", 54), Hold("L", 15), Hold("", 40)),
+        ),
+        Order(
+            "54.6",
+            level=56,
+            enemies=11,
+            way_to_the_room_before=(Hold("", 20), Hold("R", 25), Hold("", 67), Hold("L", 20), Hold("", 40)),
         ),
     )
 }
@@ -135,12 +142,13 @@ def play_order(order: Order, run: Run) -> OrderDone:
         return check_order(order, game.play(game.beginning, keys_of(run.levels)).pictures)
 
 
-def main(order: Order) -> None:
-    done = play_order(order, read_run(order.route))
+def tell_order(order: Order, run: Run) -> None:
+    done = play_order(order, run)
     for death in done.deaths:
         print(f"frame {death.frame}: enemy {death.enemy} dies")
     print(f"frame {done.frames_until_the_crystal}: Igor takes the crystal, {order.points_of_the_crystal:,} points")
 
 
 if __name__ == "__main__":
-    main(ORDERS[sys.argv[1]])
+    asked = ORDERS[sys.argv[1]]
+    tell_order(asked, read_run(asked.route))

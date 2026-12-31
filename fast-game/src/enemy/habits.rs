@@ -7,6 +7,8 @@ pub struct Habits {
     /// How much of its speed the enemy gains each time it gets angrier.
     pub extra_speed_per_anger: f64,
     pub flies: bool,
+    /// Around the platforms, on every side of them.
+    pub crawls: bool,
     /// Its leaps shake the ground.
     pub stomps: bool,
     pub jumps_over_gaps: bool,
@@ -66,6 +68,7 @@ const WALKS_ONLY: Habits = Habits {
     speed: 2.0,
     extra_speed_per_anger: 0.7,
     flies: false,
+    crawls: false,
     stomps: false,
     jumps_over_gaps: false,
     highest_climb: 0,
@@ -154,6 +157,7 @@ impl Habits {
                 ..WALKS_ONLY
             },
             EnemyKind::Whale => Habits { speed: 4.0, extra_speed_per_anger: 0.5, flies: true, ..WALKS_ONLY },
+            EnemyKind::Crawler => Habits { extra_speed_per_anger: 0.5, crawls: true, ..WALKS_ONLY },
             EnemyKind::Pineapple => Habits { speed: 1.6, stomps: true, jumps_over_gaps: true, ..WALKS_ONLY },
             EnemyKind::Kiwi => Habits {
                 speed: 1.4,

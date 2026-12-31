@@ -52,7 +52,7 @@ jobs:
   build:
     name: Build (${{ matrix.run }})
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 120 # The speedrun may be recorded twice, and libTAS may wait 50 minutes for a game that crashed.
     permissions:
       contents: read
     strategy:
@@ -65,6 +65,8 @@ jobs:
             route: tas/order_15.11.1
           - run: order_82.2
             route: tas/order_82.2
+          - run: order_54.6
+            route: tas/order_54.6
     env:
       RUN: ${{ matrix.run }}
       LIBTAS_VERSION: 1.4.8
@@ -73,13 +75,13 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          submodules: true # hammerfest-tas knows how to launch libTAS.
+          submodules: recursive # hammerfest-tas knows how to launch libTAS, and its levels name the enemies.
       - name: Look for the film of this route
         id: film
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: build/films
-          key: film-${{ matrix.run }}-libtas-${{ env.LIBTAS_VERSION }}-${{ hashFiles(format('{0}.json', matrix.route), format('{0}.ltm', matrix.route), 'simulator/**', '!simulator/test_*.py', 'tas/libtas_movie.py', 'video/film_with_sound.py', 'hammerfest-tas/src/hftas/ruffle.py') }}
+          key: film-${{ matrix.run }}-libtas-${{ env.LIBTAS_VERSION }}-${{ hashFiles(format('{0}.json', matrix.route), format('{0}.ltm', matrix.route), format('{0}.txt', matrix.route), 'simulator/**', '!simulator/test_*.py', 'tas/libtas_movie.py', 'video/film_with_sound.py', 'hammerfest-tas/src/hftas/ruffle.py') }}
       - name: Look for the simulator
         id: simulator
         if: steps.film.outputs.cache-hit != 'true'

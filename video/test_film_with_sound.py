@@ -4,6 +4,7 @@ from pathlib import Path
 import pytest
 from film_with_sound import (
     FilmingFailed,
+    RecordingCrashed,
     check_that_the_run_went_well,
     compared_frames,
     different_points,
@@ -12,6 +13,7 @@ from film_with_sound import (
     longest_recording,
     mp4_without_the_menu,
     play_to_the_end,
+    record_despite_a_crash,
     served,
     settings_of_libtas,
     waiting_script,
@@ -72,13 +74,57 @@ def test_libtas_lets_the_server_answer_after_the_click_on_play(tmp_path):
 def test_a_game_that_stops_answering_is_an_error_that_tells_what_it_said(tmp_path):
     stuck = ["sh", "-c", "echo no cursor; sleep 60 & sleep 60"]
 
-    with pytest.raises(FilmingFailed, match="no cursor"):
+    with pytest.raises(RecordingCrashed, match="no cursor"):
         play_to_the_end(stuck, {}, log=tmp_path / "log", seconds=1)
 
 
 def test_a_game_that_crashes_is_an_error_that_tells_what_it_said(tmp_path):
-    with pytest.raises(FilmingFailed, match="no screen"):
+    with pytest.raises(RecordingCrashed, match="no screen"):
         play_to_the_end(["sh", "-c", "echo no screen >&2; exit 1"], {}, log=tmp_path / "log", seconds=9)
+
+
+class Recorder:
+    """It fails with each of these errors, then it records. It leaves its files behind, as libTAS does."""
+
+    def __init__(self, *errors):
+        self._errors, self.tries = list(errors), 0
+
+    def __call__(self, folder):
+        self.tries += 1
+        (folder / ".config").mkdir()
+        if self._errors:
+            raise self._errors.pop(0)
+        return folder / "part.mkv"
+
+
+def test_a_recording_that_goes_well_is_made_once(tmp_path):
+    recorder = Recorder()
+
+    record_despite_a_crash(recorder, tmp_path)
+
+    assert recorder.tries == 1
+
+
+def test_a_recording_that_crashes_starts_again_and_tells_why(tmp_path, capsys):
+    recorder = Recorder(RecordingCrashed("corrupted double-linked list"))
+
+    assert record_despite_a_crash(recorder, tmp_path).name == "part.mkv"
+    assert "corrupted double-linked list" in capsys.readouterr().err
+
+
+def test_a_recording_that_crashes_twice_is_an_error(tmp_path):
+    recorder = Recorder(RecordingCrashed("first"), RecordingCrashed("second"))
+
+    with pytest.raises(RecordingCrashed, match="second"):
+        record_despite_a_crash(recorder, tmp_path)
+
+
+def test_another_failure_does_not_start_the_recording_again(tmp_path):
+    recorder = Recorder(FilmingFailed("libTAS recorded nothing"))
+
+    with pytest.raises(FilmingFailed, match="recorded nothing"):
+        record_despite_a_crash(recorder, tmp_path)
+    assert recorder.tries == 1
 
 
 def test_the_film_is_the_part_recorded_once_the_window_has_its_size(tmp_path):

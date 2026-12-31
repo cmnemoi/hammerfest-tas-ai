@@ -38,6 +38,7 @@ NUMBERS_IN_THE_GAME = {
     "strawberry": 10,
     "lemon": 11,
     "whale": 12,
+    "crawler": 14,
     "kiwi": 18,
     "peeled_lychee": 19,
 }

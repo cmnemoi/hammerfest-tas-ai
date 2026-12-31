@@ -9,14 +9,16 @@ You need `mise run setup`, and these programs:
 Then film one or several runs:
 
 ```console
-mise run film speedrun order_15.11.1 order_82.2
+mise run film speedrun order_15.11.1 order_82.2 order_54.6
 ```
 
-For each run, `build/films/` receives the film (`.mp4`) and the libTAS movie (`.ltm`). The command also writes the movie next to the route, in `tas/`: commit it with the route.
+For each run, `build/films/` receives the film (`.mp4`), the libTAS movie (`.ltm`) and the [text of the keys](commands-and-files.md#texts-of-the-keys) (`.txt`). The command also writes the movie and the text next to the route, in `tas/`: commit them with the route.
 
 libTAS plays the run on a screen that you do not see and records each frame. Run one command at a time: a second libTAS on the same computer waits forever. The film starts after the menu. It has the sound effects, without the music, as in the presets of `hammerfest-tas`.
 
-The command then compares 12 pictures of the film with the real game. It fails if they differ: libTAS reports no error when Igor dies on the way.
+The game or libTAS sometimes crashes. The command then shows the error and records the run once more. A second crash makes it fail.
+
+The command then compares 12 pictures of the film with the real game. It fails at once if they differ: libTAS reports no error when Igor dies on the way.
 
 ## Film without libTAS
 

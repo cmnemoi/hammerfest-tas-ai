@@ -32,7 +32,9 @@ def test_the_entrance_tells_the_fast_game_that_there_is_no_object_and_how_many_l
         "lives": 12.0,
     }
 
-    entrance = describe_entrance_of_the_order(ORDER, Entrance(ORDER.level, 67, before, before))
+    entrance = describe_entrance_of_the_order(
+        ORDER, Entrance(ORDER.level, 67, before, before, is_through_a_portal=False)
+    )
 
     assert entrance.startswith("level 15.11.1 options boost,noeffect igor 150.0 -201.0 ")
     assert entrance.endswith(" letters 0 rolls 0 shake 0.0 0.0 0.0 lives 12")
@@ -96,3 +98,8 @@ def test_igor_must_take_the_crystal():
 
 def test_five_enemies_make_a_larger_crystal():
     assert ORDERS["82.2"].points_of_the_crystal == 62_500
+
+
+def test_a_crystal_is_never_larger_than_the_one_of_ten_enemies():
+    assert ORDERS["54.6"].enemies == 11
+    assert ORDERS["54.6"].points_of_the_crystal == 250_000

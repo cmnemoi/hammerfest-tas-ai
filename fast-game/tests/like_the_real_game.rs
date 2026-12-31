@@ -160,8 +160,18 @@ fn one_strawberry_knocks_three_litchis_into_the_void() {
 }
 
 #[test]
+fn a_crawler_goes_round_the_platforms_and_spits_fire() {
+    replay_of("a_crawler_spitting_fire").is_exactly_like_the_real_game();
+}
+
+#[test]
 fn a_frozen_kiwi_knocks_litchis_above_a_hole_as_in_the_order_82_2() {
     replay_of("the_order_82_2").is_exactly_like_the_real_game();
+}
+
+#[test]
+fn a_black_bomb_pushes_litchis_through_a_wall_as_in_the_order_54_6() {
+    replay_of("the_order_54_6").is_exactly_like_the_real_game();
 }
 
 #[test]
@@ -187,6 +197,21 @@ fn an_enemy_born_against_the_border_is_put_back_inside() {
 #[test]
 fn enemies_come_out_when_igor_passes_under_two_torches() {
     replay_of("an_ambush_under_two_torches").is_exactly_like_the_real_game();
+}
+
+#[test]
+fn the_nightmare_and_a_hurt_boss_do_not_add_their_anger_to_the_oranges() {
+    replay_of("the_oranges_of_a_boss_that_has_been_hurt").is_exactly_like_the_real_game();
+}
+
+#[test]
+fn a_portal_that_igor_opens_takes_him_once_the_level_is_clear() {
+    replay_of("a_portal_that_igor_opens_and_takes").is_exactly_like_the_real_game();
+}
+
+#[test]
+fn igor_comes_out_of_a_portal_and_takes_two_pairs_of_glasses() {
+    replay_of("the_cave_of_nausea").is_exactly_like_the_real_game();
 }
 
 #[test]
@@ -310,6 +335,21 @@ fn oranges_come_out_of_the_bombs_of_tuberculoz() {
 #[test]
 fn tuberculoz_raises_flames_then_the_wind_then_charges() {
     replay_of("the_attacks_of_tuberculoz").is_exactly_like_the_real_game();
+}
+
+#[test]
+fn a_black_bomb_rolls_dice_for_each_spear_in_its_blast() {
+    replay_of("a_black_bomb_among_spears").is_exactly_like_the_real_game();
+}
+
+#[test]
+fn a_saw_throws_sparks_when_it_touches_igor() {
+    replay_of("a_saw_sparking_on_a_shield").is_exactly_like_the_real_game();
+}
+
+#[test]
+fn a_saw_that_wakes_up_goes_on_as_it_did_on_its_last_platform() {
+    replay_of("a_saw_waking_up").is_exactly_like_the_real_game();
 }
 
 #[test]

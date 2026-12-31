@@ -38,11 +38,11 @@ pub struct Look {
 const KNOCKED: Sizes = &[(27.1, 20.9)];
 
 impl Look {
-    pub fn of(kind: EnemyKind, is_angry: bool) -> Look {
+    pub fn of(kind: EnemyKind) -> Look {
         Look {
             animations: animations_of(kind),
             pictures_per_cycle: pictures_per_cycle(kind),
-            is_angry,
+            is_angry: false,
             gesture: Gesture::InTheAir,
             picture: 0,
             progress: Some(0.0),
@@ -172,5 +172,6 @@ fn animations_of(kind: EnemyKind) -> &'static [Sizes] {
         EnemyKind::Kiwi => &sizes::KIWI,
         EnemyKind::Whale => &sizes::WHALE,
         EnemyKind::Pineapple => &sizes::PINEAPPLE,
+        EnemyKind::Crawler => &sizes::CRAWLER,
     }
 }

@@ -5,6 +5,7 @@ mod element;
 use super::{EnemyKind, EnemySpawn, LevelError, Ray, Tile};
 use crate::bomb::BombKind;
 use crate::geometry::Cell;
+use crate::portal::{FloatingPortal, Opening};
 use element::Element;
 
 /// How close to a portal Igor goes through it.
@@ -17,6 +18,8 @@ const TAKE_THE_ELEVATOR: f64 = 4.0;
 const OPEN_THE_DOOR_OF_THE_BOSS: f64 = 5.0;
 
 const CARROT: f64 = 102.0;
+/// They turn the picture from left to right, or upside down.
+const GLASSES: [f64; 2] = [30.0, 31.0];
 
 #[derive(Clone, Debug, Default)]
 pub struct Script {
@@ -29,6 +32,8 @@ pub struct Script {
     pub secrets_to_blow_up: Vec<Cell>,
     pub has_a_glint: bool,
     pub torches: usize,
+    pub floating_portal: Option<FloatingPortal>,
+    pub glasses: Vec<Cell>,
     /// The first given comes first.
     pub objects: Vec<ScriptedObject>,
     /// Igor leaves the level of Tuberculoz by staying near a cell.
@@ -100,6 +105,14 @@ impl Script {
                 self.follow_inside(element, moment)?;
             }
             "$t_option" | "$multi" | "$mirror" | "$ninja" => {}
+            "$t_pos" if only_opens_a_portal(element) => {
+                let near =
+                    Opening::WhenIgorIsNear { cell: element.cell("$x", "$y")?, reach: element.number("$d")? };
+                for portal in element.children.iter().filter(|child| child.name == "$e_openPortal") {
+                    self.floating_portal =
+                        Some(FloatingPortal { place: portal.cell("$x", "$y")?, opening: near });
+                }
+            }
             "$t_pos" if only_moves_platforms_once(element) => self.passages.push(read_passage(element)?),
             "$t_pos" if triggers(element, OPEN_THE_DOOR_OF_THE_BOSS) => {
                 self.door_of_the_boss = Some((element.cell("$x", "$y")?, element.number("$d")?));
@@ -110,9 +123,18 @@ impl Script {
             "$exp" if triggers(element, FREE_THE_FRUITS) => self.prison = Some(element.cell("$x", "$y")?),
             "$t_pos" => self.secrets_near.push((element.cell("$x", "$y")?, element.number("$d")?)),
             "$enter" => self.secrets_near.push((element.cell("$x", "$y")?, 0.0)),
+            "$e_openPortal" if matches!(moment, Moment::End) => {
+                self.floating_portal = Some(FloatingPortal {
+                    place: element.cell("$x", "$y")?,
+                    opening: Opening::AfterTheLastEnemy,
+                });
+            }
             "$e_openPortal" => self.secrets_near.push((element.cell("$x", "$y")?, REACH_OF_A_PORTAL)),
             "$exp" => self.secrets_to_blow_up.push(element.cell("$x", "$y")?),
             _ if moves_platforms(element) => self.changes_at(moment).extend(read_changes(element)?),
+            _ if is_a_pair_of_glasses(element) && matches!(moment, Moment::Start) => {
+                self.glasses.push(element.cell("$x", "$y")?);
+            }
             _ if is_a_picture_of("$ting", element) => self.has_a_glint = true,
             _ if is_a_picture_of("$torch", element) => self.torches += 1,
             "$e_ctrigger" if element.number("$id")? == HIDE_THE_WAY_OUT => {}
@@ -172,6 +194,11 @@ fn triggers(element: &Element, consequence: f64) -> bool {
     triggers.any(|trigger| trigger.number("$id") == Ok(consequence))
 }
 
+fn only_opens_a_portal(place: &Element) -> bool {
+    let mut consequences = place.children.iter().filter(|child| has_consequences(child)).peekable();
+    consequences.peek().is_some() && consequences.all(|child| child.name == "$e_openPortal")
+}
+
 fn only_moves_platforms_once(place: &Element) -> bool {
     !place.has("$repeat")
         && place
@@ -197,6 +224,10 @@ fn is_a_picture_of(name: &str, element: &Element) -> bool {
 /// Nothing depends on the dice in the level of the carrot.
 fn is_a_special_object(element: &Element) -> bool {
     element.name == "$e_spec" && element.number("$i") != Ok(CARROT)
+}
+
+fn is_a_pair_of_glasses(element: &Element) -> bool {
+    element.name == "$e_spec" && GLASSES.map(Ok).contains(&element.number("$i"))
 }
 
 /// Messages, music, other pictures and items do not change how a level is played.

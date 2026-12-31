@@ -12,9 +12,9 @@ Programs, written with an AI agent, that look for tool-assisted runs of
 
 - A copy of the game in Rust tries thousands of routes per second. The real game
   then plays the best ones, and only those it confirms are kept.
-- Three runs are ready: a [speedrun](docs/results.md#the-speedrun) of levels 10 to
-  79, and two orders of Les derniers ordres: [15.11.1](docs/order-15.11.1.md), in
-  the picture above, and [82.2](docs/order-82.2.md).
+- Four runs are ready: a [speedrun](docs/results.md#the-speedrun) of levels 10 to
+  103, and three orders of Les derniers ordres: [15.11.1](docs/order-15.11.1.md), in
+  the picture above, [82.2](docs/order-82.2.md) and [54.6](docs/order-54.6.md).
 - Each [release](https://github.com/cmnemoi/hammerfest-tas-ai/releases) holds the
   films with their sound, and the movies for
   [libTAS](https://github.com/clementgallet/libTAS). Take a movie and
@@ -31,6 +31,7 @@ To make a TAS by hand, use [hammerfest-tas](https://github.com/cmnemoi/hammerfes
 
 - [Get started](docs/get-started.md): install the project and play the speedrun
 - [Play a run in libTAS, or improve it](docs/play-in-libtas.md)
+- [Change the keys of a run by hand](docs/change-the-keys.md)
 - [Film a run with its sound](docs/film-a-run.md)
 - [Release the films](docs/release.md)
 - [Look for a quicker route](docs/find-a-route.md)
@@ -40,6 +41,7 @@ To make a TAS by hand, use [hammerfest-tas](https://github.com/cmnemoi/hammerfes
 - [How it works](docs/how-it-works.md), and why it needs two copies of the game
 - [How the order 15.11.1 is done](docs/order-15.11.1.md)
 - [How the order 82.2 is done](docs/order-82.2.md)
+- [How the order 54.6 is done](docs/order-54.6.md)
 
 ## How to contribute
 

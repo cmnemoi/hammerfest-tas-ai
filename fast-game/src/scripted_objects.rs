@@ -16,7 +16,7 @@ pub fn update(stage: &mut Stage) {
         stage.scripted_objects.given += 1;
         if stage.can_have_objects() {
             let birth = stage.next_birth();
-            stage.special_objects.put(birth, object.cell.standing_position());
+            stage.special_objects.put(birth, stage.level.landing_place(object.cell));
         }
     }
 }

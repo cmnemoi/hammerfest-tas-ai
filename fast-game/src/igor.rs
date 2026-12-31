@@ -29,6 +29,7 @@ const HIGHEST_STEP: i32 = 1;
 const ROLLS_OF_THE_SHINE_AROUND_NEW_BOMBS: usize = 1;
 /// In the real game his size changes by a few pixels with his picture, so a graze may differ.
 const SIZE: Size = Size { width: 31.0, height: 44.0 };
+const LARGEST_SIZE: Size = Size { width: 52.0, height: 54.0 };
 
 /// Which keys would change something if they were held during the next frame.
 #[derive(Clone, Copy, Debug)]
@@ -70,6 +71,7 @@ impl Igor {
             fall_start: entrance.falling_from,
             ..Body::at(entrance.position)
         };
+        let is_knocked = entrance.cycles_before_igor_recovers > 0.0;
         Igor {
             body,
             facing: entrance.facing,
@@ -79,7 +81,8 @@ impl Igor {
             is_above_the_screen: true,
             is_bomb_key_released: !entrance.locked_keys.bomb,
             is_down_key_released: !entrance.locked_keys.down,
-            dizziness: None,
+            dizziness: is_knocked
+                .then_some(Dizziness::Knocked { left: entrance.cycles_before_igor_recovers }),
             cycles_without_moving: 0.0,
         }
     }
@@ -146,7 +149,7 @@ impl Igor {
         };
     }
 
-    fn wear_out_the_shield(&mut self, stage: &Stage) {
+    fn wear_out_the_shield(&mut self, stage: &mut Stage) {
         let was_shielded = self.shield_left > 0.0;
         self.shield_left -= stage.clock.cycles_per_frame();
         if was_shielded && self.shield_left <= 0.0 {
@@ -154,7 +157,7 @@ impl Igor {
         }
     }
 
-    fn meet_everyone(&mut self, stage: &Stage) {
+    fn meet_everyone(&mut self, stage: &mut Stage) {
         enemy::meet_igor(self, stage);
         saw::meet_igor(self, stage);
         shot::meet_igor(self, stage);
@@ -187,6 +190,11 @@ impl Igor {
     pub fn occupies(&self, cell: Cell) -> bool {
         let feet = self.body.position.cell();
         cell.is_on_the_screen() && [feet, feet.left(), feet.right(), feet.above()].contains(&cell)
+    }
+
+    /// Whatever his picture is.
+    pub fn may_be_touched_by(&self, position: Position, size: Size) -> bool {
+        self.body.position.overlaps(LARGEST_SIZE, position, size)
     }
 
     pub fn overlaps(&self, position: Position, size: Size) -> bool {

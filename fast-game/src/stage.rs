@@ -1,3 +1,4 @@
+use crate::ball_of_fire::BallOfFire;
 use crate::bat::{self, Bat, fireball};
 use crate::bomb::{self, Bomb};
 use crate::clock::Clock;
@@ -7,12 +8,14 @@ use crate::elevator::Elevator;
 use crate::enemy::{self, Enemy};
 use crate::geometry::Position;
 use crate::gifts::Gifts;
+use crate::glasses::{self, Glasses};
 use crate::glint::Glint;
 use crate::hurry_up::HurryUps;
 use crate::igor::Igor;
 use crate::level::Level;
 use crate::options::Options;
 use crate::particle::{self, Particles};
+use crate::portal::WayOut;
 use crate::saw::Saw;
 use crate::scripted_objects::ScriptedObjects;
 use crate::shaking::Shaking;
@@ -52,6 +55,8 @@ pub struct Stage<'level> {
     pub bat: Option<Bat>,
     pub tuberculoz: Option<Tuberculoz>,
     pub trophies: Trophies,
+    /// The script gives them before the enemies appear.
+    pub glasses: Vec<Glasses>,
     pub special_objects: SpecialObjects,
     pub scripted_objects: ScriptedObjects,
     pub elevator: Elevator,
@@ -59,10 +64,14 @@ pub struct Stage<'level> {
     pub bombs_for_nothing: usize,
     pub particles: Particles,
     pub shots: Vec<Shot>,
+    /// Once the game has lost its patience.
+    pub ball_of_fire: Option<BallOfFire>,
     /// Some levels have none.
     pub gifts: Option<Gifts>,
     pub glint: Option<Glint>,
     pub torches: Vec<Torch>,
+    pub is_portal_open: bool,
+    pub way_out: WayOut,
     /// Something happened whose effects have not been written yet: what follows would be wrong.
     pub breaks_an_unknown_rule: bool,
 }
@@ -80,6 +89,7 @@ impl<'level> Stage<'level> {
     }
 
     pub fn update_enemies_and_bombs(&mut self) {
+        glasses::sparkle(self);
         crowd::start_a_frame(self);
         crowd::update_those_after(0, self);
         bat::update(self);

@@ -170,6 +170,7 @@ mod tests {
     use super::*;
     use crate::dice::Dice;
     use crate::level::Level;
+    use crate::portal::WayOut;
     use crate::search::Heuristics;
     use std::path::Path;
 
@@ -196,7 +197,7 @@ mod tests {
         let mut taste = Taste::pick(Heuristics::NONE, &mut Dice::with_state(1));
         taste.frames_between_choices = 3;
         let exploration = Exploration {
-            paths: &Paths::of(game.level(), true),
+            paths: &Paths::of(game.level(), WayOut::Bottom, true),
             taste,
             games_kept: 1,
             longest_route: 900,

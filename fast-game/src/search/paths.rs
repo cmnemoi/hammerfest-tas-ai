@@ -6,6 +6,7 @@ use std::collections::BinaryHeap;
 use crate::bomb::{BLAST_RADIUS, BombKind};
 use crate::geometry::{COLUMNS, Cell, ROWS};
 use crate::level::{Level, Ray, Tile};
+use crate::portal::WayOut;
 
 const FRAMES_TO_FALL_ONE_CELL: u32 = 3;
 const FRAMES_TO_CROSS_ONE_CELL: u32 = 4;
@@ -27,6 +28,8 @@ pub struct Paths {
     exits: Vec<u32>,
     /// For each cell, how long it takes to get where a bomb frees the fruits of the last level.
     ways_to_the_prison: Option<Vec<u32>>,
+    /// For each cell, how long Igor takes to open the portal that he wants to take.
+    ways_to_open_the_portal: Option<Vec<u32>>,
     ambush: Option<Box<Ambush>>,
     /// The cells of the rays that give each kind of bombs.
     rays: Vec<(BombKind, Vec<Cell>)>,
@@ -48,16 +51,26 @@ pub struct Detour {
 }
 
 impl Paths {
-    pub fn of(level: &Level, jumps_only_from_the_ground: bool) -> Paths {
+    pub fn of(level: &Level, way_out: WayOut, jumps_only_from_the_ground: bool) -> Paths {
         let bottom: Vec<Cell> = every_cell().filter(|cell| cell.row as usize == ROWS - 1).collect();
         let is_a_door =
             |cell: &Cell| level.is_near_the_door_of_the_boss(*cell) || level.is_near_the_elevator(*cell);
         let door: Vec<Cell> = every_cell().filter(is_a_door).collect();
-        let near_the_prison: Vec<Cell> = every_cell()
-            .filter(|&cell| !level.is_solid(cell))
+        let free_cells = || every_cell().filter(|&cell| !level.is_solid(cell));
+        let near_the_prison: Vec<Cell> = free_cells()
             .filter(|cell| level.has_a_prison_to_blow_up(cell.standing_position(), BLAST_RADIUS))
             .collect();
-        let ways_out = if door.is_empty() { &bottom } else { &door };
+        let portal = level.floating_portal().filter(|_| way_out == WayOut::Portal);
+        let near_the_portal: Vec<Cell> =
+            free_cells().filter(|&cell| portal.is_some_and(|portal| portal.is_near(cell))).collect();
+        let that_open_the_portal: Vec<Cell> = free_cells()
+            .filter(|&cell| portal.is_some_and(|portal| portal.is_opened_by(cell, false)))
+            .collect();
+        let goals_of_the_exit = match way_out {
+            WayOut::Portal => &near_the_portal,
+            WayOut::Bottom if door.is_empty() => &bottom,
+            WayOut::Bottom => &door,
+        };
         let walking =
             Moves { climb: Some(FRAMES_TO_CLIMB_ONE_CELL), jumps_only_from_the_ground, ..Moves::FALLING };
         Paths {
@@ -68,15 +81,21 @@ impl Paths {
                 Moves { drop: Some(FRAMES_TO_DROP_THROUGH_A_PLATFORM), ..Moves::FALLING },
             ),
             walks: every_cell().map(|goal| frames_to(&[goal], level, walking)).collect(),
-            exits: frames_to(ways_out, level, walking),
+            exits: frames_to(goals_of_the_exit, level, walking),
             ways_to_the_prison: (!near_the_prison.is_empty())
                 .then(|| frames_to(&near_the_prison, level, walking)),
+            ways_to_open_the_portal: (!that_open_the_portal.is_empty())
+                .then(|| frames_to(&that_open_the_portal, level, walking)),
             ambush: level.ambush_to_set_off().map(|(passage, after)| {
                 let goals: Vec<Cell> =
                     every_cell().filter(|&cell| !level.is_solid(cell) && passage.is_near(cell)).collect();
                 Box::new(Ambush {
                     ways: frames_to(&goals, level.with_its_hidden_platforms(), walking),
-                    paths_after: Paths::of(after.with_its_hidden_platforms(), jumps_only_from_the_ground),
+                    paths_after: Paths::of(
+                        after.with_its_hidden_platforms(),
+                        way_out,
+                        jumps_only_from_the_ground,
+                    ),
                 })
             }),
             rays: BombKind::ALL
@@ -105,6 +124,11 @@ impl Paths {
     /// Nothing when the level has no prison.
     pub fn frames_to_the_prison(&self, from: Cell) -> Option<f64> {
         self.ways_to_the_prison.as_ref().map(|frames| f64::from(frames[index_of(from)]))
+    }
+
+    /// Nothing when it opens by itself.
+    pub fn frames_to_open_the_portal(&self, from: Cell) -> Option<f64> {
+        self.ways_to_open_the_portal.as_ref().map(|frames| f64::from(frames[index_of(from)]))
     }
 
     /// Nothing when no ambush is left.
@@ -232,7 +256,11 @@ mod tests {
         let tiles: String = (0..COLUMNS as i32)
             .flat_map(|column| (0..ROWS as i32).map(move |row| symbol(column, row)))
             .collect();
-        Paths::of(&Level::parse(&format!("<plateformes>{tiles}</plateformes>")).unwrap(), true)
+        Paths::of(
+            &Level::parse(&format!("<plateformes>{tiles}</plateformes>")).unwrap(),
+            WayOut::Bottom,
+            true,
+        )
     }
 
     #[test]
@@ -254,7 +282,7 @@ mod tests {
             .flat_map(|column| (0..ROWS as i32).map(move |row| symbol(column, row)))
             .collect();
         let level = format!("<rayons><r name=\"noir\"/></rayons><plateformes>{tiles}</plateformes>");
-        Paths::of(&Level::parse(&level).unwrap(), true)
+        Paths::of(&Level::parse(&level).unwrap(), WayOut::Bottom, true)
     }
 
     #[test]

@@ -186,12 +186,10 @@ fn a_place_that_gives_a_special_object_is_a_secret() {
 }
 
 #[test]
-fn places_that_bring_enemies_or_open_a_portal_are_secrets() {
-    let level_43 = level_with_the_script_of(43);
+fn a_place_that_only_opens_a_portal_is_not_a_secret() {
     let level_97 = level_with_the_script_of(97);
 
-    assert!(level_43.has_a_secret_near(Cell { column: 6, row: 16 }));
-    assert!(level_97.has_a_secret_near(Cell { column: 16, row: 3 }));
+    assert!(!level_97.has_a_secret_near(Cell { column: 16, row: 3 }));
 }
 
 #[test]

@@ -7,6 +7,7 @@
 #[global_allocator]
 static ALLOCATOR: mimalloc::MiMalloc = mimalloc::MiMalloc;
 
+mod ball_of_fire;
 mod bat;
 mod body;
 mod bomb;
@@ -19,6 +20,7 @@ mod entrance;
 mod game;
 mod geometry;
 mod gifts;
+mod glasses;
 mod glint;
 mod hurry_up;
 mod igor;
@@ -27,6 +29,7 @@ mod letters;
 mod level;
 mod options;
 mod particle;
+mod portal;
 mod saw;
 mod scripted_objects;
 mod search;
@@ -47,6 +50,7 @@ pub use geometry::{Cell, Position, Velocity};
 pub use keys::{Direction, Keys, UnknownKey, UnreadableHold, read_holds};
 pub use level::{EnemyKind, EnemySpawn, Level, LevelError, Ray, Tile};
 pub use options::{Options, RefusedOptions};
+pub use portal::WayOut;
 pub use search::{
     Effort, Heuristics, KnownOrder, OrderEffort, Route, UnknownOrder, find_order_routes, find_routes,
     find_routes_within, finish_otherwise,
