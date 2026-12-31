@@ -57,7 +57,9 @@ def film(video: Path) -> None:
     with tempfile.TemporaryDirectory(dir=video.parent) as folder:
 
         def film_part(filmed: range) -> None:
-            played = subprocess.run([*game, *start, *film_orders(holds, filmed, Path(folder))], stderr=subprocess.PIPE)
+            played = subprocess.run(
+                [*game, *start, *film_orders(holds, filmed, Path(folder))], check=False, stderr=subprocess.PIPE
+            )
             if played.returncode != 0:
                 raise FilmingFailed(played.stderr.decode()[-LONGEST_ERROR:])
 
