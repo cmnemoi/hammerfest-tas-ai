@@ -1,6 +1,6 @@
 # Release the films
 
-Push a route and its libTAS movie to `main`. GitHub does the rest: it plays each run in the real game, films it, then creates a release with the films and the movies.
+Push a route and its libTAS movie to `main`. GitHub does the rest: it plays each run in the real game, films it, then creates a release with the films, the movies and the texts of the keys.
 
 A release needs two things:
 

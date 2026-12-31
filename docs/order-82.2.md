@@ -29,8 +29,8 @@ Places are in tiles, from the top left corner. The rules that put the level back
 | 511 | The first litchi dies. The kiwi is safe on the left side. |
 | 905 | Igor freezes the kiwi again. The three other litchis are at the bottom, near the hole. |
 | 967 | She flies to the right above the hole, and knocks the second litchi. |
-| 971 | The same throw knocks the last two litchis. |
-| 992 | The second litchi dies. |
+| 971 | The same throw knocks the third litchi. |
+| 992 | The second litchi dies, and the kiwi knocks the last one. |
 | 1014 | The kiwi slides back into the hole, and dies third: ice falls faster than a litchi. |
 | 1016, 1018 | The last two litchis die, in order. |
 | 1030 | Igor, who climbed meanwhile, takes the crystal: 62,500 points. |

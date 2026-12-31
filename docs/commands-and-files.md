@@ -12,7 +12,9 @@
 | `mise run test:python` | Tests the Python code and checks the plans of the levels | |
 | `mise run test:fast-game` | Compares the fast game with recordings of the real one | |
 | `mise run play RUN...` | Plays runs in the real game | ✓ |
-| `mise run film RUN...` | Writes the libTAS movies of runs, films them with their sound, and compares the films with the real game | ✓ |
+| `mise run inputs RUN...` | Writes the keys of runs as a text for people | ✓ |
+| `mise run inputs:apply RUN...` | Reads these texts back, and changes the routes if the real game accepts them | ✓ |
+| `mise run film RUN...` | Writes the libTAS movies and the texts of runs, films them with their sound, and compares the films with the real game | ✓ |
 
 `RUN` is `speedrun`, `order_15.11.1` or `order_82.2`. Each script of `tas/` and `video/` tells its arguments at the top of its file.
 
@@ -24,8 +26,8 @@
 | `fast-game/` | The rules of the game in Rust, and the search |
 | `fast-game/tests/recordings/` | Games of the real one, frame by frame |
 | `tas/` | The programs that link the two, and the routes |
-| `tas/route.json`, `tas/route.ltm` | The speedrun, and its libTAS movie |
-| `tas/order_NAME.json`, `tas/order_NAME.ltm` | An order, and its libTAS movie |
+| `tas/route.json`, `tas/route.ltm`, `tas/route.txt` | The speedrun, its libTAS movie, and its keys as a text |
+| `tas/order_NAME.json`, `.ltm`, `.txt` | The same for an order |
 | `analysis/levels/`, `analysis/stats.json` | What we measured in the video of the record |
 | `analysis/plans/` | A plan per level. The search does not follow them |
 | `video/` | The films, and the scripts that read the video of the record |
@@ -48,6 +50,26 @@ A route is a JSON file:
 | `levels[].wait` | The frames without keys before the next level |
 
 The keys are `L`, `R`, `U`, `D`, and `S` for the bombs.
+
+## Texts of the keys
+
+```
+level 26, then 80 frames without keys
+# at  second   for  keys
+  591   14.78     2  Right+Jump        # knocked: litchi 1, litchi 2, litchi 3
+  593   14.82     2  Left
+```
+
+| Part | Meaning |
+|---|---|
+| `options`, `first roll` | The options of the game, and the seed of the dice as a date |
+| `level N, then W frames without keys` | The number of the level, and the wait before the next one |
+| `at`, `second` | When the action starts, from the first frame of the level. A second is 40 frames |
+| `for` | How many frames it lasts |
+| `keys` | `Left`, `Right`, `Jump`, `Down` and `Bomb`, linked by `+`. `-` is no key |
+| After `#` | What the real game shows at that frame, or at the frame written first |
+
+Enemies of the same kind have a number: the first litchi of the level is `litchi 1`. `another enemy` is one that the script of the level creates. Places are in tiles, from the top left corner. Only `for` and `keys` are read back.
 
 ## Scripts that read the record
 
