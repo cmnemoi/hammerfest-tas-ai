@@ -21,6 +21,8 @@ const ROLLS_FOR_THE_SHAKING_PICTURE: usize = 4;
 #[derive(Clone, Copy, Debug)]
 pub struct Saw {
     pub position: Position,
+    /// The last one where a platform supported it: it goes back there when it recovers.
+    supported_position: Position,
     way: Way,
     /// Where the platform is.
     support: Way,
@@ -74,6 +76,7 @@ impl Saw {
         let &(way, support) = starts.get(dice.roll(starts.len() as i32) as usize)?;
         Some(Saw {
             position: cell.standing_position(),
+            supported_position: cell.standing_position(),
             way,
             support,
             reach: DEADLY_REACH,
@@ -103,6 +106,7 @@ impl Saw {
         }
         self.stun_left -= stage.clock.cycles_per_frame();
         if !self.is_stunned() {
+            self.position = self.supported_position;
             scatter(Splinters::OfStone, self.position, SPLINTERS_WHEN_AWAKE, stage);
         }
     }
@@ -117,10 +121,16 @@ impl Saw {
             stage.choose_igor();
             self.has_looked_for_igor = true;
         }
+        if !self.is_stunned() {
+            self.advance(stage);
+        }
         if self.is_stunned() {
             stage.dice.skip(ROLLS_FOR_THE_SHAKING_PICTURE);
-            return;
         }
+    }
+
+    /// The ice it runs into can stun it on its way.
+    fn advance(&mut self, stage: &mut Stage) {
         let left = self.position.cell();
         let stride = SPEED * stage.clock.cycles_per_frame();
         self.position.x += f64::from(self.way.columns) * stride;
@@ -128,7 +138,12 @@ impl Saw {
         let entered = self.position.cell();
         if entered != left {
             self.meet_everyone(entered, stage);
-            self.follow_the_platform(entered, stage.level);
+            if !self.is_stunned() {
+                self.follow_the_platform(entered, stage.level);
+            }
+        }
+        if stage.level.is_solid(self.support.from(entered)) {
+            self.supported_position = self.position;
         }
     }
 

@@ -155,6 +155,11 @@ fn a_blast_stuns_a_saw_for_a_while() {
 }
 
 #[test]
+fn one_strawberry_knocks_three_litchis_into_the_void() {
+    replay_of("the_order_15_11_1").is_exactly_like_the_real_game();
+}
+
+#[test]
 fn enemies_die_when_they_touch_a_spear() {
     replay_of("an_enemy_dying_on_a_spear").is_exactly_like_the_real_game();
 }
