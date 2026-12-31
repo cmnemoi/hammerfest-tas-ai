@@ -104,3 +104,13 @@ def test_the_contrees_of_the_repository_can_be_played_with_nightmare_and_boost(c
 
     assert run["game"]["display_name"] == contree.game["channels"]["active"]["build"]["display_name"]
     assert run["game_mode"] in run["build"]["modes"]
+
+
+def test_a_game_can_read_its_files_while_another_one_prepares_the_same(downloads):
+    folder = prepare(["boost"], downloads=downloads)
+    parameters = folder / "params.json"
+    written_at = parameters.stat().st_mtime_ns
+
+    prepare(["boost"], downloads=downloads)
+
+    assert parameters.stat().st_mtime_ns == written_at
