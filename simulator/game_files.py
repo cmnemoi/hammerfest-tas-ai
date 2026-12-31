@@ -6,11 +6,11 @@ What is downloaded once is in build/www. Each choice of options then has its own
 import copy
 import json
 from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 DOWNLOADS = HERE.parent / "build/www"
-MODE = "deluxe"
 RUN_ID = "11111111-1111-4111-8111-111111111111"
 SETTINGS = {"detail": True, "shake": True, "sound": True, "music": False, "volume": 100, "locale": "fr-FR"}
 FAMILIES_OF_A_COMPLETE_ACCOUNT = [
@@ -29,15 +29,47 @@ class UnknownOption(Exception):
     pass
 
 
-def read_game() -> dict:
-    return json.loads((HERE / "game.json").read_text())
+@dataclass(frozen=True)
+class Contree:
+    """A game of Eternalfest, and how it is played here."""
+
+    name: str
+    mode: str
+    families: tuple[int, ...]
+    """The items that the player has unlocked."""
+    game: Mapping
+    """What the Eternalfest server says about the game."""
 
 
-def prepare(options: Sequence[str], downloads: Path = DOWNLOADS, game: Mapping | None = None) -> Path:
-    """The folder of the files for a run with these options."""
+def _read_game(name: str) -> dict:
+    return json.loads((HERE / f"games/{name}.json").read_text())
+
+
+HAMMERFEST_DELUXE = Contree(
+    name="hammerfest-deluxe",
+    mode="deluxe",
+    families=tuple(FAMILIES_OF_A_COMPLETE_ACCOUNT),
+    game=_read_game("hammerfest-deluxe"),
+)
+
+
+def _families_given_by(game: Mapping) -> tuple[int, ...]:
+    return tuple(map(int, game["channels"]["active"]["build"]["families"].split(",")))
+
+
+_LES_DERNIERS_ORDRES = _read_game("derniers-ordres")
+DERNIERS_ORDRES = Contree(
+    name="derniers-ordres", mode="solo", families=_families_given_by(_LES_DERNIERS_ORDRES), game=_LES_DERNIERS_ORDRES
+)
+
+CONTREES = (HAMMERFEST_DELUXE, DERNIERS_ORDRES)
+
+
+def prepare(options: Sequence[str], contree: Contree = HAMMERFEST_DELUXE, downloads: Path = DOWNLOADS) -> Path:
+    """The folder of the files for a run of the contree with these options."""
     chosen = sorted(options)
-    folder = downloads.with_name("-".join([downloads.name, *(chosen or ["no-option"])]))
-    for path, content in files_of_the_run(game or read_game(), chosen).items():
+    folder = downloads.with_name("-".join([downloads.name, contree.name, *(chosen or ["no-option"])]))
+    for path, content in files_of_the_run(contree, chosen).items():
         write(folder / path, content)
     for shared in ("assets", "api/v1/blobs"):
         link = folder / shared
@@ -46,10 +78,10 @@ def prepare(options: Sequence[str], downloads: Path = DOWNLOADS, game: Mapping |
     return folder
 
 
-def files_of_the_run(game: Mapping, options: Sequence[str]) -> Files:
-    game = _with_everything_unlocked(game)
+def files_of_the_run(contree: Contree, options: Sequence[str]) -> Files:
+    game = _with_everything_unlocked(contree.game)
     build = game["channels"]["active"]["build"]
-    if unknown := set(options) - set(build["modes"][MODE]["options"]):
+    if unknown := set(options) - set(build["modes"][contree.mode]["options"]):
         raise UnknownOption(", ".join(sorted(unknown)))
     run = {
         "id": RUN_ID,
@@ -60,17 +92,17 @@ def files_of_the_run(game: Mapping, options: Sequence[str]) -> Files:
         "channel": {"type": "GameChannel", "key": "main"},
         "build": build,
         "user": {"type": "User", "id": "00000000-0000-0000-0000-000000000000", "display_name": "Igor"},
-        "game_mode": MODE,
+        "game_mode": contree.mode,
         "game_options": list(options),
         "settings": SETTINGS,
     }
     start = {
         "run": {"id": RUN_ID},
         "key": RUN_ID,
-        "families": ",".join(map(str, FAMILIES_OF_A_COMPLETE_ACCOUNT)),
+        "families": ",".join(map(str, contree.families)),
         "items": {},
     }
-    choices = {"mode": MODE, "options": list(options), "settings": SETTINGS, "locale": SETTINGS["locale"]}
+    choices = {"mode": contree.mode, "options": list(options), "settings": SETTINGS, "locale": SETTINGS["locale"]}
     parameters = {
         "object_id": "swf1234",
         "run": _compact(run),

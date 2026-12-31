@@ -1,5 +1,9 @@
-"""Builds the simulator in build/: a patched Ruffle, and the game files of Eternalfest that it loads."""
+"""Builds the simulator in build/: a patched Ruffle, and the files of each contrée of Eternalfest that it loads.
 
+Usage: setup.py [--keep-simulator]
+"""
+
+import argparse
 import hashlib
 import io
 import json
@@ -10,13 +14,18 @@ import urllib.request
 from collections.abc import Callable, Mapping
 from pathlib import Path
 
-from game_files import DOWNLOADS, Files, read_game, write
+from game_files import CONTREES, DOWNLOADS, Files, write
 
 HERE = Path(__file__).resolve().parent
 BUILD = HERE.parent / "build"
 RUFFLE = BUILD / "ruffle"
+SIMULATOR = BUILD / "tasprobe"
 RUFFLE_REPOSITORY = "https://github.com/ruffle-rs/ruffle"
 RUFFLE_VERSION = "v0.8.0"
+RUFFLE_WITH_A_WINDOW = BUILD / "with-a-window/ruffle"
+"""The official program, which libTAS plays and films. The simulator has no window."""
+RUFFLE_ARCHIVE = f"{RUFFLE_REPOSITORY}/releases/download/{RUFFLE_VERSION}/ruffle-0.8.0-linux-x86_64.tar.gz"
+DIGEST_OF_RUFFLE = "3b11e856b7676fd95ec96175e252675b9a0dfdf9fe4de802f5a4196a399bfb79"
 BLOBS = "https://eternalfest.net/api/v1/blobs"
 PACKAGES = "https://npm.eternal-twin.net/@{name}/-/{file}-{version}.tgz"
 VERSION_OF_THE_NAMES = "0.5.0"
@@ -31,24 +40,30 @@ def download(url: str) -> bytes:
         return answer.read()
 
 
-def set_up() -> None:
-    game = read_game()
-    for path, content in {**blobs_of(game, download), **loader_of(game)}.items():
-        write(DOWNLOADS / path, content)
+def set_up(*, keep_simulator: bool) -> None:
+    for contree in CONTREES:
+        for path, content in {**blobs_of(contree.game, download), **loader_of(contree.game)}.items():
+            write(DOWNLOADS / path, content)
     write(BUILD / "map.json", json.dumps(download_names()).encode())
-    build_ruffle()
+    if not (keep_simulator and SIMULATOR.exists()):
+        build_ruffle()
+    download_ruffle_with_a_window()
 
 
 def blobs_of(game: Mapping, download: Callable[[str], bytes]) -> Files:
-    """The files that Eternalfest keeps, exactly those of simulator/game.json."""
+    """The files that Eternalfest keeps, exactly those described in simulator/games."""
     build = game["channels"]["active"]["build"]
     files = {}
     for blob in (build["engine"]["blob"], build["patcher"]["blob"], build["content"], build["content_i18n"]):
         content = download(f"{BLOBS}/{blob['id']}/raw")
-        if hashlib.sha256(content).hexdigest() != blob["digest"]["sha2_256"]:
-            raise WrongDownload(f"the blob {blob['id']} is not the one of simulator/game.json")
-        files[f"api/v1/blobs/{blob['id']}/raw"] = content
+        files[f"api/v1/blobs/{blob['id']}/raw"] = checked(content, blob["digest"]["sha2_256"], name=blob["id"])
     return files
+
+
+def checked(content: bytes, digest: str, *, name: str) -> bytes:
+    if hashlib.sha256(content).hexdigest() != digest:
+        raise WrongDownload(f"{name} is not the expected file: its content has changed")
+    return content
 
 
 def loader_of(game: Mapping) -> Files:
@@ -78,6 +93,12 @@ def file_in_a_package(package: bytes, path: str) -> bytes:
         return file.read()
 
 
+def download_ruffle_with_a_window() -> None:
+    archive = checked(download(RUFFLE_ARCHIVE), DIGEST_OF_RUFFLE, name=RUFFLE_ARCHIVE)
+    write(RUFFLE_WITH_A_WINDOW, file_in_a_package(archive, "ruffle"))
+    RUFFLE_WITH_A_WINDOW.chmod(0o755)
+
+
 def build_ruffle() -> None:
     if not RUFFLE.exists():
         clone = ["git", "clone", "-q", "--depth", "1", "-b", RUFFLE_VERSION, RUFFLE_REPOSITORY, str(RUFFLE)]
@@ -87,9 +108,11 @@ def build_ruffle() -> None:
         manifest.write_text(manifest.read_text().replace("members = [\n", 'members = [\n    "tasprobe",\n', 1))
     shutil.copytree(HERE / "harness", RUFFLE / "tasprobe", dirs_exist_ok=True)
     subprocess.run(["cargo", "build", "--release", "-p", "tasprobe"], cwd=RUFFLE, check=True)
-    shutil.copy2(RUFFLE / "target/release/tasprobe", BUILD / "tasprobe")
+    shutil.copy2(RUFFLE / "target/release/tasprobe", SIMULATOR)
 
 
 if __name__ == "__main__":
-    set_up()
-    print("Simulator ready:", BUILD / "tasprobe")
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--keep-simulator", action="store_true", help="do not build it again if it is already there")
+    set_up(keep_simulator=parser.parse_args().keep_simulator)
+    print("Simulator ready:", SIMULATOR)

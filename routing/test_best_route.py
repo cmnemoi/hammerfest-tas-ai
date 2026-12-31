@@ -1,4 +1,5 @@
 """Igor enters a level where he left the previous one, so the best exit depends on the next level."""
+
 import pytest
 from best_route import NoRoute, Passage, best_route
 

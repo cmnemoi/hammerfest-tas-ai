@@ -1,6 +1,6 @@
 import numpy as np
 k=np.concatenate([np.load(f'dec{i}.npz')['keys'] for i in range(4)]); h=np.concatenate([np.load(f'dec{i}.npz')['hud'] for i in range(4)]).astype(float)
-print(k.shape,h.shape); 
+print(k.shape,h.shape);
 for j,n in enumerate('SULDR'): print(n,np.histogram(k[:,j],bins=[0,40,80,110,140,170,200,230,256])[0])
 b=(h>150)
 # median over 7 frames then change points between stable patterns

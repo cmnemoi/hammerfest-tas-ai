@@ -127,6 +127,39 @@ fn a_lemon_throws_its_zest_towards_igor() {
 }
 
 #[test]
+fn litchis_jump_climb_and_fall_from_their_platforms() {
+    replay_of("litchis_wandering").is_exactly_like_the_real_game();
+}
+
+#[test]
+fn a_black_bomb_only_knocks_a_litchi() {
+    replay_of("a_black_bomb_knocking_a_litchi").is_exactly_like_the_real_game();
+}
+
+#[test]
+fn a_strawberry_throws_its_ball_until_it_comes_back() {
+    replay_of("a_strawberry_throwing_its_ball").is_exactly_like_the_real_game();
+}
+
+#[test]
+fn igor_dies_when_he_touches_a_saw() {
+    let replay = replay_of("a_saw_killing_igor");
+
+    replay.is_exactly_like_the_real_game();
+    replay.igor_dies();
+}
+
+#[test]
+fn a_blast_stuns_a_saw_for_a_while() {
+    replay_of("a_blast_stunning_a_saw").is_exactly_like_the_real_game();
+}
+
+#[test]
+fn one_strawberry_knocks_three_litchis_into_the_void() {
+    replay_of("the_order_15_11_1").is_exactly_like_the_real_game();
+}
+
+#[test]
 fn enemies_die_when_they_touch_a_spear() {
     replay_of("an_enemy_dying_on_a_spear").is_exactly_like_the_real_game();
 }

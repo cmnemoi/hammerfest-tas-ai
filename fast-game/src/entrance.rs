@@ -7,11 +7,14 @@ use crate::keys::Direction;
 use crate::options::{Options, RefusedOptions};
 use crate::shaking::Shaking;
 
+const LIVES_OF_THE_OFFICIAL_GAME: u32 = 6;
+
 /// What a level inherits from the one before it. With the same entrance and the same keys, a
 /// level is always played the same way.
 #[derive(Clone, Copy, Debug)]
 pub struct Entrance {
     pub options: Options,
+    pub lives: u32,
     /// Igor enters where he left the previous level, above the screen.
     pub position: Position,
     pub velocity: Velocity,
@@ -51,6 +54,7 @@ impl FromStr for Entrance {
         let [left, power, total] = numbers_after("shake", text)?;
         Ok(Entrance {
             options: options.parse().map_err(UnreadableEntrance::RefusedOptions)?,
+            lives: read_lives(text)?,
             position: Position { x, y },
             velocity: Velocity { x: speed_x, y: speed_y },
             facing: if facing < 0.0 { Direction::Left } else { Direction::Right },
@@ -66,6 +70,12 @@ impl FromStr for Entrance {
             has_the_bat: numbers_after("level", text) == Ok([f64::from(bat::LEVEL)]),
         })
     }
+}
+
+/// Igor has all the lives of the official game unless the entrance says otherwise.
+fn read_lives(text: &str) -> Result<u32, UnreadableEntrance> {
+    let Ok([lives]) = words_after("lives", text) else { return Ok(LIVES_OF_THE_OFFICIAL_GAME) };
+    lives.parse().map_err(|_| UnreadableEntrance::Unreadable("lives"))
 }
 
 /// Igor has classic bombs unless the entrance says otherwise.

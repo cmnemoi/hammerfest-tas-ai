@@ -337,7 +337,7 @@ impl Bat {
         if self.is_dying() {
             stage.hurry_ups.come_closer(EXTRA_HASTE_AFTER_ITS_DEATH * cycles);
         } else {
-            stage.hurry_ups = HurryUps::starting(stage.options);
+            stage.hurry_ups = HurryUps::starting(stage.options, stage.lives);
         }
         self.follow_its_plan(cycles, &mut stage.dice);
         self.finish_its_gesture(cycles, &mut stage.dice);

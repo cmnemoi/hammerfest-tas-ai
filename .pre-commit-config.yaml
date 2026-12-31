@@ -1,0 +1,67 @@
+# prek runs these checks: mise run install puts the hooks in git, mise run lint runs them on every file.
+default_install_hook_types: [pre-commit, pre-push]
+default_stages: [pre-commit]
+# What the real game or the video gave is kept as it is.
+exclude: ^(fast-game/tests/recordings/|fast-game/bench/|analysis/levels/|simulator/.*\.patch$)
+repos:
+  - repo: builtin
+    hooks:
+      - id: check-added-large-files
+      - id: check-case-conflict
+      - id: check-json
+      - id: check-merge-conflict
+      - id: check-toml
+      - id: check-yaml
+      - id: detect-private-key
+      - id: end-of-file-fixer
+      - id: mixed-line-ending
+        args: [--fix=lf]
+      - id: trailing-whitespace
+  - repo: local
+    hooks:
+      - id: lock
+        name: Check that uv.lock is up to date
+        entry: uv lock --check
+        language: system
+        files: ^(pyproject\.toml|uv\.lock)$
+        pass_filenames: false
+      - id: python-lint
+        name: Lint the Python code
+        entry: uv run --locked ruff check --fix --force-exclude
+        language: system
+        types: [python]
+      - id: python-format
+        name: Format the Python code
+        entry: uv run --locked ruff format --force-exclude
+        language: system
+        types: [python]
+      - id: rust-format
+        name: Format the fast game
+        entry: cargo fmt --manifest-path fast-game/Cargo.toml
+        language: system
+        types: [rust]
+        pass_filenames: false
+      - id: rust-lint
+        name: Lint the fast game
+        entry: cargo clippy --manifest-path fast-game/Cargo.toml --all-targets --locked -- -D warnings
+        language: system
+        files: ^fast-game/.*\.(rs|toml|lock)$
+        pass_filenames: false
+      - id: workflows
+        name: Check the syntax of the workflows
+        entry: uv run --locked actionlint
+        language: system
+        files: ^\.github/workflows/
+      - id: workflow-security
+        name: Check the security of the workflows
+        entry: uv run --locked zizmor --offline --quiet .github
+        language: system
+        files: ^\.github/
+        pass_filenames: false
+      - id: test
+        name: Run the tests of the CI
+        entry: "mise run test:python ::: test:fast-game"
+        language: system
+        stages: [pre-push]
+        always_run: true
+        pass_filenames: false

@@ -6,7 +6,7 @@ import json
 import tarfile
 
 import pytest
-from setup import WrongDownload, blobs_of, file_in_a_package, obfuscated_names
+from setup import WrongDownload, blobs_of, checked, file_in_a_package, obfuscated_names
 
 
 def package(path, content):
@@ -33,6 +33,14 @@ def test_the_files_of_the_game_are_kept_where_the_loader_asks_for_them():
 def test_a_game_that_has_changed_is_refused():
     with pytest.raises(WrongDownload, match="the-blob"):
         blobs_of(game_made_of(b"engine"), download=lambda url: b"another engine")
+
+
+def test_another_ruffle_than_the_expected_one_is_refused():
+    digest = hashlib.sha256(b"ruffle").hexdigest()
+
+    assert checked(b"ruffle", digest, name="ruffle") == b"ruffle"
+    with pytest.raises(WrongDownload, match="ruffle"):
+        checked(b"another program", digest, name="ruffle")
 
 
 def test_a_file_is_taken_out_of_its_package():

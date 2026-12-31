@@ -1,0 +1,136 @@
+import urllib.request
+from pathlib import Path
+
+import pytest
+from film_with_sound import (
+    FilmingFailed,
+    check_that_the_run_went_well,
+    compared_frames,
+    different_points,
+    environment_of_libtas,
+    longest_part,
+    longest_recording,
+    mp4_without_the_menu,
+    play_to_the_end,
+    served,
+    settings_of_libtas,
+    waiting_script,
+)
+from libtas_movie import FRAMES_BEFORE_THE_CLICK, FRAMES_PER_SECOND
+from PIL import Image
+from real_game import Hold
+from run import LevelRoute, Run
+
+THREE_SECONDS = 120
+RUN = Run(
+    options=("boost",),
+    time_of_the_first_roll=1791142419001000,
+    levels=(LevelRoute(level=0, entrance="", holds=(Hold("L", THREE_SECONDS - 20),), wait=20),),
+)
+
+
+def test_the_loader_gets_its_files_whether_it_asks_or_posts(tmp_path):
+    (tmp_path / "start").write_bytes(b"the run")
+
+    with served(tmp_path) as url:
+        asked = urllib.request.urlopen(f"{url}/start").read()
+        posted = urllib.request.urlopen(f"{url}/start", data=b"{}").read()
+
+    assert (asked, posted) == (b"the run", b"the run")
+
+
+def test_each_frame_of_the_game_is_a_frame_of_the_film(tmp_path):
+    settings_of_libtas(tmp_path)
+
+    assert "video_framerate=40" in (tmp_path / ".config/libTAS/ruffle.ini").read_text()
+
+
+def test_libtas_asks_nothing_at_its_first_launch(tmp_path):
+    settings_of_libtas(tmp_path)
+
+    assert "allow_downloads=0" in (tmp_path / ".config/libTAS/libTAS.ini").read_text()
+
+
+def test_libtas_reads_our_settings_even_when_the_computer_keeps_them_elsewhere(tmp_path, monkeypatch):
+    monkeypatch.setenv("XDG_CONFIG_HOME", "/home/runner/.config")
+
+    environment = environment_of_libtas(tmp_path, display=":7")
+
+    settings_of_libtas(tmp_path)
+    assert (Path(environment["XDG_CONFIG_HOME"]) / "libTAS/libTAS.ini").exists()
+
+
+def test_libtas_lets_the_server_answer_after_the_click_on_play(tmp_path):
+    settings_of_libtas(tmp_path)
+
+    script = waiting_script(tmp_path).read_text()
+
+    assert f"frame >= {FRAMES_BEFORE_THE_CLICK}" in script
+    assert "runtime.sleepMS" in script
+
+
+def test_a_game_that_stops_answering_is_an_error_that_tells_what_it_said(tmp_path):
+    stuck = ["sh", "-c", "echo no cursor; sleep 60 & sleep 60"]
+
+    with pytest.raises(FilmingFailed, match="no cursor"):
+        play_to_the_end(stuck, {}, log=tmp_path / "log", seconds=1)
+
+
+def test_a_game_that_crashes_is_an_error_that_tells_what_it_said(tmp_path):
+    with pytest.raises(FilmingFailed, match="no screen"):
+        play_to_the_end(["sh", "-c", "echo no screen >&2; exit 1"], {}, log=tmp_path / "log", seconds=9)
+
+
+def test_the_film_is_the_part_recorded_once_the_window_has_its_size(tmp_path):
+    (tmp_path / "part.mkv").write_bytes(b"short")
+    (tmp_path / "part_1.mkv").write_bytes(b"much longer")
+
+    assert longest_part(tmp_path).name == "part_1.mkv"
+
+
+def test_libtas_that_films_nothing_is_an_error(tmp_path):
+    with pytest.raises(FilmingFailed):
+        longest_part(tmp_path)
+
+
+def test_the_film_starts_with_the_run_and_not_with_the_menu(tmp_path):
+    command = mp4_without_the_menu(tmp_path / "part.mkv", RUN, tmp_path / "film.mp4")
+
+    assert command[command.index("-sseof") + 1] == "-3.0"
+    assert command.index("-sseof") < command.index("-i")
+
+
+def picture(color, *, corner=None):
+    drawn = Image.new("RGB", (100, 100), color)
+    if corner:
+        drawn.paste(corner, (0, 0, 10, 10))
+    return drawn
+
+
+def test_the_film_is_compared_with_the_real_game_up_to_its_last_frame():
+    assert compared_frames(frames=100, count=4) == [25, 50, 75, 99]
+
+
+def test_the_compression_of_the_film_is_not_a_difference():
+    assert different_points(picture((100, 100, 100)), picture((110, 105, 100))) == 0
+
+
+def test_igor_elsewhere_is_a_difference():
+    assert different_points(picture("black"), picture("black", corner="white")) == pytest.approx(0.01)
+
+
+def test_a_film_like_the_real_game_is_kept():
+    check_that_the_run_went_well([(25, picture("black"), picture("black"))])
+
+
+def test_a_film_where_the_run_went_wrong_is_refused():
+    same, other = picture("black"), picture("white")
+
+    with pytest.raises(FilmingFailed, match="frame 50"):
+        check_that_the_run_went_well([(25, same, same), (50, same, other)])
+
+
+def test_a_long_run_has_more_time_to_be_recorded():
+    minute = 60 * FRAMES_PER_SECOND
+
+    assert longest_recording(frames=10 * minute) - longest_recording(frames=minute) == 9 * 60 * 4

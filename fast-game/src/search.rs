@@ -12,6 +12,7 @@ mod deadline;
 mod exploration;
 mod foresight;
 mod heuristics;
+mod order;
 mod paths;
 mod polish;
 mod surf;
@@ -30,6 +31,7 @@ use deadline::Deadline;
 use exploration::{Exploration, Findings};
 pub use heuristics::Heuristics;
 use heuristics::Share;
+pub use order::{OrderEffort, find_order_routes};
 use paths::Paths;
 use taste::Taste;
 
@@ -67,6 +69,12 @@ pub struct Route {
 impl Route {
     pub fn frames(&self) -> usize {
         self.keys.len()
+    }
+
+    /// As in `L*3 RU*8 -*1`.
+    pub fn holds(&self) -> String {
+        let holds = self.keys.chunk_by(|before, after| before == after);
+        holds.map(|hold| format!("{}*{}", hold[0], hold.len())).collect::<Vec<_>>().join(" ")
     }
 
     /// The quickest route is the best one. Among those as quick, a bomb for nothing is a mistake.

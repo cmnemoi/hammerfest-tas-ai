@@ -85,6 +85,7 @@ fn read_enemy(text: &str) -> Result<EnemySpawn, LevelError> {
         "bad_kiwi" => EnemyKind::Kiwi,
         "bad_baleine" => EnemyKind::Whale,
         "bad_ananas" => EnemyKind::Pineapple,
+        "bad_saw" => EnemyKind::Saw,
         "bad_spear" => EnemyKind::Spear,
         other => return Err(LevelError::NotSupported(format!("enemy {other}"))),
     };

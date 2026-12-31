@@ -14,6 +14,7 @@ use crate::igor::Igor;
 use crate::keys::Direction;
 use crate::level::{EnemyKind, EnemySpawn, Tile};
 use crate::particle::{Splinters, raise_dust, scatter};
+use crate::saw;
 use crate::shot;
 use crate::spear::Spear;
 use crate::stage::{Birth, Stage};
@@ -25,7 +26,7 @@ const MOST_ANGER: u32 = 3;
 /// Even in a nightmare, whoever gets out of a peel is calm.
 const CALM: u32 = 0;
 const CLOSE_TO_IGOR: f64 = 110.0;
-const TOUCHING_IGOR: f64 = 20.0;
+pub const DEADLY_REACH: f64 = 20.0;
 const FREEZE: f64 = 160.0;
 const KNOCK_OF_A_BLAST: f64 = KNOCK * 0.75;
 const DRIFT_LEFT_BY_A_BLUE_BOMB: f64 = 0.3;
@@ -103,20 +104,6 @@ pub struct Enemy {
     pub is_gone: bool,
 }
 
-pub fn appear(spawns: &[EnemySpawn], anger: u32, dice: &mut Dice) -> Vec<Enemy> {
-    let walkers = spawns.iter().filter(|spawn| spawn.kind != EnemyKind::Spear);
-    let mut enemies: Vec<Enemy> =
-        walkers.enumerate().map(|(number, spawn)| Enemy::appear(number, *spawn, anger, dice)).collect();
-    ball_game::begin(&mut enemies);
-    enemies
-}
-
-pub fn let_the_spears_look_for_igor(stage: &mut Stage) {
-    for _ in 0..std::mem::take(&mut stage.spears_that_have_not_looked_for_igor) {
-        stage.choose_igor();
-    }
-}
-
 pub fn update(index: usize, stage: &mut Stage) {
     let mut enemy = stage.enemies[index];
     if !enemy.is_gone {
@@ -140,7 +127,7 @@ pub fn meet_igor(igor: &mut Igor, stage: &Stage) {
 }
 
 impl Enemy {
-    fn appear(number: usize, spawn: EnemySpawn, anger: u32, dice: &mut Dice) -> Enemy {
+    pub fn appear(number: usize, spawn: EnemySpawn, anger: u32, dice: &mut Dice) -> Enemy {
         Enemy::appear_at(spawn.cell.standing_position(), spawn.kind, anger, Birth::AT_THE_START, number, dice)
     }
 
@@ -201,6 +188,11 @@ impl Enemy {
     /// Who got out of this peel, among the enemies of the game.
     pub fn child(&self) -> Option<usize> {
         self.child
+    }
+
+    /// Called before anyone moves.
+    pub fn start_a_frame(&mut self) {
+        self.look.start_a_frame();
     }
 
     pub fn is_dying(&self) -> bool {
@@ -561,7 +553,7 @@ impl Enemy {
     }
 
     fn is_deadly_at(&self, position: Position) -> bool {
-        self.is_healthy() && self.body.position.distance_to(position) <= TOUCHING_IGOR
+        self.is_healthy() && self.body.position.distance_to(position) <= DEADLY_REACH
     }
 
     fn meet_the_spears(&mut self, stage: &mut Stage) {
@@ -601,6 +593,15 @@ impl Enemy {
         } else if speed >= KNOCKING_SPEED {
             other.knock(KNOCK);
         }
+    }
+
+    /// Whether it is a block of ice fast enough to hurt what it runs into.
+    pub fn strikes(&self) -> bool {
+        self.is_frozen() && self.body.velocity.x.hypot(self.body.velocity.y) >= KNOCKING_SPEED
+    }
+
+    pub fn size(&self) -> Size {
+        self.look.size()
     }
 
     pub fn die_in_a_blast(&mut self, stage: &mut Stage) {
@@ -755,6 +756,7 @@ impl Traveller for Enemy {
                 stage.igor.die();
             }
             self.meet_the_spears(stage);
+            saw::meet_enemy(self, stage);
             self.meet_other_enemies(stage);
             shot::meet_enemy(self, stage);
             stage.enemies[self.number] = *self;

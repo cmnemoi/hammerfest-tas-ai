@@ -1,4 +1,4 @@
-"""Writes the run as a libTAS movie.
+"""Writes the speedrun and the order 15.11.1 as libTAS movies.
 
 The clock of libTAS runs while Ruffle loads the game, and the dice take their seed from the clock at
 the first roll. So the clock has to start earlier than the seed, by the time that loading takes.
@@ -12,9 +12,11 @@ import tarfile
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
-from run import ROUTE, Run, keys_of, read_run
+import order
+import run as speedrun
+from run import Run, keys_of, read_run
 
-MOVIE = ROUTE.with_suffix(".ltm")
+ROUTES = (speedrun.ROUTE, order.ROUTE)
 FRAMES_PER_SECOND = 40
 MICROSECONDS_OF_LOADING = 100_000
 """Measured with Ruffle 0.8.0 and libTAS 1.4.8: the first roll comes at the 4th frame."""
@@ -27,6 +29,10 @@ CLICK_ON_PLAY = "|M210:260:A:1....:0|"
 CALLS_TO_THE_CLOCK_BEFORE_IT_ADVANCES = 100
 """As when the box is ticked in libTAS. Without it Ruffle can freeze: it waits for the clock to advance,
 but libTAS only advances it when a frame is drawn."""
+
+
+def movie_of(route: Path) -> Path:
+    return route.with_suffix(".ltm")
 
 
 def clock_at_the_launch(run: Run) -> int:
@@ -87,10 +93,12 @@ def _section(name: str, settings: dict[str, str | int]) -> str:
 
 
 def main() -> None:
-    run = read_run(ROUTE)
-    write_movie(run, MOVIE)
-    clock = datetime(1970, 1, 1, tzinfo=UTC) + timedelta(microseconds=clock_at_the_launch(run))
-    print(f"{MOVIE.name}: {len(frames_of(run))} frames, clock at the launch {clock.isoformat(timespec='microseconds')}")
+    for route in ROUTES:
+        run, movie = read_run(route), movie_of(route)
+        write_movie(run, movie)
+        clock = datetime(1970, 1, 1, tzinfo=UTC) + timedelta(microseconds=clock_at_the_launch(run))
+        launch = clock.isoformat(timespec="microseconds")
+        print(f"{movie.name}: {len(frames_of(run))} frames, clock at the launch {launch}")
 
 
 if __name__ == "__main__":

@@ -6,13 +6,14 @@ from libtas_movie import (
     FRAMES_BEFORE_THE_CLICK,
     FRAMES_BEFORE_THE_KEYS,
     FRAMES_PER_SECOND,
-    MOVIE,
+    ROUTES,
     clock_at_the_launch,
     frames_of,
+    movie_of,
     write_movie,
 )
 from real_game import Hold
-from run import ROUTE, LevelRoute, Run, read_run
+from run import LevelRoute, Run, read_run
 
 SECOND = 1_000_000
 RUN = Run(
@@ -75,11 +76,16 @@ def test_the_movie_holds_the_frames_of_the_run(movie):
     assert movie["inputs"].splitlines() == frames_of(RUN)
 
 
-def test_the_movie_in_the_repository_is_the_one_of_the_current_route(tmp_path):
+@pytest.mark.parametrize("route", ROUTES, ids=lambda route: route.stem)
+def test_the_movie_in_the_repository_is_the_one_of_the_current_route(route, tmp_path):
     """To write it again: python tas/libtas_movie.py"""
-    write_movie(read_run(ROUTE), tmp_path / "run.ltm")
+    write_movie(read_run(route), tmp_path / "run.ltm")
 
-    assert files_of(MOVIE) == files_of(tmp_path / "run.ltm")
+    assert files_of(movie_of(route)) == files_of(tmp_path / "run.ltm")
+
+
+def test_the_order_has_its_movie():
+    assert [movie_of(route).name for route in ROUTES] == ["route.ltm", "order_15.11.1.ltm"]
 
 
 def test_the_same_run_always_gives_the_same_file(tmp_path):

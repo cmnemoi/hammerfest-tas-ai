@@ -10,8 +10,8 @@ pub struct HurryUps {
 }
 
 impl HurryUps {
-    pub fn starting(options: Options) -> HurryUps {
-        HurryUps { so_far: 0, cycles_before_the_next_one: options.cycles_before_the_hurry_up(0) }
+    pub fn starting(options: Options, lives: u32) -> HurryUps {
+        HurryUps { so_far: 0, cycles_before_the_next_one: options.cycles_before_the_hurry_up(lives, 0) }
     }
 
     pub fn come_closer(&mut self, cycles: f64) {
@@ -31,7 +31,8 @@ pub fn update(stage: &mut Stage) {
         return;
     }
     hurry_ups.so_far += 1;
-    hurry_ups.cycles_before_the_next_one = stage.options.cycles_before_the_hurry_up(hurry_ups.so_far);
+    hurry_ups.cycles_before_the_next_one =
+        stage.options.cycles_before_the_hurry_up(stage.lives, hurry_ups.so_far);
     for enemy in stage.enemies.iter_mut().filter(|enemy| !enemy.is_gone) {
         enemy.hurry_up();
     }

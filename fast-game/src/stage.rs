@@ -1,6 +1,7 @@
 use crate::bat::{self, Bat, fireball};
 use crate::bomb::{self, Bomb};
 use crate::clock::Clock;
+use crate::crowd::{self, LoneLook};
 use crate::dice::Dice;
 use crate::enemy::{self, Enemy};
 use crate::geometry::Position;
@@ -11,6 +12,7 @@ use crate::igor::Igor;
 use crate::level::Level;
 use crate::options::Options;
 use crate::particle::{self, Particles};
+use crate::saw::Saw;
 use crate::shaking::Shaking;
 use crate::shot::Shot;
 
@@ -30,6 +32,8 @@ impl Birth {
 pub struct Stage<'level> {
     pub level: &'level Level,
     pub options: Options,
+    /// How many Igor had when he entered: the more he has, the less time the game leaves him.
+    pub lives: u32,
     pub clock: Clock,
     pub dice: Dice,
     pub last_birth: Birth,
@@ -37,8 +41,8 @@ pub struct Stage<'level> {
     pub shaking: Shaking,
     pub igor: Igor,
     pub enemies: Vec<Enemy>,
-    /// Each of them rolls dice for that at its first frame.
-    pub spears_that_have_not_looked_for_igor: usize,
+    pub spears_that_have_not_looked_for_igor: Vec<LoneLook>,
+    pub saws: Vec<Saw>,
     pub bat: Option<Bat>,
     pub bombs: Vec<Bomb>,
     pub bombs_for_nothing: usize,
@@ -64,7 +68,8 @@ impl Stage<'_> {
     }
 
     pub fn update_enemies_and_bombs(&mut self) {
-        enemy::let_the_spears_look_for_igor(self);
+        crowd::start_a_frame(self);
+        crowd::update_those_after(0, self);
         bat::update(self);
         let mut has_the_fire_burnt = false;
         let (mut next_enemy, mut next_bomb) = (0, 0);
@@ -94,6 +99,7 @@ impl Stage<'_> {
                 (Some(_), _) => {
                     enemy::update(next_enemy, self);
                     next_enemy += 1;
+                    crowd::update_those_after(next_enemy, self);
                 }
                 (None, Some(_)) => {
                     bomb::update(next_bomb, self);
