@@ -134,6 +134,7 @@ impl<'level> Game<'level> {
                 (true, WayOut::Portal | WayOut::Umbrella) => Outcome::Unknown,
                 (false, _) => Outcome::Died,
             };
+            stage.shaking.shake(stage.clock.cycles_per_frame(), &mut stage.dice);
             return;
         }
         stage.update_enemies_and_bombs();

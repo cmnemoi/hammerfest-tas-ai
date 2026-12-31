@@ -1,0 +1,62 @@
+//! The luck of a level comes from the one before it: its dice, and its best combo. Enemies that die because
+//! of the same bomb make a combo, and the next level then draws more letters of CRYSTAL.
+
+#[path = "support/speedrun.rs"]
+mod speedrun;
+
+use speedrun::{PlayedLevel, level, played_levels};
+
+/// The run goes through another dimension there.
+const LEVELS_AROUND_THE_CAVE_OF_NAUSEA: [&str; 3] = ["97", "\"97.0\"", "99"];
+/// Something was still moving when Igor left them, and rolled the dice once more.
+const LEVELS_LEFT_TOO_EARLY: [&str; 7] = ["32", "33", "39", "54", "68", "83", "86"];
+/// So many sparks fly there that the real game throws half of them away: we have not written this rule.
+const LEVELS_WITH_TOO_MANY_SPARKS: [&str; 1] = ["70"];
+/// Igor leaves Tuberculoz, then the prison, by a door.
+const LEVELS_LEFT_BY_A_DOOR: [&str; 2] = ["101", "102"];
+
+#[test]
+fn the_best_combo_of_each_level_is_the_one_of_the_real_game() {
+    let mut compared = 0;
+    for (played, next) in levels_and_their_next_ones() {
+        let letters_drawn: usize = read(&next, "letters");
+        if letters_drawn > 0 {
+            let letters = played.play_again(&level(&played.name)).letters_of_the_next_level();
+            assert_eq!(letters, letters_drawn, "after level {}", played.name);
+            compared += 1;
+        }
+    }
+    assert!(compared > 50, "only {compared} levels");
+}
+
+#[test]
+fn the_dice_go_from_one_level_to_the_next_one() {
+    let mut compared = 0;
+    for (played, next) in levels_and_their_next_ones() {
+        let is_an_exception =
+            [&LEVELS_LEFT_TOO_EARLY[..], &LEVELS_WITH_TOO_MANY_SPARKS, &LEVELS_LEFT_BY_A_DOOR]
+                .concat()
+                .contains(&played.name.as_str());
+        if !is_an_exception {
+            let dice = played.play_again(&level(&played.name)).dice();
+            assert_eq!(dice, read::<u32>(&next, "dice"), "after level {}", played.name);
+            compared += 1;
+        }
+    }
+    assert!(compared > 50, "only {compared} levels");
+}
+
+fn levels_and_their_next_ones() -> impl Iterator<Item = (PlayedLevel, PlayedLevel)> {
+    let is_known = |played: &PlayedLevel| {
+        !played.entrance.is_empty() && !LEVELS_AROUND_THE_CAVE_OF_NAUSEA.contains(&played.name.as_str())
+    };
+    played_levels()
+        .into_iter()
+        .zip(played_levels().into_iter().skip(1))
+        .filter(move |(played, _)| is_known(played))
+}
+
+fn read<Number: std::str::FromStr>(played: &PlayedLevel, name: &str) -> Number {
+    let number = played.entrance.split_whitespace().skip_while(|&word| word != name).nth(1).unwrap();
+    number.parse().ok().unwrap()
+}
