@@ -10,6 +10,8 @@ const CYCLES_PER_FRAME_OF_SLOW_TIME: f64 = 0.3;
 #[derive(Clone, Copy, Debug)]
 pub struct Clock {
     cycles_per_frame: f64,
+    /// Slow motion does not disturb it.
+    smoothed_cycles_per_frame: f64,
     cycles_per_frame_for_friction: f64,
     frictions: Frictions,
     has_just_entered_the_level: bool,
@@ -62,6 +64,7 @@ impl Clock {
     pub fn entering_a_level(cycles_per_frame: f64, cycles_per_frame_before_transition: f64) -> Clock {
         Clock {
             cycles_per_frame,
+            smoothed_cycles_per_frame: cycles_per_frame,
             cycles_per_frame_for_friction: cycles_per_frame_before_transition,
             frictions: frictions(cycles_per_frame_before_transition),
             has_just_entered_the_level: true,
@@ -70,8 +73,9 @@ impl Clock {
     }
 
     pub fn tick(&mut self) {
-        self.cycles_per_frame =
-            self.cycles_per_frame * SMOOTHING + (1.0 - SMOOTHING) * SECONDS_PER_FRAME * CYCLES_PER_SECOND;
+        self.smoothed_cycles_per_frame = self.smoothed_cycles_per_frame * SMOOTHING
+            + (1.0 - SMOOTHING) * SECONDS_PER_FRAME * CYCLES_PER_SECOND;
+        self.cycles_per_frame = self.smoothed_cycles_per_frame;
         self.stay_slow();
         let friction_changes = (self.cycles_per_frame_for_friction - self.cycles_per_frame).abs() > 0.0;
         if friction_changes && !self.has_just_entered_the_level {
@@ -103,5 +107,31 @@ impl Clock {
     /// What remains of a speed after one frame.
     pub fn friction(&self, friction: Friction) -> f64 {
         self.frictions[friction as usize]
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const FRAMES_OF_THE_SLOW_DEATH_OF_THE_BOSS: usize = 80;
+    /// The one of the real game after a few minutes, down to the last digit.
+    const USUAL_CYCLES_PER_FRAME: f64 = 0.800_000_000_000_001;
+
+    #[test]
+    fn slow_motion_lasts_as_long_as_at_the_usual_speed_then_stops_at_once() {
+        let mut clock = Clock::entering_a_level(USUAL_CYCLES_PER_FRAME, USUAL_CYCLES_PER_FRAME);
+
+        clock.slow_down(2.0 * CYCLES_PER_SECOND);
+        let cycles: Vec<f64> = (0..=FRAMES_OF_THE_SLOW_DEATH_OF_THE_BOSS)
+            .map(|_| {
+                clock.tick();
+                clock.cycles_per_frame()
+            })
+            .collect();
+
+        let slow_frames = cycles.iter().take_while(|&&cycles| cycles < USUAL_CYCLES_PER_FRAME / 2.0).count();
+        assert_eq!(slow_frames, FRAMES_OF_THE_SLOW_DEATH_OF_THE_BOSS - 1);
+        assert!((cycles[slow_frames] - USUAL_CYCLES_PER_FRAME).abs() < 1e-9);
     }
 }

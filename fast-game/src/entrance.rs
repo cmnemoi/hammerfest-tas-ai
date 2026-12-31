@@ -5,6 +5,7 @@ use crate::bomb::BombKind;
 use crate::geometry::{Position, Velocity};
 use crate::keys::Direction;
 use crate::options::{Options, RefusedOptions};
+use crate::portal::WayOut;
 use crate::shaking::Shaking;
 use crate::tuberculoz;
 
@@ -33,6 +34,9 @@ pub struct Entrance {
     pub shaking: Shaking,
     pub bombs: BombKind,
     pub locked_keys: LockedKeys,
+    /// How long Igor does not obey yet: a portal knocks him.
+    pub cycles_before_igor_recovers: f64,
+    pub way_out: WayOut,
     pub has_the_bat: bool,
     pub has_tuberculoz: bool,
 }
@@ -78,6 +82,8 @@ impl FromStr for Entrance {
             shaking: Shaking { left, power, total },
             bombs: read_bombs(text)?,
             locked_keys: read_locked_keys(text),
+            cycles_before_igor_recovers: numbers_after("knocked", text).map_or(0.0, |[cycles]| cycles),
+            way_out: read_way_out(text)?,
             has_the_bat: numbers_after("level", text) == Ok([f64::from(bat::LEVEL)]),
             has_tuberculoz: numbers_after("level", text) == Ok([f64::from(tuberculoz::LEVEL)]),
         })
@@ -107,6 +113,15 @@ fn read_bombs(text: &str) -> Result<BombKind, UnreadableEntrance> {
 fn read_locked_keys(text: &str) -> LockedKeys {
     let symbols = words_after("locked_keys", text).map_or("", |[symbols]| symbols);
     LockedKeys { bomb: symbols.contains('S'), down: symbols.contains('D') }
+}
+
+/// Igor falls out of the level unless the entrance says otherwise.
+fn read_way_out(text: &str) -> Result<WayOut, UnreadableEntrance> {
+    match words_after("leaves_by", text) {
+        Err(_) => Ok(WayOut::Bottom),
+        Ok(["portal"]) => Ok(WayOut::Portal),
+        Ok([_]) => Err(UnreadableEntrance::Unreadable("leaves_by")),
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]

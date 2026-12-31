@@ -185,6 +185,36 @@ fn a_bomb_key_held_since_the_previous_level_does_nothing_until_igor_releases_it(
 }
 
 #[test]
+fn an_object_given_by_the_script_of_a_level_rolls_dice() {
+    replay_of("objects_given_by_the_script_of_a_level").is_exactly_like_the_real_game();
+}
+
+#[test]
+fn an_enemy_born_against_the_border_is_put_back_inside() {
+    replay_of("a_whale_born_against_the_border").is_exactly_like_the_real_game();
+}
+
+#[test]
+fn enemies_come_out_when_igor_passes_under_two_torches() {
+    replay_of("an_ambush_under_two_torches").is_exactly_like_the_real_game();
+}
+
+#[test]
+fn the_nightmare_and_a_hurt_boss_do_not_add_their_anger_to_the_oranges() {
+    replay_of("the_oranges_of_a_boss_that_has_been_hurt").is_exactly_like_the_real_game();
+}
+
+#[test]
+fn a_portal_that_igor_opens_takes_him_once_the_level_is_clear() {
+    replay_of("a_portal_that_igor_opens_and_takes").is_exactly_like_the_real_game();
+}
+
+#[test]
+fn igor_comes_out_of_a_portal_and_takes_two_pairs_of_glasses() {
+    replay_of("the_cave_of_nausea").is_exactly_like_the_real_game();
+}
+
+#[test]
 fn a_glint_on_a_wall_rolls_dice_while_it_is_dark() {
     replay_of("a_glint").is_exactly_like_the_real_game();
 }

@@ -17,6 +17,7 @@ from pathlib import Path
 from chain import Route, find_routes_with_the_fast_game
 from entrance import describe_entrance, find_entrance
 from game_files import prepare
+from levels import MAIN_DIMENSION, Level, place_in_the_game, read_level
 from real_game import Continuation, Hold, Moment, RealGame
 from run import ROUTE, keys_of, read_run
 from scene import GAME, IGOR, WATCHED, describe
@@ -34,6 +35,7 @@ FRAMES_OF_A_MOVE = [1, 2, 3, 5, 9, 17, 30]
 FRAMES_BEFORE_THE_JUMP = range(1, 40)
 SPARKLES_TO_CHANGE_THE_DICE = range(1, 8)
 SPARKLE_KIND = 1
+WITHOUT_A_TWIN_PORTAL = -1
 BOMBS = {"classic": 1, "black": 2, "blue": 3, "green": 4, "red": 5}
 
 
@@ -47,7 +49,7 @@ def enter_level_10(game: RealGame, options: Sequence[str]) -> tuple[Moment, str]
 
 
 def enter_another_level(
-    game: RealGame, start: Moment, level: int, dice: random.Random, options: Sequence[str]
+    game: RealGame, start: Moment, level: Level, dice: random.Random, options: Sequence[str]
 ) -> tuple[Moment, str]:
     """Jumps to a level from level 0, at a random place and with random dice."""
     walking = Hold(dice.choice("LR"), dice.choice(FRAMES_BEFORE_THE_JUMP))
@@ -56,10 +58,17 @@ def enter_another_level(
         count = dice.choice(SPARKLES_TO_CHANGE_THE_DICE)
         before = game.call(before, f"{GAME}::fxMan::inGameParticles", SPARKLE_KIND, 200, 200, count)
     moved = game.call(before, f"{IGOR}::moveTo", dice.choice(ENTRY_COLUMNS), JUST_ABOVE_THE_BOTTOM)
-    arrived = game.call(moved, f"{GAME}::goto", level)
+    arrived = _send(moved, level, game)
     pictures = [arrived.picture, *game.play(arrived, [Hold("", LONGEST_TRANSITION)]).pictures]
     entrance = find_entrance(pictures, level=level)
     return game.play(arrived, [Hold("", entrance.frames_before_the_level)]).end, describe_entrance(entrance, options)
+
+
+def _send(start: Moment, level: Level, game: RealGame) -> Moment:
+    dimension, number = place_in_the_game(level)
+    if dimension == MAIN_DIMENSION:
+        return game.call(start, f"{GAME}::goto", number)
+    return game.call(start, f"{GAME}::switchDimensionById", dimension, number, WITHOUT_A_TWIN_PORTAL)
 
 
 def random_holds(dice: random.Random, frames_of_rest: int = 0, frames: int = FRAMES_IN_A_SCENE) -> Iterator[Hold]:
@@ -72,7 +81,7 @@ def random_holds(dice: random.Random, frames_of_rest: int = 0, frames: int = FRA
         yield hold
 
 
-def quickest_routes(level: int, entrances: Sequence[str], program: Path) -> list[Route | None]:
+def quickest_routes(level: Level, entrances: Sequence[str], program: Path) -> list[Route | None]:
     """Some entrances have no known route."""
     find_routes = find_routes_with_the_fast_game(rounds=1, program=program)
     with ThreadPoolExecutor(SEARCHES_AT_THE_SAME_TIME) as searches:
@@ -104,7 +113,7 @@ def give_a_shield(game: RealGame, start: Moment, entrance: str, cycles: float) -
 
 
 def record(
-    level: int,
+    level: Level,
     games: int,
     folder: Path,
     bombs: str,
@@ -145,7 +154,7 @@ def record(
 
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("level", type=int)
+    parser.add_argument("level", type=read_level)
     parser.add_argument("games", type=int)
     parser.add_argument("folder", type=Path)
     parser.add_argument("--bombs", choices=BOMBS, default="classic")

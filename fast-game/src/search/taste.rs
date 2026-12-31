@@ -31,6 +31,8 @@ const CYCLES_PER_FRAME: f64 = 0.8;
 const DEATH_OF_TUBERCULOZ: f64 = 400.0;
 /// The bat cannot be hurt again before that.
 const FRAMES_BETWEEN_TWO_WOUNDS: f64 = 120.0;
+/// More than any work: setting an ambush off is always progress.
+const AFTER_AN_AMBUSH: f64 = 5000.0;
 const FATAL: f64 = 1000.0;
 
 /// How many frames each thing left to do seems to take.
@@ -115,13 +117,17 @@ impl Taste {
 
     pub fn frames_to_go(&self, game: &Game, paths: &Paths) -> f64 {
         let igor = game.igor_position();
+        let paths = paths.as_it_is_now(game.level());
+        if let Some(way) = paths.frames_to_the_ambush(igor.cell(), game.level()) {
+            return AFTER_AN_AMBUSH + way;
+        }
         if let Some(boss) = game.tuberculoz() {
             return self.frames_to_defeat(boss, game, paths);
         }
         if let Some(way) = paths.frames_to_the_prison(igor.cell()) {
             return self.frames_to_free_the_fruits(way, game, paths);
         }
-        let work = self.frames_of_work(game, paths);
+        let work = self.frames_of_work(game, paths) + self.frames_to_open_the_portal(game, paths);
         let enemies = game.enemies().iter().filter_map(|enemy| Some((enemy.condition(), enemy.position()?)));
         let last_fall = enemies
             .map(|(condition, place)| match condition {
@@ -138,6 +144,15 @@ impl Taste {
         } else {
             work + last_fall + mistakes
         }
+    }
+
+    /// The walk counts in full, or else Igor would first go to the enemies.
+    fn frames_to_open_the_portal(&self, game: &Game, paths: &Paths) -> f64 {
+        if game.is_portal_open() {
+            return 0.0;
+        }
+        let igor = game.igor_position().cell();
+        paths.frames_to_open_the_portal(igor).map_or(0.0, |way| self.frames_to_freeze + way)
     }
 
     /// The ray of other bombs is worth a detour when they make up for it.
@@ -340,7 +355,10 @@ pub fn resemblance(game: &Game) -> Resemblance {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::entrance::Entrance;
+    use crate::geometry::COLUMNS;
     use crate::level::Level;
+    use crate::portal::WayOut;
     use crate::search::heuristics::Share;
 
     /// Three oranges are in a pit without a bottom way out, far from the ray that gives black bombs.
@@ -364,21 +382,43 @@ mod tests {
     }
 
     fn frames_to_go_with_igor_at(column: i32) -> f64 {
-        let level = level_with_a_pit_and_a_ray();
+        frames_to_go_in(&level_with_a_pit_and_a_ray(), WayOut::Bottom, column)
+    }
+
+    fn frames_to_go_in(level: &Level, way_out: WayOut, column: i32) -> f64 {
         let place = Cell { column, row: FLOOR - 1 }.standing_position();
         let entrance = format!(
             "level 10 options nightmare,boost,noeffect igor {} {} speed 0.0 0.0 facing 1.0 falling_from - shield 0.0 cycles 0.8 friction 0.8 dice 1 letters 1 rolls 0 shake 0 0 0",
             place.x, place.y
         );
-        let game = Game::start(&level, entrance.parse().unwrap());
+        let entrance = Entrance { way_out, ..entrance.parse().unwrap() };
+        let game = Game::start(level, entrance);
         let heuristics = Heuristics { start_from_the_rays: Share::ALL, ..Heuristics::NONE };
         let taste = Taste::pick(heuristics, &mut Dice::with_state(1));
-        taste.frames_to_go(&game, &Paths::of(&level, true))
+        taste.frames_to_go(&game, &Paths::of(level, way_out, true))
     }
 
     #[test]
     fn going_away_from_the_enemies_to_get_the_right_bombs_is_progress() {
         let frames: Vec<f64> = (8..RAY).map(frames_to_go_with_igor_at).collect();
+
+        assert!(frames.is_sorted_by(|farther, nearer| nearer < farther), "{frames:?}");
+    }
+
+    /// The portal is on the left, and Igor opens it on the right.
+    fn level_with_a_portal() -> Level {
+        let symbol = |row: usize| if row == FLOOR as usize { '1' } else { '0' };
+        let tiles: String = (0..COLUMNS).flat_map(|_| (0..ROWS).map(symbol)).collect();
+        let script = r#"<$t_pos $x="16" $y="19" $d="1"><$e_openPortal $x="3" $y="19" $pid="0"/></$t_pos>"#;
+        Level::parse(&format!("<plateformes>{tiles}</plateformes><script><![CDATA[{script}]]></script>"))
+            .unwrap()
+    }
+
+    #[test]
+    fn igor_goes_and_opens_the_portal_first() {
+        let level = level_with_a_portal();
+        let frames: Vec<f64> =
+            (5..15).map(|column| frames_to_go_in(&level, WayOut::Portal, column)).collect();
 
         assert!(frames.is_sorted_by(|farther, nearer| nearer < farther), "{frames:?}");
     }

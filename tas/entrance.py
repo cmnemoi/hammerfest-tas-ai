@@ -1,14 +1,22 @@
 """What a level inherits from the one before it."""
 
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from itertools import pairwise
 
-from levels import gives_items
+from levels import (
+    CAVE_OF_NAUSEA,
+    LEVELS_LEFT_BY_A_PORTAL,
+    Level,
+    gives_items,
+    level_of,
+    place_in_front_of_the_portal,
+)
 from real_game import Picture, Value
 
 ROLLS_FOR_THE_ITEMS = 4
 ROLLS_FOR_THE_WARP = 1
+CYCLES_TO_RECOVER_FROM_A_PORTAL = 19.2
 LEVEL_AFTER_THE_WARP = 10
 
 
@@ -18,30 +26,54 @@ class NeverEntered(Exception):
 
 @dataclass(frozen=True)
 class Entrance:
-    level: int
+    level: Level
     frames_before_the_level: int
     exit_from_the_previous_level: Picture
     just_before_the_level: Picture
+    is_through_a_portal: bool
 
 
-def find_entrance(pictures: Sequence[Picture], *, level: int) -> Entrance:
+def find_entrance(pictures: Sequence[Picture], *, level: Level) -> Entrance:
     """Looks for the first frame that the level plays: the game is locked until then."""
     exit_from_the_previous_level = pictures[0]
     for frames, (before, after) in enumerate(pairwise(pictures), start=1):
-        if before["level"] != level:
+        if level_of(before) != level or not before["is_locked"]:
             exit_from_the_previous_level = after
-        if after["level"] == level and before["is_locked"] and not after["is_locked"]:
-            return Entrance(level, frames, exit_from_the_previous_level, before)
+        if level_of(after) == level and before["is_locked"] and not after["is_locked"]:
+            is_through_a_portal = any(_shows_a_portal_to(level, picture) for picture in pictures[:frames])
+            return Entrance(level, frames, exit_from_the_previous_level, before, is_through_a_portal)
     raise NeverEntered(f"level {level} has not started after {len(pictures)} frames")
+
+
+def _shows_a_portal_to(level: Level, picture: Picture) -> bool:
+    """Only a portal leads to the cave of nausea."""
+    return level_of(picture) == level and (
+        level == CAVE_OF_NAUSEA or picture.get("level_behind_the_portal") is not None
+    )
 
 
 def describe_entrance(entrance: Entrance, options: Sequence[str]) -> str:
     rolls = ROLLS_FOR_THE_ITEMS if gives_items(entrance.level) else 0
     if entrance.level == LEVEL_AFTER_THE_WARP:
         rolls += ROLLS_FOR_THE_WARP
-    return describe_arrival(
+    if entrance.is_through_a_portal:
+        entrance = _in_front_of_the_portal(entrance)
+    arrival = describe_arrival(
         entrance, options, level=str(entrance.level), letters=letters_to_draw(entrance), rolls=rolls
     )
+    if entrance.is_through_a_portal:
+        arrival += f" knocked {CYCLES_TO_RECOVER_FROM_A_PORTAL}"
+    if entrance.level in LEVELS_LEFT_BY_A_PORTAL:
+        arrival += " leaves_by portal"
+    return arrival
+
+
+def _in_front_of_the_portal(entrance: Entrance) -> Entrance:
+    """The game only moves Igor there during the first frame of the level."""
+    x, y = place_in_front_of_the_portal(entrance.level)
+    moved = {"igor_x": x, "igor_y": y, "igor_speed_x": 0.0, "igor_speed_y": 0.0, "igor_fall_start": None}
+    before = entrance.just_before_the_level | moved | {"igor_shield": 0.0}
+    return replace(entrance, just_before_the_level=before)
 
 
 def describe_arrival(entrance: Entrance, options: Sequence[str], *, level: str, letters: int, rolls: int) -> str:

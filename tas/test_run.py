@@ -68,6 +68,17 @@ def test_the_first_frames_of_some_holds(frames, first_ones):
     assert first_frames([Hold("L", 2), Hold("R", 3)], frames) == first_ones
 
 
+def test_the_run_goes_through_the_cave_of_nausea():
+    level_97 = LevelRoute(level=97, entrance="", holds=(Hold("L", 2),), wait=1)
+    cave = LevelRoute(level="97.0", entrance="", holds=(Hold("R", 2),), wait=1)
+    taken = {"level_behind_the_portal": 126.0, "dimension_behind_the_portal": 1.0}
+    in_the_cave = igor_in(126) | {"dimension": 1.0}
+    out = {"level_behind_the_portal": 99.0, "dimension_behind_the_portal": 0.0}
+    pictures = [igor_in(97), igor_in(97) | taken, in_the_cave, in_the_cave, in_the_cave | out, igor_in(99)]
+
+    check_run([level_97, cave], pictures)
+
+
 def test_the_run_ends_when_igor_takes_the_elevator_of_the_last_level():
     level_103 = LevelRoute(level=103, entrance="", holds=(Hold("L", 3),), wait=0)
     pictures = [igor_in(103), igor_in(103), igor_in(103) | {"cycles_before_the_credits": 448.0}]

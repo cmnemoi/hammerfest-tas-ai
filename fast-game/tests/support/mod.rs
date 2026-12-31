@@ -4,7 +4,7 @@ mod recording;
 
 use fast_game::{
     BombKind, Condition, Direction, Enemy, Entrance, Game, Guard, Keys, Level, LockedKeys, Options, Outcome,
-    Position, Shaking, Tuberculoz, Velocity,
+    Position, Shaking, Tuberculoz, Velocity, WayOut,
 };
 use recording::{Frame, Recording, Sighting};
 use std::fmt::Debug;
@@ -41,6 +41,9 @@ pub fn replay_of(name: &str) -> Replay {
 fn level(name: &str) -> Level {
     let path = PathBuf::from(match name.parse::<u32>() {
         Ok(number) => format!("{GAMES}/hammerfest-deluxe/src/levels/adventure/level{number:03}.lvl"),
+        Err(_) if name == "97.0" => format!(
+            "{GAMES}/hammerfest-deluxe/src/levels/deepnight/Dimension 97 - Caverne de la nausee/level125.lvl"
+        ),
         Err(_) => format!("{GAMES}/derniers-ordres/src/levels/deepnight/{name}/01.lvl"),
     });
     Level::load(&path).unwrap_or_else(|error| panic!("{error}: run git submodule update --init --recursive"))
@@ -215,6 +218,8 @@ fn some_entrance() -> Entrance {
         shaking: Shaking { left: 0.0, power: 0.0, total: 0.0 },
         bombs: BombKind::Classic,
         locked_keys: LockedKeys { bomb: false, down: false },
+        cycles_before_igor_recovers: 0.0,
+        way_out: WayOut::Bottom,
         has_the_bat: false,
         has_tuberculoz: false,
     }

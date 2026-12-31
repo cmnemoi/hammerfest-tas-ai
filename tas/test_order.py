@@ -32,7 +32,9 @@ def test_the_entrance_tells_the_fast_game_that_there_is_no_object_and_how_many_l
         "lives": 12.0,
     }
 
-    entrance = describe_entrance_of_the_order(ORDER, Entrance(ORDER.level, 67, before, before))
+    entrance = describe_entrance_of_the_order(
+        ORDER, Entrance(ORDER.level, 67, before, before, is_through_a_portal=False)
+    )
 
     assert entrance.startswith("level 15.11.1 options boost,noeffect igor 150.0 -201.0 ")
     assert entrance.endswith(" letters 0 rolls 0 shake 0.0 0.0 0.0 lives 12")

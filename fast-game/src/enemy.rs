@@ -141,6 +141,10 @@ impl Enemy {
         Enemy::appear_at(spawn.cell.standing_position(), spawn.kind, anger, Birth::AT_THE_START, number, dice)
     }
 
+    pub fn ambushing(number: usize, spawn: EnemySpawn, anger: u32, birth: Birth, dice: &mut Dice) -> Enemy {
+        Enemy::appear_at(spawn.cell.standing_position(), spawn.kind, anger, birth, number, dice)
+    }
+
     fn appear_at(
         position: Position,
         kind: EnemyKind,
@@ -158,6 +162,7 @@ impl Enemy {
         if anger > 0 {
             enemy.look.get_angry();
         }
+        enemy.body.stay_inside_the_borders();
         if habits.flies {
             enemy.take_off();
         }
@@ -200,11 +205,13 @@ impl Enemy {
     pub fn come_out_of_a_bomb(bomb: Position, stage: &mut Stage) {
         let (birth, number) = (stage.next_birth(), stage.enemies.len());
         let place = bomb.lowered(PLACE_UNDER_A_BOMB);
-        let anger = stage.options.anger_of_the_enemies_at_first();
-        let mut orange = Enemy::appear_at(place, EnemyKind::Orange, anger, birth, number, &mut stage.dice);
+        let least_anger = stage.options.anger_of_the_enemies_at_first();
+        let mut orange =
+            Enemy::appear_at(place, EnemyKind::Orange, least_anger, birth, number, &mut stage.dice);
         orange.belongs_to_tuberculoz = true;
-        for _ in 0..tuberculoz::anger_of_the_oranges(stage) {
-            orange.get_angrier();
+        orange.anger = least_anger.max(tuberculoz::anger_of_the_oranges(stage));
+        if orange.anger > CALM {
+            orange.look.get_angry();
         }
         orange.body.velocity.y = -LEAP_OUT_OF_A_BOMB;
         orange.knock(DIZZINESS_OUT_OF_A_BOMB);

@@ -179,12 +179,17 @@ fn places_that_only_show_a_message_or_an_item_are_not_secrets() {
 }
 
 #[test]
-fn places_that_bring_enemies_or_open_a_portal_are_secrets() {
-    let level_43 = level_with_the_script_of(43);
-    let level_47 = level_with_the_script_of(47);
+fn a_place_that_gives_a_special_object_is_a_secret() {
+    let level_84 = level_with_the_script_of(84);
 
-    assert!(level_43.has_a_secret_near(Cell { column: 6, row: 16 }));
-    assert!(level_47.has_a_secret_near(Cell { column: 14, row: 17 }));
+    assert!(level_84.has_a_secret_near(Cell { column: 1, row: 6 }));
+}
+
+#[test]
+fn a_place_that_only_opens_a_portal_is_not_a_secret() {
+    let level_97 = level_with_the_script_of(97);
+
+    assert!(!level_97.has_a_secret_near(Cell { column: 16, row: 3 }));
 }
 
 #[test]
@@ -201,4 +206,14 @@ fn the_three_levels_after_the_bat_can_be_played() {
     for number in 101..=103 {
         assert!(official_level(number).is_ok(), "level {number}");
     }
+}
+
+#[test]
+fn a_level_without_enemies_has_an_ambush_to_set_off() {
+    let ambush_left = |level: u32, cell: Cell| {
+        level_with_the_script_of(level).once_igor_is_in(cell).ambush_to_set_off().is_some()
+    };
+
+    assert!(ambush_left(86, Cell { column: 18, row: 19 }));
+    assert!(!ambush_left(86, Cell { column: 7, row: 11 }));
 }

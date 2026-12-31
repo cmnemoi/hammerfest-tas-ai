@@ -142,12 +142,13 @@ def play_order(order: Order, run: Run) -> OrderDone:
         return check_order(order, game.play(game.beginning, keys_of(run.levels)).pictures)
 
 
-def main(order: Order) -> None:
-    done = play_order(order, read_run(order.route))
+def tell_order(order: Order, run: Run) -> None:
+    done = play_order(order, run)
     for death in done.deaths:
         print(f"frame {death.frame}: enemy {death.enemy} dies")
     print(f"frame {done.frames_until_the_crystal}: Igor takes the crystal, {order.points_of_the_crystal:,} points")
 
 
 if __name__ == "__main__":
-    main(ORDERS[sys.argv[1]])
+    asked = ORDERS[sys.argv[1]]
+    tell_order(asked, read_run(asked.route))

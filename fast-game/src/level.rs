@@ -6,15 +6,15 @@ mod terrain;
 use crate::bomb::BombKind;
 use crate::dice::Dice;
 use crate::geometry::{COLUMNS, Cell, Position, ROWS};
+use crate::portal::FloatingPortal;
 use crate::spear::Spear;
-use script::{Passage, Script, TileChange};
-use std::{fmt, path::Path};
+use script::{Passage, Script, ScriptedObject, TileChange};
+use std::{fmt, iter, path::Path};
 pub use teleporter::{Exit, Teleporter};
 pub use terrain::Spot;
 use terrain::Terrain;
 
 const HIGHEST_CLIMB: i32 = 4;
-const ROLLS_OF_A_STAR: usize = 5;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Tile {
@@ -140,10 +140,26 @@ impl Level {
         level
     }
 
+    /// What Igor sets off first by being in a cell, and the same level after that.
+    pub fn passage_near(&self, cell: Cell) -> Option<&(Passage, Level)> {
+        self.after_each_passage.iter().find(|(passage, _)| passage.is_near(cell))
+    }
+
     /// The same level after what Igor sets off by being in a cell.
     pub fn once_igor_is_in(&self, cell: Cell) -> &Level {
-        let first_passage = self.after_each_passage.iter().find(|(passage, _)| passage.is_near(cell));
-        first_passage.map_or(self, |(_, level)| level.once_igor_is_in(cell))
+        self.passage_near(cell).map_or(self, |(_, level)| level.once_igor_is_in(cell))
+    }
+
+    /// Where Igor has to go when the level starts without its enemies, and the same level after that.
+    pub fn ambush_to_set_off(&self) -> Option<&(Passage, Level)> {
+        let mut ambushes = self.after_each_passage.iter().filter(|(passage, _)| !passage.ambush.is_empty());
+        ambushes.next().filter(|_| self.enemies.is_empty())
+    }
+
+    /// The same level with the platforms that only appear when Igor comes near them.
+    pub fn with_its_hidden_platforms(&self) -> &Level {
+        let harmless = self.after_each_passage.iter().find(|(passage, _)| passage.ambush.is_empty());
+        harmless.map_or(self, |(_, level)| level.with_its_hidden_platforms())
     }
 
     /// The same level after its last enemy: some platforms may be missing.
@@ -189,13 +205,12 @@ impl Level {
         }
     }
 
-    /// Nobody touches the stars around the portals, but they roll dice at each frame.
-    pub fn let_the_portals_sparkle(&self, dice: &mut Dice) {
-        for _ in 0..self.portals {
-            if dice.roll(5) == 0 {
-                dice.skip(ROLLS_OF_A_STAR);
-            }
-        }
+    pub fn portals(&self) -> usize {
+        self.portals
+    }
+
+    pub fn floating_portal(&self) -> Option<FloatingPortal> {
+        self.script.floating_portal
     }
 
     pub fn is_near_the_door_of_the_boss(&self, cell: Cell) -> bool {
@@ -208,6 +223,10 @@ impl Level {
 
     pub fn has_a_prison_to_blow_up(&self, center: Position, radius: f64) -> bool {
         self.script.prison.is_some_and(|prison| prison.standing_position().distance_to(center) <= radius)
+    }
+
+    pub fn torches(&self) -> usize {
+        self.script.torches
     }
 
     pub fn has_a_glint(&self) -> bool {
@@ -229,6 +248,21 @@ impl Level {
 
     pub fn spears(&self) -> &[Spear] {
         &self.spears
+    }
+
+    /// Where an object that appears in a cell ends up.
+    pub fn landing_place(&self, cell: Cell) -> Position {
+        let mut cells_below = iter::successors(Some(cell), |above| Some(above.below()))
+            .take_while(|below| below.is_on_the_screen());
+        cells_below.find(|above| self.is_solid(above.below())).unwrap_or(cell).standing_position()
+    }
+
+    pub fn glasses(&self) -> &[Cell] {
+        &self.script.glasses
+    }
+
+    pub fn objects_of_the_script(&self) -> &[ScriptedObject] {
+        &self.script.objects
     }
 
     pub fn places_for_the_treasure(&self) -> &[Position] {

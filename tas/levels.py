@@ -1,14 +1,114 @@
-"""The levels of the game, in the files of Eternalfest."""
+"""The levels of the game, in the files of Eternalfest, and the order in which the run plays them."""
 
+import re
+from collections import Counter
+from itertools import pairwise
 from pathlib import Path
 
-LEVELS = Path(__file__).resolve().parents[1] / "hammerfest-tas/games/hammerfest-deluxe/src/levels/adventure"
+from real_game import Picture, Value
+
+LEVELS = Path(__file__).resolve().parents[1] / "hammerfest-tas/games/hammerfest-deluxe/src/levels"
+
+type Level = int | str
+"""The players name a level of another dimension after the level that leads there."""
+
+CAVE_OF_NAUSEA: Level = "97.0"
+LAST_LEVEL: Level = 103
+END_OF_THE_RUN: Level = 104
+ITINERARY: tuple[Level, ...] = (0, *range(10, 98), CAVE_OF_NAUSEA, *range(99, 105))
+"""A warp leads from level 0 to level 10, and the cave of nausea replaces level 98."""
+LEVELS_LEFT_BY_A_PORTAL: tuple[Level, ...] = (97, CAVE_OF_NAUSEA)
+
+CELL_SIZE = 20
+MAIN_DIMENSION = 0
+NAMES_IN_THE_OTHER_DIMENSIONS: dict[tuple[int, int], Level] = {(1, 126): CAVE_OF_NAUSEA}
+FILES_OF_THE_OTHER_DIMENSIONS = {CAVE_OF_NAUSEA: "deepnight/Dimension 97 - Caverne de la nausee/level125.lvl"}
 
 
-def level_file(level: int) -> Path:
-    return LEVELS / f"level{level:03}.lvl"
+def level_file(level: Level) -> Path:
+    return LEVELS / FILES_OF_THE_OTHER_DIMENSIONS.get(level, f"adventure/level{level:03}.lvl")
 
 
-def gives_items(level: int) -> bool:
+def gives_items(level: Level) -> bool:
     """Levels 30, 40, 50… have no place for the letters of CRYSTAL and the other items."""
     return "<effet " in level_file(level).read_text(encoding="utf-8")
+
+
+def place_in_front_of_the_portal(level: Level) -> tuple[float, float]:
+    """Where Igor appears when he comes through a portal, just above the ground of the cell."""
+    place = re.search(r'<player [^>]*x="([\d.]+)" y="([\d.]+)"', level_file(level).read_text(encoding="utf-8"))
+    if not place:
+        raise ValueError(f"nobody can come to level {level} through a portal")
+    column, row = map(float, place.groups())
+    return column * CELL_SIZE + CELL_SIZE / 2, (row + 1) * CELL_SIZE - 1
+
+
+def read_level(name: str) -> Level:
+    return int(name) if name.isdigit() else name
+
+
+def place_in_the_game(level: Level) -> tuple[int, int]:
+    """The dimension of a level, and its number there."""
+    places = {name: place for place, name in NAMES_IN_THE_OTHER_DIMENSIONS.items()}
+    return places.get(level) or (MAIN_DIMENSION, int(level))
+
+
+def level_after(level: Level) -> Level:
+    return dict(pairwise(ITINERARY))[level]
+
+
+def levels_before(level: Level) -> tuple[Level, ...]:
+    return ITINERARY[: ITINERARY.index(level)]
+
+
+def level_of(picture: Picture) -> Level | None:
+    """Igor has left a level as soon as a portal takes him, or the elevator of the last one."""
+    if picture.get("cycles_before_the_credits"):
+        return END_OF_THE_RUN
+    if picture.get("level_behind_the_portal") is not None:
+        return _name_of(picture["dimension_behind_the_portal"], picture["level_behind_the_portal"])
+    return _name_of(picture.get("dimension"), picture["level"])
+
+
+def _name_of(dimension: Value, number: Value) -> Level | None:
+    if number is None:
+        return None
+    place = int(dimension or MAIN_DIMENSION), int(number)
+    return NAMES_IN_THE_OTHER_DIMENSIONS.get(place, place[1])
+
+
+ENEMY = re.compile(r'<bad id="bad_(\w+)".*? x="(\d+)\.\d+" y="(\d+)\.\d+"')
+ENGLISH_NAMES = {
+    "cerise": "cherry",
+    "pomme": "apple",
+    "banane": "banana",
+    "citron": "lemon",
+    "bombe": "walking bomb",
+    "poire": "pear",
+    "abricot2": "small apricot",
+    "abricot": "apricot",
+    "fraise": "strawberry",
+    "framboise": "raspberry",
+    "baleine": "whale",
+    "ananas": "pineapple",
+}
+SPEAR = "spear"
+"""It never moves and never dies."""
+
+type Tile = tuple[int, int]
+
+
+def enemies_of(file: Path) -> dict[Tile, str]:
+    """Their names, by the tile where they start. Those of the same kind have a number."""
+    found = [
+        (ENGLISH_NAMES.get(kind, kind), (int(column), int(row)))
+        for kind, column, row in ENEMY.findall(file.read_text(encoding="utf-8"))
+        if kind != SPEAR
+    ]
+    how_many = Counter(kind for kind, _ in found)
+    seen: Counter[str] = Counter()
+    names = {}
+    for kind, tile in found:
+        seen[kind] += 1
+        names[tile] = kind if how_many[kind] == 1 else f"{kind} {seen[kind]}"
+    return names

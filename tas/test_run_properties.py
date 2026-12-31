@@ -14,8 +14,12 @@ ROUTES = st.builds(
     holds=HOLDS.map(tuple),
     wait=st.integers(1, 80),
 )
+SINCE_1970, UNTIL_2100 = 0, 4_102_444_800_000_000
 RUNS = st.builds(
-    Run, options=st.lists(st.sampled_from(["boost", "nightmare"]), unique=True).map(tuple), levels=st.tuples(ROUTES)
+    Run,
+    options=st.lists(st.sampled_from(["boost", "nightmare"]), unique=True).map(tuple),
+    time_of_the_first_roll=st.integers(SINCE_1970, UNTIL_2100),
+    levels=st.tuples(ROUTES),
 )
 
 

@@ -8,13 +8,18 @@ use crate::enemy::{Condition, Enemy};
 use crate::entrance::Entrance;
 use crate::geometry::Position;
 use crate::gifts::{self, Gifts};
+use crate::glasses::{self, Glasses};
 use crate::glint::Glint;
 use crate::hurry_up::{self, HurryUps};
 use crate::igor::{Igor, UsefulKeys};
 use crate::keys::Keys;
 use crate::level::Level;
 use crate::particle::{self, Particles};
+use crate::portal::{self, WayOut};
+use crate::scripted_objects::{self, ScriptedObjects};
+use crate::special_object::{self, SpecialObjects};
 use crate::stage::{Birth, Stage};
+use crate::torch::Torch;
 use crate::tuberculoz::Tuberculoz;
 use crate::tuberculoz::trophies::{self, Trophies};
 use crate::{ball_of_fire, bomb, letters, shot, tuberculoz};
@@ -59,6 +64,13 @@ impl<'level> Game<'level> {
             bat: entrance.has_the_bat.then(Bat::arriving),
             tuberculoz,
             trophies: Trophies::default(),
+            glasses: level
+                .glasses()
+                .iter()
+                .map(|&cell| Glasses::lying_at(level.landing_place(cell)))
+                .collect(),
+            special_objects: SpecialObjects::default(),
+            scripted_objects: ScriptedObjects::default(),
             elevator: Elevator::default(),
             spears_that_have_not_looked_for_igor,
             saws,
@@ -69,6 +81,9 @@ impl<'level> Game<'level> {
             ball_of_fire: None,
             gifts: (entrance.rolls_for_the_items > 0).then_some(Gifts::TO_COME),
             glint: level.has_a_glint().then_some(Glint::ToHang),
+            is_portal_open: false,
+            way_out: entrance.way_out,
+            torches: vec![Torch::JUST_HUNG; level.torches()],
             breaks_an_unknown_rule: false,
         };
         Game { stage, outcome: Outcome::Playing }
@@ -81,24 +96,33 @@ impl<'level> Game<'level> {
         if let Some(glint) = &mut stage.glint {
             glint.burn(&mut stage.dice);
         }
-        stage.level.let_the_portals_sparkle(&mut stage.dice);
+        for torch in &mut stage.torches {
+            torch.burn(&mut stage.dice);
+        }
         stage.move_the_platforms();
-        if tuberculoz::lets_igor_out(stage) || elevator::takes_igor(stage) {
+        if tuberculoz::lets_igor_out(stage) || elevator::takes_igor(stage) || portal::takes_igor(stage) {
             self.outcome = Outcome::Left;
             return;
         }
         let keys = if stage.elevator == Elevator::Open { Keys::default() } else { keys };
+        scripted_objects::update(stage);
         gifts::update(stage);
+        portal::sparkle(stage.level.portals() + usize::from(stage.is_portal_open), &mut stage.dice);
         hurry_up::update(stage);
         stage.breaks_an_unknown_rule |= stage.level.has_a_secret_near(stage.igor.body.position.cell());
         bomb::forget_old_kicks(&mut stage.bombs, stage.clock.cycles_per_frame());
         let mut igor = stage.igor;
         igor.update(keys, stage);
         stage.igor = igor;
+        glasses::let_igor_take_them(stage);
         trophies::count_the_dead(stage);
-        stage.breaks_an_unknown_rule |= trophies::is_igor_near_one(stage);
+        stage.breaks_an_unknown_rule |= special_object::is_igor_near_one(stage);
         if igor.body.is_below_the_screen() {
-            self.outcome = if stage.is_clear() { Outcome::Left } else { Outcome::Died };
+            self.outcome = match (stage.is_clear(), stage.way_out) {
+                (true, WayOut::Bottom) => Outcome::Left,
+                (true, WayOut::Portal) => Outcome::Unknown,
+                (false, _) => Outcome::Died,
+            };
             return;
         }
         stage.update_enemies_and_bombs();
@@ -141,6 +165,10 @@ impl<'level> Game<'level> {
 
     pub fn useful_keys(&self) -> Option<UsefulKeys> {
         self.stage.igor.useful_keys(&self.stage.bombs)
+    }
+
+    pub fn is_portal_open(&self) -> bool {
+        self.stage.is_portal_open
     }
 
     pub fn igor_bombs(&self) -> BombKind {

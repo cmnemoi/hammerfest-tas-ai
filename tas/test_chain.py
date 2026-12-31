@@ -1,7 +1,7 @@
 from dataclasses import dataclass, field
 
 import pytest
-from chain import Arrival, Chain, RouteRefusedByTheRealGame, arrive_after, read_routes
+from chain import FRAMES_OF_THE_ELEVATOR, Arrival, Chain, RouteRefusedByTheRealGame, arrive_after, read_routes
 from real_game import Hold, Played
 from run import LevelRoute
 
@@ -158,6 +158,25 @@ def test_the_next_route_is_played_when_the_quickest_one_is_refused():
     assert end.routes[0].holds == (Hold("R", 5),)
 
 
+class Portal(FakeRealGame):
+    """It takes Igor away in level 97, and the cave starts 100 frames later."""
+
+    def _play(self, start, frames):
+        taken = {"level_behind_the_portal": 126.0, "dimension_behind_the_portal": 1.0}
+        now = range(start.frame + 1, start.frame + frames + 1)
+        pictures = [picture(level=97, is_locked=5 <= frame < 105) | (taken if frame >= 5 else {}) for frame in now]
+        return Played(pictures, FakeMoment(97, start.frame + frames))
+
+
+def test_a_portal_leads_from_level_97_to_the_cave_of_nausea():
+    chain = Chain(Portal(), lambda level, entrance: [[Hold("L", 5)]], options=OPTIONS, arrivals_kept=1)
+    start = Arrival(level=97, entrance="level 97 …", moment=FakeMoment(97), frames=0, routes=())
+
+    end = chain.play_until("97.0", [start])[0]
+
+    assert (end.level, end.frames, end.entrance.split()[:2]) == ("97.0", 104, ["level", "97.0"])
+
+
 class LastLevel(FakeRealGame):
     """The elevator comes after 5 frames, and nothing follows."""
 
@@ -173,4 +192,4 @@ def test_the_chain_ends_in_the_elevator_of_the_last_level():
 
     end = chain.play_until(104, [start])[0]
 
-    assert (end.frames, end.routes[0].wait) == (100 + 5, 0)
+    assert (end.frames, end.routes[0].wait) == (100 + 5, FRAMES_OF_THE_ELEVATOR)
