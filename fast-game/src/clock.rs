@@ -17,24 +17,23 @@ pub struct Clock {
 /// What slows a body down.
 #[derive(Clone, Copy, Debug)]
 pub enum Friction {
-    OfTheGround,
-    OfTheAirAcross,
-    OfTheAirDown,
-    /// Of what stops: Igor without keys, a splinter that hardly bounces.
-    OfBraking,
+    Ground,
+    AirAcross,
+    AirDown,
+    /// For what stops: Igor without keys, a splinter that hardly bounces.
+    Braking,
 }
 
 impl Friction {
-    const ALL: [Friction; 4] =
-        [Friction::OfTheGround, Friction::OfTheAirAcross, Friction::OfTheAirDown, Friction::OfBraking];
+    const ALL: [Friction; 4] = [Friction::Ground, Friction::AirAcross, Friction::AirDown, Friction::Braking];
 
     /// What remains of a speed after one cycle.
     fn per_cycle(self) -> f64 {
         match self {
-            Friction::OfTheGround => 0.97,
-            Friction::OfTheAirAcross => 0.93,
-            Friction::OfTheAirDown => 0.86,
-            Friction::OfBraking => 0.7,
+            Friction::Ground => 0.97,
+            Friction::AirAcross => 0.93,
+            Friction::AirDown => 0.86,
+            Friction::Braking => 0.7,
         }
     }
 }
@@ -61,7 +60,7 @@ impl Clock {
     pub fn tick(&mut self) {
         self.cycles_per_frame =
             self.cycles_per_frame * SMOOTHING + (1.0 - SMOOTHING) * SECONDS_PER_FRAME * CYCLES_PER_SECOND;
-        let friction_changes = self.cycles_per_frame_for_friction != self.cycles_per_frame;
+        let friction_changes = (self.cycles_per_frame_for_friction - self.cycles_per_frame).abs() > 0.0;
         if friction_changes && !self.has_just_entered_the_level {
             self.cycles_per_frame_for_friction = self.cycles_per_frame;
             self.frictions = frictions(self.cycles_per_frame);

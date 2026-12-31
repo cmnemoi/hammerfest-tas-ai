@@ -79,7 +79,9 @@ pub fn catch_up(stage: &mut Stage) {
     let now = std::mem::replace(&mut stage.clock, first_clock);
     let moving = Arc::make_mut(&mut particles);
     for _ in 0..frames {
-        moving.iter_mut().for_each(|particle| particle.update(stage));
+        for particle in moving.iter_mut() {
+            particle.update(stage);
+        }
         moving.retain(|particle| !particle.is_gone);
         stage.clock.tick();
     }
@@ -193,7 +195,7 @@ impl Traveller for Particle {
         self.body.ignores_walls = false;
         let mut plan = Velocity { x: self.body.velocity.x, y: -self.body.velocity.y * self.bounce };
         if plan.y.abs() <= LOWEST_BOUNCE {
-            plan.x *= stage.clock.friction(Friction::OfBraking);
+            plan.x *= stage.clock.friction(Friction::Braking);
         }
         self.plan = Some(plan);
         self.body.ignores_next_gravity = true;

@@ -95,7 +95,7 @@ impl Igor {
                 self.body.velocity.x = direction.sign() * stage.options.igor_speed();
                 self.facing = direction;
             }
-            None => self.body.velocity.x *= stage.clock.friction(Friction::OfBraking) * BRAKING_FACTOR,
+            None => self.body.velocity.x *= stage.clock.friction(Friction::Braking) * BRAKING_FACTOR,
         }
         if self.body.is_stable && keys.jump {
             self.body.velocity.y = -JUMP_SPEED;

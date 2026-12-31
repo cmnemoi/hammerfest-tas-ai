@@ -235,10 +235,10 @@ impl Body {
     fn undergo_friction(&mut self, stage: &Stage) {
         if !self.ignores_friction {
             if self.slides && self.is_stable {
-                self.velocity.x *= stage.clock.friction(Friction::OfTheGround);
+                self.velocity.x *= stage.clock.friction(Friction::Ground);
             } else {
-                self.velocity.x *= stage.clock.friction(Friction::OfTheAirAcross);
-                self.velocity.y *= stage.clock.friction(Friction::OfTheAirDown);
+                self.velocity.x *= stage.clock.friction(Friction::AirAcross);
+                self.velocity.y *= stage.clock.friction(Friction::AirDown);
             }
         }
         self.velocity.x = stop_if_slow(self.velocity.x);

@@ -39,7 +39,9 @@ impl Exploration<'_> {
             && attempts[0].keys.len() < self.longest_route
             && !self.deadline.has_passed()
         {
-            attempts.iter_mut().for_each(|attempt| attempt.game.prepare_to_be_continued());
+            for attempt in &mut attempts {
+                attempt.game.prepare_to_be_continued();
+            }
             let next = attempts.iter().flat_map(|attempt| self.continuations(attempt));
             let (over, going_on): (Vec<Attempt>, Vec<Attempt>) =
                 next.partition(|attempt| attempt.game.outcome() == Outcome::Left);
