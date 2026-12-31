@@ -26,4 +26,4 @@ extend-exclude = ["hammerfest-tas"]
 
 [tool.pytest]
 testpaths = ["routing", "simulator", "tas", "video"]
-pythonpath = ["simulator", "tas"]
+pythonpath = ["simulator", "tas", "hammerfest-tas/src"]

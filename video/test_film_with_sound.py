@@ -1,0 +1,65 @@
+import urllib.request
+
+import pytest
+from film_with_sound import (
+    FILMS,
+    FilmingFailed,
+    longest_part,
+    mp4_without_the_menu,
+    served,
+    settings_of_libtas,
+)
+from real_game import Hold
+from run import LevelRoute, Run
+
+THREE_SECONDS = 120
+RUN = Run(
+    options=("boost",),
+    time_of_the_first_roll=1791142419001000,
+    levels=(LevelRoute(level=0, entrance="", holds=(Hold("L", THREE_SECONDS - 20),), wait=20),),
+)
+
+
+def test_the_loader_gets_its_files_whether_it_asks_or_posts(tmp_path):
+    (tmp_path / "start").write_bytes(b"the run")
+
+    with served(tmp_path) as url:
+        asked = urllib.request.urlopen(f"{url}/start").read()
+        posted = urllib.request.urlopen(f"{url}/start", data=b"{}").read()
+
+    assert (asked, posted) == (b"the run", b"the run")
+
+
+def test_each_frame_of_the_game_is_a_frame_of_the_film(tmp_path):
+    settings_of_libtas(tmp_path)
+
+    assert "video_framerate=40" in (tmp_path / ".config/libTAS/ruffle.ini").read_text()
+
+
+def test_libtas_asks_nothing_at_its_first_launch(tmp_path):
+    settings_of_libtas(tmp_path)
+
+    assert "allow_downloads=0" in (tmp_path / ".config/libTAS/libTAS.ini").read_text()
+
+
+def test_the_film_is_the_part_recorded_once_the_window_has_its_size(tmp_path):
+    (tmp_path / "part.mkv").write_bytes(b"short")
+    (tmp_path / "part_1.mkv").write_bytes(b"much longer")
+
+    assert longest_part(tmp_path).name == "part_1.mkv"
+
+
+def test_libtas_that_films_nothing_is_an_error(tmp_path):
+    with pytest.raises(FilmingFailed):
+        longest_part(tmp_path)
+
+
+def test_the_film_starts_with_the_run_and_not_with_the_menu(tmp_path):
+    command = mp4_without_the_menu(tmp_path / "part.mkv", RUN, tmp_path / "film.mp4")
+
+    assert command[command.index("-sseof") + 1] == "-3.0"
+    assert command.index("-sseof") < command.index("-i")
+
+
+def test_the_speedrun_and_the_order_can_be_filmed():
+    assert set(FILMS) == {"speedrun", "order"}

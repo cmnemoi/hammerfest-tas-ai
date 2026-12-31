@@ -6,7 +6,7 @@ uv = "0.14.0"
 
 [env]
 _.python.venv = { path = ".venv", create = true }
-PYTHONPATH = "{{config_root}}/simulator:{{config_root}}/tas" # so that each script finds the modules of the others
+PYTHONPATH = "{{config_root}}/simulator:{{config_root}}/tas:{{config_root}}/hammerfest-tas/src" # so that each script finds the modules of the others
 
 [tasks.setup]
 description = "Fetch the submodules, download the game and build the simulator (in build/)"
