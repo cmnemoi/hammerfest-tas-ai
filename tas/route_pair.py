@@ -10,6 +10,7 @@ from time import perf_counter
 from chain import LONGEST_TRANSITION, Arrival, Chain, RouteRefusedByTheRealGame, find_routes_with_the_fast_game
 from entrance import NeverEntered, describe_entrance, find_entrance
 from game_files import prepare
+from levels import level_after, level_of
 from real_game import CONTINUATIONS_AT_ONCE, Continuation, Hold, RealGame
 from run import ROUTE, LevelRoute, Run, check_run, first_frames, keys_of, read_run, write_run
 from scene import WATCHED_BETWEEN_LEVELS
@@ -68,8 +69,8 @@ def discover(game, start, route, window, slack):
             for tail, played in zip(batch, attempts, strict=True):
                 game.forget(played.end)
                 for frame, picture in enumerate(played.pictures, start=1):
-                    if picture["level"] != route.level:
-                        if picture["level"] == route.level + 1:
+                    if level_of(picture) != route.level:
+                        if level_of(picture) == level_after(route.level):
                             crossings[tuple(first_frames(tail, frame))] = None
                         break
             # Release the keys at the actual crossing, even if the trial ran longer.
@@ -77,7 +78,7 @@ def discover(game, start, route, window, slack):
             for tail, played in zip(crossings, game.play_all(probes), strict=True):
                 game.forget(played.end)
                 try:
-                    entry = find_entrance(played.pictures, level=route.level + 1)
+                    entry = find_entrance(played.pictures, level=level_after(route.level))
                 except NeverEntered:
                     continue
                 wait = entry.frames_before_the_level - sum(hold.frames for hold in tail)
@@ -114,13 +115,13 @@ def race(candidates, baseline, finish, finalists, rounds):
 
 def finish_in_game(game, start, options, candidate, rounds):
     route = candidate.route
-    following = route.level + 1
+    following = level_after(route.level)
     finder = find_routes_with_the_fast_game(rounds)
     chain = Chain(game, finder, options=options, arrivals_kept=1)
     moment = game.play(start, keys_of([route])).end
     arrival = Arrival(following, candidate.entrance, moment, route.frames + route.wait, (route,))
     try:
-        winner = chain.play_until(following + 1, [arrival])[0]
+        winner = chain.play_until(level_after(following), [arrival])[0]
     except RouteRefusedByTheRealGame:
         game.forget(moment)
         return None

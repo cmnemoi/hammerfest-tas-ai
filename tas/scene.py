@@ -2,6 +2,7 @@
 
 from collections.abc import Sequence
 
+from levels import Level, level_of
 from real_game import Picture, Value
 
 GAME = "#0::#0::GameManager::SELF::current"
@@ -32,10 +33,17 @@ def _bomb(place: int) -> dict[str, str]:
     }
 
 
-WATCHED_BETWEEN_LEVELS = {
+WATCHED_TO_KNOW_THE_LEVEL = {
     "level": f"{GAME}::world::currentId",
-    "is_locked": f"{GAME}::fl_lock",
+    "dimension": f"{GAME}::currentDim",
+    "level_behind_the_portal": f"{GAME}::nextLink::to_lid",
+    "dimension_behind_the_portal": f"{GAME}::nextLink::to_did",
     "cycles_before_the_credits": f"{GAME}::endModeTimer",
+}
+
+WATCHED_BETWEEN_LEVELS = {
+    **WATCHED_TO_KNOW_THE_LEVEL,
+    "is_locked": f"{GAME}::fl_lock",
     "igor_x": f"{IGOR}::x",
     "igor_y": f"{IGOR}::y",
     "igor_speed_x": f"{IGOR}::dx",
@@ -68,7 +76,7 @@ WATCHED = {
 }
 
 
-def describe(pictures: Sequence[Picture], *, keys: Sequence[str], level: int) -> list[str]:
+def describe(pictures: Sequence[Picture], *, keys: Sequence[str], level: Level) -> list[str]:
     """One line per frame, until Igor dies or leaves the level."""
     enemy_numbers: list[Value] = []
     lines = []
@@ -77,7 +85,7 @@ def describe(pictures: Sequence[Picture], *, keys: Sequence[str], level: int) ->
         story = held or "-"
         numbers = [picture[f"enemy_{place}_number"] for place in range(MOST_ENEMIES)]
         enemy_numbers += [number for number in numbers if number and number not in enemy_numbers]
-        if picture["level"] != level:
+        if level_of(picture) != level:
             return [*lines, f"{story} left"]
         if picture["igor_is_dying"] or _has_lost_a_life(picture, lives):
             return [*lines, f"{story} died"]

@@ -108,6 +108,39 @@ def test_what_has_not_happened_yet_counts_as_zero():
     assert description.endswith(" shake 0.0 0.0 0.0")
 
 
+def through_the_portal_of_level_97(**seen):
+    unknown = dict.fromkeys([*WATCHED_BETWEEN_LEVELS, "dice"])
+    taken = {"level_behind_the_portal": 126.0, "dimension_behind_the_portal": 1.0}
+    return [
+        unknown | picture(97, PLAYED),
+        unknown | picture(97, LOCKED) | taken | {"cycles_per_frame": 0.8007},
+        unknown | picture(126, LOCKED) | taken | {"dimension": 1.0} | seen,
+        unknown | picture(126, PLAYED) | taken | {"dimension": 1.0},
+    ]
+
+
+def test_a_portal_drops_igor_at_the_place_of_the_player_and_knocks_him():
+    entrance = find_entrance(through_the_portal_of_level_97(igor_x=355.0, igor_y=97.0), level="97.0")
+
+    description = describe_entrance(entrance, [])
+
+    assert description.startswith("level 97.0 options - igor 210.0 159.0 speed 0.0 0.0 ")
+    assert " falling_from - shield 0.0 cycles 0.8004 friction 0.8007 " in description
+    assert description.endswith(" knocked 19.2 leaves_by portal")
+
+
+def test_the_way_out_of_level_97_is_a_portal_but_igor_falls_into_it():
+    seen = dict.fromkeys([*WATCHED_BETWEEN_LEVELS, "dice"])
+    entrance = find_entrance(
+        [seen | picture(96, LOCKED), seen | picture(97, LOCKED), seen | picture(97, PLAYED)], level=97
+    )
+
+    description = describe_entrance(entrance, [])
+
+    assert " knocked " not in description
+    assert description.endswith(" leaves_by portal")
+
+
 def test_a_level_without_items_rolls_no_dice_for_them():
     seen = dict.fromkeys([*WATCHED_BETWEEN_LEVELS, "dice"]) | {"best_combo": 3.0}
     entrance = find_entrance(
