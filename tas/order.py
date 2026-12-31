@@ -1,22 +1,29 @@
 """The order 15.11.1 of Les derniers ordres: how to reach it from the menu, and which enemies must die, in order.
 
-As a program, it goes there in the real game and tells these enemies.
+As a program, it plays tas/order_15.11.1.json in the real game in one go, from the menu, and checks that the
+order is done.
 
 Usage: order.py
 """
 
+from collections.abc import Sequence
 from dataclasses import dataclass
+from itertools import dropwhile, pairwise
+from pathlib import Path
 
 from entrance import Entrance, describe_arrival
 from game_files import DERNIERS_ORDRES, prepare
 from real_game import Hold, Picture, RealGame
-from scene import GAME
+from run import keys_of, read_run
+from scene import GAME, IGOR
 
+ROUTE = Path(__file__).with_name("order_15.11.1.json")
 OPTIONS = ("boost",)
 LEVEL = 26
 ROOM_BEFORE_THE_ORDER = 25
 NAME = "15.11.1"
 ENEMIES = 4
+POINTS_OF_THE_CRYSTAL = 40_000
 WAY_FROM_THE_MENU = (
     Hold("", 20),
     Hold("R", 25),
@@ -30,37 +37,55 @@ WAY_TO_THE_ROOM_BEFORE = (*WAY_FROM_THE_MENU[:-1], Hold("", 60))
 
 WATCHED = {
     "level": f"{GAME}::world::currentId",
+    "lives": f"{IGOR}::lives",
+    "score": f"{IGOR}::score",
     **{f"to_kill_{place}": f"{GAME}::perfectOrder::{place}" for place in range(ENEMIES)},
-    **{f"enemy_{place}_number": f"{GAME}::lists::16::{place}::uniqId" for place in range(ENEMIES)},
-    **{f"enemy_{place}_{axis}": f"{GAME}::lists::16::{place}::{axis}" for place in range(ENEMIES) for axis in "xy"},
 }
 
 
-class NotInTheOrder(Exception):
+class OrderMissed(Exception):
     pass
 
 
 @dataclass(frozen=True)
-class Enemy:
-    number: int
-    x: float
-    y: float
+class Death:
+    enemy: int
+    frame: int
+    """Frames count from the moment the level becomes playable."""
 
 
-def enemies_to_kill(picture: Picture) -> list[Enemy]:
-    """The first one is the next that must die: any other death puts the level back to its beginning."""
-    if picture["level"] != LEVEL:
-        raise NotInTheOrder(f"this is level {picture['level']:.0f}, not level {LEVEL}")
-    enemies = {
-        number: Enemy(int(number), picture[f"enemy_{place}_x"], picture[f"enemy_{place}_y"])
-        for place in range(ENEMIES)
-        if (number := picture[f"enemy_{place}_number"]) is not None
-    }
-    numbers = [number for place in range(ENEMIES) if (number := picture[f"to_kill_{place}"]) is not None]
-    for number in numbers:
-        if number not in enemies:
-            raise NotInTheOrder(f"enemy {number:.0f} must die but is not in the level")
-    return [enemies[number] for number in numbers]
+@dataclass(frozen=True)
+class OrderDone:
+    deaths: list[Death]
+    frames_until_the_crystal: int
+
+
+def numbers_to_kill(picture: Picture) -> list[int]:
+    return [int(number) for place in range(ENEMIES) if (number := picture[f"to_kill_{place}"]) is not None]
+
+
+def check_order(pictures: Sequence[Picture]) -> OrderDone:
+    """The pictures must go from a frame before the level to the crystal."""
+    in_the_room = [picture for picture in pictures if picture["level"] == LEVEL]
+    in_the_level = list(dropwhile(lambda picture: not numbers_to_kill(picture), in_the_room))
+    if not in_the_level:
+        raise OrderMissed(f"Igor never reaches level {NAME}")
+    deaths = []
+    for frame, (before, after) in enumerate(pairwise(in_the_level), start=1):
+        if after["lives"] < before["lives"]:
+            raise OrderMissed(f"Igor dies at frame {frame}")
+        to_kill, left = numbers_to_kill(before), numbers_to_kill(after)
+        killed = to_kill[: len(to_kill) - len(left)]
+        if killed + left != to_kill:
+            raise OrderMissed(f"the level goes back to its beginning at frame {frame}")
+        deaths += [Death(enemy, frame) for enemy in killed]
+    last = in_the_level[-1]
+    if enemies_left := numbers_to_kill(last):
+        raise OrderMissed(f"enemies {', '.join(map(str, enemies_left))} are still alive")
+    if last["score"] < POINTS_OF_THE_CRYSTAL:
+        raise OrderMissed("Igor does not take the crystal")
+    frames_without_the_crystal = [picture for picture in in_the_level if picture["score"] < POINTS_OF_THE_CRYSTAL]
+    return OrderDone(deaths, len(frames_without_the_crystal))
 
 
 def describe_entrance_of_the_order(entrance: Entrance) -> str:
@@ -70,10 +95,17 @@ def describe_entrance_of_the_order(entrance: Entrance) -> str:
 
 
 def main() -> None:
-    with RealGame(prepare(OPTIONS, DERNIERS_ORDRES), watched=WATCHED) as game:
-        arrived = game.play(game.beginning, WAY_FROM_THE_MENU).end
-    for rank, enemy in enumerate(enemies_to_kill(arrived.picture), start=1):
-        print(f"{rank}. enemy {enemy.number} at {enemy.x:.0f}, {enemy.y:.0f}")
+    run = read_run(ROUTE)
+    with RealGame(
+        prepare(run.options, DERNIERS_ORDRES),
+        watched=WATCHED,
+        time_of_the_first_roll=run.time_of_the_first_roll,
+    ) as game:
+        pictures = game.play(game.beginning, keys_of(run.levels)).pictures
+    done = check_order(pictures)
+    for death in done.deaths:
+        print(f"frame {death.frame}: enemy {death.enemy} dies")
+    print(f"frame {done.frames_until_the_crystal}: Igor takes the crystal, {POINTS_OF_THE_CRYSTAL:,} points")
 
 
 if __name__ == "__main__":

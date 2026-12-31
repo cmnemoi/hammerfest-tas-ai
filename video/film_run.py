@@ -1,19 +1,20 @@
-"""Films the run of tas/route.json in the real game, at its own speed.
+"""Films the run of tas/route.json in the real game, at its own speed, or an order of Les derniers ordres.
 
 It needs a Vulkan driver: a software one works, set VK_ICD_FILENAMES to its json file.
 
-Usage: film_run.py VIDEO.mp4
+Usage: film_run.py VIDEO.mp4 [--order]
 """
 
+import argparse
 import subprocess
-import sys
 import tempfile
 from collections.abc import Sequence
 from concurrent.futures import ThreadPoolExecutor
 from itertools import pairwise
 from pathlib import Path
 
-from game_files import prepare
+import order
+from game_files import DERNIERS_ORDRES, HAMMERFEST_DELUXE, Contree, prepare
 from real_game import FRAMES_AFTER_THE_CLICK, FRAMES_BEFORE_THE_MENU, SIMULATOR, Hold
 from run import ROUTE, keys_of, read_run
 
@@ -49,10 +50,10 @@ def shares(frames: int, count: int) -> list[range]:
     return [range(start + 1, end + 1) for start, end in pairwise(ends)]
 
 
-def film(video: Path) -> None:
-    run = read_run(ROUTE)
+def film(video: Path, route: Path, contree: Contree) -> None:
+    run = read_run(route)
     holds = keys_of(run.levels)
-    game = [*SIMULATOR, str(prepare(run.options)), str(run.time_of_the_first_roll), WITH_PICTURES]
+    game = [*SIMULATOR, str(prepare(run.options, contree)), str(run.time_of_the_first_roll), WITH_PICTURES]
     start = [str(FRAMES_BEFORE_THE_MENU), CLICK_ON_PLAY, str(FRAMES_AFTER_THE_CLICK)]
     with tempfile.TemporaryDirectory(dir=video.parent) as folder:
 
@@ -75,5 +76,14 @@ def encode(pictures: Path, video: Path) -> None:
     subprocess.run(["ffmpeg", "-v", "error", "-y", *reads, *even_size, *writes], check=True)
 
 
+def main() -> None:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("video", type=Path)
+    parser.add_argument("--order", action="store_true", help="film the order 15.11.1 instead of the run")
+    chosen = parser.parse_args()
+    route, contree = (order.ROUTE, DERNIERS_ORDRES) if chosen.order else (ROUTE, HAMMERFEST_DELUXE)
+    film(chosen.video.resolve(), route, contree)
+
+
 if __name__ == "__main__":
-    film(Path(sys.argv[1]).resolve())
+    main()

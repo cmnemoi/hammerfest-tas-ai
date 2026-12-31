@@ -74,10 +74,12 @@ The simulator also plays the contrée [Les derniers ordres](https://gitlab.com/e
 Here the goal is not speed but an order: the enemies of a level must die in a set order.
 
 ```sh
-python tas/order.py    # go to the order 15.11.1 from the menu, and tell which enemies must die
+python tas/order.py                                       # play the order 15.11.1 in the real game
+python video/film_run.py build/order_15.11.1.mp4 --order  # film it
 ```
 
-The order itself is not done yet. `analysis/orders/15.11.1.md` holds what is known about it.
+The order 15.11.1 is done in 632 frames, 15.8 seconds, with real keys and without losing a life.
+`analysis/orders/15.11.1.md` tells how.
 
 ## Install
 
