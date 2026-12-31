@@ -18,6 +18,8 @@ pub struct Frame {
     pub dice: u32,
     pub igor: Option<Position>,
     pub enemies: Vec<Sighting>,
+    /// At most one.
+    pub boss: Vec<Sighting>,
     pub bombs: Vec<Sighting>,
 }
 
@@ -54,6 +56,7 @@ impl Recording {
                 "dice" => frame.dice = read(&mut words),
                 "igor" => frame.igor = Some(read_position(&mut words)),
                 "enemy" => frame.enemies.push(read_sighting(&mut words)),
+                "boss" => frame.boss.push(read_sighting(&mut words)),
                 "bomb" => frame.bombs.push(read_sighting(&mut words)),
                 unknown => panic!("unknown word in the recording: {unknown}"),
             }

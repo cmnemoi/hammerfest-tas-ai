@@ -197,6 +197,11 @@ fn a_slow_igor_makes_the_enemies_angrier() {
 }
 
 #[test]
+fn the_bat_loses_its_three_lives() {
+    replay_of("the_bat").is_exactly_like_the_real_game();
+}
+
+#[test]
 fn igor_dies_when_his_shield_runs_out_near_an_enemy() {
     let replay = replay_of("a_shield_running_out_near_an_enemy");
 

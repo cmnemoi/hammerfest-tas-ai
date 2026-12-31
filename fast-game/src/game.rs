@@ -1,3 +1,4 @@
+use crate::bat::Bat;
 use crate::bomb::BombKind;
 use crate::clock::Clock;
 use crate::dice::Dice;
@@ -48,6 +49,7 @@ impl<'level> Game<'level> {
             shaking: entrance.shaking,
             igor: Igor::entering(&entrance),
             enemies,
+            bat: entrance.has_the_bat.then(Bat::arriving),
             spears_that_have_not_looked_for_igor: level.spears().len(),
             bombs: Vec::new(),
             bombs_for_nothing: 0,
@@ -122,6 +124,11 @@ impl<'level> Game<'level> {
 
     pub fn enemies(&self) -> &[Enemy] {
         &self.stage.enemies
+    }
+
+    /// Until it has left the screen.
+    pub fn bat(&self) -> Option<&Bat> {
+        self.stage.bat.as_ref().filter(|bat| !bat.is_gone)
     }
 
     /// How many bombs have exploded without touching any enemy.

@@ -36,12 +36,13 @@ pub enum Splinters {
     Metal,
     Fire,
     Peel,
+    Stone,
 }
 
 impl Splinters {
     fn bounce(self) -> f64 {
         match self {
-            Splinters::Bomb | Splinters::Fire => 0.6,
+            Splinters::Bomb | Splinters::Fire | Splinters::Stone => 0.6,
             Splinters::Enemy => 0.5,
             Splinters::Peel => 0.4,
             Splinters::Metal => 0.3,
@@ -50,7 +51,7 @@ impl Splinters {
 
     fn spread(self) -> f64 {
         match self {
-            Splinters::Bomb | Splinters::Metal | Splinters::Fire | Splinters::Peel => 1.0,
+            Splinters::Bomb | Splinters::Metal | Splinters::Fire | Splinters::Peel | Splinters::Stone => 1.0,
             Splinters::Enemy => 0.3,
         }
     }
@@ -59,7 +60,7 @@ impl Splinters {
         match self {
             Splinters::Metal => 2,
             Splinters::Peel => 1,
-            Splinters::Bomb | Splinters::Enemy | Splinters::Fire => 0,
+            Splinters::Bomb | Splinters::Enemy | Splinters::Fire | Splinters::Stone => 0,
         }
     }
 

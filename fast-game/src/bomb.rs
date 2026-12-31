@@ -1,3 +1,4 @@
+use crate::bat::fireball;
 use crate::body::{Body, Traveller, advance};
 use crate::dice::Dice;
 use crate::enemy::Enemy;
@@ -26,6 +27,23 @@ const REACH_OF_A_LIFT: f64 = 40.0;
 const LIFT: f64 = 32.0;
 const SPEED_THAT_SHAKES: f64 = 35.0;
 const LIFT_SHAKING: (f64, f64) = (10.0, 3.0);
+/// One size per cycle since the bomb was dropped, the last one until the end: measured in the real game.
+const SIZES_OF_A_CLASSIC_BOMB: [(f64, f64); 14] = [
+    (6.6, 9.55),
+    (10.35, 13.6),
+    (14.35, 19.75),
+    (17.5, 24.9),
+    (19.75, 30.85),
+    (21.1, 35.4),
+    (23.5, 38.65),
+    (25.25, 40.6),
+    (27.05, 41.8),
+    (28.9, 42.2),
+    (27.05, 39.5),
+    (25.25, 36.1),
+    (23.65, 34.05),
+    (23.35, 33.8),
+];
 const SIZE_OF_A_GREEN_BOMB: Size = Size { width: 22.1, height: 21.0 };
 
 /// Igor has classic bombs when he enters a level. The coloured rays give him other ones.
@@ -244,7 +262,7 @@ impl Bomb {
             return;
         }
         advance(self, stage);
-        self.is_gone = self.body.is_below_the_screen();
+        self.is_gone |= self.body.is_below_the_screen();
         self.body.stay_inside_the_borders();
         self.watch_for_igor(stage);
     }
@@ -288,7 +306,9 @@ impl Bomb {
         if let Some((cycles, power)) = kind.shaking() {
             stage.shaking.start(cycles, power);
         }
-        let is_of_use = stage.enemies.iter().any(|enemy| !enemy.is_dying() && self.reaches(enemy));
+        let hurts_the_bat = self.hit_the_bat(stage);
+        let is_of_use =
+            hurts_the_bat || stage.enemies.iter().any(|enemy| !enemy.is_dying() && self.reaches(enemy));
         stage.bombs_for_nothing += usize::from(!is_of_use);
         for index in 0..stage.enemies.len() {
             let mut enemy = stage.enemies[index];
@@ -305,6 +325,17 @@ impl Bomb {
         if kind == BombKind::Red {
             self.lift_igor(kind, stage);
         }
+    }
+
+    /// Tells whether the bat feels it.
+    fn hit_the_bat(&self, stage: &mut Stage) -> bool {
+        let birth = stage.next_birth();
+        let Some(bat) = &mut stage.bat else { return false };
+        let is_hit = bat.can_be_hurt() && bat.is_within_the_blast(self.body.position, self.body.is_stable);
+        if is_hit {
+            bat.undergo_a_blast(birth, &mut stage.shaking);
+        }
+        is_hit
     }
 
     fn throw_upwards(&self, body: &mut Body) {
@@ -354,6 +385,22 @@ impl Bomb {
         self.explosive == Explosive::OfIgor(BombKind::Green) && !self.is_exploding()
     }
 
+    /// As if it were a classic one.
+    fn size(&self) -> Size {
+        let age = self.explosive.fuse() - self.fuse_left;
+        let (width, height) = SIZES_OF_A_CLASSIC_BOMB[(age as usize).min(SIZES_OF_A_CLASSIC_BOMB.len() - 1)];
+        Size { width, height }
+    }
+
+    pub fn go_out(&mut self) {
+        self.is_gone = true;
+    }
+
+    pub fn is_touched_by_fire(&self, cell: Cell, fire: Position, size: Size) -> bool {
+        let is_burning = !self.is_exploding() && !self.is_gone;
+        is_burning && self.occupies(cell) && self.body.position.overlaps(self.size(), fire, size)
+    }
+
     fn occupies(&self, cell: Cell) -> bool {
         let center = self.body.position.cell();
         cell.is_on_the_screen() && [center, center.left(), center.right(), center.above()].contains(&cell)
@@ -395,6 +442,9 @@ impl Traveller for Bomb {
         if self.explodes_at_the_slightest_touch() && stage.enemies.iter().any(touches) {
             self.explode(stage);
         }
+        if fireball::puts_out(self, stage) {
+            self.go_out();
+        }
         self.body.go_through_teleporters(stage);
     }
 }
@@ -422,8 +472,10 @@ pub fn meet_enemy(number: usize, stage: &mut Stage) {
 
 pub fn update(index: usize, stage: &mut Stage) {
     let mut bomb = stage.bombs[index];
-    bomb.update(stage);
-    stage.bombs[index] = bomb;
+    if !bomb.is_gone {
+        bomb.update(stage);
+        stage.bombs[index] = bomb;
+    }
 }
 
 pub fn clean_up(bombs: &mut Vec<Bomb>) {

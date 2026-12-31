@@ -13,6 +13,10 @@ impl HurryUps {
     pub fn starting(options: Options) -> HurryUps {
         HurryUps { so_far: 0, cycles_before_the_next_one: options.cycles_before_the_hurry_up(0) }
     }
+
+    pub fn come_closer(&mut self, cycles: f64) {
+        self.cycles_before_the_next_one -= cycles;
+    }
 }
 
 pub fn update(stage: &mut Stage) {

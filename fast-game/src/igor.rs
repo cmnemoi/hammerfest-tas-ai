@@ -1,3 +1,4 @@
+use crate::bat::fireball;
 use crate::body::{Body, Traveller, advance};
 use crate::bomb::{Bomb, BombKind};
 use crate::clock::Friction;
@@ -147,6 +148,7 @@ impl Igor {
     fn meet_everyone(&mut self, stage: &Stage) {
         enemy::meet_igor(self, stage);
         shot::meet_igor(self, stage);
+        fireball::meet_igor(self, stage);
     }
 
     pub fn die(&mut self) {

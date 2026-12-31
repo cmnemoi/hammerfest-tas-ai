@@ -1,3 +1,4 @@
+use crate::bat::{self, Bat, fireball};
 use crate::bomb::{self, Bomb};
 use crate::clock::Clock;
 use crate::dice::Dice;
@@ -37,6 +38,7 @@ pub struct Stage<'level> {
     pub enemies: Vec<Enemy>,
     /// Each of them rolls dice for that at its first frame.
     pub spears_that_have_not_looked_for_igor: usize,
+    pub bat: Option<Bat>,
     pub bombs: Vec<Bomb>,
     pub bombs_for_nothing: usize,
     pub particles: Particles,
@@ -61,6 +63,8 @@ impl Stage<'_> {
 
     pub fn update_enemies_and_bombs(&mut self) {
         enemy::let_the_spears_look_for_igor(self);
+        bat::update(self);
+        let mut has_the_fire_burnt = false;
         let (mut next_enemy, mut next_bomb) = (0, 0);
         let mut treasure_birth = self.gifts.and_then(|gifts| gifts.birth_of_the_treasure());
         loop {
@@ -72,6 +76,12 @@ impl Stage<'_> {
             {
                 Gifts::sparkle(&mut self.dice);
                 treasure_birth = None;
+                continue;
+            }
+            let is_next = |birth: Birth| next_birth.is_none_or(|next| birth < next);
+            if !has_the_fire_burnt && fireball::birth(self).is_some_and(is_next) {
+                fireball::update(self);
+                has_the_fire_burnt = true;
                 continue;
             }
             match (enemy_birth, bomb_birth) {
@@ -93,7 +103,7 @@ impl Stage<'_> {
     }
 
     pub fn is_clear(&self) -> bool {
-        self.enemies.iter().all(|enemy| enemy.is_gone)
+        self.enemies.iter().all(|enemy| enemy.is_gone) && self.bat.as_ref().is_none_or(|bat| bat.is_gone)
     }
 
     pub fn open_the_end_of_the_level(&mut self) {

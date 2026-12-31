@@ -5,6 +5,7 @@ use super::foresight::Foresight;
 use super::heuristics::Heuristics;
 use super::paths::Paths;
 use super::surf::Surf;
+use crate::bat::{Bat, Guard};
 use crate::bomb::{Bomb, BombKind};
 use crate::dice::Dice;
 use crate::enemy::Condition;
@@ -18,6 +19,9 @@ const POINT_OF_NO_RETURN: f64 = ROWS as f64 * CELL_SIZE;
 /// As long as the fuse of a classic bomb.
 const FRAMES_FORESEEN: usize = 57;
 const OTHER_ROLLS: u32 = 0x5bd1_e995;
+const CYCLES_PER_FRAME: f64 = 0.8;
+/// The bat cannot be hurt again before that.
+const FRAMES_BETWEEN_TWO_WOUNDS: f64 = 120.0;
 const FATAL: f64 = 1000.0;
 
 /// How many frames each thing left to do seems to take.
@@ -101,6 +105,7 @@ impl Taste {
                 Condition::Dying => f64::from(ROWS as i32 - place.cell().row) * FRAMES_PER_CELL_OF_FALL,
                 _ => paths.frames_to_fall_out(place.cell()),
             })
+            .chain(game.bat().map(|bat| bat.frames_to_disappear(CYCLES_PER_FRAME)))
             .fold(0.0, f64::max);
         let mistakes = game.bombs_for_nothing() as f64 * self.frames_per_bomb_for_nothing;
         if work == 0.0 {
@@ -168,7 +173,21 @@ impl Taste {
             }
             work += frames;
         }
-        work
+        work + game.bat().map_or(0.0, |bat| self.frames_to_kill_the_bat(bat, game, paths))
+    }
+
+    /// Each life costs two blasts, one for the shield and one for the bat.
+    fn frames_to_kill_the_bat(&self, bat: &Bat, game: &Game, paths: &Paths) -> f64 {
+        let frames_per_attack = self.frames_to_freeze + self.frames_to_push;
+        let walk = self.nearest_threat(bat.next_place(), game, paths) * self.part_of_the_walk;
+        let first_attack = match bat.guard() {
+            Guard::Dying => return 0.0,
+            Guard::Bare => walk + self.frames_to_freeze,
+            Guard::Shielded => walk + frames_per_attack,
+            Guard::Untouchable => walk.max(bat.cycles_out_of_reach() / CYCLES_PER_FRAME) + frames_per_attack,
+        };
+        let other_lives = bat.lives() as f64 - 1.0;
+        first_attack + other_lives * (FRAMES_BETWEEN_TWO_WOUNDS + frames_per_attack)
     }
 
     /// Which enemy is the easiest to kill, in how many frames, and where the ice is after that.
@@ -214,6 +233,7 @@ pub struct Resemblance {
     enemies: Vec<(Option<Cell>, u8)>,
     bombs: usize,
     igor_bombs: BombKind,
+    bat: Option<(Cell, usize, Guard)>,
 }
 
 pub fn resemblance(game: &Game) -> Resemblance {
@@ -232,5 +252,6 @@ pub fn resemblance(game: &Game) -> Resemblance {
             .collect(),
         bombs: game.bombs().len(),
         igor_bombs: game.igor_bombs(),
+        bat: game.bat().map(|bat| (bat.next_place().cell(), bat.lives(), bat.guard())),
     }
 }

@@ -3,6 +3,7 @@
 //! The names follow the domain, not the original source. The tests compare every frame with
 //! recordings of the real game, so a rule that differs from it is a bug here.
 
+mod bat;
 mod body;
 mod bomb;
 mod clock;
@@ -25,6 +26,7 @@ mod shot;
 mod spear;
 mod stage;
 
+pub use bat::{Bat, Guard};
 pub use bomb::BombKind;
 pub use enemy::{Condition, Enemy};
 pub use entrance::{Entrance, UnreadableEntrance};

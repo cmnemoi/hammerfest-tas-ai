@@ -3,8 +3,8 @@
 mod recording;
 
 use fast_game::{
-    BombKind, Condition, Direction, Enemy, Entrance, Game, Keys, Level, Options, Outcome, Position, Shaking,
-    Velocity,
+    BombKind, Condition, Direction, Enemy, Entrance, Game, Guard, Keys, Level, Options, Outcome, Position,
+    Shaking, Velocity,
 };
 use recording::{Frame, Recording, Sighting};
 use std::fmt::Debug;
@@ -52,6 +52,11 @@ fn look_at(game: &Game) -> Frame {
                 state: name_of(enemy.condition(), enemy.position()),
             })
             .collect(),
+        boss: game
+            .bat()
+            .map(|bat| Sighting { position: Some(bat.position()), state: describe(bat.guard()).to_owned() })
+            .into_iter()
+            .collect(),
         bombs: game
             .bombs()
             .iter()
@@ -69,6 +74,15 @@ fn enemies_out_of_their_peels<'game>(game: &'game Game<'_>) -> impl Iterator<Ite
     let children: Vec<usize> = enemies.iter().filter_map(Enemy::child).collect();
     let own_numbers = (0..enemies.len()).filter(move |number| !children.contains(number));
     own_numbers.map(|number| &enemies[enemies[number].child().unwrap_or(number)])
+}
+
+fn describe(guard: Guard) -> &'static str {
+    match guard {
+        Guard::Shielded => "shielded",
+        Guard::Bare => "bare",
+        Guard::Untouchable => "untouchable",
+        Guard::Dying => "dying",
+    }
 }
 
 fn name_of(condition: Condition, position: Option<Position>) -> String {
@@ -102,6 +116,7 @@ impl Replay {
         for (number, (real, fast)) in self.real.frames.iter().zip(&self.frames).enumerate() {
             compare(number, "Igor", &real.igor(), &fast.igor());
             compare(number, "enemies", &real.enemies, &fast.enemies);
+            compare(number, "boss", &real.boss, &fast.boss);
             compare(number, "bombs", &real.bombs, &fast.bombs);
             assert_eq!(real.dice, fast.dice, "frame {number}, dice");
         }
@@ -178,6 +193,7 @@ fn some_entrance() -> Entrance {
         rolls_for_the_items: 0,
         shaking: Shaking { left: 0.0, power: 0.0, total: 0.0 },
         bombs: BombKind::Classic,
+        has_the_bat: false,
     }
 }
 

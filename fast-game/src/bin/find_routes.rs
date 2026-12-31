@@ -13,7 +13,7 @@ use fast_game::{Effort, Entrance, Heuristics, Level, Route, find_routes};
 const GAMES_KEPT: usize = 200;
 const EXPLORATIONS_IN_A_ROUND: usize = 16;
 const IMPROVEMENTS_TRIED: usize = 5000;
-const LONGEST_ROUTE: usize = 900;
+const LONGEST_ROUTE: usize = 1500;
 
 fn main() -> Result<(), Box<dyn Error>> {
     let arguments: Vec<String> = std::env::args().skip(1).collect();

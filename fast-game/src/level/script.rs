@@ -9,6 +9,9 @@ use element::Element;
 /// How close to a portal Igor goes through it.
 const REACH_OF_A_PORTAL: f64 = 1.0;
 
+/// Removes the arrow that shows the way out.
+const HIDE_THE_WAY_OUT: f64 = 2.0;
+
 #[derive(Clone, Debug, Default)]
 pub struct Script {
     pub changes_at_the_start: Vec<TileChange>,
@@ -57,6 +60,7 @@ impl Script {
             "$e_add" if element.number("$type")? == 0.0 => {
                 self.change_tiles(element, Tile::Ground, moment)?;
             }
+            "$e_ctrigger" if element.number("$id")? == HIDE_THE_WAY_OUT => {}
             unknown => return Err(LevelError::NotSupported(format!("script {unknown}"))),
         }
         Ok(())

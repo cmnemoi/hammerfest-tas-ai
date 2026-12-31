@@ -1,5 +1,6 @@
 use std::{fmt, str::FromStr};
 
+use crate::bat;
 use crate::bomb::BombKind;
 use crate::geometry::{Position, Velocity};
 use crate::keys::Direction;
@@ -27,10 +28,11 @@ pub struct Entrance {
     pub rolls_for_the_items: usize,
     pub shaking: Shaking,
     pub bombs: BombKind,
+    pub has_the_bat: bool,
 }
 
-/// The first line of the recordings, without the number of the level:
-/// `options NAMES igor X Y speed X Y facing SIGN falling_from Y shield CYCLES …`. A dash means nothing.
+/// The first line of the recordings:
+/// `level NUMBER options NAMES igor X Y speed X Y facing SIGN falling_from Y shield CYCLES …`. A dash means nothing.
 impl FromStr for Entrance {
     type Err = UnreadableEntrance;
 
@@ -61,6 +63,7 @@ impl FromStr for Entrance {
             rolls_for_the_items: rolls as usize,
             shaking: Shaking { left, power, total },
             bombs: read_bombs(text)?,
+            has_the_bat: numbers_after("level", text) == Ok([f64::from(bat::LEVEL)]),
         })
     }
 }
