@@ -1,4 +1,4 @@
-"""Writes the speedrun and the order 15.11.1 as libTAS movies.
+"""Writes the runs of the project as libTAS movies.
 
 The clock of libTAS runs while Ruffle loads the game, and the dice take their seed from the clock at
 the first roll. So the clock has to start earlier than the seed, by the time that loading takes.
@@ -12,11 +12,10 @@ import tarfile
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
-import order
-import run as speedrun
+from play import RUNS
 from run import Run, keys_of, read_run
 
-ROUTES = (speedrun.ROUTE, order.ROUTE)
+ROUTES = tuple(kept.route for kept in RUNS.values())
 FRAMES_PER_SECOND = 40
 MICROSECONDS_OF_LOADING = 100_000
 """Measured with Ruffle 0.8.0 and libTAS 1.4.8: the first roll comes at the 4th frame."""

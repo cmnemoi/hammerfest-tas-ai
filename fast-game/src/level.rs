@@ -7,7 +7,7 @@ use crate::bomb::BombKind;
 use crate::dice::Dice;
 use crate::geometry::{COLUMNS, Cell, Position, ROWS};
 use crate::spear::Spear;
-use script::{Passage, Script, TileChange};
+use script::{Passage, Script, ScriptedObject, TileChange};
 use std::{fmt, path::Path};
 pub use teleporter::{Exit, Teleporter};
 pub use terrain::Spot;
@@ -139,10 +139,26 @@ impl Level {
         level
     }
 
+    /// What Igor sets off first by being in a cell, and the same level after that.
+    pub fn passage_near(&self, cell: Cell) -> Option<&(Passage, Level)> {
+        self.after_each_passage.iter().find(|(passage, _)| passage.is_near(cell))
+    }
+
     /// The same level after what Igor sets off by being in a cell.
     pub fn once_igor_is_in(&self, cell: Cell) -> &Level {
-        let first_passage = self.after_each_passage.iter().find(|(passage, _)| passage.is_near(cell));
-        first_passage.map_or(self, |(_, level)| level.once_igor_is_in(cell))
+        self.passage_near(cell).map_or(self, |(_, level)| level.once_igor_is_in(cell))
+    }
+
+    /// Where Igor has to go when the level starts without its enemies, and the same level after that.
+    pub fn ambush_to_set_off(&self) -> Option<&(Passage, Level)> {
+        let mut ambushes = self.after_each_passage.iter().filter(|(passage, _)| !passage.ambush.is_empty());
+        ambushes.next().filter(|_| self.enemies.is_empty())
+    }
+
+    /// The same level with the platforms that only appear when Igor comes near them.
+    pub fn with_its_hidden_platforms(&self) -> &Level {
+        let harmless = self.after_each_passage.iter().find(|(passage, _)| passage.ambush.is_empty());
+        harmless.map_or(self, |(_, level)| level.with_its_hidden_platforms())
     }
 
     /// The same level after its last enemy: some platforms may be missing.
@@ -201,6 +217,18 @@ impl Level {
         self.script.door_of_the_boss.is_some_and(|(door, reach)| door.distance_to(cell) <= reach)
     }
 
+    pub fn is_near_the_elevator(&self, cell: Cell) -> bool {
+        self.script.elevator.is_some_and(|(elevator, reach)| elevator.distance_to(cell) <= reach)
+    }
+
+    pub fn has_a_prison_to_blow_up(&self, center: Position, radius: f64) -> bool {
+        self.script.prison.is_some_and(|prison| prison.standing_position().distance_to(center) <= radius)
+    }
+
+    pub fn torches(&self) -> usize {
+        self.script.torches
+    }
+
     pub fn has_a_glint(&self) -> bool {
         self.script.has_a_glint
     }
@@ -220,6 +248,10 @@ impl Level {
 
     pub fn spears(&self) -> &[Spear] {
         &self.spears
+    }
+
+    pub fn objects_of_the_script(&self) -> &[ScriptedObject] {
+        &self.script.objects
     }
 
     pub fn places_for_the_treasure(&self) -> &[Position] {

@@ -3,6 +3,7 @@ use crate::bomb::BombKind;
 use crate::clock::Clock;
 use crate::crowd::{self, Crowd};
 use crate::dice::Dice;
+use crate::elevator::{self, Elevator};
 use crate::enemy::{Condition, Enemy};
 use crate::entrance::Entrance;
 use crate::geometry::Position;
@@ -13,7 +14,10 @@ use crate::igor::{Igor, UsefulKeys};
 use crate::keys::Keys;
 use crate::level::Level;
 use crate::particle::Particles;
+use crate::scripted_objects::{self, ScriptedObjects};
+use crate::special_object::{self, SpecialObjects};
 use crate::stage::{Birth, Stage};
+use crate::torch::Torch;
 use crate::tuberculoz::Tuberculoz;
 use crate::tuberculoz::trophies::{self, Trophies};
 use crate::{bomb, letters, shot, tuberculoz};
@@ -21,7 +25,7 @@ use crate::{bomb, letters, shot, tuberculoz};
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Outcome {
     Playing,
-    /// Igor fell out of the level after its last enemy.
+    /// Igor fell out of the level after its last enemy, or took its door.
     Left,
     Died,
     /// The real game goes on, but this one does not know the rules of what has just happened.
@@ -58,6 +62,9 @@ impl<'level> Game<'level> {
             bat: entrance.has_the_bat.then(Bat::arriving),
             tuberculoz,
             trophies: Trophies::default(),
+            special_objects: SpecialObjects::default(),
+            scripted_objects: ScriptedObjects::default(),
+            elevator: Elevator::default(),
             spears_that_have_not_looked_for_igor,
             saws,
             bombs: Vec::new(),
@@ -66,6 +73,7 @@ impl<'level> Game<'level> {
             shots: Vec::new(),
             gifts: (entrance.rolls_for_the_items > 0).then_some(Gifts::TO_COME),
             glint: level.has_a_glint().then_some(Glint::ToHang),
+            torches: vec![Torch::JUST_HUNG; level.torches()],
             breaks_an_unknown_rule: false,
         };
         Game { stage, outcome: Outcome::Playing }
@@ -78,12 +86,17 @@ impl<'level> Game<'level> {
         if let Some(glint) = &mut stage.glint {
             glint.burn(&mut stage.dice);
         }
+        for torch in &mut stage.torches {
+            torch.burn(&mut stage.dice);
+        }
         stage.level.let_the_portals_sparkle(&mut stage.dice);
         stage.move_the_platforms();
-        if tuberculoz::lets_igor_out(stage) {
+        if tuberculoz::lets_igor_out(stage) || elevator::takes_igor(stage) {
             self.outcome = Outcome::Left;
             return;
         }
+        let keys = if stage.elevator == Elevator::Open { Keys::default() } else { keys };
+        scripted_objects::update(stage);
         gifts::update(stage);
         hurry_up::update(stage);
         stage.breaks_an_unknown_rule |= stage.level.has_a_secret_near(stage.igor.body.position.cell());
@@ -92,7 +105,7 @@ impl<'level> Game<'level> {
         igor.update(keys, stage);
         stage.igor = igor;
         trophies::count_the_dead(stage);
-        stage.breaks_an_unknown_rule |= trophies::is_igor_near_one(stage);
+        stage.breaks_an_unknown_rule |= special_object::is_igor_near_one(stage);
         if igor.body.is_below_the_screen() {
             self.outcome = if stage.is_clear() { Outcome::Left } else { Outcome::Died };
             return;
@@ -157,6 +170,10 @@ impl<'level> Game<'level> {
 
     pub fn tuberculoz(&self) -> Option<&Tuberculoz> {
         self.stage.tuberculoz.as_ref()
+    }
+
+    pub fn has_called_the_elevator(&self) -> bool {
+        self.stage.elevator != Elevator::Away
     }
 
     /// How many bombs have exploded without touching any enemy.

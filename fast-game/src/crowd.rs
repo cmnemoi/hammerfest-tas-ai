@@ -2,7 +2,7 @@
 
 use crate::dice::Dice;
 use crate::enemy::{Enemy, ball_game};
-use crate::level::{EnemyKind, Level};
+use crate::level::{EnemyKind, EnemySpawn, Level};
 use crate::saw::{self, Saw};
 use crate::stage::Stage;
 
@@ -33,6 +33,15 @@ pub fn appear(level: &Level, anger: u32, dice: &mut Dice) -> Crowd {
     }
     ball_game::begin(&mut crowd.enemies);
     crowd
+}
+
+/// More enemies come while Igor is playing.
+pub fn ambush(spawns: &[EnemySpawn], stage: &mut Stage) {
+    let anger = stage.options.anger_of_the_enemies_at_first();
+    for &spawn in spawns {
+        let birth = stage.next_birth();
+        stage.enemies.push(Enemy::ambushing(stage.enemies.len(), spawn, anger, birth, &mut stage.dice));
+    }
 }
 
 pub fn start_a_frame(stage: &mut Stage) {

@@ -8,11 +8,13 @@ Usage: play.py RUN...
 import argparse
 from collections.abc import Callable
 from dataclasses import dataclass
+from functools import partial
 from pathlib import Path
 
-import order
 import run as speedrun
 from game_files import DERNIERS_ORDRES, HAMMERFEST_DELUXE, Contree
+from order import ORDERS
+from order import main as play_order
 
 
 @dataclass(frozen=True)
@@ -24,7 +26,11 @@ class KeptRun:
 
 RUNS = {
     "speedrun": KeptRun(speedrun.ROUTE, HAMMERFEST_DELUXE, speedrun.main),
-    order.ROUTE.stem: KeptRun(order.ROUTE, DERNIERS_ORDRES, order.main),
+    **{
+        order.route.stem: KeptRun(order.route, DERNIERS_ORDRES, partial(play_order, order))
+        for order in ORDERS.values()
+        if order.route.exists()
+    },
 }
 
 

@@ -60,7 +60,14 @@ def describe_arrival(entrance: Entrance, options: Sequence[str], *, level: str, 
         f" letters {letters}"
         f" rolls {rolls}"
         f" shake {' '.join(str(_or_zero(before[f'shake_{part}'])) for part in ('left', 'power', 'total'))}"
+        f"{describe_the_locked_keys(before)}"
     )
+
+
+def describe_the_locked_keys(picture: Picture) -> str:
+    """The game ignores a key held since the previous level, until Igor is in the screen and the key is released."""
+    symbols = [symbol for symbol, key in (("D", "down"), ("S", "bomb")) if picture[f"is_{key}_key_locked"]]
+    return f" locked_keys {''.join(symbols)}" if symbols else ""
 
 
 def letters_to_draw(entrance: Entrance) -> int:

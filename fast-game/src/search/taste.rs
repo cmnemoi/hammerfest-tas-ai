@@ -10,8 +10,9 @@ use crate::bat::{Bat, Guard};
 use crate::bomb::BombKind;
 use crate::dice::Dice;
 use crate::enemy::Condition;
-use crate::game::Game;
+use crate::game::{Game, Outcome};
 use crate::geometry::{CELL_SIZE, Cell, Position, ROWS};
+use crate::keys::Keys;
 use crate::tuberculoz::Tuberculoz;
 
 /// The dying fall through the floors.
@@ -20,6 +21,9 @@ const FRAMES_PER_CELL_OF_FALL: f64 = 3.0;
 const POINT_OF_NO_RETURN: f64 = ROWS as f64 * CELL_SIZE;
 /// As long as the fuse of a classic bomb.
 const FRAMES_FORESEEN: usize = 57;
+const FRAMES_OF_A_FUSE: f64 = FRAMES_FORESEEN as f64;
+/// The length of a walk is only an estimate.
+const FRAMES_OF_A_LATE_RETURN: f64 = 10.0;
 const OTHER_ROLLS: u32 = 0x5bd1_e995;
 const ROLL_FOR_THE_RAYS: u32 = 0x1b56_c4e9;
 const CYCLES_PER_FRAME: f64 = 0.8;
@@ -27,6 +31,8 @@ const CYCLES_PER_FRAME: f64 = 0.8;
 const DEATH_OF_TUBERCULOZ: f64 = 400.0;
 /// The bat cannot be hurt again before that.
 const FRAMES_BETWEEN_TWO_WOUNDS: f64 = 120.0;
+/// More than any work: setting an ambush off is always progress.
+const AFTER_AN_AMBUSH: f64 = 5000.0;
 const FATAL: f64 = 1000.0;
 
 /// How many frames each thing left to do seems to take.
@@ -111,8 +117,15 @@ impl Taste {
 
     pub fn frames_to_go(&self, game: &Game, paths: &Paths) -> f64 {
         let igor = game.igor_position();
+        let paths = paths.as_it_is_now(game.level());
+        if let Some(way) = paths.frames_to_the_ambush(igor.cell(), game.level()) {
+            return AFTER_AN_AMBUSH + way;
+        }
         if let Some(boss) = game.tuberculoz() {
             return self.frames_to_defeat(boss, game, paths);
+        }
+        if let Some(way) = paths.frames_to_the_prison(igor.cell()) {
+            return self.frames_to_free_the_fruits(way, game, paths);
         }
         let work = self.frames_of_work(game, paths);
         let enemies = game.enemies().iter().filter_map(|enemy| Some((enemy.condition(), enemy.position()?)));
@@ -192,6 +205,17 @@ impl Taste {
         work + game.bat().map_or(0.0, |bat| self.frames_to_kill_the_bat(bat, igor, game, paths))
     }
 
+    /// The bomb has to explode over there while Igor is already in front of the elevator.
+    fn frames_to_free_the_fruits(&self, way: f64, game: &Game, paths: &Paths) -> f64 {
+        let return_trip = paths.frames_to_leave(game.igor_position().cell());
+        match frames_before_the_fruits_are_free(game) {
+            Some(frames) if return_trip <= frames + FRAMES_OF_A_LATE_RETURN => {
+                frames + return_trip * self.part_of_the_walk
+            }
+            _ => FRAMES_OF_A_FUSE + self.frames_to_freeze + self.frames_to_push + way + return_trip,
+        }
+    }
+
     /// Only the oranges can hurt it, once frozen. Igor then has to wait in front of the door.
     fn frames_to_defeat(&self, boss: &Tuberculoz, game: &Game, paths: &Paths) -> f64 {
         let igor = game.igor_position().cell();
@@ -269,6 +293,20 @@ impl Taste {
             .map(|threat| paths.frames_to_walk(threat, enemy.cell()));
         frames.fold(f64::INFINITY, f64::min)
     }
+}
+
+/// Whatever Igor does from now on.
+fn frames_before_the_fruits_are_free(game: &Game) -> Option<f64> {
+    let mut later = game.clone();
+    let mut frames = 0;
+    while !later.has_called_the_elevator() {
+        if later.bombs().is_empty() || later.outcome() != Outcome::Playing {
+            return None;
+        }
+        later.play(Keys::default());
+        frames += 1;
+    }
+    Some(f64::from(frames))
 }
 
 /// Games in which Igor is at the same place and the enemies are in the same state.

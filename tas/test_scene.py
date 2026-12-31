@@ -103,3 +103,9 @@ def test_the_story_stops_when_igor_leaves_the_level():
     lines = describe([picture(level=11.0), picture(level=11.0)], keys=["L", "L"], level=LEVEL)
 
     assert lines == ["L left"]
+
+
+def test_the_story_goes_on_when_igor_wins_a_life():
+    lines = describe([picture(lives=6.0), picture(lives=7.0), picture(lives=6.0)], keys=["", "", ""], level=LEVEL)
+
+    assert [line.split()[1] for line in lines] == ["dice", "dice", "died"]

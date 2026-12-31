@@ -138,6 +138,10 @@ impl Enemy {
         Enemy::appear_at(spawn.cell.standing_position(), spawn.kind, anger, Birth::AT_THE_START, number, dice)
     }
 
+    pub fn ambushing(number: usize, spawn: EnemySpawn, anger: u32, birth: Birth, dice: &mut Dice) -> Enemy {
+        Enemy::appear_at(spawn.cell.standing_position(), spawn.kind, anger, birth, number, dice)
+    }
+
     fn appear_at(
         position: Position,
         kind: EnemyKind,
@@ -171,6 +175,7 @@ impl Enemy {
             belongs_to_tuberculoz: false,
             is_gone: false,
         };
+        enemy.body.stay_inside_the_borders();
         if habits.flies {
             enemy.take_off();
         }

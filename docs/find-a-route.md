@@ -16,17 +16,19 @@ python tas/chain.py 15 17 40 3 tas/route.json
 
 The levels before 15 keep their route. The real game plays each new one, and the program replaces `tas/route.json` after each level. The levels after 17 are gone from the file: Igor arrives there with other dice, so their old routes are lost. Search them again, or go back with git.
 
-## For the order 15.11.1
+## For an order
 
-Search with 30 rounds and the seed 1:
+Search the order 15.11.1 with 30 rounds and the seed 1:
 
 ```console
-python tas/find_order.py 30 1
+python tas/find_order.py 15.11.1 30 1
 ```
 
 It takes 12 minutes on 4 cores. The program replaces `tas/order_15.11.1.json` if the real game confirms a quicker order, and leaves it alone otherwise. Another seed finds other ways.
 
-Another order needs its own strategy in the search. `fast-game/src/search/order/strawberry_throw.rs` holds the one of this level.
+The order 82.2 is harder to find. From nothing, 300 rounds with the seed 2 do it in 1102 frames, in 10 minutes on 4 cores. But 150 rounds with the seed 1 find none: give it many rounds, and try several seeds.
+
+Another order needs its own strategy in the search. `fast-game/src/search/order/` holds those of these two levels: `strawberry_throw.rs` and `kiwi_throws.rs`.
 
 ## Then
 

@@ -51,7 +51,7 @@ impl Gifts {
             self.treasure = Some(Treasure { birth: stage.next_birth(), life_left: LIFE_OF_THE_TREASURE });
         }
         let letters_due = (self.age_of_the_level / CYCLES_BETWEEN_LETTERS) as u32;
-        if letters_due > self.letters_given && !stage.is_clear() {
+        if letters_due > self.letters_given && stage.can_have_objects() {
             self.letters_given = letters_due;
             stage.dice.skip(ROLLS_OF_A_LETTER);
         }

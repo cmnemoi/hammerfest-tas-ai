@@ -19,12 +19,13 @@ from entrance import NeverEntered, describe_entrance, find_entrance
 from game_files import prepare
 from levels import level_file
 from real_game import Continuation, Hold, Moment, Picture, Played, RealGame
-from run import LevelRoute, Run, keys_of, read_run, write_run
+from run import LAST_LEVEL, LevelRoute, Run, keys_of, level_of, read_run, write_run
 from scene import WATCHED_BETWEEN_LEVELS
 
 ROOT = Path(__file__).resolve().parents[1]
 FIND_ROUTES = ROOT / "fast-game/target/release/find_routes"
 MOST_ROUTES_PLAYED_IN_THE_REAL_GAME = 12
+FRAMES_OF_THE_ELEVATOR = 540
 LONGEST_TRANSITION = 120
 
 type Route = Sequence[Hold]
@@ -109,6 +110,9 @@ class Chain:
             else:
                 self._game.forget(played.end)
 
+        if arrival.level == LAST_LEVEL:
+            return [end_of_the_run(arrival, route, played.end) for route, played in exits]
+
         probes = [Continuation(exit_play.end, [Hold("", LONGEST_TRANSITION)]) for _, exit_play in exits]
         entrances = []
         for (route, exit_play), probe in zip(exits, self._game.play_all(probes), strict=True):
@@ -147,13 +151,19 @@ class Chain:
         ]
 
 
+def end_of_the_run(arrival: Arrival, route: Route, moment: Moment) -> Arrival:
+    """The clock stops when Igor takes the elevator, but the film goes on until he is up."""
+    last = LevelRoute(level=arrival.level, entrance=arrival.entrance, holds=tuple(route), wait=FRAMES_OF_THE_ELEVATOR)
+    return Arrival(LAST_LEVEL + 1, "", moment, arrival.frames + frames_of(route), (*arrival.routes, last))
+
+
 def frames_of(route: Route) -> int:
     return sum(hold.frames for hold in route)
 
 
 def leaves_on_its_last_frame(route: Route, pictures: Sequence[Picture], level: int) -> bool:
     frames = frames_of(route)
-    return pictures[frames - 2]["level"] == level and pictures[frames - 1]["level"] == level + 1
+    return level_of(pictures[frames - 2]) == level and level_of(pictures[frames - 1]) == level + 1
 
 
 def read_routes(text: str) -> list[list[Hold]]:

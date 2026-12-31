@@ -84,8 +84,8 @@ def test_the_movie_in_the_repository_is_the_one_of_the_current_route(route, tmp_
     assert files_of(movie_of(route)) == files_of(tmp_path / "run.ltm")
 
 
-def test_the_order_has_its_movie():
-    assert [movie_of(route).name for route in ROUTES] == ["route.ltm", "order_15.11.1.ltm"]
+def test_each_order_has_its_movie():
+    assert [movie_of(route).name for route in ROUTES] == ["route.ltm", "order_15.11.1.ltm", "order_82.2.ltm"]
 
 
 def test_the_same_run_always_gives_the_same_file(tmp_path):

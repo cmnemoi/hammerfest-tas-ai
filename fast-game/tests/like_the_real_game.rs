@@ -160,8 +160,33 @@ fn one_strawberry_knocks_three_litchis_into_the_void() {
 }
 
 #[test]
+fn a_frozen_kiwi_knocks_litchis_above_a_hole_as_in_the_order_82_2() {
+    replay_of("the_order_82_2").is_exactly_like_the_real_game();
+}
+
+#[test]
 fn enemies_die_when_they_touch_a_spear() {
     replay_of("an_enemy_dying_on_a_spear").is_exactly_like_the_real_game();
+}
+
+#[test]
+fn a_bomb_key_held_since_the_previous_level_does_nothing_until_igor_releases_it() {
+    replay_of("the_bomb_key_locked_since_the_previous_level").is_exactly_like_the_real_game();
+}
+
+#[test]
+fn an_object_given_by_the_script_of_a_level_rolls_dice() {
+    replay_of("objects_given_by_the_script_of_a_level").is_exactly_like_the_real_game();
+}
+
+#[test]
+fn an_enemy_born_against_the_border_is_put_back_inside() {
+    replay_of("a_whale_born_against_the_border").is_exactly_like_the_real_game();
+}
+
+#[test]
+fn enemies_come_out_when_igor_passes_under_two_torches() {
+    replay_of("an_ambush_under_two_torches").is_exactly_like_the_real_game();
 }
 
 #[test]

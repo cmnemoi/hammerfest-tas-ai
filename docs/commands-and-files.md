@@ -14,7 +14,7 @@
 | `mise run play RUN...` | Plays runs in the real game | ✓ |
 | `mise run film RUN...` | Writes the libTAS movies of runs, films them with their sound, and compares the films with the real game | ✓ |
 
-`RUN` is `speedrun` or `order_15.11.1`. Each script of `tas/` and `video/` tells its arguments at the top of its file.
+`RUN` is `speedrun`, `order_15.11.1` or `order_82.2`. Each script of `tas/` and `video/` tells its arguments at the top of its file.
 
 ## Files
 
@@ -25,7 +25,7 @@
 | `fast-game/tests/recordings/` | Games of the real one, frame by frame |
 | `tas/` | The programs that link the two, and the routes |
 | `tas/route.json`, `tas/route.ltm` | The speedrun, and its libTAS movie |
-| `tas/order_15.11.1.json`, `tas/order_15.11.1.ltm` | The order, and its libTAS movie |
+| `tas/order_NAME.json`, `tas/order_NAME.ltm` | An order, and its libTAS movie |
 | `analysis/levels/`, `analysis/stats.json` | What we measured in the video of the record |
 | `analysis/plans/` | A plan per level. The search does not follow them |
 | `video/` | The films, and the scripts that read the video of the record |

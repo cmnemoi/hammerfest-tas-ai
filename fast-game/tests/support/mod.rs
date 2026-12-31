@@ -3,8 +3,8 @@
 mod recording;
 
 use fast_game::{
-    BombKind, Condition, Direction, Enemy, Entrance, Game, Guard, Keys, Level, Options, Outcome, Position,
-    Shaking, Tuberculoz, Velocity,
+    BombKind, Condition, Direction, Enemy, Entrance, Game, Guard, Keys, Level, LockedKeys, Options, Outcome,
+    Position, Shaking, Tuberculoz, Velocity,
 };
 use recording::{Frame, Recording, Sighting};
 use std::fmt::Debug;
@@ -214,6 +214,7 @@ fn some_entrance() -> Entrance {
         rolls_for_the_items: 0,
         shaking: Shaking { left: 0.0, power: 0.0, total: 0.0 },
         bombs: BombKind::Classic,
+        locked_keys: LockedKeys { bomb: false, down: false },
         has_the_bat: false,
         has_tuberculoz: false,
     }

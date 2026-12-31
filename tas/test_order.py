@@ -3,12 +3,14 @@
 import pytest
 from entrance import Entrance
 from order import (
-    LEVEL,
+    ORDERS,
     Death,
     OrderMissed,
     check_order,
     describe_entrance_of_the_order,
 )
+
+ORDER = ORDERS["15.11.1"]
 
 
 def test_the_entrance_tells_the_fast_game_that_there_is_no_object_and_how_many_lives_igor_has():
@@ -25,16 +27,18 @@ def test_the_entrance_tells_the_fast_game_that_there_is_no_object_and_how_many_l
         "shake_left": None,
         "shake_power": None,
         "shake_total": None,
+        "is_bomb_key_locked": None,
+        "is_down_key_locked": None,
         "lives": 12.0,
     }
 
-    entrance = describe_entrance_of_the_order(Entrance(LEVEL, 67, before, before))
+    entrance = describe_entrance_of_the_order(ORDER, Entrance(ORDER.level, 67, before, before))
 
     assert entrance.startswith("level 15.11.1 options boost,noeffect igor 150.0 -201.0 ")
     assert entrance.endswith(" letters 0 rolls 0 shake 0.0 0.0 0.0 lives 12")
 
 
-def played(*order, lives=12, score=0, level=LEVEL):
+def played(*order, lives=12, score=0, level=ORDER.level):
     left = {f"to_kill_{place}": order[place] if place < len(order) else None for place in range(4)}
     return {"level": level, "lives": lives, "score": score, **left}
 
@@ -45,14 +49,14 @@ CRYSTAL_TAKEN = played(score=40_000)
 def test_the_order_is_done_when_the_enemies_die_in_turn_and_igor_takes_the_crystal():
     pictures = [played(2, 3, 4), played(3, 4), played(3, 4), played(4), played(), CRYSTAL_TAKEN]
 
-    done = check_order(pictures)
+    done = check_order(ORDER, pictures)
 
     assert done.deaths == [Death(2, frame=1), Death(3, frame=3), Death(4, frame=4)]
     assert done.frames_until_the_crystal == 5
 
 
 def test_enemies_can_die_at_the_same_frame():
-    done = check_order([played(2, 3), played(), CRYSTAL_TAKEN])
+    done = check_order(ORDER, [played(2, 3), played(), CRYSTAL_TAKEN])
 
     assert done.deaths == [Death(2, frame=1), Death(3, frame=1)]
 
@@ -60,31 +64,35 @@ def test_enemies_can_die_at_the_same_frame():
 def test_the_frames_count_from_the_arrival_in_the_level():
     falling_into_the_level = played()
 
-    done = check_order([played(level=25), falling_into_the_level, played(2), played(2), played(), CRYSTAL_TAKEN])
+    done = check_order(ORDER, [played(level=25), falling_into_the_level, played(2), played(2), played(), CRYSTAL_TAKEN])
 
     assert done.deaths == [Death(2, frame=2)]
 
 
 def test_a_level_put_back_to_its_beginning_is_not_a_success():
     with pytest.raises(OrderMissed, match="beginning"):
-        check_order([played(2, 3), played(3), played(2, 3), played(), CRYSTAL_TAKEN])
+        check_order(ORDER, [played(2, 3), played(3), played(2, 3), played(), CRYSTAL_TAKEN])
 
 
 def test_the_order_must_have_begun():
     with pytest.raises(OrderMissed, match="never reaches"):
-        check_order([played(level=25)])
+        check_order(ORDER, [played(level=25)])
 
 
 def test_igor_must_not_die():
     with pytest.raises(OrderMissed, match="dies at frame 1"):
-        check_order([played(2), played(2, lives=11), played(lives=11), played(lives=11, score=40_000)])
+        check_order(ORDER, [played(2), played(2, lives=11), played(lives=11), played(lives=11, score=40_000)])
 
 
 def test_an_enemy_left_is_told():
     with pytest.raises(OrderMissed, match="enemies 3, 4"):
-        check_order([played(2, 3, 4), played(3, 4)])
+        check_order(ORDER, [played(2, 3, 4), played(3, 4)])
 
 
 def test_igor_must_take_the_crystal():
     with pytest.raises(OrderMissed, match="crystal"):
-        check_order([played(2), played(), played()])
+        check_order(ORDER, [played(2), played(), played()])
+
+
+def test_five_enemies_make_a_larger_crystal():
+    assert ORDERS["82.2"].points_of_the_crystal == 62_500

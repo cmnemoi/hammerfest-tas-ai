@@ -66,3 +66,17 @@ def test_the_warp_to_level_10_moves_igor():
 )
 def test_the_first_frames_of_some_holds(frames, first_ones):
     assert first_frames([Hold("L", 2), Hold("R", 3)], frames) == first_ones
+
+
+def test_the_run_ends_when_igor_takes_the_elevator_of_the_last_level():
+    level_103 = LevelRoute(level=103, entrance="", holds=(Hold("L", 3),), wait=0)
+    pictures = [igor_in(103), igor_in(103), igor_in(103) | {"cycles_before_the_credits": 448.0}]
+
+    check_run([level_103], pictures)
+
+
+def test_tuberculoz_opens_a_door_that_moves_igor():
+    level_101 = LevelRoute(level=101, entrance="", holds=(Hold("L", 2),), wait=1)
+    pictures = [igor_in(101, x=110.0), igor_in(102, x=110.0), igor_in(102, x=250.0)]
+
+    check_run([level_101], pictures)

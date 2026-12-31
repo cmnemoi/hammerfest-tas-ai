@@ -1,14 +1,14 @@
 # Play a run in libTAS, or improve it
 
-Take the movie of a run in the [last release](https://github.com/cmnemoi/hammerfest-tas-ai/releases/latest): `speedrun.ltm` or `order_15.11.1.ltm`. You do not need to install this project.
+Take the movie of a run in the [last release](https://github.com/cmnemoi/hammerfest-tas-ai/releases/latest): `speedrun.ltm`, `order_15.11.1.ltm` or `order_82.2.ltm`. You do not need to install this project.
 
-You need [libTAS 1.4.8](https://github.com/clementgallet/libTAS/releases/tag/v1.4.8) and [Ruffle 0.8.0](https://github.com/ruffle-rs/ruffle/releases/tag/v0.8.0). With Ruffle 0.6.0, the order fails.
+You need [libTAS 1.4.8](https://github.com/clementgallet/libTAS/releases/tag/v1.4.8) and [Ruffle 0.8.0](https://github.com/ruffle-rs/ruffle/releases/tag/v0.8.0). With Ruffle 0.6.0, the orders fail.
 
 You launch the game with [hammerfest-tas](https://github.com/cmnemoi/hammerfest-tas).
 
 ## 1. Give the game the right clock
 
-The dice of the game take their seed from the clock that libTAS has at the launch. Both movies need the same one:
+The dice of the game take their seed from the clock that libTAS has at the launch. All the movies need the same one:
 
 ```toml
 clock = 2026-10-04T19:33:38.901Z
@@ -19,9 +19,9 @@ Write it in the preset that you launch. The clock written in the movie does not 
 | Movie | Contrée | Options |
 |---|---|---|
 | `speedrun.ltm` | `hammerfest-deluxe` | `nightmare`, `boost`, `noeffect` |
-| `order_15.11.1.ltm` | `derniers-ordres` | `boost` |
+| `order_15.11.1.ltm`, `order_82.2.ltm` | `derniers-ordres` | `boost` |
 
-The preset `order-15.11.1` of `hammerfest-tas` has everything that the order needs.
+The presets `order-15.11.1` and `order-82.2` of `hammerfest-tas` have everything that the orders need.
 
 ## 2. Launch the game
 

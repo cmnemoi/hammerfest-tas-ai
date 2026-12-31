@@ -6,10 +6,10 @@ You need `mise run setup`, and these programs:
 - `ffmpeg` and `Xvfb`
 - a Vulkan driver. On Debian and Ubuntu, `mesa-vulkan-drivers` works without a graphics card.
 
-Then film the speedrun, the order, or both:
+Then film one or several runs:
 
 ```console
-mise run film speedrun order_15.11.1
+mise run film speedrun order_15.11.1 order_82.2
 ```
 
 For each run, `build/films/` receives the film (`.mp4`) and the libTAS movie (`.ltm`). The command also writes the movie next to the route, in `tas/`: commit it with the route.

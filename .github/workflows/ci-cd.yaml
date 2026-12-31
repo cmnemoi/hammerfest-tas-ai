@@ -63,6 +63,8 @@ jobs:
             route: tas/route
           - run: order_15.11.1
             route: tas/order_15.11.1
+          - run: order_82.2
+            route: tas/order_82.2
     env:
       RUN: ${{ matrix.run }}
       LIBTAS_VERSION: 1.4.8

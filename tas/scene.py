@@ -35,6 +35,7 @@ def _bomb(place: int) -> dict[str, str]:
 WATCHED_BETWEEN_LEVELS = {
     "level": f"{GAME}::world::currentId",
     "is_locked": f"{GAME}::fl_lock",
+    "cycles_before_the_credits": f"{GAME}::endModeTimer",
     "igor_x": f"{IGOR}::x",
     "igor_y": f"{IGOR}::y",
     "igor_speed_x": f"{IGOR}::dx",
@@ -42,6 +43,8 @@ WATCHED_BETWEEN_LEVELS = {
     "igor_direction": f"{IGOR}::dir",
     "igor_fall_start": f"{IGOR}::fallStart",
     "igor_shield": f"{IGOR}::shieldTimer",
+    "is_bomb_key_locked": f"{IGOR}::ctrl::keyLocks::32",
+    "is_down_key_locked": f"{IGOR}::ctrl::keyLocks::40",
     "cycles_per_frame": "#0::#0::Timer::tmod",
     "best_combo": f"{GAME}::statsMan::stats::0::current",
     "shake_left": f"{GAME}::shakeTimer",
@@ -69,14 +72,16 @@ def describe(pictures: Sequence[Picture], *, keys: Sequence[str], level: int) ->
     """One line per frame, until Igor dies or leaves the level."""
     enemy_numbers: list[Value] = []
     lines = []
+    lives = pictures[0]["lives"]
     for picture, held in zip(pictures, keys, strict=True):
         story = held or "-"
         numbers = [picture[f"enemy_{place}_number"] for place in range(MOST_ENEMIES)]
         enemy_numbers += [number for number in numbers if number and number not in enemy_numbers]
         if picture["level"] != level:
             return [*lines, f"{story} left"]
-        if picture["igor_is_dying"] or picture["lives"] != pictures[0]["lives"]:
+        if picture["igor_is_dying"] or _has_lost_a_life(picture, lives):
             return [*lines, f"{story} died"]
+        lives = picture["lives"]
         lines.append(
             " ".join(
                 [
@@ -89,6 +94,11 @@ def describe(pictures: Sequence[Picture], *, keys: Sequence[str], level: int) ->
             )
         )
     return lines
+
+
+def _has_lost_a_life(picture: Picture, lives: Value) -> bool:
+    """His points can also give him one."""
+    return (picture["lives"] or 0) < (lives or 0)
 
 
 def _describe_igor(picture: Picture) -> list[str]:

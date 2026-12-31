@@ -32,8 +32,16 @@ pub struct Entrance {
     pub rolls_for_the_items: usize,
     pub shaking: Shaking,
     pub bombs: BombKind,
+    pub locked_keys: LockedKeys,
     pub has_the_bat: bool,
     pub has_tuberculoz: bool,
+}
+
+/// Keys that Igor was still holding when he left the previous level: they do nothing until he releases them.
+#[derive(Clone, Copy, Debug)]
+pub struct LockedKeys {
+    pub bomb: bool,
+    pub down: bool,
 }
 
 /// The first line of the recordings:
@@ -69,6 +77,7 @@ impl FromStr for Entrance {
             rolls_for_the_items: rolls as usize,
             shaking: Shaking { left, power, total },
             bombs: read_bombs(text)?,
+            locked_keys: read_locked_keys(text),
             has_the_bat: numbers_after("level", text) == Ok([f64::from(bat::LEVEL)]),
             has_tuberculoz: numbers_after("level", text) == Ok([f64::from(tuberculoz::LEVEL)]),
         })
@@ -92,6 +101,12 @@ fn read_bombs(text: &str) -> Result<BombKind, UnreadableEntrance> {
         "green" => Ok(BombKind::Green),
         _ => Err(UnreadableEntrance::Unreadable("bombs")),
     }
+}
+
+/// No key is locked unless the entrance says otherwise.
+fn read_locked_keys(text: &str) -> LockedKeys {
+    let symbols = words_after("locked_keys", text).map_or("", |[symbols]| symbols);
+    LockedKeys { bomb: symbols.contains('S'), down: symbols.contains('D') }
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]

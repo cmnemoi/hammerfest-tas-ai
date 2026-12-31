@@ -1,11 +1,12 @@
 from dataclasses import dataclass, field
 
 import pytest
-from chain import Arrival, Chain, RouteRefusedByTheRealGame, arrive_after, read_routes
+from chain import FRAMES_OF_THE_ELEVATOR, Arrival, Chain, RouteRefusedByTheRealGame, arrive_after, read_routes
 from real_game import Hold, Played
 from run import LevelRoute
 
 OPTIONS = ("nightmare", "boost")
+KEYS_RELEASED = {"is_bomb_key_locked": False, "is_down_key_locked": False}
 
 
 @dataclass(eq=False)
@@ -58,7 +59,11 @@ def picture(*, level, is_locked):
         "best_combo",
     ]
     shaking = ["shake_left", "shake_power", "shake_total"]
-    return dict.fromkeys([*numbers, *shaking, "cycles_per_frame", "dice"], 0) | {"level": level, "is_locked": is_locked}
+    return dict.fromkeys([*numbers, *shaking, "cycles_per_frame", "dice"], 0) | {
+        "level": level,
+        "is_locked": is_locked,
+        **KEYS_RELEASED,
+    }
 
 
 def test_a_route_is_read_with_its_holds():
@@ -151,3 +156,21 @@ def test_the_next_route_is_played_when_the_quickest_one_is_refused():
     end = chain.play_until(11, [start])[0]
 
     assert end.routes[0].holds == (Hold("R", 5),)
+
+
+class LastLevel(FakeRealGame):
+    """The elevator comes after 5 frames, and nothing follows."""
+
+    def _play(self, start, frames):
+        still_there = picture(level=103, is_locked=False)
+        pictures = [still_there | {"cycles_before_the_credits": 448 * (frame >= 5)} for frame in range(1, frames + 1)]
+        return Played(pictures, FakeMoment(103))
+
+
+def test_the_chain_ends_in_the_elevator_of_the_last_level():
+    chain = Chain(LastLevel(), lambda level, entrance: [[Hold("L", 5)]], options=OPTIONS, arrivals_kept=1)
+    start = Arrival(level=103, entrance="level 103 …", moment=FakeMoment(103), frames=100, routes=())
+
+    end = chain.play_until(104, [start])[0]
+
+    assert (end.frames, end.routes[0].wait) == (100 + 5, FRAMES_OF_THE_ELEVATOR)
