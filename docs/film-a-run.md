@@ -9,7 +9,7 @@ You need `mise run setup`, and these programs:
 Then film one or several runs:
 
 ```console
-mise run film speedrun order_15.11.1 order_82.2
+mise run film speedrun order_15.11.1 order_82.2 order_54.6
 ```
 
 For each run, `build/films/` receives the film (`.mp4`) and the libTAS movie (`.ltm`). The command also writes the movie next to the route, in `tas/`: commit it with the route.

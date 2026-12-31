@@ -14,7 +14,7 @@
 | `mise run play RUN...` | Plays runs in the real game | ✓ |
 | `mise run film RUN...` | Writes the libTAS movies of runs, films them with their sound, and compares the films with the real game | ✓ |
 
-`RUN` is `speedrun`, `order_15.11.1` or `order_82.2`. Each script of `tas/` and `video/` tells its arguments at the top of its file.
+`RUN` is `speedrun`, `order_15.11.1`, `order_82.2` or `order_54.6`. Each script of `tas/` and `video/` tells its arguments at the top of its file.
 
 ## Files
 

@@ -28,7 +28,9 @@ It takes 12 minutes on 4 cores. The program replaces `tas/order_15.11.1.json` if
 
 The order 82.2 is harder to find. From nothing, 300 rounds with the seed 2 do it in 1102 frames, in 10 minutes on 4 cores. But 150 rounds with the seed 1 find none: give it many rounds, and try several seeds.
 
-Another order needs its own strategy in the search. `fast-game/src/search/order/` holds those of these two levels: `strawberry_throw.rs` and `kiwi_throws.rs`.
+For the order 54.6, 60 rounds with the seed 2 do it in 1427 frames, in 4 minutes on 4 cores.
+
+Another order needs its own strategy in the search. `fast-game/src/search/order/` holds those of these three levels: `strawberry_throw.rs`, `kiwi_throws.rs` and `black_bombs.rs`.
 
 ## Then
 
