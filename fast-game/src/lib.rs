@@ -49,7 +49,7 @@ pub use level::{EnemyKind, EnemySpawn, Level, LevelError, Ray, Tile};
 pub use options::{Options, RefusedOptions};
 pub use search::{
     Effort, Heuristics, KnownOrder, OrderEffort, Route, UnknownOrder, find_order_routes, find_routes,
-    find_routes_within,
+    find_routes_within, finish_otherwise,
 };
 pub use shaking::Shaking;
 pub use tuberculoz::Tuberculoz;
