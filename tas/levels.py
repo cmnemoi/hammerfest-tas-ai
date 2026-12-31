@@ -2,6 +2,8 @@
 
 import re
 from collections import Counter
+from collections.abc import Sequence
+from dataclasses import dataclass
 from itertools import pairwise
 from pathlib import Path
 
@@ -15,9 +17,8 @@ type Level = int | str
 CAVE_OF_NAUSEA: Level = "97.0"
 LAST_LEVEL: Level = 103
 END_OF_THE_RUN: Level = 104
-ITINERARY: tuple[Level, ...] = (0, *range(10, 98), CAVE_OF_NAUSEA, *range(99, 105))
-"""A warp leads from level 0 to level 10, and the cave of nausea replaces level 98."""
-LEVELS_LEFT_BY_A_PORTAL: tuple[Level, ...] = (97, CAVE_OF_NAUSEA)
+BOSS_LEVELS = (*range(30, 101, 10), 101)
+"""No umbrella goes past them."""
 
 CELL_SIZE = 20
 MAIN_DIMENSION = 0
@@ -53,12 +54,48 @@ def place_in_the_game(level: Level) -> tuple[int, int]:
     return places.get(level) or (MAIN_DIMENSION, int(level))
 
 
+@dataclass(frozen=True)
+class Itinerary:
+    """The levels that a run plays, and how Igor leaves those that he does not leave by the bottom."""
+
+    levels: tuple[Level, ...]
+    left_by_a_portal: tuple[Level, ...] = ()
+    left_with_an_umbrella: tuple[int, ...] = ()
+
+    def after(self, level: Level) -> Level:
+        return dict(pairwise(self.levels))[level]
+
+    def before(self, level: Level) -> tuple[Level, ...]:
+        return self.levels[: self.levels.index(level)]
+
+    def levels_to_skip_from(self, level: Level) -> tuple[int, ...]:
+        """What the umbrella of this level must do: several of them may lead to the same boss."""
+        if level not in self.left_with_an_umbrella:
+            return ()
+        next_boss = min(boss for boss in BOSS_LEVELS if boss > int(level))
+        return tuple(
+            skipped for skipped in LEVELS_SKIPPED_BY_UMBRELLAS if min(level + skipped, next_boss) == self.after(level)
+        )
+
+
+LEVELS_SKIPPED_BY_UMBRELLAS = (1, 2, 3)
+"""By the red, the blue and the green ones."""
+WITHOUT_OBJECTS = Itinerary((0, *range(10, 98), CAVE_OF_NAUSEA, *range(99, 105)), (97, CAVE_OF_NAUSEA))
+"""A warp leads from level 0 to level 10, and the cave of nausea replaces level 98."""
+_FROM_UMBRELLA_TO_UMBRELLA = (*range(10, 30, 3), *(ten + unit for ten in range(30, 100, 10) for unit in (1, 4, 7)))
+WITH_UMBRELLAS = Itinerary(
+    (0, *sorted({*_FROM_UMBRELLA_TO_UMBRELLA, *BOSS_LEVELS}), *range(102, 105)),
+    left_with_an_umbrella=_FROM_UMBRELLA_TO_UMBRELLA,
+)
+"""Green umbrellas from boss to boss: the bosses have no place for objects."""
+
+
+def itinerary_of(options: Sequence[str]) -> Itinerary:
+    return WITHOUT_OBJECTS if "noeffect" in options else WITH_UMBRELLAS
+
+
 def level_after(level: Level) -> Level:
-    return dict(pairwise(ITINERARY))[level]
-
-
-def levels_before(level: Level) -> tuple[Level, ...]:
-    return ITINERARY[: ITINERARY.index(level)]
+    return WITHOUT_OBJECTS.after(level)
 
 
 def level_of(picture: Picture) -> Level | None:

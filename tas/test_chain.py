@@ -2,10 +2,11 @@ from dataclasses import dataclass, field, replace
 
 import pytest
 from chain import FRAMES_OF_THE_ELEVATOR, Arrival, Chain, RouteRefusedByTheRealGame, arrive_after, read_routes
+from levels import WITH_UMBRELLAS
 from real_game import Hold, Played
 from run import LevelRoute
 
-OPTIONS = ("nightmare", "boost")
+OPTIONS = ("nightmare", "boost", "noeffect")
 KEYS_RELEASED = {"is_bomb_key_locked": False, "is_down_key_locked": False}
 
 
@@ -282,3 +283,27 @@ def test_another_end_that_is_wrong_changes_nothing():
     [end], _, _ = play_two_levels(finish_otherwise=lambda route: [[Hold("R", route.frames + 1)]])
 
     assert end.routes[0].holds == (Hold("", 9),)
+
+
+class Umbrella(FakeRealGame):
+    """It takes Igor three levels further."""
+
+    def _play(self, start, frames):
+        now = range(start.frame + 1, start.frame + frames + 1)
+        pictures = [picture(level=10 if frame < 5 else 13, is_locked=5 <= frame <= 8) for frame in now]
+        return Played(pictures, FakeMoment(13, start.frame + frames))
+
+
+def test_an_umbrella_leads_three_levels_further():
+    chain = Chain(
+        Umbrella(),
+        lambda level, entrance: [[Hold("L", 5)]],
+        options=("nightmare", "boost"),
+        arrivals_kept=1,
+        itinerary=WITH_UMBRELLAS,
+    )
+    start = Arrival(level=10, entrance="", moment=FakeMoment(10), frames=0, routes=())
+
+    end = chain.play_until(13, [start])[0]
+
+    assert (end.level, end.frames) == (13, 8)
