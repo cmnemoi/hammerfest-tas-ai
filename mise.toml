@@ -44,17 +44,12 @@ run = "cargo test"
 description = "Run every check of the CI"
 depends = ["lint", "test:python", "test:fast-game"]
 
-[tasks."play:speedrun"]
-description = "Play the speedrun in one go in the real game (needs setup)"
+[tasks.play]
+description = "Play runs in the real game: mise run play speedrun order_15.11.1 (needs setup)"
 dir = "{{config_root}}"
-run = "uv run --locked python tas/run.py"
-
-[tasks."play:order"]
-description = "Play the order 15.11.1 in the real game (needs setup)"
-dir = "{{config_root}}"
-run = "uv run --locked python tas/order.py"
+run = "uv run --locked python tas/play.py"
 
 [tasks.film]
-description = "Write the libTAS movie and film it with its sound: mise run film speedrun order"
+description = "Write the libTAS movie of runs and film them with their sound: mise run film speedrun order_15.11.1 (needs setup)"
 dir = "{{config_root}}"
 run = "uv run --locked python video/film_with_sound.py"

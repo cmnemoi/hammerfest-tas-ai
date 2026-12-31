@@ -1,6 +1,6 @@
 # How the order 15.11.1 is done
 
-The level comes from [Les derniers ordres](https://gitlab.com/eternalfest/games/derniers-ordres). Inside the game, it is level 26 of dimension 1. `mise run play:order` plays it from the menu.
+The level comes from [Les derniers ordres](https://gitlab.com/eternalfest/games/derniers-ordres). Inside the game, it is level 26 of dimension 1. `mise run play order_15.11.1` plays it from the menu.
 
 ## Goal
 
@@ -26,7 +26,7 @@ Read in [hammerfest-haxe](https://gitlab.com/eternalfest/hammerfest-haxe), and s
 
 ## The route
 
-`tas/order_15.11.1.json` holds the keys. Played in one go from the menu in the real game (`mise run play:order`),
+`tas/order_15.11.1.json` holds the keys. Played in one go from the menu in the real game (`mise run play order_15.11.1`),
 with the option `boost`, frames counted from the moment the level becomes playable:
 
 | Frame | What happens |

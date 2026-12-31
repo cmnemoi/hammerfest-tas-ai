@@ -2,7 +2,6 @@ import urllib.request
 
 import pytest
 from film_with_sound import (
-    FILMS,
     FilmingFailed,
     check_that_the_run_went_well,
     compared_frames,
@@ -11,7 +10,9 @@ from film_with_sound import (
     mp4_without_the_menu,
     served,
     settings_of_libtas,
+    waiting_script,
 )
+from libtas_movie import FRAMES_BEFORE_THE_CLICK
 from PIL import Image
 from real_game import Hold
 from run import LevelRoute, Run
@@ -46,6 +47,15 @@ def test_libtas_asks_nothing_at_its_first_launch(tmp_path):
     assert "allow_downloads=0" in (tmp_path / ".config/libTAS/libTAS.ini").read_text()
 
 
+def test_libtas_lets_the_server_answer_after_the_click_on_play(tmp_path):
+    settings_of_libtas(tmp_path)
+
+    script = waiting_script(tmp_path).read_text()
+
+    assert f"frame >= {FRAMES_BEFORE_THE_CLICK}" in script
+    assert "runtime.sleepMS" in script
+
+
 def test_the_film_is_the_part_recorded_once_the_window_has_its_size(tmp_path):
     (tmp_path / "part.mkv").write_bytes(b"short")
     (tmp_path / "part_1.mkv").write_bytes(b"much longer")
@@ -63,10 +73,6 @@ def test_the_film_starts_with_the_run_and_not_with_the_menu(tmp_path):
 
     assert command[command.index("-sseof") + 1] == "-3.0"
     assert command.index("-sseof") < command.index("-i")
-
-
-def test_the_speedrun_and_the_order_can_be_filmed():
-    assert set(FILMS) == {"speedrun", "order"}
 
 
 def picture(color, *, corner=None):

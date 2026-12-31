@@ -1,8 +1,8 @@
-"""Films the run of tas/route.json in the real game, at its own speed, or an order of Les derniers ordres.
+"""Films a run of the project in the real game, at its own speed and without sound.
 
 It needs a Vulkan driver: a software one works, set VK_ICD_FILENAMES to its json file.
 
-Usage: film_run.py VIDEO.mp4 [--order]
+Usage: film_run.py VIDEO.mp4 RUN
 """
 
 import argparse
@@ -14,10 +14,10 @@ from functools import partial
 from itertools import pairwise
 from pathlib import Path
 
-import order
-from game_files import DERNIERS_ORDRES, HAMMERFEST_DELUXE, Contree, prepare
+from game_files import Contree, prepare
+from play import RUNS
 from real_game import FRAMES_AFTER_THE_CLICK, FRAMES_BEFORE_THE_MENU, SIMULATOR, Hold
-from run import ROUTE, Run, keys_of, read_run
+from run import Run, keys_of, read_run
 
 FRAMES_PER_SECOND = 40
 FILMED_AT_ONCE = 4
@@ -79,10 +79,10 @@ def encode(pictures: Path, video: Path) -> None:
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("video", type=Path)
-    parser.add_argument("--order", action="store_true", help="film the order 15.11.1 instead of the run")
+    parser.add_argument("run", choices=RUNS)
     chosen = parser.parse_args()
-    route, contree = (order.ROUTE, DERNIERS_ORDRES) if chosen.order else (ROUTE, HAMMERFEST_DELUXE)
-    film(chosen.video.resolve(), route, contree)
+    kept = RUNS[chosen.run]
+    film(chosen.video.resolve(), kept.route, kept.contree)
 
 
 if __name__ == "__main__":

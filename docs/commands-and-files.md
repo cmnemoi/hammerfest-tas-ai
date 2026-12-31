@@ -11,11 +11,10 @@
 | `mise run format` | Formats the code, and fixes what ruff can fix | |
 | `mise run test:python` | Tests the Python code and checks the plans of the levels | |
 | `mise run test:fast-game` | Compares the fast game with recordings of the real one | |
-| `mise run play:speedrun` | Plays the speedrun in the real game | ✓ |
-| `mise run play:order` | Plays the order 15.11.1 in the real game | ✓ |
-| `mise run film speedrun order` | Writes the libTAS movies, films them with their sound, and compares the films with the real game | ✓ |
+| `mise run play RUN...` | Plays runs in the real game | ✓ |
+| `mise run film RUN...` | Writes the libTAS movies of runs, films them with their sound, and compares the films with the real game | ✓ |
 
-Each script of `tas/` and `video/` tells its arguments at the top of its file.
+`RUN` is `speedrun` or `order_15.11.1`. Each script of `tas/` and `video/` tells its arguments at the top of its file.
 
 ## Files
 

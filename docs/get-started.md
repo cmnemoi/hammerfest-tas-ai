@@ -19,7 +19,7 @@ mise run setup
 ## 2. Play the speedrun
 
 ```console
-mise run play:speedrun
+mise run play speedrun
 ```
 
 The game plays without a window, faster than its normal speed. You see one line per level:
@@ -35,7 +35,7 @@ A second of the game is 40 frames. The command fails if Igor leaves a level at a
 ## 3. Play the order
 
 ```console
-mise run play:order
+mise run play order_15.11.1
 ```
 
 ```text

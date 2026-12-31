@@ -9,7 +9,7 @@ You need `mise run setup`, and these programs:
 Then film the speedrun, the order, or both:
 
 ```console
-mise run film speedrun order
+mise run film speedrun order_15.11.1
 ```
 
 For each run, `build/films/` receives the film (`.mp4`) and the libTAS movie (`.ltm`). The command also writes the movie next to the route, in `tas/`: commit it with the route.
@@ -23,6 +23,5 @@ The command then compares 12 pictures of the film with the real game. It fails i
 This films a run without sound, straight from the simulator:
 
 ```console
-python video/film_run.py build/run.mp4
-python video/film_run.py build/order.mp4 --order
+python video/film_run.py build/speedrun.mp4 speedrun
 ```

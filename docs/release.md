@@ -18,4 +18,12 @@ The version is a tag of git. No commit is added to `main`.
 
 ## Look at the films before the release
 
-Each push on another branch makes the films too. Open its run in the [Actions tab](https://github.com/cmnemoi/hammerfest-tas-ai/actions) and download `film-speedrun` or `film-order`.
+Each push on another branch makes the films too. Open its run in the [Actions tab](https://github.com/cmnemoi/hammerfest-tas-ai/actions) and download `film-speedrun` or `film-order_15.11.1`.
+
+GitHub makes a film again when its route, the simulator or the filming script changes. Otherwise it takes the film from its cache, which forgets what nobody used for 7 days. A branch can read the cache of `main`, and `main` cannot read the one of a branch: the first push on `main` makes the new films once more.
+
+## Add a run
+
+1. Put its route in `tas/`, with its libTAS movie.
+2. Add it to `RUNS` in `tas/play.py`.
+3. Add it to the matrix of the job `build` in `.github/workflows/ci-cd.yaml`. A test fails if you forget.
