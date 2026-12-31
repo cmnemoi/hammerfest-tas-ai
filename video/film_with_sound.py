@@ -73,9 +73,7 @@ def record(run: Run, movie: Path, contree: Contree, folder: Path) -> Path:
         libtas, *game = libtas_command("libTAS", str(RUFFLE_WITH_A_WINDOW), launch, encode=True)
         command = [libtas, "--non-interactive", "--read", str(movie), "--dump", str(folder / "part.mkv")]
         command += ["--lua", str(waiting_script(folder)), *game]
-        environment = {**os.environ, "DISPLAY": display, "HOME": str(folder), "QT_QPA_PLATFORM": "xcb"}
-        environment.pop("WAYLAND_DISPLAY", None)
-        play_to_the_end(command, environment, log=folder / "log", seconds=LONGEST_RECORDING)
+        play_to_the_end(command, environment_of_libtas(folder, display), log=folder / "log", seconds=LONGEST_RECORDING)
     return longest_part(folder)
 
 
@@ -93,6 +91,12 @@ def play_to_the_end(command: list[str], environment: Mapping[str, str], *, log: 
             failed = True
     if failed:
         raise FilmingFailed(log.read_text(errors="replace")[-LONGEST_ERROR:])
+
+
+def environment_of_libtas(home: Path, display: str) -> dict[str, str]:
+    kept = {name: value for name, value in os.environ.items() if name != "WAYLAND_DISPLAY"}
+    own_settings = {"HOME": str(home), "XDG_CONFIG_HOME": str(home / ".config")}
+    return {**kept, **own_settings, "DISPLAY": display, "QT_QPA_PLATFORM": "xcb"}
 
 
 def settings_of_libtas(home: Path) -> None:

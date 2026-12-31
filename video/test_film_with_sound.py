@@ -1,4 +1,5 @@
 import urllib.request
+from pathlib import Path
 
 import pytest
 from film_with_sound import (
@@ -6,6 +7,7 @@ from film_with_sound import (
     check_that_the_run_went_well,
     compared_frames,
     different_points,
+    environment_of_libtas,
     longest_part,
     mp4_without_the_menu,
     play_to_the_end,
@@ -46,6 +48,15 @@ def test_libtas_asks_nothing_at_its_first_launch(tmp_path):
     settings_of_libtas(tmp_path)
 
     assert "allow_downloads=0" in (tmp_path / ".config/libTAS/libTAS.ini").read_text()
+
+
+def test_libtas_reads_our_settings_even_when_the_computer_keeps_them_elsewhere(tmp_path, monkeypatch):
+    monkeypatch.setenv("XDG_CONFIG_HOME", "/home/runner/.config")
+
+    environment = environment_of_libtas(tmp_path, display=":7")
+
+    settings_of_libtas(tmp_path)
+    assert (Path(environment["XDG_CONFIG_HOME"]) / "libTAS/libTAS.ini").exists()
 
 
 def test_libtas_lets_the_server_answer_after_the_click_on_play(tmp_path):
