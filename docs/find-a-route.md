@@ -26,7 +26,7 @@ python tas/find_order.py 15.11.1 30 1
 
 It takes 12 minutes on 4 cores. The program replaces `tas/order_15.11.1.json` if the real game confirms a quicker order, and leaves it alone otherwise. Another seed finds other ways.
 
-The order 82.2 is harder to find: 150 rounds with the seed 1 take 5 minutes on 4 cores, and find none. Give it more rounds, and try several seeds.
+The order 82.2 is harder to find. From nothing, 300 rounds with the seed 2 do it in 1102 frames, in 10 minutes on 4 cores. But 150 rounds with the seed 1 find none: give it many rounds, and try several seeds.
 
 Another order needs its own strategy in the search. `fast-game/src/search/order/` holds those of these two levels: `strawberry_throw.rs` and `kiwi_throws.rs`.
 
