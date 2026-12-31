@@ -45,6 +45,7 @@ pub enum EnemyKind {
     Orange,
     Apple,
     Banana,
+    Lemon,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

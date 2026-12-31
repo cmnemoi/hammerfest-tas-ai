@@ -7,7 +7,7 @@ use crate::geometry::{Cell, Position, Size, Velocity};
 use crate::keys::{Direction, Keys};
 use crate::level::{Ray, Tile};
 use crate::particle::raise_dust;
-use crate::pip;
+use crate::shot;
 use crate::stage::Stage;
 
 const JUMP_SPEED: f64 = 18.7;
@@ -64,9 +64,22 @@ impl Igor {
         } else {
             self.obey(keys, stage);
         }
-        self.shield_left -= stage.clock.cycles_per_frame();
+        self.wear_out_the_shield(stage);
         advance(self, stage);
         self.body.stay_inside_the_borders();
+    }
+
+    fn wear_out_the_shield(&mut self, stage: &Stage) {
+        let was_shielded = self.shield_left > 0.0;
+        self.shield_left -= stage.clock.cycles_per_frame();
+        if was_shielded && self.shield_left <= 0.0 {
+            self.meet_everyone(stage);
+        }
+    }
+
+    fn meet_everyone(&mut self, stage: &Stage) {
+        enemy::meet_igor(self, stage);
+        shot::meet_igor(self, stage);
     }
 
     pub fn die(&mut self) {
@@ -170,8 +183,7 @@ impl Traveller for Igor {
     }
 
     fn enter_a_cell(&mut self, stage: &mut Stage) {
-        enemy::meet_igor(self, stage);
-        pip::meet_igor(self, stage);
+        self.meet_everyone(stage);
         if self.body.go_through_teleporters(stage) {
             self.body.velocity = Velocity { x: 0.0, y: 0.0 };
         }

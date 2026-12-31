@@ -2,12 +2,13 @@ use crate::bomb::Bomb;
 use crate::clock::Clock;
 use crate::dice::Dice;
 use crate::enemy::Enemy;
+use crate::geometry::Position;
 use crate::igor::Igor;
 use crate::level::Level;
 use crate::options::Options;
 use crate::particle::{self, Particles};
-use crate::pip::Pip;
 use crate::shaking::Shaking;
+use crate::shot::Shot;
 
 /// Everything there is in a level being played.
 ///
@@ -27,12 +28,18 @@ pub struct Stage<'level> {
     pub bombs: Vec<Bomb>,
     pub bombs_for_nothing: usize,
     pub particles: Particles,
-    pub pips: Vec<Pip>,
+    pub shots: Vec<Shot>,
     /// Something happened whose effects have not been written yet: what follows would be wrong.
     pub breaks_an_unknown_rule: bool,
 }
 
 impl Stage<'_> {
+    /// Enemies choose their target among the players at random, even when Igor is alone.
+    pub fn choose_igor(&mut self) -> Position {
+        let _only_player = self.dice.roll(1);
+        self.igor.body.position
+    }
+
     pub fn is_clear(&self) -> bool {
         self.enemies.iter().all(|enemy| enemy.is_gone)
     }

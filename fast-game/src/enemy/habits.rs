@@ -1,4 +1,5 @@
 use crate::level::EnemyKind;
+use crate::shot::ShotKind;
 
 /// What a kind of enemy knows how to do, besides walking on its platform.
 #[derive(Clone, Copy, Debug)]
@@ -6,17 +7,27 @@ pub struct Habits {
     pub jumps_over_gaps: bool,
     /// How many cells high a step can be.
     pub highest_climb: i32,
-    pub spits_pips: bool,
+    pub shooting: Option<Shooting>,
     /// Chances out of 1000 each time the enemy enters a cell, if it ever does it.
     pub chance_to_jump_up: Option<i32>,
     pub chance_to_jump_down: Option<i32>,
     pub chance_to_drop_from_an_edge: Option<i32>,
 }
 
+/// How an enemy stops walking to shoot.
+#[derive(Clone, Copy, Debug)]
+pub struct Shooting {
+    pub kind: ShotKind,
+    /// Out of 1000, each frame.
+    pub chance: i32,
+    pub aiming: f64,
+    pub rest: f64,
+}
+
 const WALKS_ONLY: Habits = Habits {
     jumps_over_gaps: false,
     highest_climb: 0,
-    spits_pips: false,
+    shooting: None,
     chance_to_jump_up: None,
     chance_to_jump_down: None,
     chance_to_drop_from_an_edge: None,
@@ -30,9 +41,14 @@ impl Habits {
             EnemyKind::Apple => Habits {
                 jumps_over_gaps: true,
                 highest_climb: 1,
-                spits_pips: true,
+                shooting: Some(Shooting { kind: ShotKind::Pip, chance: 20, aiming: 20.0, rest: 12.0 }),
                 chance_to_jump_up: Some(30),
                 chance_to_drop_from_an_edge: Some(200),
+                ..WALKS_ONLY
+            },
+            EnemyKind::Lemon => Habits {
+                jumps_over_gaps: true,
+                shooting: Some(Shooting { kind: ShotKind::Zest, chance: 30, aiming: 50.0, rest: 20.0 }),
                 ..WALKS_ONLY
             },
             EnemyKind::Banana => Habits {

@@ -10,9 +10,9 @@ use crate::igor::Igor;
 use crate::keys::Direction;
 use crate::level::{EnemySpawn, Tile};
 use crate::particle::{Splinters, raise_dust, scatter};
-use crate::pip::Pip;
+use crate::shot;
 use crate::stage::Stage;
-use habits::Habits;
+use habits::{Habits, Shooting};
 use look::{Gesture, Look};
 
 const WALKING_SPEED: f64 = 2.0;
@@ -39,10 +39,7 @@ const CRACK_SHAKING: (f64, f64) = (6.4, 2.0);
 const DEATH_SHAKING: (f64, f64) = (10.0, 3.0);
 const SPEED_THAT_LEAVES_A_TRAIL: f64 = 2.0;
 const ROLLS_PER_TRAIL_SPARK: usize = 5;
-const CYCLES_BEFORE_SPITTING: f64 = 96.0;
-const CHANCE_TO_SPIT: i32 = 20;
-const AIMING: f64 = 20.0;
-const REST_AFTER_SPITTING: f64 = 12.0;
+const CYCLES_BEFORE_SHOOTING: f64 = 96.0;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Condition {
@@ -61,7 +58,7 @@ pub enum Condition {
 #[derive(Clone, Copy, Debug)]
 enum Plan {
     Move { velocity: Velocity, delay: f64 },
-    Spit { delay: f64 },
+    Shoot { shooting: Shooting, delay: f64 },
     WalkAgain { delay: f64 },
 }
 
@@ -77,7 +74,7 @@ pub struct Enemy {
     anger: u32,
     has_looked_for_igor: bool,
     is_near_igor: bool,
-    cycles_before_spitting: f64,
+    cycles_before_shooting: f64,
     cycles_before_next_crack: f64,
     /// After a blue bomb, the enemy falls through platforms down to this height.
     lands_only_below: Option<f64>,
@@ -120,7 +117,7 @@ impl Enemy {
             anger,
             has_looked_for_igor: false,
             is_near_igor: false,
-            cycles_before_spitting: CYCLES_BEFORE_SPITTING,
+            cycles_before_shooting: CYCLES_BEFORE_SHOOTING,
             cycles_before_next_crack: 0.0,
             lands_only_below: None,
             is_gone: false,
@@ -148,7 +145,7 @@ impl Enemy {
     fn update(&mut self, stage: &mut Stage) {
         let cycles = stage.clock.cycles_per_frame();
         self.cycles_before_next_crack -= cycles;
-        self.spit_if_wanted(cycles, stage);
+        self.shoot_if_wanted(cycles, stage);
         self.look_for_igor(stage);
         self.recover(cycles);
         self.follow_the_plan(cycles, stage);
@@ -178,7 +175,7 @@ impl Enemy {
 
     fn look_for_igor(&mut self, stage: &mut Stage) {
         if !self.has_looked_for_igor {
-            let _only_player = stage.dice.roll(1);
+            stage.choose_igor();
             self.has_looked_for_igor = true;
         }
         let sight = CLOSE_TO_IGOR * f64::from(self.anger + 1);
@@ -216,18 +213,18 @@ impl Enemy {
 
     fn follow_the_plan(&mut self, cycles: f64, stage: &mut Stage) {
         let Some(plan) = &mut self.plan else { return };
-        let (Plan::Move { delay, .. } | Plan::Spit { delay } | Plan::WalkAgain { delay }) = plan;
+        let (Plan::Move { delay, .. } | Plan::Shoot { delay, .. } | Plan::WalkAgain { delay }) = plan;
         *delay -= cycles;
         if *delay > 0.0 {
             return;
         }
         match self.plan.take() {
             Some(Plan::Move { velocity, .. }) => self.start_moving(velocity),
-            Some(Plan::Spit { .. }) => {
-                self.plan = Some(Plan::WalkAgain { delay: REST_AFTER_SPITTING });
+            Some(Plan::Shoot { shooting, .. }) => {
+                self.plan = Some(Plan::WalkAgain { delay: shooting.rest });
                 self.halt();
-                self.look.change_to(Gesture::Spitting);
-                stage.pips.push(Pip::spat_from(self.body.position, self.facing));
+                self.look.change_to(Gesture::Shooting);
+                shot::fire(shooting.kind, self.body.position, self.facing, stage);
             }
             Some(Plan::WalkAgain { .. }) if self.is_ready() => self.start_moving(self.walking_velocity()),
             Some(Plan::WalkAgain { .. }) | None => {}
@@ -244,13 +241,14 @@ impl Enemy {
         }
     }
 
-    fn spit_if_wanted(&mut self, cycles: f64, stage: &mut Stage) {
-        if self.cycles_before_spitting > 0.0 {
-            self.cycles_before_spitting -= cycles;
+    fn shoot_if_wanted(&mut self, cycles: f64, stage: &mut Stage) {
+        if self.cycles_before_shooting > 0.0 {
+            self.cycles_before_shooting -= cycles;
         }
-        let can_spit = self.habits.spits_pips && self.cycles_before_spitting <= 0.0 && self.is_ready();
-        if can_spit && stage.dice.roll(1000) < CHANCE_TO_SPIT {
-            self.plan = Some(Plan::Spit { delay: AIMING });
+        let Some(shooting) = self.habits.shooting else { return };
+        let can_shoot = self.cycles_before_shooting <= 0.0 && self.is_ready();
+        if can_shoot && stage.dice.roll(1000) < shooting.chance {
+            self.plan = Some(Plan::Shoot { shooting, delay: shooting.aiming });
             self.halt();
             self.look.change_to(Gesture::TakingAim);
         }

@@ -88,6 +88,7 @@ fn read_enemy(text: &str) -> Result<EnemySpawn, LevelError> {
         "bad_orange" => EnemyKind::Orange,
         "bad_pomme" => EnemyKind::Apple,
         "bad_banane" => EnemyKind::Banana,
+        "bad_citron" => EnemyKind::Lemon,
         other => return Err(LevelError::NotSupported(format!("enemy {other}"))),
     };
     Ok(EnemySpawn { kind, cell: read_cell(text, "x", "y")? })
