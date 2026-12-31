@@ -158,6 +158,17 @@ def test_the_way_out_of_level_97_is_a_portal_but_igor_falls_into_it():
     assert description.endswith(" leaves_by portal")
 
 
+def test_the_secret_passage_of_level_81_is_on_the_left():
+    seen = dict.fromkeys([*WATCHED_BETWEEN_LEVELS, "dice"])
+    entrance = find_entrance(
+        [seen | picture(80, LOCKED), seen | picture(81, LOCKED), seen | picture(81, PLAYED)], level=81
+    )
+
+    description = describe_entrance(entrance, [])
+
+    assert description.endswith(" leaves_by left")
+
+
 def test_a_level_without_items_rolls_no_dice_for_them():
     seen = dict.fromkeys([*WATCHED_BETWEEN_LEVELS, "dice"]) | {"best_combo": 3.0}
     entrance = find_entrance(

@@ -7,6 +7,7 @@ from itertools import pairwise
 from levels import (
     CAVE_OF_NAUSEA,
     LEVELS_LEFT_BY_A_PORTAL,
+    LEVELS_LEFT_BY_THE_LEFT,
     Level,
     gives_items,
     level_of,
@@ -65,6 +66,8 @@ def describe_entrance(entrance: Entrance, options: Sequence[str]) -> str:
         arrival += f" knocked {CYCLES_TO_RECOVER_FROM_A_PORTAL}"
     if entrance.level in LEVELS_LEFT_BY_A_PORTAL:
         arrival += " leaves_by portal"
+    if entrance.level in LEVELS_LEFT_BY_THE_LEFT:
+        arrival += " leaves_by left"
     return arrival
 
 

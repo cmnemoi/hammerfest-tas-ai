@@ -18,6 +18,8 @@ END_OF_THE_RUN: Level = 104
 ITINERARY: tuple[Level, ...] = (0, *range(10, 98), CAVE_OF_NAUSEA, *range(99, 105))
 """A warp leads from level 0 to level 10, and the cave of nausea replaces level 98."""
 LEVELS_LEFT_BY_A_PORTAL: tuple[Level, ...] = (97, CAVE_OF_NAUSEA)
+LEVELS_LEFT_BY_THE_LEFT: tuple[Level, ...] = (81,)
+"""Whoever falls there finds an umbrella in the next level, and skips it."""
 
 CELL_SIZE = 20
 MAIN_DIMENSION = 0
