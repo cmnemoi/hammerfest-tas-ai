@@ -1,6 +1,7 @@
 """Films the runs of the project with their sound: libTAS plays the movie in Ruffle and records both.
 
-It writes the libTAS movie next to the route, then puts the film and a copy of the movie in build/films. A film
+It writes the libTAS movie and the text of the keys next to the route, then puts the film and a copy of both in
+build/films. A film
 that does not look like the real game is refused: libTAS ends without any error when Igor dies on the way.
 It needs the simulator, libTAS, Xvfb, ffmpeg and a Vulkan driver: a software one works.
 
@@ -23,6 +24,7 @@ from functools import partial
 from pathlib import Path
 
 import numpy as np
+from convert_inputs import write_inputs
 from film_run import FilmingFailed, take_pictures
 from game_files import RUN_ID, Contree, prepare
 from hftas.ruffle import Launch, libtas_command
@@ -59,7 +61,8 @@ def make(name: str) -> Path:
         subprocess.run(mp4_without_the_menu(recorded, run, encoded), check=True)
         check_that_the_run_went_well(compared_pictures(encoded, run, kept.contree, Path(folder)))
         encoded.replace(video)
-    shutil.copy2(movie, video.with_name(f"{name}.ltm"))
+    for file in (movie, write_inputs(kept)):
+        shutil.copy2(file, video.with_name(f"{name}{file.suffix}"))
     return video
 
 
