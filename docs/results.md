@@ -4,7 +4,7 @@ A second is 40 frames. We count from the moment the level becomes playable.
 
 ## The speedrun
 
-The category is [any% no wrong warp, no RNG](https://www.speedrun.com/hammerfest?h=any-noww-no-rng&x=wk61ryxd-ylqdwpmn.1gn636ol). The route goes through level 0, then the levels 10 to 59: 17591 frames from the menu, or 439.8 seconds. Levels 60 and up are not done.
+The category is [any% no wrong warp, no RNG](https://www.speedrun.com/hammerfest?h=any-noww-no-rng&x=wk61ryxd-ylqdwpmn.1gn636ol). The route goes through level 0, then the levels 10 to 79: 26507 frames from the menu, or 662.7 seconds. Levels 80 and up are not done.
 
 | Level | Frames | Record |
 |---|---|---|
@@ -58,6 +58,26 @@ The category is [any% no wrong warp, no RNG](https://www.speedrun.com/hammerfest
 | 57 | 330 | 605 |
 | 58 | 247 | 547 |
 | 59 | 143 | 157 |
+| 60 | 259 | 391 |
+| 61 | 362 | 629 |
+| 62 | 681 | 829 |
+| 63 | 495 | 583 |
+| 64 | 243 | 382 |
+| 65 | 425 | 957 |
+| 66 | 260 | 606 |
+| 67 | 410 | 762 |
+| 68 | 390 | 594 |
+| 69 | 285 | 663 |
+| 70 | 326 | 595 |
+| 71 | 572 | 593 |
+| 72 | 328 | 671 |
+| 73 | 599 | 531 |
+| 74 | 237 | 515 |
+| 75 | 342 | 374 |
+| 76 | 580 | 657 |
+| 77 | 365 | 510 |
+| 78 | 220 | 254 |
+| 79 | 217 | 333 |
 
 ## The order 15.11.1
 
