@@ -5,6 +5,7 @@ use crate::dice::Dice;
 use crate::enemy::{self, Enemy};
 use crate::geometry::Position;
 use crate::gifts::Gifts;
+use crate::glint::Glint;
 use crate::hurry_up::HurryUps;
 use crate::igor::Igor;
 use crate::level::Level;
@@ -45,6 +46,7 @@ pub struct Stage<'level> {
     pub shots: Vec<Shot>,
     /// Some levels have none.
     pub gifts: Option<Gifts>,
+    pub glint: Option<Glint>,
     /// Something happened whose effects have not been written yet: what follows would be wrong.
     pub breaks_an_unknown_rule: bool,
 }

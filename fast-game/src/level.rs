@@ -164,6 +164,10 @@ impl Level {
         }
     }
 
+    pub fn has_a_glint(&self) -> bool {
+        self.script.has_a_glint
+    }
+
     pub fn exit_of(&self, entrance: Teleporter, dice: &mut Dice) -> Option<Teleporter> {
         teleporter::choose_exit(entrance, &self.teleporters, dice)
     }

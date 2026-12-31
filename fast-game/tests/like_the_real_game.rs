@@ -132,6 +132,11 @@ fn enemies_die_when_they_touch_a_spear() {
 }
 
 #[test]
+fn a_glint_on_a_wall_rolls_dice_while_it_is_dark() {
+    replay_of("a_glint").is_exactly_like_the_real_game();
+}
+
+#[test]
 fn the_stars_around_a_portal_roll_dice() {
     replay_of("a_portal_sparkling").is_exactly_like_the_real_game();
 }

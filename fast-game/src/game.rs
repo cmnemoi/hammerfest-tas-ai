@@ -6,6 +6,7 @@ use crate::enemy::{self, Condition, Enemy};
 use crate::entrance::Entrance;
 use crate::geometry::Position;
 use crate::gifts::{self, Gifts};
+use crate::glint::Glint;
 use crate::hurry_up::{self, HurryUps};
 use crate::igor::Igor;
 use crate::keys::Keys;
@@ -56,6 +57,7 @@ impl<'level> Game<'level> {
             particles: Particles::default(),
             shots: Vec::new(),
             gifts: (entrance.rolls_for_the_items > 0).then_some(Gifts::TO_COME),
+            glint: level.has_a_glint().then_some(Glint::ToHang),
             breaks_an_unknown_rule: false,
         };
         Game { stage, outcome: Outcome::Playing }
@@ -65,6 +67,9 @@ impl<'level> Game<'level> {
     pub fn play(&mut self, keys: Keys) {
         let stage = &mut self.stage;
         stage.clock.tick();
+        if let Some(glint) = &mut stage.glint {
+            glint.burn(&mut stage.dice);
+        }
         stage.level.let_the_portals_sparkle(&mut stage.dice);
         if stage.is_clear() {
             stage.open_the_end_of_the_level();
@@ -86,6 +91,9 @@ impl<'level> Game<'level> {
         bomb::clean_up(&mut stage.bombs);
         shot::clean_up(&mut stage.shots);
         stage.shaking.shake(stage.clock.cycles_per_frame(), &mut stage.dice);
+        if let Some(glint) = &mut stage.glint {
+            glint.wait_in_the_dark(&mut stage.dice);
+        }
         if stage.igor.is_dead {
             self.outcome = Outcome::Died;
         } else if stage.breaks_an_unknown_rule {

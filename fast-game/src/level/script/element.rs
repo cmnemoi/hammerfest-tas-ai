@@ -32,7 +32,7 @@ fn read_siblings<'text>(rest: &mut &'text str) -> Vec<Element<'text>> {
 
 impl Element<'_> {
     pub fn has(&self, name: &'static str) -> bool {
-        self.attribute(name).is_some()
+        self.text(name).is_some()
     }
 
     pub fn cell(&self, column: &'static str, row: &'static str) -> Result<Cell, LevelError> {
@@ -40,11 +40,11 @@ impl Element<'_> {
     }
 
     pub fn number(&self, name: &'static str) -> Result<f64, LevelError> {
-        let value = self.attribute(name).and_then(|value| value.parse().ok());
+        let value = self.text(name).and_then(|value| value.parse().ok());
         value.ok_or(LevelError::MissingSection(name))
     }
 
-    fn attribute(&self, name: &'static str) -> Option<&str> {
+    pub fn text(&self, name: &'static str) -> Option<&str> {
         let mut words = self.attributes.split('"');
         while let (Some(key), Some(value)) = (words.next(), words.next()) {
             if key.trim().trim_end_matches('=') == name {

@@ -20,6 +20,7 @@ pub struct Script {
     /// Places where something happens whose rules have not been written yet.
     pub secrets_near: Vec<(Cell, f64)>,
     pub secrets_to_blow_up: Vec<Cell>,
+    pub has_a_glint: bool,
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -50,7 +51,9 @@ impl Script {
         match element.name {
             "$do" | "$attach" | "$birth" | "$t_timer" | "$night" => self.follow_inside(element, moment)?,
             "$end" => self.follow_inside(element, Moment::End)?,
-            "$t_option" if element.has("$inv") => self.follow_inside(element, moment)?,
+            "$t_option" if element.has("$inv") || element.text("$n") == Some("deluxe") => {
+                self.follow_inside(element, moment)?
+            }
             "$t_option" | "$multi" | "$mirror" | "$ninja" => {}
             "$t_pos" => self.secrets_near.push((element.cell("$x", "$y")?, element.number("$d")?)),
             "$enter" => self.secrets_near.push((element.cell("$x", "$y")?, 0.0)),
@@ -60,6 +63,7 @@ impl Script {
             "$e_add" if element.number("$type")? == 0.0 => {
                 self.change_tiles(element, Tile::Ground, moment)?;
             }
+            _ if is_a_glint(element) => self.has_a_glint = true,
             "$e_ctrigger" if element.number("$id")? == HIDE_THE_WAY_OUT => {}
             unknown => return Err(LevelError::NotSupported(format!("script {unknown}"))),
         }
@@ -85,19 +89,24 @@ impl Script {
     }
 }
 
-/// Messages, music, pictures and items do not change how a level is played.
+fn is_a_glint(element: &Element) -> bool {
+    element.name == "$e_mc" && element.text("$n") == Some("$ting")
+}
+
+/// Messages, music, other pictures and items do not change how a level is played.
 fn has_consequences(element: &Element) -> bool {
     let is_effect = element.name.starts_with("$e_");
-    let is_harmless = matches!(
-        element.name,
-        "$e_msg"
-            | "$e_killMsg"
-            | "$e_music"
-            | "$e_mc"
-            | "$e_score"
-            | "$e_spec"
-            | "$e_specAndMsgIfAlreadyTriggered"
-            | "$e_itemLine"
-    );
+    let is_harmless = !is_a_glint(element)
+        && matches!(
+            element.name,
+            "$e_msg"
+                | "$e_killMsg"
+                | "$e_music"
+                | "$e_mc"
+                | "$e_score"
+                | "$e_spec"
+                | "$e_specAndMsgIfAlreadyTriggered"
+                | "$e_itemLine"
+        );
     is_effect && !is_harmless || element.children.iter().any(has_consequences)
 }
