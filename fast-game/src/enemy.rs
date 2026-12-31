@@ -170,6 +170,7 @@ impl Enemy {
             belongs_to_tuberculoz: false,
             is_gone: false,
         };
+        enemy.body.stay_inside_the_borders();
         if habits.flies {
             enemy.take_off();
         }

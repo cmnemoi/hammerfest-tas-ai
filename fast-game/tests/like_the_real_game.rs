@@ -180,6 +180,11 @@ fn an_object_given_by_the_script_of_a_level_rolls_dice() {
 }
 
 #[test]
+fn an_enemy_born_against_the_border_is_put_back_inside() {
+    replay_of("a_whale_born_against_the_border").is_exactly_like_the_real_game();
+}
+
+#[test]
 fn a_glint_on_a_wall_rolls_dice_while_it_is_dark() {
     replay_of("a_glint").is_exactly_like_the_real_game();
 }
