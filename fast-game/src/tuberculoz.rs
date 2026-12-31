@@ -175,8 +175,22 @@ impl Tuberculoz {
         self.body.position
     }
 
-    pub fn lives(&self) -> i32 {
-        self.lives
+    /// By the ice of its oranges.
+    pub fn wounds_left(&self) -> usize {
+        self.lives.max(0).unsigned_abs().div_ceil(LIVES_TAKEN_BY_ICE.unsigned_abs()) as usize
+    }
+
+    /// Once it is dying.
+    pub fn cycles_before_its_end(&self) -> Option<f64> {
+        match self.plan {
+            _ if self.is_defeated => Some(0.0),
+            Some(Plan { event: Event::LifeEnds, delay }) => Some(delay),
+            _ => self.is_dying.then_some(CYCLES_OF_SLOW_TIME + CYCLES_BEFORE_THE_END),
+        }
+    }
+
+    pub fn cycles_before_the_door_opens(&self) -> f64 {
+        self.cycles_before_the_door_opens
     }
 
     pub fn is_dying(&self) -> bool {
@@ -305,6 +319,7 @@ impl Tuberculoz {
 
     fn walk(&mut self) {
         if self.is_dying {
+            self.gesture.change_to(Gesture::Other);
             self.plan = Some(Plan { event: Event::LifeEnds, delay: CYCLES_BEFORE_THE_END });
         } else if self.is_picture_turned {
             self.gesture.change_to(Gesture::Other);

@@ -3,6 +3,7 @@
 
 use super::foresight::Foresight;
 use super::heuristics::Heuristics;
+use super::hunt::Hunt;
 use super::paths::Paths;
 use super::surf::Surf;
 use crate::bat::{Bat, Guard};
@@ -11,6 +12,7 @@ use crate::dice::Dice;
 use crate::enemy::Condition;
 use crate::game::Game;
 use crate::geometry::{CELL_SIZE, Cell, Position, ROWS};
+use crate::tuberculoz::Tuberculoz;
 
 /// The dying fall through the floors.
 const FRAMES_PER_CELL_OF_FALL: f64 = 3.0;
@@ -21,6 +23,8 @@ const FRAMES_FORESEEN: usize = 57;
 const OTHER_ROLLS: u32 = 0x5bd1_e995;
 const ROLL_FOR_THE_RAYS: u32 = 0x1b56_c4e9;
 const CYCLES_PER_FRAME: f64 = 0.8;
+/// It falls, then lies there before the door opens.
+const DEATH_OF_TUBERCULOZ: f64 = 400.0;
 /// The bat cannot be hurt again before that.
 const FRAMES_BETWEEN_TWO_WOUNDS: f64 = 120.0;
 const FATAL: f64 = 1000.0;
@@ -107,6 +111,9 @@ impl Taste {
 
     pub fn frames_to_go(&self, game: &Game, paths: &Paths) -> f64 {
         let igor = game.igor_position();
+        if let Some(boss) = game.tuberculoz() {
+            return self.frames_to_defeat(boss, game, paths);
+        }
         let work = self.frames_of_work(game, paths);
         let enemies = game.enemies().iter().filter_map(|enemy| Some((enemy.condition(), enemy.position()?)));
         let last_fall = enemies
@@ -185,6 +192,34 @@ impl Taste {
         work + game.bat().map_or(0.0, |bat| self.frames_to_kill_the_bat(bat, igor, game, paths))
     }
 
+    /// Only the oranges can hurt it, once frozen. Igor then has to wait in front of the door.
+    fn frames_to_defeat(&self, boss: &Tuberculoz, game: &Game, paths: &Paths) -> f64 {
+        let igor = game.igor_position().cell();
+        let wait = boss.cycles_before_the_door_opens() / CYCLES_PER_FRAME;
+        if let Some(cycles) = boss.cycles_before_its_end() {
+            return paths.frames_to_leave(igor).max(cycles / CYCLES_PER_FRAME) + wait;
+        }
+        let hunt = Hunt {
+            wounds_left: boss.wounds_left(),
+            frames_out_of_reach: boss.cycles_out_of_reach() / CYCLES_PER_FRAME,
+        };
+        let oranges = game.enemies().iter().filter_map(|orange| {
+            let place = orange.position()?;
+            let slide =
+                paths.frames_to_slide(place.cell(), boss.position().cell()) * self.part_of_the_descent;
+            let walk = || self.nearest_threat(place, igor, game, paths) * self.part_of_the_walk;
+            match orange.condition() {
+                Condition::Dying => None,
+                Condition::Frozen { .. } if orange.is_a_fast_block_of_ice() => Some(slide),
+                Condition::Frozen { .. } => Some(walk() + self.frames_to_push + slide),
+                Condition::Healthy | Condition::Knocked { .. } => {
+                    Some(walk() + self.frames_to_freeze + self.frames_to_push + slide)
+                }
+            }
+        });
+        hunt.frames_left(oranges.collect()) + DEATH_OF_TUBERCULOZ + wait
+    }
+
     /// Each life costs two blasts, one for the shield and one for the bat.
     fn frames_to_kill_the_bat(&self, bat: &Bat, igor: Cell, game: &Game, paths: &Paths) -> f64 {
         let frames_per_attack = self.frames_to_freeze + self.frames_to_push;
@@ -244,6 +279,7 @@ pub struct Resemblance {
     bombs: usize,
     igor_bombs: BombKind,
     bat: Option<(Cell, usize, Guard)>,
+    tuberculoz: Option<(Cell, usize, bool)>,
 }
 
 pub fn resemblance(game: &Game) -> Resemblance {
@@ -263,6 +299,9 @@ pub fn resemblance(game: &Game) -> Resemblance {
         bombs: game.bombs().len(),
         igor_bombs: game.igor_bombs(),
         bat: game.bat().map(|bat| (bat.next_place().cell(), bat.lives(), bat.guard())),
+        tuberculoz: game
+            .tuberculoz()
+            .map(|boss| (boss.position().cell(), boss.wounds_left(), boss.is_out_of_reach())),
     }
 }
 

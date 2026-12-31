@@ -40,6 +40,8 @@ pub struct Detour {
 impl Paths {
     pub fn of(level: &Level, jumps_only_from_the_ground: bool) -> Paths {
         let bottom: Vec<Cell> = every_cell().filter(|cell| cell.row as usize == ROWS - 1).collect();
+        let door: Vec<Cell> = every_cell().filter(|&cell| level.is_near_the_door_of_the_boss(cell)).collect();
+        let ways_out = if door.is_empty() { &bottom } else { &door };
         let walking =
             Moves { climb: Some(FRAMES_TO_CLIMB_ONE_CELL), jumps_only_from_the_ground, ..Moves::FALLING };
         Paths {
@@ -50,7 +52,7 @@ impl Paths {
                 Moves { drop: Some(FRAMES_TO_DROP_THROUGH_A_PLATFORM), ..Moves::FALLING },
             ),
             walks: every_cell().map(|goal| frames_to(&[goal], level, walking)).collect(),
-            exits: frames_to(&bottom, level, walking),
+            exits: frames_to(ways_out, level, walking),
             rays: BombKind::ALL
                 .into_iter()
                 .map(|bombs| (bombs, rays_that_give(bombs, level)))

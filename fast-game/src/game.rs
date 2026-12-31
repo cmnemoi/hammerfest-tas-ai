@@ -160,9 +160,8 @@ impl<'level> Game<'level> {
         self.stage.bat.as_ref().filter(|bat| !bat.is_gone)
     }
 
-    /// Until it is defeated.
     pub fn tuberculoz(&self) -> Option<&Tuberculoz> {
-        self.stage.tuberculoz.as_ref().filter(|boss| !boss.is_defeated)
+        self.stage.tuberculoz.as_ref()
     }
 
     /// How many bombs have exploded without touching any enemy.

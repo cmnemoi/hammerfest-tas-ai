@@ -12,6 +12,7 @@ mod deadline;
 mod exploration;
 mod foresight;
 mod heuristics;
+mod hunt;
 mod order;
 mod paths;
 mod polish;
