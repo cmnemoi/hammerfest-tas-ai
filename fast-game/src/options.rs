@@ -4,8 +4,9 @@ use crate::clock::CYCLES_PER_SECOND;
 
 const WALKING_SPEED: f64 = 4.3;
 const SECONDS_BEFORE_THE_HURRY_UP: f64 = 35.0;
-/// The game gets harder with the lives that the player starts with.
-const DIFFICULTY_WITH_ALL_THE_LIVES: f64 = 1.15;
+/// The game gets harder with each life that the player has beyond these ones.
+const LIVES_OF_AN_EASY_GAME: u32 = 3;
+const DIFFICULTY_OF_A_LIFE: f64 = 0.05;
 const DIFFICULTY_OF_NIGHTMARE: f64 = 1.4;
 
 /// What the player chooses before the run.
@@ -31,9 +32,10 @@ impl Options {
         u32::from(self.nightmare)
     }
 
-    pub fn cycles_before_the_hurry_up(self) -> f64 {
+    pub fn cycles_before_the_hurry_up(self, lives: u32) -> f64 {
+        let difficulty = 1.0 + DIFFICULTY_OF_A_LIFE * f64::from(lives.saturating_sub(LIVES_OF_AN_EASY_GAME));
         let nightmare = if self.nightmare { DIFFICULTY_OF_NIGHTMARE } else { 1.0 };
-        SECONDS_BEFORE_THE_HURRY_UP * CYCLES_PER_SECOND / (DIFFICULTY_WITH_ALL_THE_LIVES * nightmare)
+        SECONDS_BEFORE_THE_HURRY_UP * CYCLES_PER_SECOND / (difficulty * nightmare)
     }
 }
 

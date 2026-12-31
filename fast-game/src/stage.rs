@@ -7,6 +7,7 @@ use crate::igor::Igor;
 use crate::level::Level;
 use crate::options::Options;
 use crate::particle::{self, Particles};
+use crate::saw::Saw;
 use crate::shaking::Shaking;
 use crate::shot::Shot;
 
@@ -26,7 +27,8 @@ pub struct Stage<'level> {
     pub igor: Igor,
     pub enemies: Vec<Enemy>,
     /// Each of them rolls dice for that at its first frame.
-    pub spears_that_have_not_looked_for_igor: usize,
+    pub have_spears_looked_for_igor: bool,
+    pub saws: Vec<Saw>,
     pub bombs: Vec<Bomb>,
     pub bombs_for_nothing: usize,
     pub particles: Particles,

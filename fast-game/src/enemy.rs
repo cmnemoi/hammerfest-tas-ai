@@ -10,6 +10,7 @@ use crate::igor::Igor;
 use crate::keys::Direction;
 use crate::level::{EnemyKind, EnemySpawn, Tile};
 use crate::particle::{Splinters, raise_dust, scatter};
+use crate::saw;
 use crate::shot;
 use crate::spear::Spear;
 use crate::stage::Stage;
@@ -20,7 +21,7 @@ const WALKING_SPEED: f64 = 2.0;
 const EXTRA_SPEED_PER_ANGER: f64 = 0.7;
 const MOST_ANGER: u32 = 3;
 const CLOSE_TO_IGOR: f64 = 110.0;
-const TOUCHING_IGOR: f64 = 20.0;
+pub const DEADLY_REACH: f64 = 20.0;
 const FREEZE: f64 = 160.0;
 const KNOCK_OF_A_BLAST: f64 = KNOCK * 0.75;
 const DRIFT_LEFT_BY_A_BLUE_BOMB: f64 = 0.3;
@@ -42,6 +43,7 @@ const DEATH_SHAKING: (f64, f64) = (10.0, 3.0);
 const SPEED_THAT_LEAVES_A_TRAIL: f64 = 2.0;
 const ROLLS_PER_TRAIL_SPARK: usize = 5;
 const CYCLES_BEFORE_SHOOTING: f64 = 96.0;
+const CYCLES_BEFORE_THROWING_A_BALL_AGAIN: f64 = 48.0;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Condition {
@@ -78,31 +80,13 @@ pub struct Enemy {
     has_looked_for_igor: bool,
     is_near_igor: bool,
     cycles_before_shooting: f64,
+    /// A strawberry throws its ball, and waits for it to come back.
+    has_a_ball: bool,
+    cycles_before_throwing: f64,
     cycles_before_next_crack: f64,
     /// After a blue bomb, the enemy falls through platforms down to this height.
     lands_only_below: Option<f64>,
     pub is_gone: bool,
-}
-
-pub fn appear(spawns: &[EnemySpawn], anger: u32, dice: &mut Dice) -> Vec<Enemy> {
-    let walkers = spawns.iter().filter(|spawn| spawn.kind != EnemyKind::Spear);
-    walkers.enumerate().map(|(number, spawn)| Enemy::appear(number, *spawn, anger, dice)).collect()
-}
-
-pub fn update_all(stage: &mut Stage) {
-    for _ in 0..std::mem::take(&mut stage.spears_that_have_not_looked_for_igor) {
-        stage.choose_igor();
-    }
-    for enemy in &mut stage.enemies {
-        enemy.look.start_a_frame();
-    }
-    for index in 0..stage.enemies.len() {
-        let mut enemy = stage.enemies[index];
-        if !enemy.is_gone {
-            enemy.update(stage);
-            stage.enemies[index] = enemy;
-        }
-    }
 }
 
 /// Things touch each other when one of them enters a cell that the other occupies.
@@ -120,7 +104,7 @@ pub fn meet_igor(igor: &mut Igor, stage: &Stage) {
 }
 
 impl Enemy {
-    fn appear(number: usize, spawn: EnemySpawn, anger: u32, dice: &mut Dice) -> Enemy {
+    pub fn appear(number: usize, spawn: EnemySpawn, anger: u32, dice: &mut Dice) -> Enemy {
         let facing = if dice.roll_a_side() < 0.0 { Direction::Left } else { Direction::Right };
         Enemy {
             number,
@@ -135,10 +119,17 @@ impl Enemy {
             has_looked_for_igor: false,
             is_near_igor: false,
             cycles_before_shooting: CYCLES_BEFORE_SHOOTING,
+            has_a_ball: spawn.kind == EnemyKind::Strawberry,
+            cycles_before_throwing: CYCLES_BEFORE_THROWING_A_BALL_AGAIN,
             cycles_before_next_crack: 0.0,
             lands_only_below: None,
             is_gone: false,
         }
+    }
+
+    /// Called before anyone moves.
+    pub fn start_a_frame(&mut self) {
+        self.look.start_a_frame();
     }
 
     pub fn is_dying(&self) -> bool {
@@ -166,7 +157,7 @@ impl Enemy {
         self.look.change_to(Gesture::Frozen);
     }
 
-    fn update(&mut self, stage: &mut Stage) {
+    pub fn update(&mut self, stage: &mut Stage) {
         let cycles = stage.clock.cycles_per_frame();
         self.cycles_before_next_crack -= cycles;
         self.shoot_if_wanted(cycles, stage);
@@ -192,6 +183,7 @@ impl Enemy {
         self.leave_a_trail(stage);
         self.face_the_way();
         self.look_like_falling();
+        self.cycles_before_throwing -= cycles;
     }
 
     fn look_like_falling(&mut self) {
@@ -251,6 +243,7 @@ impl Enemy {
                 self.plan = Some(Plan::WalkAgain { delay: shooting.rest });
                 self.halt();
                 self.look.change_to(Gesture::Shooting);
+                self.has_a_ball = false;
                 shot::fire(shooting.kind, self.body.position, self.facing, stage);
             }
             Some(Plan::WalkAgain { .. }) if self.is_ready() => self.start_moving(self.walking_velocity()),
@@ -274,11 +267,32 @@ impl Enemy {
         }
         let Some(shooting) = self.habits.shooting else { return };
         let can_shoot = self.cycles_before_shooting <= 0.0 && self.is_ready();
-        if can_shoot && stage.dice.roll(1000) < shooting.chance {
+        if can_shoot && stage.dice.roll(1000) < shooting.chance && self.finds_something_to_shoot(stage) {
             self.plan = Some(Plan::Shoot { shooting, delay: shooting.aiming });
             self.halt();
             self.look.change_to(Gesture::TakingAim);
         }
+    }
+
+    fn finds_something_to_shoot(&self, stage: &mut Stage) -> bool {
+        if self.kind != EnemyKind::Strawberry {
+            return true;
+        }
+        if !self.has_a_ball || self.cycles_before_throwing > 0.0 {
+            return false;
+        }
+        let _only_strawberry = stage.dice.roll(1);
+        stage.choose_igor();
+        true
+    }
+
+    pub fn catch_the_ball(&mut self) {
+        self.has_a_ball = true;
+        self.cycles_before_throwing = CYCLES_BEFORE_THROWING_A_BALL_AGAIN;
+    }
+
+    pub fn is_the_strawberry(&self) -> bool {
+        self.kind == EnemyKind::Strawberry && !self.is_gone
     }
 
     fn walk(&mut self) {
@@ -355,7 +369,7 @@ impl Enemy {
     }
 
     fn is_deadly_at(&self, position: Position) -> bool {
-        self.is_healthy() && self.body.position.distance_to(position) <= TOUCHING_IGOR
+        self.is_healthy() && self.body.position.distance_to(position) <= DEADLY_REACH
     }
 
     fn meet_the_spears(&mut self, stage: &mut Stage) {
@@ -401,6 +415,11 @@ impl Enemy {
         } else if speed >= KNOCKING_SPEED {
             other.knock(KNOCK);
         }
+    }
+
+    /// Ice stops them.
+    pub fn disturbs_saws(&self) -> bool {
+        self.is_frozen()
     }
 
     pub fn die_in_a_blast(&mut self, stage: &mut Stage) {
@@ -523,6 +542,8 @@ impl Traveller for Enemy {
                 stage.igor.die();
             }
             self.meet_the_spears(stage);
+            stage.breaks_an_unknown_rule |=
+                self.disturbs_saws() && saw::may_be_disturbed_from(self.body.position, stage);
             self.meet_other_enemies(stage);
             stage.enemies[self.number] = *self;
             bomb::meet_enemy(self.number, stage);

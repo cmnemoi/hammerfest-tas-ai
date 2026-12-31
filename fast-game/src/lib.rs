@@ -6,6 +6,7 @@
 mod body;
 mod bomb;
 mod clock;
+mod crowd;
 mod dice;
 mod enemy;
 mod entrance;
@@ -17,6 +18,7 @@ mod letters;
 mod level;
 mod options;
 mod particle;
+mod saw;
 mod search;
 mod shaking;
 mod shot;

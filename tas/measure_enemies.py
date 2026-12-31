@@ -75,9 +75,7 @@ def measure_litchi(game: RealGame) -> list[Animation]:
         *(appeared.picture, *walking.pictures),
         *game.play(knocked, [Hold("", FRAMES_OF_A_KNOCK)]).pictures,
     ]
-    return [
-        Animation(until_it_repeats(_sizes_during(gestures, frames))) for gestures in GESTURES_OF_A_LITCHI.values()
-    ]
+    return [Animation(until_it_repeats(_sizes_during(gestures, frames))) for gestures in GESTURES_OF_A_LITCHI.values()]
 
 
 def _sizes_during(gestures: Collection[Value], frames: Sequence[Picture]) -> list[Size]:

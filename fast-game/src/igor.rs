@@ -7,6 +7,7 @@ use crate::geometry::{Cell, Position, Size, Velocity};
 use crate::keys::{Direction, Keys};
 use crate::level::{Ray, Tile};
 use crate::particle::raise_dust;
+use crate::saw;
 use crate::shot;
 use crate::stage::Stage;
 
@@ -79,6 +80,7 @@ impl Igor {
 
     fn meet_everyone(&mut self, stage: &Stage) {
         enemy::meet_igor(self, stage);
+        saw::meet_igor(self, stage);
         shot::meet_igor(self, stage);
     }
 

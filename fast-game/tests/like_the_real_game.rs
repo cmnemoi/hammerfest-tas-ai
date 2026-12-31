@@ -137,6 +137,19 @@ fn a_black_bomb_only_knocks_a_litchi() {
 }
 
 #[test]
+fn a_strawberry_throws_its_ball_until_it_comes_back() {
+    replay_of("a_strawberry_throwing_its_ball").is_exactly_like_the_real_game();
+}
+
+#[test]
+fn igor_dies_when_he_touches_a_saw() {
+    let replay = replay_of("a_saw_killing_igor");
+
+    replay.is_exactly_like_the_real_game();
+    replay.igor_dies();
+}
+
+#[test]
 fn enemies_die_when_they_touch_a_spear() {
     replay_of("an_enemy_dying_on_a_spear").is_exactly_like_the_real_game();
 }

@@ -44,7 +44,7 @@ const WALKS_ONLY: Habits = Habits {
 impl Habits {
     pub fn of(kind: EnemyKind) -> Habits {
         match kind {
-            EnemyKind::Cherry | EnemyKind::Spear => WALKS_ONLY,
+            EnemyKind::Cherry | EnemyKind::Spear | EnemyKind::Saw => WALKS_ONLY,
             EnemyKind::Orange => Habits { jumps_over_gaps: true, ..WALKS_ONLY },
             EnemyKind::Apple => Habits {
                 jumps_over_gaps: true,
@@ -65,6 +65,10 @@ impl Habits {
                 chance_to_jump_up: Some(50),
                 chance_to_jump_down: Some(50),
                 chance_to_drop_from_an_edge: Some(50),
+                ..WALKS_ONLY
+            },
+            EnemyKind::Strawberry => Habits {
+                shooting: Some(Shooting { kind: ShotKind::Ball, chance: 40, aiming: 0.0, rest: 10.0 }),
                 ..WALKS_ONLY
             },
             EnemyKind::Litchi => Habits {

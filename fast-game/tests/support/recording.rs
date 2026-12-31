@@ -5,7 +5,7 @@ use fast_game::{Entrance, Keys, Outcome, Position};
 use std::str::{FromStr, SplitWhitespace};
 
 pub struct Recording {
-    pub level: u32,
+    pub level: String,
     pub entrance: Entrance,
     pub keys: Vec<Keys>,
     pub frames: Vec<Frame>,
@@ -34,7 +34,7 @@ impl Recording {
         let text = std::fs::read_to_string(&path).unwrap_or_else(|error| panic!("{path}: {error}"));
         let mut lines = text.lines();
         let first_line = lines.next().expect("an empty recording");
-        let level = read(&mut first_line.trim_start_matches("level").split_whitespace());
+        let level: String = read(&mut first_line.trim_start_matches("level").split_whitespace());
         let entrance = first_line.parse().unwrap_or_else(|error| panic!("{path}: {error}"));
         let mut recording =
             Recording { level, entrance, keys: Vec::new(), frames: Vec::new(), outcome: Outcome::Playing };

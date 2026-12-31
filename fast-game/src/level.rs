@@ -54,7 +54,10 @@ pub enum EnemyKind {
     Lemon,
     /// Its shell protects it from almost everything.
     Litchi,
+    /// Throws its ball at Igor, or to the other strawberries.
+    Strawberry,
     Spear,
+    Saw,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -89,12 +92,16 @@ impl Level {
         let mut tiles = file::read_tiles(text)?;
         turn_covered_platforms_into_walls(&mut tiles);
         let tiles = Tiles(tiles);
+        let enemies = file::read_enemies(text)?;
+        if enemies.iter().filter(|spawn| spawn.kind == EnemyKind::Strawberry).count() > 1 {
+            return Err(LevelError::NotSupported("strawberries playing together".to_owned()));
+        }
         let mut level = Level {
             terrain: Terrain::of(&tiles),
             teleporters: teleporter::find_all(&tiles),
             portals: tiles.count_portals(),
             tiles,
-            enemies: file::read_enemies(text)?,
+            enemies,
             spears: Vec::new(),
             script: file::read_script(text)?,
             once_cleared: None,

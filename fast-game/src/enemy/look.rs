@@ -144,11 +144,12 @@ fn number_of_a_litchi_animation(gesture: Gesture) -> usize {
 
 fn animations_of(kind: EnemyKind) -> &'static [Sizes] {
     match kind {
-        EnemyKind::Cherry | EnemyKind::Spear => &sizes::CHERRY,
+        EnemyKind::Cherry | EnemyKind::Spear | EnemyKind::Saw => &sizes::CHERRY,
         EnemyKind::Orange => &sizes::ORANGE,
         EnemyKind::Apple => &sizes::APPLE,
         EnemyKind::Banana => &sizes::BANANA,
         EnemyKind::Lemon => &sizes::LEMON,
+        EnemyKind::Strawberry => &sizes::STRAWBERRY,
         EnemyKind::Litchi => &sizes::LITCHI,
     }
 }

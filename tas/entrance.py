@@ -36,12 +36,18 @@ def find_entrance(pictures: Sequence[Picture], *, level: int) -> Entrance:
 
 
 def describe_entrance(entrance: Entrance, options: Sequence[str]) -> str:
-    before = entrance.just_before_the_level
     rolls = ROLLS_FOR_THE_ITEMS if gives_items(entrance.level) else 0
     if entrance.level == LEVEL_AFTER_THE_WARP:
         rolls += ROLLS_FOR_THE_WARP
+    return describe_arrival(
+        entrance, options, level=str(entrance.level), letters=letters_to_draw(entrance), rolls=rolls
+    )
+
+
+def describe_arrival(entrance: Entrance, options: Sequence[str], *, level: str, letters: int, rolls: int) -> str:
+    before = entrance.just_before_the_level
     return (
-        f"level {entrance.level}"
+        f"level {level}"
         f" options {','.join(options) or '-'}"
         f" igor {before['igor_x']} {before['igor_y']}"
         f" speed {before['igor_speed_x']} {before['igor_speed_y']}"
@@ -51,7 +57,7 @@ def describe_entrance(entrance: Entrance, options: Sequence[str]) -> str:
         f" cycles {before['cycles_per_frame']}"
         f" friction {entrance.exit_from_the_previous_level['cycles_per_frame']}"
         f" dice {before['dice']}"
-        f" letters {letters_to_draw(entrance)}"
+        f" letters {letters}"
         f" rolls {rolls}"
         f" shake {' '.join(str(_or_zero(before[f'shake_{part}'])) for part in ('left', 'power', 'total'))}"
     )

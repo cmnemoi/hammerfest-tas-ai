@@ -55,8 +55,8 @@ def enter_another_level(
     return game.play(arrived, [Hold("", entrance.frames_before_the_level)]).end, describe_entrance(entrance, options)
 
 
-def random_holds(dice: random.Random) -> Iterator[Hold]:
-    left = FRAMES_IN_A_SCENE
+def random_holds(dice: random.Random, frames: int = FRAMES_IN_A_SCENE) -> Iterator[Hold]:
+    left = frames
     while left > 0:
         hold = Hold(dice.choice(MOVES), min(left, dice.choice(FRAMES_OF_A_MOVE)))
         left -= hold.frames

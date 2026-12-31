@@ -7,12 +7,15 @@ Usage: order.py
 
 from dataclasses import dataclass
 
+from entrance import Entrance, describe_arrival
 from game_files import DERNIERS_ORDRES, prepare
 from real_game import Hold, Picture, RealGame
 from scene import GAME
 
 OPTIONS = ("boost",)
 LEVEL = 26
+ROOM_BEFORE_THE_ORDER = 25
+NAME = "15.11.1"
 ENEMIES = 4
 WAY_FROM_THE_MENU = (
     Hold("", 20),
@@ -22,6 +25,8 @@ WAY_FROM_THE_MENU = (
     Hold("", 163),
 )
 """Falls along the right side of the hub, enters the portal 15.11.1 and falls through the room before the order."""
+
+WAY_TO_THE_ROOM_BEFORE = (*WAY_FROM_THE_MENU[:-1], Hold("", 60))
 
 WATCHED = {
     "level": f"{GAME}::world::currentId",
@@ -56,6 +61,12 @@ def enemies_to_kill(picture: Picture) -> list[Enemy]:
         if number not in enemies:
             raise NotInTheOrder(f"enemy {number:.0f} must die but is not in the level")
     return [enemies[number] for number in numbers]
+
+
+def describe_entrance_of_the_order(entrance: Entrance) -> str:
+    """The level has no place for any object: the option noeffect tells it to the fast game."""
+    arrival = describe_arrival(entrance, (*OPTIONS, "noeffect"), level=NAME, letters=0, rolls=0)
+    return f"{arrival} lives {entrance.just_before_the_level['lives']:.0f}"
 
 
 def main() -> None:

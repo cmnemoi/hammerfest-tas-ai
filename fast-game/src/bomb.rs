@@ -3,6 +3,7 @@ use crate::enemy::Enemy;
 use crate::geometry::{CELL_SIZE, Cell, Position, Size, Velocity};
 use crate::keys::Direction;
 use crate::particle::{Splinters, scatter};
+use crate::saw;
 use crate::stage::Stage;
 
 pub const BLAST_RADIUS: f64 = 60.0;
@@ -182,6 +183,7 @@ impl Bomb {
                 stage.enemies[index] = enemy;
             }
         }
+        stage.breaks_an_unknown_rule |= saw::is_any_within(BLAST_RADIUS, self.body.position, stage);
         stage.breaks_an_unknown_rule |= stage.level.has_a_secret_to_blow_up(self.body.position, BLAST_RADIUS);
         if self.kind.scatters_ice() {
             let count = stage.dice.roll(2) as usize + 2;
@@ -207,7 +209,7 @@ impl Bomb {
         self.kind == BombKind::Green && !self.is_exploding()
     }
 
-    fn occupies(&self, cell: Cell) -> bool {
+    pub fn occupies(&self, cell: Cell) -> bool {
         let center = self.body.position.cell();
         cell.is_on_the_screen() && [center, center.left(), center.right(), center.above()].contains(&cell)
     }
@@ -248,6 +250,7 @@ impl Traveller for Bomb {
         if self.explodes_at_the_slightest_touch() && stage.enemies.iter().any(touches) {
             self.explode(stage);
         }
+        stage.breaks_an_unknown_rule |= saw::may_be_disturbed_from(self.body.position, stage);
         self.body.go_through_teleporters(stage);
     }
 }

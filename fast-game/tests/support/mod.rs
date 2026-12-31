@@ -12,7 +12,7 @@ use std::path::PathBuf;
 
 /// The game keeps 15 digits, and the recordings 9 decimals.
 const TOLERANCE: f64 = 1e-6;
-const LEVELS: &str = "../hammerfest-tas/games/hammerfest-deluxe/src/levels/adventure";
+const GAMES: &str = "../hammerfest-tas/games";
 const LONGEST_FALL_IN_FRAMES: usize = 200;
 
 /// A scene of the real game, played again by the fast game with the same keys.
@@ -24,7 +24,7 @@ pub struct Replay {
 
 pub fn replay_of(name: &str) -> Replay {
     let real = Recording::load(name);
-    let level = level(real.level);
+    let level = level(&real.level);
     let mut game = Game::start(&level, real.entrance);
     let mut frames = Vec::new();
     for &keys in &real.keys {
@@ -37,8 +37,12 @@ pub fn replay_of(name: &str) -> Replay {
     Replay { real, frames, outcome: game.outcome() }
 }
 
-fn level(number: u32) -> Level {
-    let path = PathBuf::from(format!("{LEVELS}/level{number:03}.lvl"));
+/// The levels of the official game have a number, and the orders have a name like `15.11.1`.
+fn level(name: &str) -> Level {
+    let path = PathBuf::from(match name.parse::<u32>() {
+        Ok(number) => format!("{GAMES}/hammerfest-deluxe/src/levels/adventure/level{number:03}.lvl"),
+        Err(_) => format!("{GAMES}/derniers-ordres/src/levels/deepnight/{name}/01.lvl"),
+    });
     Level::load(&path).unwrap_or_else(|error| panic!("{error}: run git submodule update --init --recursive"))
 }
 
@@ -160,6 +164,7 @@ impl EmptyLevel {
 fn some_entrance() -> Entrance {
     Entrance {
         options: Options::default(),
+        lives: 6,
         position: Position { x: 70.0, y: 139.0 },
         velocity: Velocity { x: 0.0, y: 0.0 },
         falling_from: Some(380.0),
