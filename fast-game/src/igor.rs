@@ -146,7 +146,7 @@ impl Igor {
         };
     }
 
-    fn wear_out_the_shield(&mut self, stage: &Stage) {
+    fn wear_out_the_shield(&mut self, stage: &mut Stage) {
         let was_shielded = self.shield_left > 0.0;
         self.shield_left -= stage.clock.cycles_per_frame();
         if was_shielded && self.shield_left <= 0.0 {
@@ -154,7 +154,7 @@ impl Igor {
         }
     }
 
-    fn meet_everyone(&mut self, stage: &Stage) {
+    fn meet_everyone(&mut self, stage: &mut Stage) {
         enemy::meet_igor(self, stage);
         saw::meet_igor(self, stage);
         shot::meet_igor(self, stage);

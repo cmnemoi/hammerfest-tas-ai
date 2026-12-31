@@ -20,6 +20,10 @@ impl Spear {
         Spear { position: cell.standing_position().lowered(-1.0), size }
     }
 
+    pub fn position(&self) -> Position {
+        self.position
+    }
+
     pub fn overlaps(&self, position: Position, size: Size) -> bool {
         self.position.overlaps(self.size, position, size)
     }

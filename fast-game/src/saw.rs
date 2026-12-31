@@ -1,3 +1,4 @@
+use crate::bomb::{Bomb, BombKind};
 use crate::dice::Dice;
 use crate::enemy::{DEADLY_REACH, Enemy};
 use crate::geometry::{Cell, Position, Size};
@@ -15,6 +16,8 @@ const LARGEST_SIZE: Size = Size { width: 54.0, height: 54.0 };
 const STUN: f64 = 96.0;
 const SPLINTERS_WHEN_STUNNED: usize = 5;
 const SPLINTERS_WHEN_AWAKE: usize = 3;
+const FEWEST_SPARKS: usize = 3;
+const MOST_EXTRA_SPARKS: i32 = 5;
 const ROLLS_FOR_THE_SHAKING_PICTURE: usize = 4;
 
 /// Goes round the platforms and kills Igor. The level can end without it.
@@ -151,8 +154,10 @@ impl Saw {
     }
 
     fn meet_everyone(&mut self, cell: Cell, stage: &mut Stage) {
-        if stage.igor.occupies(cell) && self.is_deadly_at(stage.igor.body.position) {
-            stage.igor.die();
+        if stage.igor.occupies(cell) {
+            let mut igor = stage.igor;
+            self.meet_igor(&mut igor, stage);
+            stage.igor = igor;
         }
         let disturbs_a_bomb =
             stage.bombs.iter().any(|bomb| bomb.occupies(cell) && self.may_touch(bomb.position()));
@@ -162,6 +167,26 @@ impl Saw {
             if enemy.occupies(cell) {
                 self.meet_enemy(&enemy, stage);
             }
+        }
+    }
+
+    fn meet_igor(&self, igor: &mut Igor, stage: &mut Stage) {
+        self.throw_sparks_on(igor, stage);
+        if self.is_deadly_at(igor.body.position) {
+            igor.die();
+        }
+    }
+
+    /// Even when his shield protects him.
+    fn throw_sparks_on(&self, igor: &Igor, stage: &mut Stage) {
+        if self.is_stunned() {
+            return;
+        }
+        if igor.overlaps(self.position, SMALLEST_SIZE) {
+            let sparks = stage.dice.roll(MOST_EXTRA_SPARKS) as usize + FEWEST_SPARKS;
+            scatter(Splinters::Bomb, self.position, sparks, stage);
+        } else if igor.overlaps(self.position, LARGEST_SIZE) {
+            stage.breaks_an_unknown_rule = true;
         }
     }
 
@@ -219,10 +244,13 @@ pub fn update_those_after(enemies: usize, stage: &mut Stage) {
 }
 
 /// Things touch each other when one of them enters a cell that the other occupies.
-pub fn meet_igor(igor: &mut Igor, stage: &Stage) {
+pub fn meet_igor(igor: &mut Igor, stage: &mut Stage) {
     let cell = igor.body.position.cell();
-    if stage.saws.iter().any(|saw| saw.occupies(cell) && saw.is_deadly_at(igor.body.position)) {
-        igor.die();
+    for index in 0..stage.saws.len() {
+        let saw = stage.saws[index];
+        if saw.occupies(cell) {
+            saw.meet_igor(igor, stage);
+        }
     }
 }
 
@@ -231,8 +259,15 @@ pub fn meet_enemy(enemy: &Enemy, stage: &mut Stage) {
     change_those(|saw| saw.occupies(cell), stage, |saw, stage| saw.meet_enemy(enemy, stage));
 }
 
-pub fn stun_those(are_hit: impl Fn(Position) -> bool, stage: &mut Stage) {
-    change_those(|saw| are_hit(saw.position), stage, Saw::stun);
+pub fn undergo_a_blast(bomb: &Bomb, kind: BombKind, stage: &mut Stage) {
+    change_those(
+        |saw| bomb.blows(saw.position),
+        stage,
+        |saw, stage| {
+            saw.stun(stage);
+            kind.roll_for_the_leap_of_someone_who_stays(&mut stage.dice);
+        },
+    );
 }
 
 fn change_those(are_chosen: impl Fn(&Saw) -> bool, stage: &mut Stage, change: impl Fn(&mut Saw, &mut Stage)) {

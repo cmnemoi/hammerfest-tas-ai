@@ -303,6 +303,16 @@ fn tuberculoz_raises_flames_then_the_wind_then_charges() {
 }
 
 #[test]
+fn a_black_bomb_rolls_dice_for_each_spear_in_its_blast() {
+    replay_of("a_black_bomb_among_spears").is_exactly_like_the_real_game();
+}
+
+#[test]
+fn a_saw_throws_sparks_when_it_touches_igor() {
+    replay_of("a_saw_sparking_on_a_shield").is_exactly_like_the_real_game();
+}
+
+#[test]
 #[ignore = "needs the recordings made by tas/record_scenes.py in build/recordings"]
 fn random_games_are_all_the_same() {
     let has_failed = |name: &String| {

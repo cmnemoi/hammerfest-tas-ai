@@ -1,7 +1,7 @@
 use crate::bat::fireball;
 use crate::body::{Body, Traveller, advance};
 use crate::dice::Dice;
-use crate::enemy::Enemy;
+use crate::enemy::{Enemy, MOST_EXTRA_LEAP};
 use crate::geometry::{CELL_SIZE, Cell, Position, Size, Velocity};
 use crate::keys::Direction;
 use crate::particle::{Splinters, scatter};
@@ -113,6 +113,13 @@ impl BombKind {
             BombKind::Classic => Some((11.2, 1.5)),
             BombKind::Black => Some((10.0, 4.0)),
             BombKind::Blue | BombKind::Green | BombKind::Red => None,
+        }
+    }
+
+    /// A black bomb throws everybody upwards, even those that nothing moves.
+    pub fn roll_for_the_leap_of_someone_who_stays(self, dice: &mut Dice) {
+        if self == BombKind::Black {
+            let _leap = dice.roll(MOST_EXTRA_LEAP);
         }
     }
 
@@ -365,7 +372,10 @@ impl Bomb {
                 stage.enemies[index] = enemy;
             }
         }
-        saw::stun_those(|position| self.blows(position), stage);
+        saw::undergo_a_blast(self, kind, stage);
+        for _ in stage.level.spears().iter().filter(|spear| self.blows(spear.position())) {
+            kind.roll_for_the_leap_of_someone_who_stays(&mut stage.dice);
+        }
         elevator::undergo_a_blast(self.body.position, BLAST_RADIUS, stage);
         stage.breaks_an_unknown_rule |= stage.level.has_a_secret_to_blow_up(self.body.position, BLAST_RADIUS);
         if kind.scatters_ice() {
@@ -462,7 +472,7 @@ impl Bomb {
     }
 
     /// A bomb on the ground spares those who are under its platform.
-    fn blows(&self, position: Position) -> bool {
+    pub fn blows(&self, position: Position) -> bool {
         let is_under_the_platform = self.body.is_stable && position.y > self.body.position.y + CELL_SIZE;
         !is_under_the_platform && position.distance_to(self.body.position) <= BLAST_RADIUS
     }
