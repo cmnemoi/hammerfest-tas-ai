@@ -4,7 +4,7 @@ use crate::dice::Dice;
 use crate::enemy::{self, Condition, Enemy};
 use crate::entrance::Entrance;
 use crate::geometry::Position;
-use crate::igor::Igor;
+use crate::igor::{Igor, UsefulKeys};
 use crate::keys::Keys;
 use crate::level::Level;
 use crate::particle::{self, Particles};
@@ -105,6 +105,10 @@ impl<'level> Game<'level> {
 
     pub fn igor_stands(&self) -> bool {
         self.stage.igor.body.is_stable
+    }
+
+    pub fn useful_keys(&self) -> Option<UsefulKeys> {
+        self.stage.igor.useful_keys(&self.stage.bombs)
     }
 
     pub fn igor_bombs(&self) -> BombKind {

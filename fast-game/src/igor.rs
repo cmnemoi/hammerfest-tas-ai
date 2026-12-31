@@ -23,6 +23,14 @@ const ROLLS_OF_THE_SHINE_AROUND_NEW_BOMBS: usize = 1;
 /// In the real game his size changes by a few pixels with his picture, so a graze may differ.
 const SIZE: Size = Size { width: 31.0, height: 44.0 };
 
+/// Which keys would change something if they were held during the next frame.
+#[derive(Clone, Copy, Debug)]
+pub struct UsefulKeys {
+    pub jump: bool,
+    pub bomb: bool,
+    pub down: bool,
+}
+
 #[derive(Clone, Copy, Debug)]
 pub struct Igor {
     pub body: Body,
@@ -67,6 +75,18 @@ impl Igor {
         self.shield_left -= stage.clock.cycles_per_frame();
         advance(self, stage);
         self.body.stay_inside_the_borders();
+    }
+
+    /// Nothing while no key at all has any effect, not even to walk.
+    pub fn useful_keys(&self, bombs: &[Bomb]) -> Option<UsefulKeys> {
+        let mut within_reach = bombs.iter().filter(|bomb| self.reaches(bomb)).peekable();
+        let can_drop_one = within_reach.peek().is_none() && can_have_one_more(bombs);
+        let has_a_bomb_to_kick = within_reach.any(Bomb::can_be_kicked_during_the_next_frame);
+        (!self.is_above_the_screen).then_some(UsefulKeys {
+            jump: self.body.is_stable,
+            bomb: self.is_bomb_key_released && (has_a_bomb_to_kick || can_drop_one),
+            down: self.is_down_key_released && has_a_bomb_to_kick,
+        })
     }
 
     pub fn die(&mut self) {
@@ -120,8 +140,7 @@ impl Igor {
             bomb.kick(self.facing, climbs_a_step);
             has_kicked = true;
         }
-        let burning_bombs = stage.bombs.iter().filter(|bomb| !bomb.is_exploding()).count();
-        if !has_kicked && burning_bombs < MOST_BURNING_BOMBS {
+        if !has_kicked && can_have_one_more(&stage.bombs) {
             stage.bombs.push(self.drop_a_bomb(climbs_a_step));
         }
     }
@@ -140,9 +159,13 @@ impl Igor {
     }
 
     fn bombs_within_reach<'stage>(&self, stage: &'stage mut Stage) -> impl Iterator<Item = &'stage mut Bomb> {
+        let igor = *self;
+        stage.bombs.iter_mut().filter(move |bomb| igor.reaches(bomb))
+    }
+
+    fn reaches(&self, bomb: &Bomb) -> bool {
         let reach = if self.body.is_stable { REACH_ON_THE_GROUND } else { REACH_IN_THE_AIR };
-        let position = self.body.position;
-        stage.bombs.iter_mut().filter(move |bomb| bomb.body.position.distance_to(position) <= reach)
+        bomb.body.position.distance_to(self.body.position) <= reach
     }
 
     fn faces_a_step(&self, stage: &Stage) -> bool {
@@ -154,6 +177,10 @@ impl Igor {
         };
         climb.is_some() && stage.level.wall_height(wall).is_none_or(|height| height <= HIGHEST_STEP)
     }
+}
+
+fn can_have_one_more(bombs: &[Bomb]) -> bool {
+    bombs.iter().filter(|bomb| !bomb.is_exploding()).count() < MOST_BURNING_BOMBS
 }
 
 impl Traveller for Igor {
