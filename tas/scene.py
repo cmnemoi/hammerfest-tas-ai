@@ -72,14 +72,16 @@ def describe(pictures: Sequence[Picture], *, keys: Sequence[str], level: int) ->
     """One line per frame, until Igor dies or leaves the level."""
     enemy_numbers: list[Value] = []
     lines = []
+    lives = pictures[0]["lives"]
     for picture, held in zip(pictures, keys, strict=True):
         story = held or "-"
         numbers = [picture[f"enemy_{place}_number"] for place in range(MOST_ENEMIES)]
         enemy_numbers += [number for number in numbers if number and number not in enemy_numbers]
         if picture["level"] != level:
             return [*lines, f"{story} left"]
-        if picture["igor_is_dying"] or picture["lives"] != pictures[0]["lives"]:
+        if picture["igor_is_dying"] or _has_lost_a_life(picture, lives):
             return [*lines, f"{story} died"]
+        lives = picture["lives"]
         lines.append(
             " ".join(
                 [
@@ -92,6 +94,11 @@ def describe(pictures: Sequence[Picture], *, keys: Sequence[str], level: int) ->
             )
         )
     return lines
+
+
+def _has_lost_a_life(picture: Picture, lives: Value) -> bool:
+    """His points can also give him one."""
+    return (picture["lives"] or 0) < (lives or 0)
 
 
 def _describe_igor(picture: Picture) -> list[str]:
