@@ -2,35 +2,38 @@ import pytest
 from entrance import NeverEntered, describe_entrance, find_entrance
 from scene import WATCHED
 
-TRANSITION = {"enemies": 0.0, "cycles_per_frame": 0.8003}
+TRANSITION = {"is_locked": True, "cycles_per_frame": 0.8003}
 
 
-def picture(level, enemies, **seen):
-    return {"level": float(level), "enemies": float(enemies), "cycles_per_frame": 0.8004} | seen
+LOCKED, PLAYED = True, False
 
 
-def test_the_entrance_is_just_before_the_enemies_appear():
-    pictures = [picture(10, 1), picture(11, 0), picture(11, 0), picture(11, 4), picture(11, 4)]
+def picture(level, is_locked, **seen):
+    return {"level": float(level), "is_locked": is_locked, "cycles_per_frame": 0.8004} | seen
+
+
+def test_the_entrance_is_just_before_the_level_is_played():
+    pictures = [picture(10, PLAYED), picture(11, LOCKED), picture(11, LOCKED), picture(11, PLAYED), picture(11, PLAYED)]
 
     assert find_entrance(pictures, level=11).frames_before_the_level == 3
 
 
-def test_enemies_of_the_previous_level_do_not_count():
-    pictures = [picture(10, 4), picture(11, 0), picture(11, 2)]
+def test_the_previous_level_does_not_count():
+    pictures = [picture(10, PLAYED), picture(11, LOCKED), picture(11, PLAYED)]
 
     assert find_entrance(pictures, level=11).frames_before_the_level == 2
 
 
 def test_a_level_that_never_starts_is_an_error():
     with pytest.raises(NeverEntered):
-        find_entrance([picture(10, 1), picture(11, 0)], level=11)
+        find_entrance([picture(10, PLAYED), picture(11, LOCKED)], level=11)
 
 
 def test_an_entrance_is_described_with_all_that_the_level_inherits():
-    exit_frame = picture(11, 0, cycles_per_frame=0.8007)
+    exit_frame = picture(11, LOCKED, cycles_per_frame=0.8007)
     between_the_levels = picture(
         11,
-        0,
+        LOCKED,
         igor_x=12.5,
         igor_y=-201.0,
         igor_speed_x=-5.5,
@@ -45,7 +48,7 @@ def test_an_entrance_is_described_with_all_that_the_level_inherits():
         shake_total=10.0,
         cycles_per_frame=0.8003,
     )
-    entrance = find_entrance([picture(10, 0), exit_frame, between_the_levels, picture(11, 4)], level=11)
+    entrance = find_entrance([picture(10, LOCKED), exit_frame, between_the_levels, picture(11, PLAYED)], level=11)
 
     assert describe_entrance(entrance, ["nightmare", "boost"]) == (
         "level 11 options nightmare,boost igor 12.5 -201.0 speed -5.5 0.0 facing -1.0 falling_from 310.5 shield 0.0"
@@ -55,14 +58,18 @@ def test_an_entrance_is_described_with_all_that_the_level_inherits():
 
 def test_the_warp_rolls_the_dice_once_more_than_a_normal_entrance():
     seen = dict.fromkeys([*WATCHED, "dice"])
-    entrance = find_entrance([seen | picture(0, 0), seen | picture(10, 0), seen | picture(10, 4)], level=10)
+    entrance = find_entrance(
+        [seen | picture(0, LOCKED), seen | picture(10, LOCKED), seen | picture(10, PLAYED)], level=10
+    )
 
     assert " rolls 5 " in describe_entrance(entrance, ["nightmare", "boost"])
 
 
 def test_igor_can_leave_a_level_while_he_is_still_going_up():
     seen = dict.fromkeys([*WATCHED, "dice"]) | {"igor_fall_start": None}
-    entrance = find_entrance([seen | picture(10, 0), seen | picture(11, 0), seen | picture(11, 4)], level=11)
+    entrance = find_entrance(
+        [seen | picture(10, LOCKED), seen | picture(11, LOCKED), seen | picture(11, PLAYED)], level=11
+    )
 
     assert " falling_from - " in describe_entrance(entrance, ["nightmare", "boost"])
 
@@ -70,14 +77,18 @@ def test_igor_can_leave_a_level_while_he_is_still_going_up():
 @pytest.mark.parametrize(("best_combo", "letters"), [(0.0, 1), (1.0, 1), (2.0, 2), (4.0, 4)])
 def test_enemies_killed_together_give_more_letters_to_draw(best_combo, letters):
     seen = dict.fromkeys([*WATCHED, "dice"]) | {"best_combo": best_combo}
-    entrance = find_entrance([seen | picture(10, 0), seen | picture(11, 0), seen | picture(11, 4)], level=11)
+    entrance = find_entrance(
+        [seen | picture(10, LOCKED), seen | picture(11, LOCKED), seen | picture(11, PLAYED)], level=11
+    )
 
     assert f" letters {letters} rolls 4 " in describe_entrance(entrance, ["nightmare", "boost"])
 
 
 def test_what_has_not_happened_yet_counts_as_zero():
     seen = dict.fromkeys([*WATCHED, "dice"])
-    entrance = find_entrance([seen | picture(10, 0), seen | picture(11, 0), seen | picture(11, 4)], level=11)
+    entrance = find_entrance(
+        [seen | picture(10, LOCKED), seen | picture(11, LOCKED), seen | picture(11, PLAYED)], level=11
+    )
 
     description = describe_entrance(entrance, [])
 
@@ -88,6 +99,8 @@ def test_what_has_not_happened_yet_counts_as_zero():
 
 def test_a_level_without_items_rolls_no_dice_for_them():
     seen = dict.fromkeys([*WATCHED, "dice"]) | {"best_combo": 3.0}
-    entrance = find_entrance([seen | picture(29, 0), seen | picture(30, 0), seen | picture(30, 3)], level=30)
+    entrance = find_entrance(
+        [seen | picture(29, LOCKED), seen | picture(30, LOCKED), seen | picture(30, PLAYED)], level=30
+    )
 
     assert " letters 0 rolls 0 " in describe_entrance(entrance, ["nightmare", "boost"])

@@ -30,9 +30,7 @@ class FakeRealGame:
         leaves_at = self.leaving_frame + self.frames_added_to_leave
         enters_at = self.leaving_frame + 3
         pictures = [
-            picture(
-                level=start.level + (frame >= leaves_at), enemies=2 if frame < leaves_at or frame > enters_at else 0
-            )
+            picture(level=start.level + (frame >= leaves_at), is_locked=leaves_at <= frame <= enters_at)
             for frame in range(1, frames + 1)
         ]
         return Played(pictures, FakeMoment(start.level + 1))
@@ -40,7 +38,7 @@ class FakeRealGame:
     leaving_frame = 5
 
 
-def picture(*, level, enemies):
+def picture(*, level, is_locked):
     numbers = [
         "igor_x",
         "igor_y",
@@ -52,7 +50,7 @@ def picture(*, level, enemies):
         "best_combo",
     ]
     shaking = ["shake_left", "shake_power", "shake_total"]
-    return dict.fromkeys([*numbers, *shaking, "cycles_per_frame", "dice"], 0) | {"level": level, "enemies": enemies}
+    return dict.fromkeys([*numbers, *shaking, "cycles_per_frame", "dice"], 0) | {"level": level, "is_locked": is_locked}
 
 
 def test_a_route_is_read_with_its_holds():

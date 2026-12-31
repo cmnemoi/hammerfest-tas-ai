@@ -34,6 +34,7 @@ def _bomb(place: int) -> dict[str, str]:
 
 WATCHED = {
     "level": f"{GAME}::world::currentId",
+    "is_locked": f"{GAME}::fl_lock",
     "lives": f"{IGOR}::lives",
     "igor_x": f"{IGOR}::x",
     "igor_y": f"{IGOR}::y",
@@ -45,7 +46,6 @@ WATCHED = {
     "igor_shield": f"{IGOR}::shieldTimer",
     "igor_is_shielded": f"{IGOR}::fl_shield",
     "cycles_per_frame": "#0::#0::Timer::tmod",
-    "enemies": f"{GAME}::lists::16::length",
     "best_combo": f"{GAME}::statsMan::stats::0::current",
     "shake_left": f"{GAME}::shakeTimer",
     "shake_total": f"{GAME}::shakeTotal",

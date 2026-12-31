@@ -25,12 +25,12 @@ class Entrance:
 
 
 def find_entrance(pictures: Sequence[Picture], *, level: int) -> Entrance:
-    """Looks for the first frame where the enemies of the level are there."""
+    """Looks for the first frame that the level plays: the game is locked until then."""
     exit_from_the_previous_level = pictures[0]
     for frames, (before, after) in enumerate(pairwise(pictures), start=1):
         if before["level"] != level:
             exit_from_the_previous_level = after
-        if after["level"] == level and after["enemies"] and not before["enemies"]:
+        if after["level"] == level and before["is_locked"] and not after["is_locked"]:
             return Entrance(level, frames, exit_from_the_previous_level, before)
     raise NeverEntered(f"level {level} has not started after {len(pictures)} frames")
 
