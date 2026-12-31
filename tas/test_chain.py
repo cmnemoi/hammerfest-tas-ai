@@ -151,3 +151,21 @@ def test_the_next_route_is_played_when_the_quickest_one_is_refused():
     end = chain.play_until(11, [start])[0]
 
     assert end.routes[0].holds == (Hold("R", 5),)
+
+
+class LastLevel(FakeRealGame):
+    """The elevator comes after 5 frames, and nothing follows."""
+
+    def _play(self, start, frames):
+        still_there = picture(level=103, is_locked=False)
+        pictures = [still_there | {"cycles_before_the_credits": 448 * (frame >= 5)} for frame in range(1, frames + 1)]
+        return Played(pictures, FakeMoment(103))
+
+
+def test_the_chain_ends_in_the_elevator_of_the_last_level():
+    chain = Chain(LastLevel(), lambda level, entrance: [[Hold("L", 5)]], options=OPTIONS, arrivals_kept=1)
+    start = Arrival(level=103, entrance="level 103 …", moment=FakeMoment(103), frames=100, routes=())
+
+    end = chain.play_until(104, [start])[0]
+
+    assert (end.frames, end.routes[0].wait) == (100 + 5, 0)

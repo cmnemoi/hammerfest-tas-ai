@@ -35,6 +35,7 @@ def _bomb(place: int) -> dict[str, str]:
 WATCHED_BETWEEN_LEVELS = {
     "level": f"{GAME}::world::currentId",
     "is_locked": f"{GAME}::fl_lock",
+    "cycles_before_the_credits": f"{GAME}::endModeTimer",
     "igor_x": f"{IGOR}::x",
     "igor_y": f"{IGOR}::y",
     "igor_speed_x": f"{IGOR}::dx",
