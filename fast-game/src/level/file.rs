@@ -1,6 +1,7 @@
 //! Reads the `.lvl` files of the game.
 
-use super::{EnemyKind, EnemySpawn, LevelError, Ray, Script, Tile};
+use super::script::Script;
+use super::{EnemyKind, EnemySpawn, LevelError, Ray, Tile};
 use crate::bomb::BombKind;
 use crate::geometry::{COLUMNS, Cell, ROWS};
 
@@ -31,7 +32,8 @@ fn read_rays(text: &str) -> Vec<Option<Ray>> {
             "noir" => Some(Ray::Bombs(BombKind::Black)),
             "bleu" => Some(Ray::Bombs(BombKind::Blue)),
             "vert" => Some(Ray::Bombs(BombKind::Green)),
-            "rouge" | "portal" => Some(Ray::Unknown),
+            "portal" => Some(Ray::Portal),
+            "rouge" => Some(Ray::Unknown),
             _ => None,
         })
         .collect()
@@ -50,28 +52,8 @@ fn read_tile(symbol: char, rays: &[Option<Ray>]) -> Result<Tile, LevelError> {
 }
 
 pub fn read_script(text: &str) -> Result<Script, LevelError> {
-    let mut script = Script::default();
-    for (start, _) in text.match_indices("<$t_pos ") {
-        let trigger = &text[start..];
-        let needs_a_key = between(trigger, "<", ">").is_some_and(|tag| tag.contains("$key"));
-        if !needs_a_key {
-            let distance = read_coordinate(trigger, "$d")?;
-            script.secrets_near.push((read_cell(trigger, "$x", "$y")?, f64::from(distance)));
-        }
-    }
-    for (start, _) in text.match_indices("<$exp ") {
-        script.secrets_to_blow_up.push(read_cell(&text[start..], "$x", "$y")?);
-    }
-    for (start, _) in text.match_indices("<$e_rem ") {
-        let first = read_cell(&text[start..], "$x1", "$y1")?;
-        let last = read_cell(&text[start..], "$x2", "$y2")?;
-        for row in first.row..=last.row {
-            for column in first.column..=last.column {
-                script.cells_opened_at_the_end.push(Cell { column, row });
-            }
-        }
-    }
-    Ok(script)
+    let script = between(text, "<![CDATA[", "]]>").unwrap_or_default();
+    Script::read(script)
 }
 
 fn read_cell(text: &str, column: &'static str, row: &'static str) -> Result<Cell, LevelError> {
@@ -89,6 +71,7 @@ fn read_enemy(text: &str) -> Result<EnemySpawn, LevelError> {
         "bad_pomme" => EnemyKind::Apple,
         "bad_banane" => EnemyKind::Banana,
         "bad_citron" => EnemyKind::Lemon,
+        "bad_spear" => EnemyKind::Spear,
         other => return Err(LevelError::NotSupported(format!("enemy {other}"))),
     };
     Ok(EnemySpawn { kind, cell: read_cell(text, "x", "y")? })

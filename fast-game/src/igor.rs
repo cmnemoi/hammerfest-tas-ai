@@ -193,7 +193,7 @@ impl Traveller for Igor {
                 self.bombs = kind;
                 stage.dice.skip(ROLLS_OF_THE_SHINE_AROUND_NEW_BOMBS);
             }
-            Tile::Ray(Ray::Unknown) => stage.breaks_an_unknown_rule = true,
+            Tile::Ray(Ray::Portal | Ray::Unknown) => stage.breaks_an_unknown_rule = true,
             _ => {}
         }
         stage.level.light_teleporters_up(self.body.position, &mut stage.dice);

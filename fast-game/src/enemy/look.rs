@@ -110,7 +110,7 @@ impl Look {
 
 fn animations_of(kind: EnemyKind) -> &'static [Sizes] {
     match kind {
-        EnemyKind::Cherry => &sizes::CHERRY,
+        EnemyKind::Cherry | EnemyKind::Spear => &sizes::CHERRY,
         EnemyKind::Orange => &sizes::ORANGE,
         EnemyKind::Apple => &sizes::APPLE,
         EnemyKind::Banana => &sizes::BANANA,

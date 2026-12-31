@@ -8,9 +8,10 @@ use crate::dice::Dice;
 use crate::geometry::{CELL_SIZE, Cell, Position, Size, Velocity};
 use crate::igor::Igor;
 use crate::keys::Direction;
-use crate::level::{EnemySpawn, Tile};
+use crate::level::{EnemyKind, EnemySpawn, Tile};
 use crate::particle::{Splinters, raise_dust, scatter};
 use crate::shot;
+use crate::spear::Spear;
 use crate::stage::Stage;
 use habits::{Habits, Shooting};
 use look::{Gesture, Look};
@@ -82,10 +83,14 @@ pub struct Enemy {
 }
 
 pub fn appear(spawns: &[EnemySpawn], anger: u32, dice: &mut Dice) -> Vec<Enemy> {
-    spawns.iter().enumerate().map(|(number, spawn)| Enemy::appear(number, *spawn, anger, dice)).collect()
+    let walkers = spawns.iter().filter(|spawn| spawn.kind != EnemyKind::Spear);
+    walkers.enumerate().map(|(number, spawn)| Enemy::appear(number, *spawn, anger, dice)).collect()
 }
 
 pub fn update_all(stage: &mut Stage) {
+    for _ in 0..std::mem::take(&mut stage.spears_that_have_not_looked_for_igor) {
+        stage.choose_igor();
+    }
     for index in 0..stage.enemies.len() {
         let mut enemy = stage.enemies[index];
         if !enemy.is_gone {
@@ -98,7 +103,13 @@ pub fn update_all(stage: &mut Stage) {
 /// Things touch each other when one of them enters a cell that the other occupies.
 pub fn meet_igor(igor: &mut Igor, stage: &Stage) {
     let cell = igor.body.position.cell();
-    if stage.enemies.iter().any(|enemy| enemy.occupies(cell) && enemy.is_deadly_at(igor.body.position)) {
+    if stage.enemies.iter().any(|enemy| enemy.occupies(cell) && enemy.is_deadly_at(igor.body.position))
+        || stage
+            .level
+            .spears()
+            .iter()
+            .any(|spear| spear.occupies(cell) && spear.is_deadly_at(igor.body.position))
+    {
         igor.die();
     }
 }
@@ -331,6 +342,17 @@ impl Enemy {
         self.is_healthy() && self.body.position.distance_to(position) <= TOUCHING_IGOR
     }
 
+    fn meet_the_spears(&mut self, stage: &mut Stage) {
+        let cell = self.body.position.cell();
+        let touches =
+            |spear: &Spear| spear.occupies(cell) && spear.overlaps(self.body.position, self.look.size());
+        if !self.is_dying() && stage.level.spears().iter().any(touches) {
+            self.shatter(stage);
+            let drift = f64::from(stage.dice.roll(200)) / 10.0 * stage.dice.roll_a_side();
+            self.die(drift);
+        }
+    }
+
     fn meet_other_enemies(&mut self, stage: &mut Stage) {
         let cell = self.body.position.cell();
         let own_number = self.number;
@@ -361,12 +383,17 @@ impl Enemy {
     }
 
     pub fn die_in_a_blast(&mut self, stage: &mut Stage) {
+        self.shatter(stage);
+        if !self.is_dying() {
+            self.die(0.0);
+        }
+    }
+
+    /// The ice around a frozen enemy that dies flies into pieces.
+    fn shatter(&self, stage: &mut Stage) {
         if self.is_frozen() {
             let count = stage.dice.roll(3) as usize + 2;
             scatter(Splinters::OfABomb, self.body.position, count, stage);
-        }
-        if !self.is_dying() {
-            self.die(0.0);
         }
     }
 
@@ -465,6 +492,7 @@ impl Traveller for Enemy {
             if stage.igor.occupies(self.body.position.cell()) && self.is_deadly_at(igor) {
                 stage.igor.die();
             }
+            self.meet_the_spears(stage);
             self.meet_other_enemies(stage);
             stage.enemies[self.number] = *self;
             bomb::meet_enemy(self.number, stage);

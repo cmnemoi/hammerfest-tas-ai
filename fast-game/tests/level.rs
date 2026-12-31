@@ -8,7 +8,18 @@ fn official_level(number: u32) -> Result<Level, LevelError> {
 }
 
 fn level_drawn_with(symbols: &str) -> Result<Level, LevelError> {
-    Level::parse(&format!("<plateformes>{symbols}</plateformes>"))
+    level_drawn_with_script(symbols, "")
+}
+
+fn level_drawn_with_script(symbols: &str, script: &str) -> Result<Level, LevelError> {
+    Level::parse(&format!("{script}</script><plateformes>{symbols}</plateformes>"))
+}
+
+/// Its other parts may need rules that have not been written yet.
+fn level_with_the_script_of(number: u32) -> Level {
+    let text = std::fs::read_to_string(Path::new(LEVELS).join(format!("level{number:03}.lvl"))).unwrap();
+    let script = &text[text.find("<script").unwrap()..text.find("</script>").unwrap()];
+    level_drawn_with_script(&"0".repeat(500), script).unwrap()
 }
 
 #[test]
@@ -90,4 +101,46 @@ fn level_12_opens_its_floor_once_its_enemies_are_gone() {
 
     assert_eq!(level.tile_at(plug), Tile::Ground);
     assert_eq!(level.once_cleared().tile_at(plug), Tile::Open);
+}
+
+#[test]
+fn level_33_keeps_its_floor_for_those_who_do_not_have_its_key() {
+    let level = official_level(33).unwrap();
+
+    assert_eq!(level.once_cleared().tile_at(Cell { column: 12, row: 20 }), Tile::Ground);
+}
+
+#[test]
+fn level_53_opens_its_floor_and_walls_the_hole_once_its_enemies_are_gone() {
+    let level = level_with_the_script_of(53);
+
+    assert_eq!(level.once_cleared().tile_at(Cell { column: 9, row: 21 }), Tile::Open);
+    assert_eq!(level.once_cleared().tile_at(Cell { column: 7, row: 23 }), Tile::Ground);
+    assert_eq!(level.tile_at(Cell { column: 7, row: 23 }), Tile::Open);
+}
+
+#[test]
+fn level_75_builds_a_platform_as_soon_as_it_begins() {
+    let level = level_with_the_script_of(75);
+
+    assert_eq!(level.tile_at(Cell { column: 9, row: 7 }), Tile::Ground);
+    assert!(level.spot(Cell { column: 9, row: 7 }).is_top_of_a_platform);
+}
+
+#[test]
+fn places_that_only_show_a_message_or_an_item_are_not_secrets() {
+    let level_35 = level_with_the_script_of(35);
+    let level_57 = level_with_the_script_of(57);
+
+    assert!(!level_35.has_a_secret_near(Cell { column: 0, row: 20 }));
+    assert!(!level_57.has_a_secret_near(Cell { column: 13, row: 0 }));
+}
+
+#[test]
+fn places_that_bring_enemies_or_open_a_portal_are_secrets() {
+    let level_43 = level_with_the_script_of(43);
+    let level_47 = level_with_the_script_of(47);
+
+    assert!(level_43.has_a_secret_near(Cell { column: 6, row: 16 }));
+    assert!(level_47.has_a_secret_near(Cell { column: 14, row: 17 }));
 }

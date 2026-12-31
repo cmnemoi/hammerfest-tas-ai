@@ -52,9 +52,9 @@ impl Terrain {
         self.spots.get(index_of(cell)).copied().unwrap_or_default()
     }
 
-    /// The game does not work out again what walkers can do around a missing platform.
-    pub fn remove_platform(&mut self, cell: Cell) {
-        self.spots[index_of(cell)].is_top_of_a_platform = false;
+    /// The game does not work out again what walkers can do around a platform that comes or goes.
+    pub fn change_platform(&mut self, cell: Cell, is_there: bool) {
+        self.spots[index_of(cell)].is_top_of_a_platform = is_there;
     }
 
     fn survey(&self, tiles: &Tiles, cell: Cell) -> Spot {

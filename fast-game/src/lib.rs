@@ -20,6 +20,7 @@ mod particle;
 mod search;
 mod shaking;
 mod shot;
+mod spear;
 mod stage;
 
 pub use bomb::BombKind;

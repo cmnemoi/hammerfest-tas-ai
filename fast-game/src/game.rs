@@ -45,6 +45,7 @@ impl<'level> Game<'level> {
             shaking: entrance.shaking,
             igor: Igor::entering(&entrance),
             enemies,
+            spears_that_have_not_looked_for_igor: level.spears().len(),
             bombs: Vec::new(),
             bombs_for_nothing: 0,
             particles: Particles::default(),
@@ -58,6 +59,7 @@ impl<'level> Game<'level> {
     pub fn play(&mut self, keys: Keys) {
         let stage = &mut self.stage;
         stage.clock.tick();
+        stage.level.let_the_portals_sparkle(&mut stage.dice);
         if stage.is_clear() {
             stage.open_the_end_of_the_level();
         }

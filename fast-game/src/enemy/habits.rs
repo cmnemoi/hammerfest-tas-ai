@@ -36,7 +36,7 @@ const WALKS_ONLY: Habits = Habits {
 impl Habits {
     pub fn of(kind: EnemyKind) -> Habits {
         match kind {
-            EnemyKind::Cherry => WALKS_ONLY,
+            EnemyKind::Cherry | EnemyKind::Spear => WALKS_ONLY,
             EnemyKind::Orange => Habits { jumps_over_gaps: true, ..WALKS_ONLY },
             EnemyKind::Apple => Habits {
                 jumps_over_gaps: true,

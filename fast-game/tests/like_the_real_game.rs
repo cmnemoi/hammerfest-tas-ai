@@ -127,6 +127,16 @@ fn a_lemon_throws_its_zest_towards_igor() {
 }
 
 #[test]
+fn enemies_die_when_they_touch_a_spear() {
+    replay_of("an_enemy_dying_on_a_spear").is_exactly_like_the_real_game();
+}
+
+#[test]
+fn the_stars_around_a_portal_roll_dice() {
+    replay_of("a_portal_sparkling").is_exactly_like_the_real_game();
+}
+
+#[test]
 fn igor_dies_when_his_shield_runs_out_near_an_enemy() {
     let replay = replay_of("a_shield_running_out_near_an_enemy");
 

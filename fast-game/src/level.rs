@@ -1,16 +1,20 @@
 mod file;
+mod script;
 mod teleporter;
 mod terrain;
 
 use crate::bomb::BombKind;
 use crate::dice::Dice;
 use crate::geometry::{COLUMNS, Cell, Position, ROWS};
+use crate::spear::Spear;
+use script::{Script, TileChange};
 use std::{fmt, path::Path};
 pub use teleporter::Teleporter;
 pub use terrain::Spot;
 use terrain::Terrain;
 
 const HIGHEST_CLIMB: i32 = 4;
+const ROLLS_OF_A_STAR: usize = 5;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Tile {
@@ -29,6 +33,8 @@ pub enum Ray {
     Teleporter,
     /// Gives Igor another kind of bombs, until the end of the level.
     Bombs(BombKind),
+    /// Leads to another world. Its rules have not been written yet.
+    Portal,
     /// Its rules have not been written yet.
     Unknown,
 }
@@ -46,6 +52,7 @@ pub enum EnemyKind {
     Apple,
     Banana,
     Lemon,
+    Spear,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -59,19 +66,11 @@ pub struct Level {
     tiles: Tiles,
     terrain: Terrain,
     enemies: Vec<EnemySpawn>,
+    spears: Vec<Spear>,
+    portals: usize,
     teleporters: Vec<Teleporter>,
     script: Script,
     once_cleared: Option<Box<Level>>,
-}
-
-/// What happens in a level besides the usual rules.
-#[derive(Clone, Debug, Default)]
-struct Script {
-    /// The platforms that disappear after the last enemy.
-    cells_opened_at_the_end: Vec<Cell>,
-    /// Places where something happens whose rules have not been written yet.
-    secrets_near: Vec<(Cell, f64)>,
-    secrets_to_blow_up: Vec<Cell>,
 }
 
 #[derive(Clone, Debug)]
@@ -91,13 +90,20 @@ impl Level {
         let mut level = Level {
             terrain: Terrain::of(&tiles),
             teleporters: teleporter::find_all(&tiles),
+            portals: tiles.count_portals(),
             tiles,
             enemies: file::read_enemies(text)?,
+            spears: Vec::new(),
             script: file::read_script(text)?,
             once_cleared: None,
         };
-        if !level.script.cells_opened_at_the_end.is_empty() {
-            level.once_cleared = Some(Box::new(level.with_its_end_open()));
+        let changes_at_the_start = std::mem::take(&mut level.script.changes_at_the_start);
+        level.change(&changes_at_the_start);
+        level.spears = level.plant_the_spears();
+        if !level.script.changes_at_the_end.is_empty() {
+            let mut end = level.clone();
+            end.change(&level.script.changes_at_the_end);
+            level.once_cleared = Some(Box::new(end));
         }
         Ok(level)
     }
@@ -107,13 +113,16 @@ impl Level {
         self.once_cleared.as_deref().unwrap_or(self)
     }
 
-    fn with_its_end_open(&self) -> Level {
-        let mut open = self.clone();
-        for &cell in &self.script.cells_opened_at_the_end {
-            open.tiles.0[cell.column as usize][cell.row as usize] = Tile::Open;
-            open.terrain.remove_platform(cell);
+    fn plant_the_spears(&self) -> Vec<Spear> {
+        let spears = self.enemies.iter().filter(|spawn| spawn.kind == EnemyKind::Spear);
+        spears.map(|spawn| Spear::planted_in(spawn.cell, self)).collect()
+    }
+
+    fn change(&mut self, changes: &[TileChange]) {
+        for &TileChange { cell, tile } in changes {
+            self.tiles.0[cell.column as usize][cell.row as usize] = tile;
+            self.terrain.change_platform(cell, tile == Tile::Ground);
         }
-        open
     }
 
     pub fn teleporter_at(&self, cell: Cell) -> Option<Teleporter> {
@@ -135,6 +144,15 @@ impl Level {
         }
     }
 
+    /// Nobody touches the stars around the portals, but they roll dice at each frame.
+    pub fn let_the_portals_sparkle(&self, dice: &mut Dice) {
+        for _ in 0..self.portals {
+            if dice.roll(5) == 0 {
+                dice.skip(ROLLS_OF_A_STAR);
+            }
+        }
+    }
+
     pub fn exit_of(&self, entrance: Teleporter, dice: &mut Dice) -> Option<Teleporter> {
         teleporter::choose_exit(entrance, &self.teleporters, dice)
     }
@@ -146,6 +164,10 @@ impl Level {
     pub fn has_a_secret_to_blow_up(&self, center: Position, radius: f64) -> bool {
         let is_blown_up = |secret: &Cell| secret.standing_position().distance_to(center) <= radius;
         self.script.secrets_to_blow_up.iter().any(is_blown_up)
+    }
+
+    pub fn spears(&self) -> &[Spear] {
+        &self.spears
     }
 
     pub fn enemies(&self) -> &[EnemySpawn] {
@@ -175,6 +197,14 @@ impl Level {
 }
 
 impl Tiles {
+    /// A portal fills several cells next to each other.
+    fn count_portals(&self) -> usize {
+        let is_portal = |cell: Cell| self.at(cell) == Tile::Ray(Ray::Portal);
+        let cells = (0..COLUMNS * ROWS)
+            .map(|index| Cell { column: (index / ROWS) as i32, row: (index % ROWS) as i32 });
+        cells.filter(|cell| is_portal(*cell) && !is_portal(cell.left()) && !is_portal(cell.above())).count()
+    }
+
     fn wall_height(&self, foot: Cell) -> Option<i32> {
         (0..HIGHEST_CLIMB).find(|&height| !self.at(foot.shifted(0, -height)).is_solid())
     }
