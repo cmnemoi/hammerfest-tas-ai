@@ -5,7 +5,7 @@ use crate::enemy::Enemy;
 use crate::igor::Igor;
 use crate::level::Level;
 use crate::options::Options;
-use crate::particle::Particle;
+use crate::particle::{self, Particles};
 use crate::pip::Pip;
 use crate::shaking::Shaking;
 
@@ -26,7 +26,7 @@ pub struct Stage<'level> {
     pub enemies: Vec<Enemy>,
     pub bombs: Vec<Bomb>,
     pub bombs_for_nothing: usize,
-    pub particles: Vec<Particle>,
+    pub particles: Particles,
     pub pips: Vec<Pip>,
     /// Something happened whose effects have not been written yet: what follows would be wrong.
     pub breaks_an_unknown_rule: bool,
@@ -35,5 +35,13 @@ pub struct Stage<'level> {
 impl Stage<'_> {
     pub fn is_clear(&self) -> bool {
         self.enemies.iter().all(|enemy| enemy.is_gone)
+    }
+
+    pub fn open_the_end_of_the_level(&mut self) {
+        let open_level = self.level.once_cleared();
+        if !std::ptr::eq(self.level, open_level) {
+            particle::catch_up(self);
+            self.level = open_level;
+        }
     }
 }

@@ -7,8 +7,9 @@ use crate::geometry::Position;
 use crate::igor::Igor;
 use crate::keys::Keys;
 use crate::level::Level;
+use crate::particle::{self, Particles};
 use crate::stage::Stage;
-use crate::{bomb, letters, particle, pip};
+use crate::{bomb, letters, pip};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Outcome {
@@ -46,7 +47,7 @@ impl<'level> Game<'level> {
             enemies,
             bombs: Vec::new(),
             bombs_for_nothing: 0,
-            particles: Vec::new(),
+            particles: Particles::default(),
             pips: Vec::new(),
             breaks_an_unknown_rule: false,
         };
@@ -58,7 +59,7 @@ impl<'level> Game<'level> {
         let stage = &mut self.stage;
         stage.clock.tick();
         if stage.is_clear() {
-            stage.level = stage.level.once_cleared();
+            stage.open_the_end_of_the_level();
         }
         stage.cycles_before_the_hurry_up -= stage.clock.cycles_per_frame();
         stage.breaks_an_unknown_rule |= stage.cycles_before_the_hurry_up <= 0.0;
@@ -74,16 +75,20 @@ impl<'level> Game<'level> {
         enemy::update_all(stage);
         bomb::update_all(stage);
         pip::update_all(stage);
-        particle::update_all(stage);
+        stage.particles.wait_one_frame(stage.clock);
         bomb::clean_up(&mut stage.bombs);
         pip::clean_up(&mut stage.pips);
-        particle::clean_up(&mut stage.particles);
         stage.shaking.shake(stage.clock.cycles_per_frame(), &mut stage.dice);
         if stage.igor.is_dead {
             self.outcome = Outcome::Died;
         } else if stage.breaks_an_unknown_rule {
             self.outcome = Outcome::Unknown;
         }
+    }
+
+    /// Does now some work that the games going on from this one would each have to do. It changes nothing else.
+    pub fn prepare_to_be_continued(&mut self) {
+        particle::catch_up(&mut self.stage);
     }
 
     pub fn outcome(&self) -> Outcome {

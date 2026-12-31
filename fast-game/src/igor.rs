@@ -1,5 +1,6 @@
 use crate::body::{Body, Traveller, advance};
 use crate::bomb::{Bomb, BombKind};
+use crate::clock::Friction;
 use crate::enemy;
 use crate::entrance::Entrance;
 use crate::geometry::{Cell, Position, Size, Velocity};
@@ -11,7 +12,6 @@ use crate::stage::Stage;
 
 const JUMP_SPEED: f64 = 18.7;
 const LIFT_OF_A_DROPPED_BOMB: f64 = 7.0;
-const BRAKING_FRICTION: f64 = 0.70;
 const BRAKING_FACTOR: f64 = 0.8;
 const FALL_FACTOR: f64 = 1.1;
 const DUSTY_FALL: f64 = 80.0;
@@ -95,7 +95,7 @@ impl Igor {
                 self.body.velocity.x = direction.sign() * stage.options.igor_speed();
                 self.facing = direction;
             }
-            None => self.body.velocity.x *= stage.clock.friction(BRAKING_FRICTION) * BRAKING_FACTOR,
+            None => self.body.velocity.x *= stage.clock.friction(Friction::OfBraking) * BRAKING_FACTOR,
         }
         if self.body.is_stable && keys.jump {
             self.body.velocity.y = -JUMP_SPEED;

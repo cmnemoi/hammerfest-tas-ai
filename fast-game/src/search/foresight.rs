@@ -19,17 +19,22 @@ impl<'level> Foresight<'level> {
     /// Looks ahead for as long as the fuse of a bomb dropped now would burn.
     pub fn of(game: &Game<'level>, frames: usize) -> Foresight<'level> {
         let mut later = game.clone();
-        for _ in 0..frames {
-            let mut next = later.clone();
-            next.play(Keys::default());
-            if next.outcome() != Outcome::Playing {
-                return Foresight { later, enemies_that_come_to_igor: 0 };
+        for frames_waited in 0..frames {
+            later.play(Keys::default());
+            if later.outcome() != Outcome::Playing {
+                let just_before = after_waiting(game, frames_waited);
+                return Foresight { later: just_before, enemies_that_come_to_igor: 0 };
             }
-            later = next;
         }
         let enemies_that_come_to_igor = if game.igor_stands() { enemies_around_igor(&later) } else { 0 };
         Foresight { later, enemies_that_come_to_igor }
     }
+}
+
+fn after_waiting<'level>(game: &Game<'level>, frames: usize) -> Game<'level> {
+    let mut later = game.clone();
+    (0..frames).for_each(|_| later.play(Keys::default()));
+    later
 }
 
 fn enemies_around_igor(game: &Game) -> usize {

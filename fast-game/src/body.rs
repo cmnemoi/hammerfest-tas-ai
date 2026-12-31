@@ -1,12 +1,10 @@
+use crate::clock::Friction;
 use crate::geometry::{Cell, Position, Velocity};
 use crate::level::{Teleporter, Tile};
 use crate::stage::Stage;
 
 const RISING_GRAVITY: f64 = 1.0;
 const FALLING_GRAVITY: f64 = 0.9;
-const GROUND_FRICTION: f64 = 0.97;
-const HORIZONTAL_AIR_FRICTION: f64 = 0.93;
-const VERTICAL_AIR_FRICTION: f64 = 0.86;
 const SLOWEST_SPEED: f64 = 0.2;
 const BLAST_ON_THE_GROUND: f64 = -5.0;
 const FASTEST_BLAST: f64 = -10.0;
@@ -237,10 +235,10 @@ impl Body {
     fn undergo_friction(&mut self, stage: &Stage) {
         if !self.ignores_friction {
             if self.slides && self.is_stable {
-                self.velocity.x *= stage.clock.friction(GROUND_FRICTION);
+                self.velocity.x *= stage.clock.friction(Friction::OfTheGround);
             } else {
-                self.velocity.x *= stage.clock.friction(HORIZONTAL_AIR_FRICTION);
-                self.velocity.y *= stage.clock.friction(VERTICAL_AIR_FRICTION);
+                self.velocity.x *= stage.clock.friction(Friction::OfTheAirAcross);
+                self.velocity.y *= stage.clock.friction(Friction::OfTheAirDown);
             }
         }
         self.velocity.x = stop_if_slow(self.velocity.x);

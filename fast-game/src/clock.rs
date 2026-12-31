@@ -10,7 +10,40 @@ const SMOOTHING: f64 = 0.95;
 pub struct Clock {
     cycles_per_frame: f64,
     cycles_per_frame_for_friction: f64,
+    frictions: Frictions,
     has_just_entered_the_level: bool,
+}
+
+/// What slows a body down.
+#[derive(Clone, Copy, Debug)]
+pub enum Friction {
+    OfTheGround,
+    OfTheAirAcross,
+    OfTheAirDown,
+    /// Of what stops: Igor without keys, a splinter that hardly bounces.
+    OfBraking,
+}
+
+impl Friction {
+    const ALL: [Friction; 4] =
+        [Friction::OfTheGround, Friction::OfTheAirAcross, Friction::OfTheAirDown, Friction::OfBraking];
+
+    /// What remains of a speed after one cycle.
+    fn per_cycle(self) -> f64 {
+        match self {
+            Friction::OfTheGround => 0.97,
+            Friction::OfTheAirAcross => 0.93,
+            Friction::OfTheAirDown => 0.86,
+            Friction::OfBraking => 0.7,
+        }
+    }
+}
+
+/// What remains of a speed after one frame. Powers are slow, and the clock soon stops changing.
+type Frictions = [f64; Friction::ALL.len()];
+
+fn frictions(cycles: f64) -> Frictions {
+    Friction::ALL.map(|friction| friction.per_cycle().powf(cycles))
 }
 
 impl Clock {
@@ -20,6 +53,7 @@ impl Clock {
         Clock {
             cycles_per_frame,
             cycles_per_frame_for_friction: cycles_per_frame_before_transition,
+            frictions: frictions(cycles_per_frame_before_transition),
             has_just_entered_the_level: true,
         }
     }
@@ -27,8 +61,10 @@ impl Clock {
     pub fn tick(&mut self) {
         self.cycles_per_frame =
             self.cycles_per_frame * SMOOTHING + (1.0 - SMOOTHING) * SECONDS_PER_FRAME * CYCLES_PER_SECOND;
-        if !self.has_just_entered_the_level {
+        let friction_changes = self.cycles_per_frame_for_friction != self.cycles_per_frame;
+        if friction_changes && !self.has_just_entered_the_level {
             self.cycles_per_frame_for_friction = self.cycles_per_frame;
+            self.frictions = frictions(self.cycles_per_frame);
         }
         self.has_just_entered_the_level = false;
     }
@@ -37,8 +73,8 @@ impl Clock {
         self.cycles_per_frame
     }
 
-    /// What remains of a speed after one frame, for a friction given per cycle.
-    pub fn friction(self, per_cycle: f64) -> f64 {
-        per_cycle.powf(self.cycles_per_frame_for_friction)
+    /// What remains of a speed after one frame.
+    pub fn friction(&self, friction: Friction) -> f64 {
+        self.frictions[friction as usize]
     }
 }

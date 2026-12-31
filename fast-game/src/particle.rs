@@ -1,4 +1,7 @@
+use std::sync::Arc;
+
 use crate::body::{Body, Traveller, advance};
+use crate::clock::{Clock, Friction};
 use crate::dice::Dice;
 use crate::geometry::{CELL_SIZE, Position, Velocity};
 use crate::stage::Stage;
@@ -9,7 +12,6 @@ const EXTRA_LIFE: f64 = 64.0;
 const SLOW_SPEED: f64 = 0.5;
 const WALL_BOUNCE: f64 = 0.5;
 const LOWEST_BOUNCE: f64 = 1.5;
-const GROUND_BRAKING: f64 = 0.7;
 const SCREEN_WIDTH: f64 = 400.0;
 const DUST_GRAINS: usize = 7;
 const ROLLS_PER_DUST_GRAIN: usize = 6;
@@ -48,10 +50,50 @@ impl Splinters {
     }
 }
 
+/// The splinters on the screen. They change nothing until new ones appear, so they only move then:
+/// most games are given up before that.
+#[derive(Clone, Debug, Default)]
+pub struct Particles {
+    when_last_moved: Arc<Vec<Particle>>,
+    delay: Option<Delay>,
+}
+
+#[derive(Clone, Copy, Debug)]
+struct Delay {
+    first_clock: Clock,
+    frames: usize,
+}
+
+impl Particles {
+    pub fn wait_one_frame(&mut self, clock: Clock) {
+        if !self.when_last_moved.is_empty() {
+            self.delay.get_or_insert(Delay { first_clock: clock, frames: 0 }).frames += 1;
+        }
+    }
+}
+
+/// Makes the frames that the particles have waited for happen, in the level as it is.
+pub fn catch_up(stage: &mut Stage) {
+    let Some(Delay { first_clock, frames }) = stage.particles.delay.take() else { return };
+    let mut particles = std::mem::take(&mut stage.particles.when_last_moved);
+    let now = std::mem::replace(&mut stage.clock, first_clock);
+    let moving = Arc::make_mut(&mut particles);
+    for _ in 0..frames {
+        moving.iter_mut().for_each(|particle| particle.update(stage));
+        moving.retain(|particle| !particle.is_gone);
+        stage.clock.tick();
+    }
+    stage.clock = now;
+    stage.particles.when_last_moved = particles;
+}
+
 pub fn scatter(splinters: Splinters, origin: Position, mut count: usize, stage: &mut Stage) {
-    if stage.particles.len() + count > MOST_PARTICLES {
+    catch_up(stage);
+    let mut particles = std::mem::take(&mut stage.particles.when_last_moved);
+    let on_the_screen = Arc::make_mut(&mut particles);
+    if on_the_screen.len() + count > MOST_PARTICLES {
         count = count.div_ceil(2);
-        remove_some(&mut stage.particles, count, &mut stage.dice);
+        remove_some(on_the_screen, count, &mut stage.dice);
     }
     let mut goes_left = stage.dice.roll(2) == 0;
     for _ in 0..count {
@@ -66,8 +108,9 @@ pub fn scatter(splinters: Splinters, origin: Position, mut count: usize, stage: 
             plan.x = if goes_left { -plan.x.abs() } else { plan.x.abs() };
         }
         goes_left = !goes_left;
-        stage.particles.push(particle);
+        on_the_screen.push(particle);
     }
+    stage.particles.when_last_moved = particles;
 }
 
 fn remove_some(particles: &mut [Particle], arriving: usize, dice: &mut Dice) {
@@ -85,18 +128,6 @@ fn remove_some(particles: &mut [Particle], arriving: usize, dice: &mut Dice) {
 /// Dust falls from a platform when something heavy lands on it.
 pub fn raise_dust(dice: &mut Dice) {
     dice.skip(DUST_GRAINS * ROLLS_PER_DUST_GRAIN);
-}
-
-pub fn update_all(stage: &mut Stage) {
-    for index in 0..stage.particles.len() {
-        let mut particle = stage.particles[index];
-        particle.update(stage);
-        stage.particles[index] = particle;
-    }
-}
-
-pub fn clean_up(particles: &mut Vec<Particle>) {
-    particles.retain(|particle| !particle.is_gone);
 }
 
 impl Particle {
@@ -162,7 +193,7 @@ impl Traveller for Particle {
         self.body.ignores_walls = false;
         let mut plan = Velocity { x: self.body.velocity.x, y: -self.body.velocity.y * self.bounce };
         if plan.y.abs() <= LOWEST_BOUNCE {
-            plan.x *= stage.clock.friction(GROUND_BRAKING);
+            plan.x *= stage.clock.friction(Friction::OfBraking);
         }
         self.plan = Some(plan);
         self.body.ignores_next_gravity = true;

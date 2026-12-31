@@ -1,4 +1,5 @@
 use std::collections::HashMap;
+use std::iter::repeat_n;
 
 use super::deadline::Deadline;
 use super::paths::Paths;
@@ -38,6 +39,7 @@ impl Exploration<'_> {
             && attempts[0].keys.len() < self.longest_route
             && !self.deadline.has_passed()
         {
+            attempts.iter_mut().for_each(|attempt| attempt.game.prepare_to_be_continued());
             let next = attempts.iter().flat_map(|attempt| self.continuations(attempt));
             let (over, going_on): (Vec<Attempt>, Vec<Attempt>) =
                 next.partition(|attempt| attempt.game.outcome() == Outcome::Left);
@@ -94,15 +96,15 @@ impl Exploration<'_> {
 }
 
 fn hold<'level>(attempt: &Attempt<'level>, keys: Keys, frames: usize) -> Option<Attempt<'level>> {
-    let mut next = attempt.clone();
-    for _ in 0..frames {
-        next.game.play(keys);
-        next.keys.push(keys);
-        match next.game.outcome() {
-            Outcome::Playing => {}
-            Outcome::Left => break,
-            Outcome::Died | Outcome::Unknown => return None,
-        }
+    let mut game = attempt.game.clone();
+    let mut frames_held = 0;
+    while frames_held < frames && game.outcome() == Outcome::Playing {
+        game.play(keys);
+        frames_held += 1;
     }
-    Some(next)
+    if matches!(game.outcome(), Outcome::Died | Outcome::Unknown) {
+        return None;
+    }
+    let all_keys = attempt.keys.iter().copied().chain(repeat_n(keys, frames_held)).collect();
+    Some(Attempt { game, keys: all_keys })
 }
