@@ -7,6 +7,7 @@ use crate::elevator::Elevator;
 use crate::enemy::{self, Enemy};
 use crate::geometry::Position;
 use crate::gifts::Gifts;
+use crate::glasses::{self, Glasses};
 use crate::glint::Glint;
 use crate::hurry_up::HurryUps;
 use crate::igor::Igor;
@@ -53,6 +54,8 @@ pub struct Stage<'level> {
     pub bat: Option<Bat>,
     pub tuberculoz: Option<Tuberculoz>,
     pub trophies: Trophies,
+    /// The script gives them before the enemies appear.
+    pub glasses: Vec<Glasses>,
     pub special_objects: SpecialObjects,
     pub scripted_objects: ScriptedObjects,
     pub elevator: Elevator,
@@ -83,9 +86,7 @@ impl<'level> Stage<'level> {
     }
 
     pub fn update_enemies_and_bombs(&mut self) {
-        for _ in 0..self.special_objects.count_the_older_than_the_enemies() {
-            Gifts::sparkle(&mut self.dice);
-        }
+        glasses::sparkle(self);
         crowd::start_a_frame(self);
         crowd::update_those_after(0, self);
         bat::update(self);

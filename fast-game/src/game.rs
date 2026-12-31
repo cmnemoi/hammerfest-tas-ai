@@ -8,6 +8,7 @@ use crate::enemy::{Condition, Enemy};
 use crate::entrance::Entrance;
 use crate::geometry::Position;
 use crate::gifts::{self, Gifts};
+use crate::glasses::{self, Glasses};
 use crate::glint::Glint;
 use crate::hurry_up::{self, HurryUps};
 use crate::igor::{Igor, UsefulKeys};
@@ -63,9 +64,12 @@ impl<'level> Game<'level> {
             bat: entrance.has_the_bat.then(Bat::arriving),
             tuberculoz,
             trophies: Trophies::default(),
-            special_objects: SpecialObjects::older_than_the_enemies(
-                level.objects_from_the_start().iter().map(|&cell| level.landing_place(cell)),
-            ),
+            glasses: level
+                .glasses()
+                .iter()
+                .map(|&cell| Glasses::lying_at(level.landing_place(cell)))
+                .collect(),
+            special_objects: SpecialObjects::default(),
             scripted_objects: ScriptedObjects::default(),
             elevator: Elevator::default(),
             spears_that_have_not_looked_for_igor,
@@ -109,6 +113,7 @@ impl<'level> Game<'level> {
         let mut igor = stage.igor;
         igor.update(keys, stage);
         stage.igor = igor;
+        glasses::let_igor_take_them(stage);
         trophies::count_the_dead(stage);
         stage.breaks_an_unknown_rule |= special_object::is_igor_near_one(stage);
         if igor.body.is_below_the_screen() {

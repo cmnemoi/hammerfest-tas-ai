@@ -16,14 +16,6 @@ struct SpecialObject {
 pub struct SpecialObjects(Vec<SpecialObject>);
 
 impl SpecialObjects {
-    pub fn older_than_the_enemies(places: impl Iterator<Item = Position>) -> SpecialObjects {
-        SpecialObjects(places.map(|place| SpecialObject { birth: Birth::AT_THE_START, place }).collect())
-    }
-
-    pub fn count_the_older_than_the_enemies(&self) -> usize {
-        self.births().filter(|&birth| birth == Birth::AT_THE_START).count()
-    }
-
     pub fn births(&self) -> impl Iterator<Item = Birth> {
         self.0.iter().map(|object| object.birth)
     }

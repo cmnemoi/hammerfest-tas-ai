@@ -18,6 +18,8 @@ const TAKE_THE_ELEVATOR: f64 = 4.0;
 const OPEN_THE_DOOR_OF_THE_BOSS: f64 = 5.0;
 
 const CARROT: f64 = 102.0;
+/// They turn the picture from left to right, or upside down.
+const GLASSES: [f64; 2] = [30.0, 31.0];
 
 #[derive(Clone, Debug, Default)]
 pub struct Script {
@@ -31,8 +33,7 @@ pub struct Script {
     pub has_a_glint: bool,
     pub torches: usize,
     pub floating_portal: Option<FloatingPortal>,
-    /// The script gives them before the enemies appear.
-    pub objects_from_the_start: Vec<Cell>,
+    pub glasses: Vec<Cell>,
     /// The first given comes first.
     pub objects: Vec<ScriptedObject>,
     /// Igor leaves the level of Tuberculoz by staying near a cell.
@@ -131,8 +132,8 @@ impl Script {
             "$e_openPortal" => self.secrets_near.push((element.cell("$x", "$y")?, REACH_OF_A_PORTAL)),
             "$exp" => self.secrets_to_blow_up.push(element.cell("$x", "$y")?),
             _ if moves_platforms(element) => self.changes_at(moment).extend(read_changes(element)?),
-            _ if is_a_special_object(element) && matches!(moment, Moment::Start) => {
-                self.objects_from_the_start.push(element.cell("$x", "$y")?);
+            _ if is_a_pair_of_glasses(element) && matches!(moment, Moment::Start) => {
+                self.glasses.push(element.cell("$x", "$y")?);
             }
             _ if is_a_picture_of("$ting", element) => self.has_a_glint = true,
             _ if is_a_picture_of("$torch", element) => self.torches += 1,
@@ -223,6 +224,10 @@ fn is_a_picture_of(name: &str, element: &Element) -> bool {
 /// Nothing depends on the dice in the level of the carrot.
 fn is_a_special_object(element: &Element) -> bool {
     element.name == "$e_spec" && element.number("$i") != Ok(CARROT)
+}
+
+fn is_a_pair_of_glasses(element: &Element) -> bool {
+    element.name == "$e_spec" && GLASSES.map(Ok).contains(&element.number("$i"))
 }
 
 /// Messages, music, other pictures and items do not change how a level is played.

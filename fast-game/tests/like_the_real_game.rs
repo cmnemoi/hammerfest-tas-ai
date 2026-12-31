@@ -195,7 +195,7 @@ fn a_portal_that_igor_opens_takes_him_once_the_level_is_clear() {
 }
 
 #[test]
-fn igor_is_knocked_when_he_comes_out_of_a_portal() {
+fn igor_comes_out_of_a_portal_and_takes_two_pairs_of_glasses() {
     replay_of("the_cave_of_nausea").is_exactly_like_the_real_game();
 }
 

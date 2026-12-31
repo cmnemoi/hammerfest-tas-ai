@@ -256,8 +256,8 @@ impl Level {
         cells_below.find(|above| self.is_solid(above.below())).unwrap_or(cell).standing_position()
     }
 
-    pub fn objects_from_the_start(&self) -> &[Cell] {
-        &self.script.objects_from_the_start
+    pub fn glasses(&self) -> &[Cell] {
+        &self.script.glasses
     }
 
     pub fn objects_of_the_script(&self) -> &[ScriptedObject] {
