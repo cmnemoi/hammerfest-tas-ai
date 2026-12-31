@@ -1,6 +1,6 @@
-# The order 15.11.1 of Les derniers ordres
+# How the order 15.11.1 is done
 
-`python tas/order.py` goes there from the menu, in the real game. Inside the game, it is level 26 of dimension 1.
+The level comes from [Les derniers ordres](https://gitlab.com/eternalfest/games/derniers-ordres). Inside the game, it is level 26 of dimension 1. `mise run play:order` plays it from the menu.
 
 ## Goal
 
@@ -26,7 +26,7 @@ Read in [hammerfest-haxe](https://gitlab.com/eternalfest/hammerfest-haxe), and s
 
 ## The route
 
-`tas/order_15.11.1.json` holds the keys. Played in one go from the menu in the real game (`python tas/order.py`),
+`tas/order_15.11.1.json` holds the keys. Played in one go from the menu in the real game (`mise run play:order`),
 with the option `boost`, frames counted from the moment the level becomes playable:
 
 | Frame | What happens |

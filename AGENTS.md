@@ -8,3 +8,13 @@
 
 # Clean code
 Whenever you write or refactor code, load the `micro-design` skill.
+
+# Checks
+- `mise run install` puts the git hooks of prek in the clone. Do it before your first commit.
+- `mise run check` runs what the CI runs.
+
+# Films
+Each time a run changes, run `mise run film`: it writes the libTAS movie, then films it with its sound.
+
+# Documentation
+The pages of `docs/` follow [Diátaxis](https://diataxis.fr): a page teaches, guides, describes or explains, and does only one of them. Use short sentences and plain words.
