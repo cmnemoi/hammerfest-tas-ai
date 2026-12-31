@@ -171,9 +171,9 @@ def main(first_level: int, last_level: int, rounds: int, arrivals_kept: int, rou
     def tell(arrival: Arrival) -> None:
         last = arrival.routes[-1]
         print(f"level {last.level}: {last.frames} frames, {arrival.frames} since the start", flush=True)
-        write_run(Run(run.options, arrival.routes), route_file)
+        write_run(Run(run.options, run.time_of_the_first_roll, arrival.routes), route_file)
 
-    with RealGame(prepare(run.options), watched=WATCHED) as game:
+    with RealGame(prepare(run.options), watched=WATCHED, time_of_the_first_roll=run.time_of_the_first_roll) as game:
         chain = Chain(game, play_the_known_routes_first, options=run.options, arrivals_kept=arrivals_kept)
         chain.play_until(last_level + 1, [arrive_in_level_10(game, known[0].holds, run.options)], tell)
 

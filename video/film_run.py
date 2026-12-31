@@ -14,7 +14,7 @@ from itertools import pairwise
 from pathlib import Path
 
 from game_files import prepare
-from real_game import FRAMES_AFTER_THE_CLICK, FRAMES_BEFORE_THE_MENU, SIMULATOR, START_TIME_OF_THE_RECORD, Hold
+from real_game import FRAMES_AFTER_THE_CLICK, FRAMES_BEFORE_THE_MENU, SIMULATOR, Hold
 from run import ROUTE, keys_of, read_run
 
 FRAMES_PER_SECOND = 40
@@ -52,7 +52,7 @@ def shares(frames: int, count: int) -> list[range]:
 def film(video: Path) -> None:
     run = read_run(ROUTE)
     holds = keys_of(run.levels)
-    game = [*SIMULATOR, str(prepare(run.options)), str(START_TIME_OF_THE_RECORD), WITH_PICTURES]
+    game = [*SIMULATOR, str(prepare(run.options)), str(run.time_of_the_first_roll), WITH_PICTURES]
     start = [str(FRAMES_BEFORE_THE_MENU), CLICK_ON_PLAY, str(FRAMES_AFTER_THE_CLICK)]
     with tempfile.TemporaryDirectory(dir=video.parent) as folder:
 

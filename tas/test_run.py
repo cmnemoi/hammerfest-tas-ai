@@ -5,7 +5,7 @@ from run import BrokenRun, LevelRoute, Run, check_run, first_frames, keys_of, re
 LEVEL_0 = LevelRoute(level=0, entrance="", holds=(Hold("", 2), Hold("R", 1)), wait=2)
 LEVEL_10 = LevelRoute(level=10, entrance="level 10 igor 20.0 …", holds=(Hold("LU", 2),), wait=1)
 LEVELS = (LEVEL_0, LEVEL_10)
-RUN = Run(options=("boost", "noeffect"), levels=LEVELS)
+RUN = Run(options=("boost", "noeffect"), time_of_the_first_roll=1791142419001000, levels=LEVELS)
 
 
 def igor_in(level, x=20.0):

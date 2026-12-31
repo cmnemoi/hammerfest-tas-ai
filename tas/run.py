@@ -39,6 +39,8 @@ class LevelRoute:
 class Run:
     options: tuple[str, ...]
     """The options of the game, chosen before the run: nightmare, boost, noeffect..."""
+    time_of_the_first_roll: int
+    """In microseconds since 1970. It is the seed of the dice: with another one, the keys lead elsewhere."""
     levels: tuple[LevelRoute, ...]
 
 
@@ -48,7 +50,7 @@ def read_run(file: Path) -> Run:
         LevelRoute(part["level"], part["entrance"], tuple(Hold(*hold) for hold in part["holds"]), part["wait"])
         for part in content["levels"]
     ]
-    return Run(tuple(content["options"]), tuple(levels))
+    return Run(tuple(content["options"]), content["time_of_the_first_roll"], tuple(levels))
 
 
 def write_run(run: Run, file: Path) -> None:
@@ -62,7 +64,11 @@ def write_run(run: Run, file: Path) -> None:
         for route in run.levels
     ]
     one_level_per_line = ",\n".join(f"    {json.dumps(level)}" for level in levels)
-    file.write_text(f'{{\n  "options": {json.dumps(run.options)},\n  "levels": [\n{one_level_per_line}\n  ]\n}}\n')
+    file.write_text(
+        f'{{\n  "options": {json.dumps(run.options)},\n'
+        f'  "time_of_the_first_roll": {run.time_of_the_first_roll},\n'
+        f'  "levels": [\n{one_level_per_line}\n  ]\n}}\n'
+    )
 
 
 def keys_of(levels: Sequence[LevelRoute]) -> list[Hold]:
@@ -102,7 +108,9 @@ def main() -> None:
     game = "#0::#0::GameManager::SELF::current"
     watched = {"level": f"{game}::world::currentId", "igor_x": f"{game}::lists::4::0::x"}
     run = read_run(ROUTE)
-    with RealGame(prepare(run.options), watched=watched) as real_game:
+    with RealGame(
+        prepare(run.options), watched=watched, time_of_the_first_roll=run.time_of_the_first_roll
+    ) as real_game:
         pictures = real_game.play(real_game.beginning, keys_of(run.levels)).pictures
     check_run(run.levels, pictures)
     for route in run.levels:

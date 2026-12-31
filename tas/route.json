@@ -1,5 +1,6 @@
 {
   "options": ["nightmare", "boost", "noeffect"],
+  "time_of_the_first_roll": 1791142419001000,
   "levels": [
     {"level": 0, "wait": 16, "entrance": "", "holds": [["", 22], ["R", 9], ["UR", 8], ["R", 5], ["SR", 8], ["R", 3], ["", 13], ["R", 4], ["", 38]]},
     {"level": 10, "wait": 66, "entrance": "level 10 options nightmare,boost,noeffect igor 70.0 139.0 speed 0.0 0.0 facing 1.0 falling_from 380.0 shield 208.0 cycles 0.800328458614617 friction 0.800746282009275 dice 1662076203 letters 1 rolls 5 shake 2.3892508140906 1.5 11.2", "holds": [["RD", 8], ["R", 6], ["RD", 4], ["RS", 5], ["U", 11], ["D", 8], ["U", 1], ["RS", 1], ["U", 14], ["LUS", 7], ["L", 2], ["LUS", 5], ["LS", 12], ["S", 9], ["RS", 4], ["S", 6], ["LD", 4], ["RD", 1], ["RS", 14], ["LU", 5]]},
