@@ -89,8 +89,8 @@ Règle retenue : faire d'abord ce qui accélère la recherche, avec un effort fa
 | 2 | Checkpoints dans `polish` | Faible | Élevé | Fait : 22 à 30 % de temps en moins |
 | 3 | Historique des inputs par parents | Faible | Élevé | Écarté : toutes les copies mémoire font 6 % du profil |
 | 4 | Protocole Ruffle par route entière | Moyen | Très élevé | Fait, avec trois autres gains côté Ruffle : ×18 sur la validation |
-| 5 | Optimisation conjointe des niveaux 12 et 13 | Moyen | Très élevé | Premier essai lancé |
-| 6 | Recherche guidée par les TOML | Moyen | Très élevé | À faire |
+| 5 | Optimisation conjointe des niveaux 12 et 13 | Moyen | Très élevé | Premier essai : 660 frames contre 675, pas encore intégré à la route |
+| 6 | Recherche guidée par les TOML | Moyen | Très élevé | Refusé par le bench : aucun gain, et le niveau 13 perdu en suivant le plan de près |
 | 7 | Actions dépendantes de l'état | Moyen | Élevé | À faire |
 | 8 | MAP-Elites / Go-Explore | Moyen | Très élevé | À faire |
 | 9 | État `Game` sans allocations | Moyen | Élevé | À faire, allocations à environ 5 % du profil |

@@ -111,3 +111,24 @@ Le profil `dist` de Ruffle (LTO) demande 6 minutes de compilation pour un gain n
 ## Temps pour atteindre une cible
 
 `tas/time_to_target.py` divise le budget d'une recherche par la part des recherches qui atteignent la cible. La cible de chaque entrée est la médiane d'une série de référence. Les idées qui réduisent le nombre de simulations se comparent ainsi à celles qui accélèrent chaque simulation.
+
+## Recherche guidée par les plans TOML : refusée
+
+Le code est dans l'historique, commit 64e7d07, annulé juste après. Une part des explorations ajoutait à son estimation les frames que le plan prévoit encore, plus la marche jusqu'à la zone de l'étape suivante. Une étape faite autrement pouvait être sautée.
+
+Bench de 0,5 s par recherche, 30 entrées, contre la recherche actuelle. Le hasard est la probabilité d'un tel écart sans effet réel.
+
+| Variante | Graines | Changement médian | Hasard | Remarque |
+|---|---|---:|---:|---|
+| 30 % des explorations suivent le plan | 1 à 4 | 0 | 23 % | |
+| 60 % | 1 à 4 | 0 | 59 % | |
+| 100 % | 1 à 4 | +34 frames | 0,5 % | aucune route au niveau 13, contre 6 sur 12 |
+| 100 %, étapes seules, sans la marche | 1 à 4 | 0 | 100 % | |
+| 100 %, étapes seules, poids divisé par 4 | 1 à 4 | 0 | 69 % | 9 et 12 succès sur 12 aux niveaux 13 et 17, contre 6 et 9 |
+| 100 %, marche seule, poids faible | 1 à 4 | +15,5 frames | 10 % | |
+| 100 %, étapes et marche, poids faibles | 1 à 4 | +5 frames | 32 % | |
+| Étapes seules, poids divisé par 4 | 5 à 12 | 0 | 61 % | 11 et 22 succès sur 24, contre 14 et 24 : l'avantage n'est pas confirmé |
+
+Ce qui nuit est l'attraction vers les zones : Igor marche vers la suite du plan au lieu d'attaquer. Une explication possible est que les plans supposent un déroulement précis, alors que les ennemis dépendent des dés et de l'entrée. Les routes actuelles font d'ailleurs autrement environ la moitié des étapes, et battent leur plan aux niveaux 10, 11, 12, 15, 16, 18 et 19.
+
+Limites : le bench garde 5 parties par exploration au lieu de 200, et ses entrées ne sont pas celles de la route. Les proportions 30/50/20 avec des variantes de plan n'ont pas été essayées. Les étapes franchies pourraient encore servir de critère de diversité pour MAP-Elites, sans influencer le classement.
