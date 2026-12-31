@@ -7,7 +7,7 @@ use crate::bomb::BombKind;
 use crate::dice::Dice;
 use crate::geometry::{COLUMNS, Cell, Position, ROWS};
 use crate::spear::Spear;
-use script::{Script, TileChange};
+use script::{Passage, Script, TileChange};
 use std::{fmt, path::Path};
 pub use teleporter::Teleporter;
 pub use terrain::Spot;
@@ -80,6 +80,7 @@ pub struct Level {
     portals: usize,
     teleporters: Vec<Teleporter>,
     script: Script,
+    after_each_passage: Vec<(Passage, Level)>,
     once_cleared: Option<Box<Level>>,
 }
 
@@ -106,17 +107,42 @@ impl Level {
             spears: Vec::new(),
             places_for_the_treasure: file::read_places_for_the_treasure(text)?,
             script: file::read_script(text)?,
+            after_each_passage: Vec::new(),
             once_cleared: None,
         };
         let changes_at_the_start = std::mem::take(&mut level.script.changes_at_the_start);
         level.change(&changes_at_the_start);
         level.spears = level.plant_the_spears();
-        if !level.script.changes_at_the_end.is_empty() {
-            let mut end = level.clone();
-            end.change(&level.script.changes_at_the_end);
-            level.once_cleared = Some(Box::new(end));
-        }
+        level.foresee_its_changes();
         Ok(level)
+    }
+
+    fn foresee_its_changes(&mut self) {
+        let now = self.clone();
+        let changes_at_the_end = &now.script.changes_at_the_end;
+        if !changes_at_the_end.is_empty() {
+            let script = Script { changes_at_the_end: Vec::new(), ..now.script.clone() };
+            self.once_cleared = Some(Box::new(now.changed(changes_at_the_end, script)));
+        }
+        let after = |(index, passage): (usize, &Passage)| {
+            let mut script = now.script.clone();
+            script.passages.remove(index);
+            (passage.clone(), now.changed(&passage.changes, script))
+        };
+        self.after_each_passage = now.script.passages.iter().enumerate().map(after).collect();
+    }
+
+    fn changed(&self, changes: &[TileChange], what_is_left_to_happen: Script) -> Level {
+        let mut level = Level { script: what_is_left_to_happen, ..self.clone() };
+        level.change(changes);
+        level.foresee_its_changes();
+        level
+    }
+
+    /// The same level after what Igor sets off by being in a cell.
+    pub fn once_igor_is_in(&self, cell: Cell) -> &Level {
+        let first_passage = self.after_each_passage.iter().find(|(passage, _)| passage.is_near(cell));
+        first_passage.map_or(self, |(_, level)| level.once_igor_is_in(cell))
     }
 
     /// The same level after its last enemy: some platforms may be missing.

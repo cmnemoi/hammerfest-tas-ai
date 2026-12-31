@@ -74,9 +74,7 @@ impl<'level> Game<'level> {
             glint.burn(&mut stage.dice);
         }
         stage.level.let_the_portals_sparkle(&mut stage.dice);
-        if stage.is_clear() {
-            stage.open_the_end_of_the_level();
-        }
+        stage.move_the_platforms();
         gifts::update(stage);
         hurry_up::update(stage);
         stage.breaks_an_unknown_rule |= stage.level.has_a_secret_near(stage.igor.body.position.cell());

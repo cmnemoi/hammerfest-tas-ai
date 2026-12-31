@@ -170,6 +170,11 @@ fn a_glint_on_a_wall_rolls_dice_while_it_is_dark() {
 }
 
 #[test]
+fn a_floor_opens_under_igor_then_closes_above_him() {
+    replay_of("a_floor_opening_then_closing").is_exactly_like_the_real_game();
+}
+
+#[test]
 fn the_stars_around_a_portal_roll_dice() {
     replay_of("a_portal_sparkling").is_exactly_like_the_real_game();
 }

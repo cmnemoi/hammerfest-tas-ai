@@ -114,11 +114,13 @@ impl Stage<'_> {
         self.enemies.iter().all(|enemy| enemy.is_gone) && self.bat.as_ref().is_none_or(|bat| bat.is_gone)
     }
 
-    pub fn open_the_end_of_the_level(&mut self) {
-        let open_level = self.level.once_cleared();
-        if !std::ptr::eq(self.level, open_level) {
+    /// The platforms may move once the enemies are gone, or because of where Igor is.
+    pub fn move_the_platforms(&mut self) {
+        let level = if self.is_clear() { self.level.once_cleared() } else { self.level };
+        let level = level.once_igor_is_in(self.igor.body.position.cell());
+        if !std::ptr::eq(self.level, level) {
             particle::catch_up(self);
-            self.level = open_level;
+            self.level = level;
         }
     }
 }
