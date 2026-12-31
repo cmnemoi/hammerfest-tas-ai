@@ -7,7 +7,7 @@ use crate::bomb::BombKind;
 use crate::dice::Dice;
 use crate::geometry::{COLUMNS, Cell, Position, ROWS};
 use crate::spear::Spear;
-use script::{Passage, Script, TileChange};
+use script::{Passage, Script, ScriptedObject, TileChange};
 use std::{fmt, path::Path};
 pub use teleporter::{Exit, Teleporter};
 pub use terrain::Spot;
@@ -228,6 +228,10 @@ impl Level {
 
     pub fn spears(&self) -> &[Spear] {
         &self.spears
+    }
+
+    pub fn objects_of_the_script(&self) -> &[ScriptedObject] {
+        &self.script.objects
     }
 
     pub fn places_for_the_treasure(&self) -> &[Position] {

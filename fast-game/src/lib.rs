@@ -24,10 +24,12 @@ mod level;
 mod options;
 mod particle;
 mod saw;
+mod scripted_objects;
 mod search;
 mod shaking;
 mod shot;
 mod spear;
+mod special_object;
 mod stage;
 mod tuberculoz;
 

@@ -14,6 +14,8 @@ use crate::igor::{Igor, UsefulKeys};
 use crate::keys::Keys;
 use crate::level::Level;
 use crate::particle::{self, Particles};
+use crate::scripted_objects::{self, ScriptedObjects};
+use crate::special_object::{self, SpecialObjects};
 use crate::stage::{Birth, Stage};
 use crate::tuberculoz::Tuberculoz;
 use crate::tuberculoz::trophies::{self, Trophies};
@@ -59,6 +61,8 @@ impl<'level> Game<'level> {
             bat: entrance.has_the_bat.then(Bat::arriving),
             tuberculoz,
             trophies: Trophies::default(),
+            special_objects: SpecialObjects::default(),
+            scripted_objects: ScriptedObjects::default(),
             elevator: Elevator::default(),
             spears_that_have_not_looked_for_igor,
             saws,
@@ -87,6 +91,7 @@ impl<'level> Game<'level> {
             return;
         }
         let keys = if stage.elevator == Elevator::Open { Keys::default() } else { keys };
+        scripted_objects::update(stage);
         gifts::update(stage);
         hurry_up::update(stage);
         stage.breaks_an_unknown_rule |= stage.level.has_a_secret_near(stage.igor.body.position.cell());
@@ -95,7 +100,7 @@ impl<'level> Game<'level> {
         igor.update(keys, stage);
         stage.igor = igor;
         trophies::count_the_dead(stage);
-        stage.breaks_an_unknown_rule |= trophies::is_igor_near_one(stage);
+        stage.breaks_an_unknown_rule |= special_object::is_igor_near_one(stage);
         if igor.body.is_below_the_screen() {
             self.outcome = if stage.is_clear() { Outcome::Left } else { Outcome::Died };
             return;

@@ -179,6 +179,13 @@ fn places_that_only_show_a_message_or_an_item_are_not_secrets() {
 }
 
 #[test]
+fn a_place_that_gives_a_special_object_is_a_secret() {
+    let level_84 = level_with_the_script_of(84);
+
+    assert!(level_84.has_a_secret_near(Cell { column: 1, row: 6 }));
+}
+
+#[test]
 fn places_that_bring_enemies_or_open_a_portal_are_secrets() {
     let level_43 = level_with_the_script_of(43);
     let level_47 = level_with_the_script_of(47);

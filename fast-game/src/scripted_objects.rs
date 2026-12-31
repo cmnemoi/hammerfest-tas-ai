@@ -1,0 +1,22 @@
+//! The special objects that the script of a level gives after some time.
+
+use crate::stage::Stage;
+
+#[derive(Clone, Copy, Debug, Default)]
+pub struct ScriptedObjects {
+    age_of_the_level: f64,
+    given: usize,
+}
+
+pub fn update(stage: &mut Stage) {
+    stage.scripted_objects.age_of_the_level += stage.clock.cycles_per_frame();
+    let ScriptedObjects { age_of_the_level, given } = stage.scripted_objects;
+    let left_to_give = &stage.level.objects_of_the_script()[given..];
+    for object in left_to_give.iter().take_while(|object| age_of_the_level >= object.cycles_before) {
+        stage.scripted_objects.given += 1;
+        if !stage.is_clear() {
+            let birth = stage.next_birth();
+            stage.special_objects.put(birth, object.cell.standing_position());
+        }
+    }
+}

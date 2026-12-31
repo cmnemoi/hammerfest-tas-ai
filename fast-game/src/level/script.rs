@@ -15,6 +15,8 @@ const FREE_THE_FRUITS: f64 = 3.0;
 const TAKE_THE_ELEVATOR: f64 = 4.0;
 const OPEN_THE_DOOR_OF_THE_BOSS: f64 = 5.0;
 
+const CARROT: f64 = 102.0;
+
 #[derive(Clone, Debug, Default)]
 pub struct Script {
     pub changes_at_the_start: Vec<TileChange>,
@@ -25,6 +27,8 @@ pub struct Script {
     pub secrets_near: Vec<(Cell, f64)>,
     pub secrets_to_blow_up: Vec<Cell>,
     pub has_a_glint: bool,
+    /// The first given comes first.
+    pub objects: Vec<ScriptedObject>,
     /// Igor leaves the level of Tuberculoz by staying near a cell.
     pub door_of_the_boss: Option<(Cell, f64)>,
     /// Igor leaves the last level there, once the fruits are free.
@@ -37,6 +41,13 @@ pub struct Script {
 pub struct TileChange {
     pub cell: Cell,
     pub tile: Tile,
+}
+
+/// A special object that the level gives after some time.
+#[derive(Clone, Copy, Debug)]
+pub struct ScriptedObject {
+    pub cell: Cell,
+    pub cycles_before: f64,
 }
 
 /// A place where Igor moves platforms, the first time he comes near it.
@@ -65,6 +76,7 @@ impl Script {
         for trigger in element::read_all(text) {
             script.follow(&trigger, Moment::Start)?;
         }
+        script.objects.sort_by(|one, other| one.cycles_before.total_cmp(&other.cycles_before));
         Ok(script)
     }
 
@@ -73,6 +85,12 @@ impl Script {
             return Ok(());
         }
         match element.name {
+            "$t_timer" if element.children.iter().any(is_a_special_object) => {
+                let cycles_before = element.number("$t")?;
+                for object in element.children.iter().filter(|child| is_a_special_object(child)) {
+                    self.objects.push(ScriptedObject { cell: object.cell("$x", "$y")?, cycles_before });
+                }
+            }
             "$do" | "$attach" | "$birth" | "$t_timer" | "$night" => self.follow_inside(element, moment)?,
             "$end" => self.follow_inside(element, Moment::End)?,
             "$t_option" if element.has("$inv") || element.text("$n") == Some("deluxe") => {
@@ -149,10 +167,16 @@ fn is_a_glint(element: &Element) -> bool {
     element.name == "$e_mc" && element.text("$n") == Some("$ting")
 }
 
+/// Nothing depends on the dice in the level of the carrot.
+fn is_a_special_object(element: &Element) -> bool {
+    element.name == "$e_spec" && element.number("$i") != Ok(CARROT)
+}
+
 /// Messages, music, other pictures and items do not change how a level is played.
 fn has_consequences(element: &Element) -> bool {
     let is_effect = element.name.starts_with("$e_");
     let is_harmless = !is_a_glint(element)
+        && !is_a_special_object(element)
         && matches!(
             element.name,
             "$e_msg"

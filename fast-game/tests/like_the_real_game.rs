@@ -175,6 +175,11 @@ fn a_bomb_key_held_since_the_previous_level_does_nothing_until_igor_releases_it(
 }
 
 #[test]
+fn an_object_given_by_the_script_of_a_level_rolls_dice() {
+    replay_of("objects_given_by_the_script_of_a_level").is_exactly_like_the_real_game();
+}
+
+#[test]
 fn a_glint_on_a_wall_rolls_dice_while_it_is_dark() {
     replay_of("a_glint").is_exactly_like_the_real_game();
 }

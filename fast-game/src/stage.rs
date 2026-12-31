@@ -14,8 +14,10 @@ use crate::level::Level;
 use crate::options::Options;
 use crate::particle::{self, Particles};
 use crate::saw::Saw;
+use crate::scripted_objects::ScriptedObjects;
 use crate::shaking::Shaking;
 use crate::shot::Shot;
+use crate::special_object::SpecialObjects;
 use crate::tuberculoz::trophies::{self, Trophies};
 use crate::tuberculoz::{self, Tuberculoz};
 
@@ -49,6 +51,8 @@ pub struct Stage<'level> {
     pub bat: Option<Bat>,
     pub tuberculoz: Option<Tuberculoz>,
     pub trophies: Trophies,
+    pub special_objects: SpecialObjects,
+    pub scripted_objects: ScriptedObjects,
     pub elevator: Elevator,
     pub bombs: Vec<Bomb>,
     pub bombs_for_nothing: usize,
@@ -121,7 +125,7 @@ impl Stage<'_> {
 
     fn first_sparkle_after(&self, birth: Birth) -> Option<Birth> {
         let treasure = self.gifts.and_then(|gifts| gifts.birth_of_the_treasure());
-        treasure.into_iter().chain(self.trophies.births()).filter(|&sparkling| sparkling > birth).min()
+        treasure.into_iter().chain(self.special_objects.births()).filter(|&sparkling| sparkling > birth).min()
     }
 
     pub fn is_clear(&self) -> bool {
