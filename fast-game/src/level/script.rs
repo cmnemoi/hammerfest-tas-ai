@@ -1,0 +1,99 @@
+//! Reads what happens in a level besides the usual rules: triggers, with their effects inside.
+
+mod element;
+
+use super::{LevelError, Tile};
+use crate::geometry::Cell;
+use element::Element;
+
+/// How close to a portal Igor goes through it.
+const REACH_OF_A_PORTAL: f64 = 1.0;
+
+#[derive(Clone, Debug, Default)]
+pub struct Script {
+    pub changes_at_the_start: Vec<TileChange>,
+    /// What changes after the last enemy.
+    pub changes_at_the_end: Vec<TileChange>,
+    /// Places where something happens whose rules have not been written yet.
+    pub secrets_near: Vec<(Cell, f64)>,
+    pub secrets_to_blow_up: Vec<Cell>,
+}
+
+#[derive(Clone, Copy, Debug)]
+pub struct TileChange {
+    pub cell: Cell,
+    pub tile: Tile,
+}
+
+#[derive(Clone, Copy)]
+enum Moment {
+    Start,
+    End,
+}
+
+impl Script {
+    pub fn read(text: &str) -> Result<Script, LevelError> {
+        let mut script = Script::default();
+        for trigger in element::read_all(text) {
+            script.follow(&trigger, Moment::Start)?;
+        }
+        Ok(script)
+    }
+
+    fn follow(&mut self, element: &Element, moment: Moment) -> Result<(), LevelError> {
+        if element.has("$key") || !has_consequences(element) {
+            return Ok(());
+        }
+        match element.name {
+            "$do" | "$attach" | "$birth" | "$t_timer" | "$night" => self.follow_inside(element, moment)?,
+            "$end" => self.follow_inside(element, Moment::End)?,
+            "$t_option" if element.has("$inv") => self.follow_inside(element, moment)?,
+            "$t_option" | "$multi" | "$mirror" | "$ninja" => {}
+            "$t_pos" => self.secrets_near.push((element.cell("$x", "$y")?, element.number("$d")?)),
+            "$enter" => self.secrets_near.push((element.cell("$x", "$y")?, 0.0)),
+            "$e_openPortal" => self.secrets_near.push((element.cell("$x", "$y")?, REACH_OF_A_PORTAL)),
+            "$exp" => self.secrets_to_blow_up.push(element.cell("$x", "$y")?),
+            "$e_rem" => self.change_tiles(element, Tile::Open, moment)?,
+            "$e_add" if element.number("$type")? == 0.0 => {
+                self.change_tiles(element, Tile::Ground, moment)?;
+            }
+            unknown => return Err(LevelError::NotSupported(format!("script {unknown}"))),
+        }
+        Ok(())
+    }
+
+    fn follow_inside(&mut self, trigger: &Element, moment: Moment) -> Result<(), LevelError> {
+        trigger.children.iter().try_for_each(|child| self.follow(child, moment))
+    }
+
+    fn change_tiles(&mut self, line: &Element, tile: Tile, moment: Moment) -> Result<(), LevelError> {
+        let (first, last) = (line.cell("$x1", "$y1")?, line.cell("$x2", "$y2")?);
+        let changes = match moment {
+            Moment::Start => &mut self.changes_at_the_start,
+            Moment::End => &mut self.changes_at_the_end,
+        };
+        for row in first.row..=last.row {
+            for column in first.column..=last.column {
+                changes.push(TileChange { cell: Cell { column, row }, tile });
+            }
+        }
+        Ok(())
+    }
+}
+
+/// Messages, music, pictures and items do not change how a level is played.
+fn has_consequences(element: &Element) -> bool {
+    let is_effect = element.name.starts_with("$e_");
+    let is_harmless = matches!(
+        element.name,
+        "$e_msg"
+            | "$e_killMsg"
+            | "$e_music"
+            | "$e_mc"
+            | "$e_score"
+            | "$e_spec"
+            | "$e_specAndMsgIfAlreadyTriggered"
+            | "$e_itemLine"
+    );
+    is_effect && !is_harmless || element.children.iter().any(has_consequences)
+}

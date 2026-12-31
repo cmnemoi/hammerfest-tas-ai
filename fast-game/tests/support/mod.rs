@@ -79,7 +79,7 @@ fn name_of(condition: Condition, position: Option<Position>) -> String {
 impl Replay {
     pub fn is_exactly_like_the_real_game(&self) {
         self.frames_are_the_same();
-        assert_eq!(self.outcome, self.real.outcome);
+        assert_eq!(self.outcome, self.real.outcome, "outcome after {} frames", self.frames.len());
         assert_eq!(self.frames.len(), self.real.frames.len(), "frames played");
     }
 

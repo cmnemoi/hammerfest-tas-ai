@@ -9,7 +9,7 @@ use crate::keys::Keys;
 use crate::level::Level;
 use crate::particle::{self, Particles};
 use crate::stage::Stage;
-use crate::{bomb, letters, pip};
+use crate::{bomb, letters, shot};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Outcome {
@@ -45,10 +45,11 @@ impl<'level> Game<'level> {
             shaking: entrance.shaking,
             igor: Igor::entering(&entrance),
             enemies,
+            spears_that_have_not_looked_for_igor: level.spears().len(),
             bombs: Vec::new(),
             bombs_for_nothing: 0,
             particles: Particles::default(),
-            pips: Vec::new(),
+            shots: Vec::new(),
             breaks_an_unknown_rule: false,
         };
         Game { stage, outcome: Outcome::Playing }
@@ -58,6 +59,7 @@ impl<'level> Game<'level> {
     pub fn play(&mut self, keys: Keys) {
         let stage = &mut self.stage;
         stage.clock.tick();
+        stage.level.let_the_portals_sparkle(&mut stage.dice);
         if stage.is_clear() {
             stage.open_the_end_of_the_level();
         }
@@ -74,10 +76,10 @@ impl<'level> Game<'level> {
         }
         enemy::update_all(stage);
         bomb::update_all(stage);
-        pip::update_all(stage);
+        shot::update_all(stage);
         stage.particles.wait_one_frame(stage.clock);
         bomb::clean_up(&mut stage.bombs);
-        pip::clean_up(&mut stage.pips);
+        shot::clean_up(&mut stage.shots);
         stage.shaking.shake(stage.clock.cycles_per_frame(), &mut stage.dice);
         if stage.igor.is_dead {
             self.outcome = Outcome::Died;

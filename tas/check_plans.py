@@ -14,13 +14,13 @@ from dataclasses import dataclass
 from pathlib import Path
 from xml.etree import ElementTree
 
+from levels import level_file
 from plan import LAST_ROW, Plan, PlanError, WhatHappens, WhatTheLevelHas, find_mistakes, read_plan
 from real_game import Hold
 from run import ROUTE, read_run
 
 ROOT = Path(__file__).resolve().parents[1]
 PLANS = ROOT / "analysis/plans"
-LEVELS = ROOT / "hammerfest-tas/games/hammerfest-deluxe/src/levels/adventure"
 FOLLOW_ROUTE = ROOT / "fast-game/target/release/follow_route"
 BOMBS_OF_THE_RAYS = {"noir": "black", "bleu": "blue", "vert": "green"}
 CELL = 20
@@ -34,10 +34,6 @@ class NoSuchLevel(Exception):
 class FollowedRoute:
     frames: Sequence[WhatHappens]
     outcome: str
-
-
-def level_file(level: int) -> Path:
-    return LEVELS / f"level{level:03}.lvl"
 
 
 def look_at_level(level: int) -> WhatTheLevelHas:

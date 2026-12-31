@@ -17,9 +17,10 @@ mod letters;
 mod level;
 mod options;
 mod particle;
-mod pip;
 mod search;
 mod shaking;
+mod shot;
+mod spear;
 mod stage;
 
 pub use bomb::BombKind;

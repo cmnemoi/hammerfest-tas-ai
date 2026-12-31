@@ -16,13 +16,13 @@ from typing import Protocol
 
 from entrance import NeverEntered, describe_entrance, find_entrance
 from game_files import prepare
+from levels import level_file
 from real_game import Continuation, Hold, Moment, Picture, Played, RealGame
 from run import LevelRoute, Run, first_frames, keys_of, read_run, write_run
 from scene import WATCHED
 
 ROOT = Path(__file__).resolve().parents[1]
 FIND_ROUTES = ROOT / "fast-game/target/release/find_routes"
-LEVELS = ROOT / "hammerfest-tas/games/hammerfest-deluxe/src/levels/adventure"
 ROUTES_PLAYED_IN_THE_REAL_GAME = 12
 LONGEST_TRANSITION = 120
 
@@ -139,7 +139,7 @@ def _read_hold(word: str) -> Hold:
 
 def find_routes_with_the_fast_game(rounds: int) -> RouteFinder:
     def find_routes(level: int, entrance: str) -> list[Route]:
-        command = [str(FIND_ROUTES), str(LEVELS / f"level{level:03}.lvl"), str(rounds), "24"]
+        command = [str(FIND_ROUTES), str(level_file(level)), str(rounds), "24"]
         found = subprocess.run(command, input=entrance, capture_output=True, text=True, check=True)
         return list(read_routes(found.stdout))
 

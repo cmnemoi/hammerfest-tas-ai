@@ -119,6 +119,32 @@ fn enemies_come_out_of_the_ice_angrier() {
 }
 
 #[test]
+fn a_lemon_throws_its_zest_towards_igor() {
+    let replay = replay_of("a_lemon_throwing_its_zest");
+
+    replay.is_exactly_like_the_real_game();
+    replay.igor_dies();
+}
+
+#[test]
+fn enemies_die_when_they_touch_a_spear() {
+    replay_of("an_enemy_dying_on_a_spear").is_exactly_like_the_real_game();
+}
+
+#[test]
+fn the_stars_around_a_portal_roll_dice() {
+    replay_of("a_portal_sparkling").is_exactly_like_the_real_game();
+}
+
+#[test]
+fn igor_dies_when_his_shield_runs_out_near_an_enemy() {
+    let replay = replay_of("a_shield_running_out_near_an_enemy");
+
+    replay.is_exactly_like_the_real_game();
+    replay.igor_dies();
+}
+
+#[test]
 fn blue_bombs_drop_enemies_through_their_platform() {
     replay_of("blue_bombs_drop_enemies").is_exactly_like_the_real_game();
 }
@@ -141,8 +167,12 @@ fn a_ray_gives_igor_other_bombs() {
 #[test]
 #[ignore = "needs the recordings made by tas/record_scenes.py in build/recordings"]
 fn random_games_are_all_the_same() {
-    for name in recordings_of_the_build_folder() {
+    let has_failed = |name: &String| {
         println!("{name}");
-        replay_of(&name).is_exactly_like_the_real_game_until_an_unknown_rule();
-    }
+        let check = || replay_of(name).is_exactly_like_the_real_game_until_an_unknown_rule();
+        std::panic::catch_unwind(check).is_err()
+    };
+    let recordings = recordings_of_the_build_folder();
+    let wrong: Vec<&String> = recordings.iter().filter(|name| has_failed(name)).collect();
+    assert!(wrong.is_empty(), "{} out of {} are different: {wrong:#?}", wrong.len(), recordings.len());
 }

@@ -4,6 +4,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from itertools import pairwise
 
+from levels import gives_items
 from real_game import Picture, Value
 
 ROLLS_FOR_THE_ITEMS = 4
@@ -36,7 +37,9 @@ def find_entrance(pictures: Sequence[Picture], *, level: int) -> Entrance:
 
 def describe_entrance(entrance: Entrance, options: Sequence[str]) -> str:
     before = entrance.just_before_the_level
-    rolls = ROLLS_FOR_THE_ITEMS + (ROLLS_FOR_THE_WARP if entrance.level == LEVEL_AFTER_THE_WARP else 0)
+    rolls = ROLLS_FOR_THE_ITEMS if gives_items(entrance.level) else 0
+    if entrance.level == LEVEL_AFTER_THE_WARP:
+        rolls += ROLLS_FOR_THE_WARP
     return (
         f"level {entrance.level}"
         f" options {','.join(options) or '-'}"
@@ -56,6 +59,8 @@ def describe_entrance(entrance: Entrance, options: Sequence[str]) -> str:
 
 def letters_to_draw(entrance: Entrance) -> int:
     """The letters of CRYSTAL that the level may give: more of them after many enemies died of the same bomb."""
+    if not gives_items(entrance.level):
+        return 0
     return max(1, int(_or_zero(entrance.just_before_the_level["best_combo"])))
 
 
