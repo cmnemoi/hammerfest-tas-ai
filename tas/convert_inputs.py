@@ -8,30 +8,22 @@ Usage: convert_inputs.py write RUN...
 """
 
 import argparse
-from collections.abc import Callable, Sequence
+from collections.abc import Callable
 from dataclasses import replace
 from itertools import pairwise
 from pathlib import Path
-from typing import Protocol
 
+from chain import PlaysFromTheBeginning, longest_transition_after
 from entrance import Entrance, NeverEntered, find_entrance
 from game_files import prepare
 from inputs import Story, UnreadableInputs, describe_inputs, joined, read_inputs
-from levels import enemies_of
+from levels import LAST_LEVEL, Level, enemies_of, level_after
 from order import IGOR, OrderMissed
 from play import RUNS, KeptRun
-from real_game import Hold, Moment, Played, RealGame
+from real_game import Hold, Moment, RealGame
 from run import BrokenRun, LevelRoute, Run, keys_of, read_run, write_run
 from scene import WATCHED_BETWEEN_LEVELS
 from story import WATCHED_FOR_THE_STORY, tell_story
-
-LONGEST_TRANSITION = 120
-
-
-class PlaysFromTheBeginning(Protocol):
-    @property
-    def beginning(self) -> Moment: ...
-    def play(self, start: Moment, holds: Sequence[Hold]) -> Played: ...
 
 
 def inputs_of(route: Path) -> Path:
@@ -104,17 +96,19 @@ def measured(run: Run, game: PlaysFromTheBeginning, describe_entrance: Callable[
 
 def _with_its_real_wait(last: LevelRoute, game: PlaysFromTheBeginning, start: Moment) -> LevelRoute:
     """An order, or the last level of the game, leads to no other level: its wait only shows how it ends."""
+    if last.level == LAST_LEVEL:
+        return last
     try:
-        wait, _ = _transition_after(last, last.level + 1, game, start)
+        wait, _ = _transition_after(last, level_after(last.level), game, start)
     except NeverEntered:
         return last
     return replace(last, wait=wait)
 
 
 def _transition_after(
-    route: LevelRoute, next_level: int, game: PlaysFromTheBeginning, start: Moment
+    route: LevelRoute, next_level: Level, game: PlaysFromTheBeginning, start: Moment
 ) -> tuple[int, Entrance]:
-    pictures = game.play(start, [*route.holds, Hold("", LONGEST_TRANSITION)]).pictures
+    pictures = game.play(start, [*route.holds, Hold("", longest_transition_after(route.level))]).pictures
     arrival = find_entrance(pictures, level=next_level)
     wait = arrival.frames_before_the_level - route.frames
     if wait <= 0:

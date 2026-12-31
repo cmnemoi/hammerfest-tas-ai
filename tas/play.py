@@ -14,7 +14,7 @@ from pathlib import Path
 import run as speedrun
 from entrance import Entrance, describe_entrance
 from game_files import DERNIERS_ORDRES, HAMMERFEST_DELUXE, Contree
-from levels import level_file
+from levels import Level, level_file
 from order import ORDERS, Order, describe_entrance_of_the_order, tell_order
 
 
@@ -25,7 +25,7 @@ class KeptRun:
     play: Callable[[speedrun.Run], None]
     """It fails if the run does not reach its goal."""
     describe_entrance: Callable[[Entrance, Sequence[str]], str]
-    level_file: Callable[[int], Path | None]
+    level_file: Callable[[Level], Path | None]
 
 
 def _of_order(order: Order) -> KeptRun:

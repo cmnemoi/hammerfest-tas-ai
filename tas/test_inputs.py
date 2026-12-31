@@ -93,6 +93,12 @@ def test_a_line_that_means_nothing_is_told_with_its_number(new_line, complaint):
         read_inputs(text)
 
 
+def test_a_level_of_another_dimension_keeps_its_name():
+    cave = LevelRoute(level="97.0", entrance="", holds=(Hold("L", 3),), wait=120)
+
+    assert read_inputs(describe_inputs(Run((), 0, (cave,)), [{}])).levels == (cave,)
+
+
 def test_keys_need_a_level():
     with pytest.raises(UnreadableInputs, match="line 1: .*level"):
         read_inputs("5 Left")

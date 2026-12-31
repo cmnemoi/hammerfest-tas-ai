@@ -10,7 +10,10 @@ from run import LevelRoute, Run, read_run
 class Corridor:
     """Each level is 3 steps to the right, then the game is locked for 4 frames: 3 of them are the transition."""
 
-    STEPS, LOCKED_FRAMES = 3, 4
+    STEPS = 3
+
+    def __init__(self, first_level=10, locked_frames=4):
+        self._first_level, self._locked_frames = first_level, locked_frames
 
     @property
     def beginning(self):
@@ -23,18 +26,27 @@ class Corridor:
         return Played([moment.picture for moment in moments], moments[-1] if moments else start)
 
     def _moment(self, past):
-        level, steps, locked = 0, 0, 0
+        level, steps, locked = self._first_level, 0, 0
         for keys in past:
             locked = max(0, locked - 1)
             if not locked and "R" in keys:
                 steps += 1
                 if steps == self.STEPS:
-                    level, steps, locked = level + 1, 0, self.LOCKED_FRAMES
+                    level, steps, locked = level + 1, 0, self._locked_frames
         return Moment({"past": past, "level": level, "is_locked": locked > 0, "frame": len(past)}, orders=None)
 
 
-def run_of(*levels):
-    routes = [LevelRoute(number, "", tuple(holds), wait=99) for number, holds in enumerate(levels)]
+class Portal(Corridor):
+    """It leads from level 97 to the cave of nausea."""
+
+    def _moment(self, past):
+        moment = super()._moment(past)
+        place = {97: (0, 97), 98: (1, 126)}[moment.picture["level"]]
+        return Moment(moment.picture | dict(zip(("dimension", "level"), place, strict=True)), orders=None)
+
+
+def run_of(*levels, first_level=10):
+    routes = [LevelRoute(number, "", tuple(holds), wait=99) for number, holds in enumerate(levels, start=first_level)]
     return Run((), 0, tuple(routes))
 
 
@@ -46,7 +58,7 @@ def test_the_real_game_tells_how_long_a_transition_lasts_and_where_the_next_leve
     run = measured(run_of([Hold("", 2), Hold("R", 3)], [Hold("R", 3)], [Hold("R", 1)]), Corridor(), describe)
 
     assert [route.wait for route in run.levels] == [3, 3, 99]
-    assert [route.entrance for route in run.levels] == ["", "level 1 at frame 8", "level 2 at frame 14"]
+    assert [route.entrance for route in run.levels] == ["", "level 11 at frame 8", "level 12 at frame 14"]
 
 
 def test_the_last_level_leads_to_the_next_one_when_igor_leaves_it():
@@ -55,13 +67,27 @@ def test_the_last_level_leads_to_the_next_one_when_igor_leaves_it():
     assert [route.wait for route in run.levels] == [3, 3]
 
 
+def test_a_portal_is_slower_than_a_fall():
+    slow = 200
+
+    run = measured(run_of([Hold("R", 3)], first_level=97), Portal(first_level=97, locked_frames=slow), describe)
+
+    assert run.levels[0].wait == slow - 1
+
+
+def test_the_elevator_of_the_last_level_keeps_its_time():
+    run = measured(run_of([Hold("R", 3)], first_level=103), Corridor(first_level=103), describe)
+
+    assert run.levels[0].wait == 99
+
+
 def test_a_level_that_igor_does_not_leave_is_refused():
-    with pytest.raises(NeverEntered, match="level 1 has not started"):
+    with pytest.raises(NeverEntered, match="level 11 has not started"):
         measured(run_of([Hold("R", 2)], [Hold("R", 3)]), Corridor(), describe)
 
 
 def test_keys_that_go_on_in_the_next_level_are_refused():
-    with pytest.raises(NeverEntered, match="Igor leaves level 0 long before its last key"):
+    with pytest.raises(NeverEntered, match="Igor leaves level 10 long before its last key"):
         measured(run_of([Hold("R", 9)], [Hold("R", 3)]), Corridor(), describe)
 
 

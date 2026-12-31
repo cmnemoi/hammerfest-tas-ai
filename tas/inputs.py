@@ -8,6 +8,7 @@ import re
 from collections.abc import Iterator, Mapping, Sequence
 from datetime import UTC, datetime, timedelta
 
+from levels import read_level
 from real_game import Hold
 from run import LevelRoute, Run
 
@@ -18,7 +19,7 @@ NO_KEY = "-"
 EPOCH = datetime(1970, 1, 1, tzinfo=UTC)
 COLUMNS = "# at  second   for  keys"
 COLUMN_OF_THE_COMMENTS = 39
-LEVEL = re.compile(r"level (\d+), then (\d+) frames without keys")
+LEVEL = re.compile(r"level (\S+), then (\d+) frames without keys")
 OPTIONS, FIRST_ROLL = "options:", "first roll:"
 
 type Story = Mapping[int, Sequence[str]]
@@ -89,7 +90,7 @@ def read_inputs(text: str) -> Run:
             elif content.startswith(FIRST_ROLL):
                 first_roll = datetime.fromisoformat(content.removeprefix(FIRST_ROLL).strip())
             elif found := LEVEL.fullmatch(content):
-                levels.append(LevelRoute(level=int(found[1]), entrance="", holds=(), wait=int(found[2])))
+                levels.append(LevelRoute(level=read_level(found[1]), entrance="", holds=(), wait=int(found[2])))
             elif content:
                 levels[-1:] = [_continued(levels, _read_hold(content))]
         except ValueError as error:
