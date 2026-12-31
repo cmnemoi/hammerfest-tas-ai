@@ -1,6 +1,6 @@
 # Premiers essais sur les routes enregistrées
 
-Les [23 expériences](routes-x100.md) partent du commit 628203a. Les calculs ci-dessous utilisent la route incluse dans cette révision. Aucun nouveau temps de jeu validé. Le poste de calcul dispose de Python 3.12, sans Cargo, Ruffle, jeu, pytest ni Ruff. Aucun chiffre ci-dessous ne mesure le débit réel.
+Les [23 expériences](routes-x100.md) partent du commit 628203a. Les calculs ci-dessous utilisent la route incluse dans cette révision. Aucun nouveau temps de jeu validé. Les comptes de frames des deux premières sections ont été faits sans lancer le jeu ; seule la dernière section mesure des durées.
 
 ## Entrées du niveau suivant
 
@@ -49,22 +49,15 @@ Pour chaque route fixe, on énumère position, longueur de 1 à 12, suppression,
 
 Un pas de 16 récupère environ 95 % du potentiel de la sauvegarde à chaque frame avec environ seize fois moins d'états sur une longue trajectoire. Le calcul suppose les sauvegardes disponibles. Il ignore les reconstructions, la mort anticipée, les holds finaux, les changements de route acceptés et le coût mémoire. Il ne prédit donc pas une accélération de 54 %.
 
-Rust garde son chemin habituel par défaut. La variante construit les checkpoints à la demande et invalide le suffixe même à temps égal. Tester sur une machine avec la chaîne Rust du projet.
+Rust reprend désormais chaque mutation au dernier checkpoint, tous les 16 frames, construit à la demande. Le suffixe est invalidé même à temps égal. L'option Cargo de l'essai a disparu.
 
-```sh
-cd fast-game
-cargo test
-cargo test --features checkpoints
-cargo clippy --all-targets --features checkpoints -- -D warnings
-cargo fmt --check
-level=../hammerfest-tas/games/hammerfest-deluxe/src/levels/adventure/level013.lvl
-grep '^level 13 ' bench/entrances.txt > ../build/entrances-13.txt
-test -s ../build/entrances-13.txt || exit 1
-cargo build --release --bin find_routes
-time target/release/find_routes "$level" 1 24 < ../build/entrances-13.txt > ../build/reference.txt
-cargo build --release --bin find_routes --features checkpoints
-time target/release/find_routes "$level" 1 24 < ../build/entrances-13.txt > ../build/checkpoints.txt
-diff -u ../build/reference.txt ../build/checkpoints.txt
-```
+Mesures du 31 décembre 2026 sur 4 cœurs, `find_routes NIVEAU 1 24`, première entrée du bench pour chaque niveau, trois répétitions alternées, médianes. Les durées couvrent toute la recherche, exploration comprise.
 
-Le test différentiel utilise trois graines sur un niveau vide et compare les routes et les dés après chaque budget de 1 à 100 essais. Il reste à l'exécuter, répéter les mesures en alternant les variantes et comparer la mémoire maximale. Reconstruire sans option avant d'isoler une autre expérience.
+| Niveau | Sans checkpoints | Avec | Temps CPU sans | Avec |
+|---|---:|---:|---:|---:|
+| 12 | 21,56 s | 15,05 s | 77,5 s | 50,9 s |
+| 13 | 16,56 s | 12,98 s | 62,2 s | 47,6 s |
+| 16 | 24,94 s | 18,17 s | 90,6 s | 65,4 s |
+| 17 | 15,33 s | 10,97 s | 55,3 s | 38,2 s |
+
+La recherche demande 22 à 30 % de temps en moins, soit ×1,3 à ×1,4. Les 24 routes sont identiques octet par octet sur ces quatre niveaux, et sur la deuxième entrée des niveaux 10, 14 et 19. La mémoire maximale ne change pas (76 à 88 Mo). Le test différentiel de polish.rs compare les routes et les dés à une version sans checkpoints, pour trois graines et chaque budget de 1 à 100 essais.

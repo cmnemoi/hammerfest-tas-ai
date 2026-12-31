@@ -23,6 +23,3 @@ missing_panics_doc = "allow"
 lto = "fat"
 codegen-units = 1
 debug = "line-tables-only"
-
-[features]
-checkpoints = []
