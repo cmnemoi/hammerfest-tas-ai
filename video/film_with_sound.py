@@ -15,9 +15,10 @@ import os
 import shutil
 import signal
 import subprocess
+import sys
 import tempfile
 import threading
-from collections.abc import Iterable, Iterator, Mapping
+from collections.abc import Callable, Iterable, Iterator, Mapping
 from contextlib import contextmanager
 from datetime import UTC, datetime, timedelta
 from functools import partial
@@ -50,6 +51,10 @@ type ComparedPicture = tuple[int, Image.Image, Image.Image]
 """A frame of the run, in the film and in the real game."""
 
 
+class RecordingCrashed(FilmingFailed):
+    """The game or libTAS crashes now and then, even with a run that they have already played well."""
+
+
 def make(name: str) -> Path:
     kept = RUNS[name]
     run, movie = read_run(kept.route), movie_of(kept.route)
@@ -57,13 +62,23 @@ def make(name: str) -> Path:
     video = BUILD / "films" / f"{name}.mp4"
     video.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=video.parent) as folder:
-        recorded, encoded = record(run, movie, kept.contree, Path(folder)), Path(folder) / video.name
+        recorded = record_despite_a_crash(partial(record, run, movie, kept.contree), Path(folder))
+        encoded = Path(folder) / video.name
         subprocess.run(mp4_without_the_menu(recorded, run, encoded), check=True)
         check_that_the_run_went_well(compared_pictures(encoded, run, kept.contree, Path(folder)))
         encoded.replace(video)
     for file in (movie, write_inputs(kept)):
         shutil.copy2(file, video.with_name(f"{name}{file.suffix}"))
     return video
+
+
+def record_despite_a_crash(record: Callable[[Path], Path], folder: Path) -> Path:
+    """Tries twice, each time in an empty folder: a crash leaves the start of a recording behind."""
+    try:
+        return record(Path(tempfile.mkdtemp(dir=folder)))
+    except RecordingCrashed as crash:
+        print(f"The recording crashed, so it starts again.\n{crash}", file=sys.stderr, flush=True)
+        return record(Path(tempfile.mkdtemp(dir=folder)))
 
 
 def record(run: Run, movie: Path, contree: Contree, folder: Path) -> Path:
@@ -99,7 +114,7 @@ def play_to_the_end(command: list[str], environment: Mapping[str, str], *, log: 
             libtas.wait()
             failed = True
     if failed:
-        raise FilmingFailed(log.read_text(errors="replace")[-LONGEST_ERROR:])
+        raise RecordingCrashed(log.read_text(errors="replace")[-LONGEST_ERROR:])
 
 
 def environment_of_libtas(home: Path, display: str) -> dict[str, str]:

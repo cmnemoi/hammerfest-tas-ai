@@ -16,7 +16,9 @@ For each run, `build/films/` receives the film (`.mp4`), the libTAS movie (`.ltm
 
 libTAS plays the run on a screen that you do not see and records each frame. Run one command at a time: a second libTAS on the same computer waits forever. The film starts after the menu. It has the sound effects, without the music, as in the presets of `hammerfest-tas`.
 
-The command then compares 12 pictures of the film with the real game. It fails if they differ: libTAS reports no error when Igor dies on the way.
+The game or libTAS sometimes crashes. The command then shows the error and records the run once more. A second crash makes it fail.
+
+The command then compares 12 pictures of the film with the real game. It fails at once if they differ: libTAS reports no error when Igor dies on the way.
 
 ## Film without libTAS
 
