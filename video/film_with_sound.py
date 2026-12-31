@@ -18,6 +18,7 @@ import subprocess
 import sys
 import tempfile
 import threading
+import time
 from collections.abc import Callable, Iterable, Iterator, Mapping
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
@@ -40,6 +41,7 @@ BUILD = Path(__file__).resolve().parents[1] / "build"
 SCREEN = "1024x768x24"
 LONGEST_ERROR = 3000
 SECONDS_TO_LAUNCH = 300
+SECONDS_BETWEEN_TWO_LOOKS = 0.1
 MOST_SECONDS_PER_SECOND_OF_THE_RUN = 4
 FRAMES_OF_THE_ANSWERS = 40
 MILLISECONDS_FOR_AN_ANSWER = 50
@@ -110,19 +112,36 @@ def longest_recording(frames: int) -> float:
 
 
 def play_to_the_end(command: list[str], environment: Mapping[str, str], *, log: Path, seconds: float) -> None:
-    """When the game cannot start, libTAS waits for it forever."""
+    """When the game cannot start, libTAS waits for it forever. When it ends well, ffmpeg still writes the recording."""
+    deadline = time.monotonic() + seconds
     with log.open("w") as output:
         libtas = subprocess.Popen(
             command, env=environment, stdout=output, stderr=subprocess.STDOUT, start_new_session=True
         )
         try:
             failed = libtas.wait(timeout=seconds) != 0
-        except subprocess.TimeoutExpired:
+            wait_for_the_programs_of(libtas.pid, deadline)
+        except TimeoutError, subprocess.TimeoutExpired:
             os.killpg(libtas.pid, signal.SIGKILL)
             libtas.wait()
             failed = True
     if failed:
         raise RecordingCrashed(log.read_text(errors="replace")[-LONGEST_ERROR:])
+
+
+def wait_for_the_programs_of(session: int, deadline: float) -> None:
+    while has_programs(session):
+        if time.monotonic() > deadline:
+            raise TimeoutError
+        time.sleep(SECONDS_BETWEEN_TWO_LOOKS)
+
+
+def has_programs(session: int) -> bool:
+    try:
+        os.killpg(session, 0)
+    except ProcessLookupError:
+        return False
+    return True
 
 
 def environment_of_libtas(home: Path, display: str) -> dict[str, str]:

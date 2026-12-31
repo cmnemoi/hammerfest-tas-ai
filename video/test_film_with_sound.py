@@ -87,6 +87,19 @@ def test_a_game_that_crashes_is_an_error_that_tells_what_it_said(tmp_path):
         play_to_the_end(["sh", "-c", "echo no screen >&2; exit 1"], {}, log=tmp_path / "log", seconds=9)
 
 
+def test_the_recording_is_whole_even_when_libtas_ends_before_the_program_that_writes_it(tmp_path):
+    recording = tmp_path / "part.mkv"
+
+    play_to_the_end(["sh", "-c", f"(sleep 0.3; echo whole > {recording}) &"], {}, log=tmp_path / "log", seconds=9)
+
+    assert recording.read_text() == "whole\n"
+
+
+def test_a_recording_that_is_never_whole_is_an_error(tmp_path):
+    with pytest.raises(RecordingCrashed):
+        play_to_the_end(["sh", "-c", "sleep 60 &"], {}, log=tmp_path / "log", seconds=0.5)
+
+
 class Recorder:
     """It fails with each of these errors, then it records. It leaves its files behind, as libTAS does."""
 
