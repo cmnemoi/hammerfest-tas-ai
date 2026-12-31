@@ -1,0 +1,114 @@
+options: boost
+first roll: 2026-10-04T19:33:39.001000+00:00
+
+# 159 frames, 4.0 s
+level 25, then 101 frames without keys
+# at  second   for  keys
+    0    0.00    20  -
+   20    0.50    25  Right
+   45    1.12    34  -
+   79    1.98    20  Left
+   99    2.48    60  -
+
+# 632 frames, 15.8 s
+level 26, then 80 frames without keys
+# at  second   for  keys
+    0    0.00     8  Right+Down
+    8    0.20    16  -
+   24    0.60     8  Right+Jump+Bomb
+   32    0.80    16  -
+   48    1.20     8  Right
+   56    1.40     8  Right+Down
+   64    1.60     8  Right+Jump
+   72    1.80     8  -
+   80    2.00     8  Right+Jump+Bomb   # throws a bomb from (13, 2)
+   88    2.20    16  -
+  104    2.60     8  Right+Jump+Bomb
+  112    2.80     8  Jump
+  120    3.00    16  -
+  136    3.40     8  Right+Bomb        # throws a bomb from (16, 13); a bomb explodes
+  144    3.60    24  -
+  168    4.20     8  Jump
+  176    4.40     8  -
+  184    4.60     8  Left
+  192    4.80     8  Jump              # a bomb explodes; frozen: strawberry
+  200    5.00     8  -
+  208    5.20     8  Right+Down
+  216    5.40     8  -
+  224    5.60     8  Right+Bomb        # drops a bomb at (18, 17)
+  232    5.80     8  Left+Bomb
+  240    6.00    53  -
+                                       # 280: a bomb explodes
+  293    7.33    12  Down
+  305    7.62     7  -
+  312    7.80     8  Left+Bomb         # drops a bomb at (17, 17)
+  320    8.00     8  Bomb
+  328    8.20     8  -
+  336    8.40    18  Left
+  354    8.85     8  Bomb              # kicks a bomb
+  362    9.05    10  -
+                                       # 368: a bomb explodes
+  372    9.30     1  Left+Jump
+  373    9.32    37  -
+  410   10.25     8  Left
+  418   10.45    73  -
+  491   12.28     4  Right+Bomb        # drops a bomb at (16, 17)
+  495   12.38     1  -
+  496   12.40     5  Right
+  501   12.53    15  -
+  516   12.90     1  Left
+  517   12.93     5  -
+  522   13.05     2  Left+Jump+Bomb    # drops a bomb at (18, 17)
+  524   13.10     1  Right+Jump+Bomb
+  525   13.12     2  -
+  527   13.18     3  Right+Down
+  530   13.25     1  Right+Bomb
+  531   13.28     1  Right
+  532   13.30     1  Right+Bomb
+  533   13.32     7  Right+Jump
+  540   13.50     1  -
+  541   13.53     1  Right+Down
+  542   13.55     3  Right+Bomb
+  545   13.62     1  -
+  546   13.65     4  Right+Down
+                                       # 547: a bomb explodes
+  550   13.75     1  Bomb              # kicks a bomb
+  551   13.78     1  Left+Bomb
+  552   13.80     1  Left
+  553   13.82     1  Jump
+  554   13.85     1  Left+Jump
+  555   13.88     1  -
+  556   13.90     1  Left+Jump
+  557   13.93     6  Left+Jump+Bomb    # throws a bomb from (17, 15)
+  563   14.07     2  Bomb
+  565   14.12     3  Right+Jump+Bomb
+  568   14.20     1  Right+Jump
+  569   14.22     4  Jump
+  573   14.32     2  Left+Jump+Bomb
+  575   14.38     2  -
+  577   14.43    10  Left+Bomb
+                                       # 578: a bomb explodes
+  587   14.68     2  Jump
+  589   14.72     1  -
+  590   14.75     1  Jump
+  591   14.78     2  Right+Jump        # knocked: litchi 1, litchi 2, litchi 3
+  593   14.82     2  Left
+  595   14.88     1  Left+Jump
+  596   14.90     1  Jump
+  597   14.93     1  -
+  598   14.95     2  Left+Jump
+  600   15.00     2  -
+  602   15.05     1  Right+Down
+  603   15.07     1  Right+Jump
+  604   15.10     1  Left+Jump
+  605   15.12    17  Left+Jump+Bomb    # throws a bomb from (15, 7)
+                                       # 613: a bomb explodes; dead: strawberry
+                                       # 618: dead: litchi 1
+  622   15.55     3  Left+Jump
+                                       # 624: dead: litchi 2
+  625   15.62     2  Left
+  627   15.68     2  Left+Jump         # dead: litchi 3
+  629   15.72     3  Left+Bomb         # throws a bomb from (10, 2)
+                                       # 632: earns 40,000 points
+                                       # 661: a bomb explodes
+                                       # 685: a bomb explodes

@@ -49,7 +49,17 @@ description = "Play runs in the real game: mise run play speedrun order_15.11.1 
 dir = "{{config_root}}"
 run = "uv run --locked python tas/play.py"
 
+[tasks.inputs]
+description = "Write the keys of runs as a text for people: mise run inputs speedrun order_15.11.1 (needs setup)"
+dir = "{{config_root}}"
+run = "uv run --locked python tas/convert_inputs.py write"
+
+[tasks."inputs:apply"]
+description = "Put in a route the keys that you changed in its text: mise run inputs:apply order_15.11.1 (needs setup)"
+dir = "{{config_root}}"
+run = "uv run --locked python tas/convert_inputs.py apply"
+
 [tasks.film]
-description = "Write the libTAS movie of runs and film them with their sound: mise run film speedrun order_15.11.1 (needs setup)"
+description = "Write the libTAS movie and the text of runs, and film them with their sound: mise run film speedrun order_15.11.1 (needs setup)"
 dir = "{{config_root}}"
 run = "uv run --locked python video/film_with_sound.py"
