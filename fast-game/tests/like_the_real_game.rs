@@ -190,6 +190,11 @@ fn enemies_come_out_when_igor_passes_under_two_torches() {
 }
 
 #[test]
+fn the_nightmare_and_a_hurt_boss_do_not_add_their_anger_to_the_oranges() {
+    replay_of("the_oranges_of_a_boss_that_has_been_hurt").is_exactly_like_the_real_game();
+}
+
+#[test]
 fn a_portal_that_igor_opens_takes_him_once_the_level_is_clear() {
     replay_of("a_portal_that_igor_opens_and_takes").is_exactly_like_the_real_game();
 }
