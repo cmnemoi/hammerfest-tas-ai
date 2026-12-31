@@ -1,4 +1,4 @@
-use std::{fmt, str::FromStr};
+use std::{fmt, iter, str::FromStr};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Direction {
@@ -77,4 +77,28 @@ impl FromStr for Keys {
         }
         Ok(keys)
     }
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct UnreadableHold(pub String);
+
+impl fmt::Display for UnreadableHold {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(formatter, "unreadable hold {}: write it as LU*3", self.0)
+    }
+}
+
+impl std::error::Error for UnreadableHold {}
+
+/// The keys of each frame, from holds such as `L*3 RU*8 -*1`.
+pub fn read_holds(text: &str) -> Result<Vec<Keys>, UnreadableHold> {
+    let read = |hold: &str| {
+        let (keys, frames) = hold.split_once('*')?;
+        Some(iter::repeat_n(keys.parse().ok()?, frames.parse().ok()?))
+    };
+    let holds: Result<Vec<_>, _> = text
+        .split_whitespace()
+        .map(|hold| read(hold).ok_or_else(|| UnreadableHold(hold.to_owned())))
+        .collect();
+    Ok(holds?.into_iter().flatten().collect())
 }
