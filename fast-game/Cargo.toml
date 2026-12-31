@@ -5,6 +5,9 @@ edition = "2024"
 description = "The rules of Hammerfest without graphics, to play thousands of games per second"
 license = "Apache-2.0"
 
+[dependencies]
+mimalloc = { version = "0.1", default-features = false }
+
 [lints.clippy]
 pedantic = { level = "warn", priority = -1 }
 # Cells are small integers: converting them to and from positions loses nothing.

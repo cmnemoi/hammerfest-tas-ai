@@ -3,6 +3,10 @@
 //! The names follow the domain, not the original source. The tests compare every frame with
 //! recordings of the real game, so a rule that differs from it is a bug here.
 
+/// Games are copied all the time: the allocator of the system is slow at that.
+#[global_allocator]
+static ALLOCATOR: mimalloc::MiMalloc = mimalloc::MiMalloc;
+
 mod bat;
 mod body;
 mod bomb;
