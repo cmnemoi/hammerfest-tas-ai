@@ -29,9 +29,9 @@ So each search minimises the frame where Igor leaves the level.
 
 ## Results
 
-The route goes through level 0 then levels 10 to 19 in one go in the real game, without any savestate.
-Levels 20 and up are not done. The run plays the same in libTAS 1.4.8 with Ruffle 0.8.0 as in the
-simulator: same dice and same place of Igor at each of the 3109 frames.
+The route goes through level 0 then levels 10 to 29 in one go in the real game, without any savestate.
+Levels 30 and up are not done. The run plays the same in libTAS 1.4.8 with Ruffle 0.8.0 as in the
+simulator: same dice and same place of Igor at each of the 6280 frames.
 
 ## Play the route in libTAS
 
@@ -65,6 +65,16 @@ frame late, and every key is then one frame early. Once Igor is there, fast-forw
 | 17 | 280 | 393 |
 | 18 | 187 | 329 |
 | 19 | 218 | 485 |
+| 20 | 234 | 355 |
+| 21 | 282 | 654 |
+| 22 | 215 | 389 |
+| 23 | 297 | 327 |
+| 24 | 308 | 311 |
+| 25 | 198 | 321 |
+| 26 | 281 | 398 |
+| 27 | 257 | 330 |
+| 28 | 231 | 246 |
+| 29 | 208 | 386 |
 
 A second is 40 frames. Frames count from the moment the level becomes playable.
 
