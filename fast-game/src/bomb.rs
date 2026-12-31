@@ -191,7 +191,7 @@ impl Bomb {
 
     fn hit(&self, enemy: &mut Enemy, stage: &mut Stage) {
         match self.kind {
-            BombKind::Classic | BombKind::Green => enemy.freeze(),
+            BombKind::Classic | BombKind::Green => enemy.freeze(stage),
             BombKind::Black => enemy.die_in_a_blast(stage),
             BombKind::Blue => enemy.knock_with_a_blast(),
         }

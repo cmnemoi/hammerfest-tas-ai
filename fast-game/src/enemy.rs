@@ -31,6 +31,7 @@ const FALL_FACTOR_OF_ICE: f64 = 2.3;
 const FALL_FACTOR_WHEN_KNOCKED: f64 = 1.5;
 const FALL_FACTOR_OF_THE_DEAD: f64 = 1.75;
 const LEAP_OF_THE_DEAD: f64 = 10.0;
+const HIGHEST_LEAP_OF_A_KNOCKED_LITCHI: f64 = 11.4;
 pub const DEADLY_SPEED: f64 = 4.0;
 const KNOCKING_SPEED: f64 = 2.0;
 const DUSTY_FALL: f64 = 80.0;
@@ -66,6 +67,7 @@ enum Plan {
 #[derive(Clone, Copy, Debug)]
 pub struct Enemy {
     number: usize,
+    kind: EnemyKind,
     habits: Habits,
     look: Look,
     pub body: Body,
@@ -90,6 +92,9 @@ pub fn appear(spawns: &[EnemySpawn], anger: u32, dice: &mut Dice) -> Vec<Enemy> 
 pub fn update_all(stage: &mut Stage) {
     for _ in 0..std::mem::take(&mut stage.spears_that_have_not_looked_for_igor) {
         stage.choose_igor();
+    }
+    for enemy in &mut stage.enemies {
+        enemy.look.start_a_frame();
     }
     for index in 0..stage.enemies.len() {
         let mut enemy = stage.enemies[index];
@@ -119,6 +124,7 @@ impl Enemy {
         let facing = if dice.roll_a_side() < 0.0 { Direction::Left } else { Direction::Right };
         Enemy {
             number,
+            kind: spawn.kind,
             habits: Habits::of(spawn.kind),
             look: Look::of(spawn.kind, anger > 0),
             body: Body::at(spawn.cell.standing_position().lowered(-1.0)),
@@ -139,11 +145,18 @@ impl Enemy {
         self.condition == Condition::Dying
     }
 
+    /// Bombs break the shell of a litchi instead of freezing or killing it.
+    fn has_a_shell(&self) -> bool {
+        self.kind == EnemyKind::Litchi
+    }
+
     /// Whoever is knocked is not knocked any more once frozen.
-    pub fn freeze(&mut self) {
+    pub fn freeze(&mut self, stage: &mut Stage) {
         if self.is_dying() {
             return;
         }
+        // The rules of a litchi without its shell have not been written yet.
+        stage.breaks_an_unknown_rule |= self.has_a_shell();
         self.condition = Condition::Frozen { left: FREEZE };
         self.body.fall_factor = FALL_FACTOR_OF_ICE;
         self.body.slides = true;
@@ -162,6 +175,9 @@ impl Enemy {
         self.follow_the_plan(cycles, stage);
         self.look.animate(cycles);
         advance(self, stage);
+        if self.has_a_shell() && self.is_stunned() {
+            self.body.velocity.y = self.body.velocity.y.max(-HIGHEST_LEAP_OF_A_KNOCKED_LITCHI);
+        }
         if self.body.is_below_the_screen() {
             let (cycles, power) = DEATH_SHAKING;
             stage.shaking.start(cycles, power);
@@ -273,7 +289,7 @@ impl Enemy {
     }
 
     fn walking_velocity(&self) -> Velocity {
-        let speed = WALKING_SPEED * (1.0 + EXTRA_SPEED_PER_ANGER * f64::from(self.anger));
+        let speed = WALKING_SPEED * self.habits.speed * (1.0 + EXTRA_SPEED_PER_ANGER * f64::from(self.anger));
         Velocity { x: self.facing.sign() * speed, y: 0.0 }
     }
 
@@ -346,7 +362,12 @@ impl Enemy {
         let cell = self.body.position.cell();
         let touches =
             |spear: &Spear| spear.occupies(cell) && spear.overlaps(self.body.position, self.look.size());
-        if !self.is_dying() && stage.level.spears().iter().any(touches) {
+        if self.is_dying() || !stage.level.spears().iter().any(touches) {
+            return;
+        }
+        if self.has_a_shell() {
+            self.take_a_deadly_hit(0.0);
+        } else {
             self.shatter(stage);
             let drift = f64::from(stage.dice.roll(200)) / 10.0 * stage.dice.roll_a_side();
             self.die(drift);
@@ -376,7 +397,7 @@ impl Enemy {
         let Velocity { x, y } = self.body.velocity;
         let speed = x.hypot(y);
         if speed >= DEADLY_SPEED {
-            other.die(x);
+            other.take_a_deadly_hit(x);
         } else if speed >= KNOCKING_SPEED {
             other.knock(KNOCK);
         }
@@ -385,7 +406,16 @@ impl Enemy {
     pub fn die_in_a_blast(&mut self, stage: &mut Stage) {
         self.shatter(stage);
         if !self.is_dying() {
-            self.die(0.0);
+            self.take_a_deadly_hit(0.0);
+        }
+    }
+
+    /// What kills the others only knocks a litchi.
+    fn take_a_deadly_hit(&mut self, drift: f64) {
+        if !self.has_a_shell() {
+            self.die(drift);
+        } else if !self.is_stunned() {
+            self.knock(KNOCK);
         }
     }
 

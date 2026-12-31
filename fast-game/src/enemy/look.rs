@@ -22,7 +22,8 @@ pub enum Gesture {
 #[derive(Clone, Copy, Debug)]
 pub struct Look {
     animations: &'static [Sizes],
-    pictures_per_cycle: f64,
+    /// Nothing when the pictures follow the frames on their own, whatever the enemy does.
+    pictures_per_cycle: Option<f64>,
     /// Angry enemies walk in another way.
     is_angry: bool,
     gesture: Gesture,
@@ -38,7 +39,11 @@ impl Look {
     pub fn of(kind: EnemyKind, is_angry: bool) -> Look {
         Look {
             animations: animations_of(kind),
-            pictures_per_cycle: if kind == EnemyKind::Cherry { 0.65 } else { 1.0 },
+            pictures_per_cycle: match kind {
+                EnemyKind::Litchi => None,
+                EnemyKind::Cherry => Some(0.65),
+                _ => Some(1.0),
+            },
             is_angry,
             gesture: Gesture::InTheAir,
             picture: 0,
@@ -61,14 +66,34 @@ impl Look {
     }
 
     pub fn change_to(&mut self, gesture: Gesture) {
-        if self.gesture != gesture {
+        if self.gesture == gesture {
+            return;
+        }
+        let keeps_its_animation = self.follows_the_frames()
+            && number_of_a_litchi_animation(self.gesture) == number_of_a_litchi_animation(gesture);
+        if keeps_its_animation {
+            self.gesture = gesture;
+        } else {
             *self = Look { gesture, picture: 0, progress: Some(0.0), ..*self };
         }
     }
 
+    fn follows_the_frames(&self) -> bool {
+        self.pictures_per_cycle.is_none()
+    }
+
+    /// Called before anyone moves.
+    pub fn start_a_frame(&mut self) {
+        if self.follows_the_frames() {
+            self.picture = (self.picture + 1) % self.sizes().len();
+        }
+    }
+
     pub fn animate(&mut self, cycles: f64) {
-        let Some(mut progress) = self.progress else { return };
-        progress += cycles * self.pictures_per_cycle;
+        let (Some(mut progress), Some(pictures_per_cycle)) = (self.progress, self.pictures_per_cycle) else {
+            return;
+        };
+        progress += cycles * pictures_per_cycle;
         while progress >= 1.0 {
             if self.picture + 1 == self.sizes().len() {
                 if self.gesture == Gesture::TakingAim {
@@ -94,6 +119,7 @@ impl Look {
 
     fn sizes(&self) -> Sizes {
         let number = match self.gesture {
+            gesture if self.follows_the_frames() => number_of_a_litchi_animation(gesture),
             Gesture::Walking if self.is_angry => 1,
             Gesture::Walking => 0,
             Gesture::Frozen => 2,
@@ -108,6 +134,14 @@ impl Look {
     }
 }
 
+fn number_of_a_litchi_animation(gesture: Gesture) -> usize {
+    match gesture {
+        Gesture::Walking => 0,
+        Gesture::Knocked => 2,
+        _ => 1,
+    }
+}
+
 fn animations_of(kind: EnemyKind) -> &'static [Sizes] {
     match kind {
         EnemyKind::Cherry | EnemyKind::Spear => &sizes::CHERRY,
@@ -115,5 +149,6 @@ fn animations_of(kind: EnemyKind) -> &'static [Sizes] {
         EnemyKind::Apple => &sizes::APPLE,
         EnemyKind::Banana => &sizes::BANANA,
         EnemyKind::Lemon => &sizes::LEMON,
+        EnemyKind::Litchi => &sizes::LITCHI,
     }
 }

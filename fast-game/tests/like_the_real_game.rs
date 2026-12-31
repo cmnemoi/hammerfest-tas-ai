@@ -127,6 +127,16 @@ fn a_lemon_throws_its_zest_towards_igor() {
 }
 
 #[test]
+fn litchis_jump_climb_and_fall_from_their_platforms() {
+    replay_of("litchis_wandering").is_exactly_like_the_real_game();
+}
+
+#[test]
+fn a_black_bomb_only_knocks_a_litchi() {
+    replay_of("a_black_bomb_knocking_a_litchi").is_exactly_like_the_real_game();
+}
+
+#[test]
 fn enemies_die_when_they_touch_a_spear() {
     replay_of("an_enemy_dying_on_a_spear").is_exactly_like_the_real_game();
 }

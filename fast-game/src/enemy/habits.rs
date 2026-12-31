@@ -4,9 +4,13 @@ use crate::shot::ShotKind;
 /// What a kind of enemy knows how to do, besides walking on its platform.
 #[derive(Clone, Copy, Debug)]
 pub struct Habits {
+    /// Compared with the other enemies.
+    pub speed: f64,
     pub jumps_over_gaps: bool,
     /// How many cells high a step can be.
     pub highest_climb: i32,
+    /// Chances out of 1000 each time the enemy meets a step.
+    pub chance_to_climb: i32,
     pub shooting: Option<Shooting>,
     /// Chances out of 1000 each time the enemy enters a cell, if it ever does it.
     pub chance_to_jump_up: Option<i32>,
@@ -24,9 +28,13 @@ pub struct Shooting {
     pub rest: f64,
 }
 
+const ALWAYS: i32 = 1000;
+
 const WALKS_ONLY: Habits = Habits {
+    speed: 1.0,
     jumps_over_gaps: false,
     highest_climb: 0,
+    chance_to_climb: ALWAYS,
     shooting: None,
     chance_to_jump_up: None,
     chance_to_jump_down: None,
@@ -57,6 +65,16 @@ impl Habits {
                 chance_to_jump_up: Some(50),
                 chance_to_jump_down: Some(50),
                 chance_to_drop_from_an_edge: Some(50),
+                ..WALKS_ONLY
+            },
+            EnemyKind::Litchi => Habits {
+                speed: 0.8,
+                jumps_over_gaps: true,
+                highest_climb: 3,
+                chance_to_climb: 250,
+                chance_to_jump_up: Some(100),
+                chance_to_jump_down: Some(60),
+                chance_to_drop_from_an_edge: Some(250),
                 ..WALKS_ONLY
             },
         }

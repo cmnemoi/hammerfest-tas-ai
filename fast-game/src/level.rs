@@ -52,6 +52,8 @@ pub enum EnemyKind {
     Apple,
     Banana,
     Lemon,
+    /// Its shell protects it from almost everything.
+    Litchi,
     Spear,
 }
 

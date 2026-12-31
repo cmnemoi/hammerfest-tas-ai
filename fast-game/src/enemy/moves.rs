@@ -16,7 +16,6 @@ const JUMPS_ON_A_STEP: [f64; 3] = [11.0, 14.0, 19.0];
 const THINKING: f64 = 32.0;
 const DRIFT_FROM_THE_FOOT_OF_A_WALL: f64 = 2.2;
 const DRIFT_FROM_THE_AIR: f64 = 1.3;
-const CERTAIN: i32 = 1000;
 const EAGERNESS_NEAR_IGOR: i32 = 5;
 const ROWS_WORTH_CLIMBING: i32 = 3;
 const DEEPEST_OVERSHOOT: i32 = 3;
@@ -150,9 +149,10 @@ impl Enemy {
             return true;
         }
         if !self.is_near_igor {
-            return stage.dice.roll(1000) < CERTAIN;
+            return stage.dice.roll(1000) < self.habits.chance_to_climb;
         }
-        self.gets_closer_to_igor_by_climbing(stage) && stage.dice.roll(1000) < CERTAIN * EAGERNESS_NEAR_IGOR
+        self.gets_closer_to_igor_by_climbing(stage)
+            && stage.dice.roll(1000) < self.habits.chance_to_climb * EAGERNESS_NEAR_IGOR
     }
 
     fn gets_closer_to_igor_by_climbing(&self, stage: &Stage) -> bool {

@@ -5,12 +5,13 @@ Usage: measure_enemies.py fast-game/src/enemy/look/sizes.rs
 
 import subprocess
 import sys
-from collections.abc import Mapping, Sequence
+from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass
+from itertools import dropwhile, takewhile
 from pathlib import Path
 
 from game_files import prepare
-from real_game import Hold, RealGame
+from real_game import Hold, Picture, RealGame, Value
 from run import ROUTE, read_run
 from scene import GAME
 
@@ -22,14 +23,22 @@ WATCHED = {
     "height": f"{ENEMY}::_height",
     "animations": f"{ENEMY}::_totalframes",
     "pictures": f"{ENEMY}::sub::_totalframes",
+    "gesture": f"{ENEMY}::animId",
 }
 NUMBERS_IN_THE_GAME = {
     "apple": 0,
     "cherry": 1,
     "banana": 2,
     "orange": 9,
+    "strawberry": 10,
     "lemon": 11,
 }
+
+LITCHI = 17
+GESTURES_OF_A_LITCHI = {"walking, angry or not": (0, 1), "in the air": (8,), "knocked": (3,)}
+KNOCK_IN_CYCLES = 120
+FRAMES_OF_A_KNOCK = 150
+FRAMES_OF_A_WALK = 60
 
 type Size = tuple[float, float]
 
@@ -48,12 +57,38 @@ def measure(game: RealGame, number: int) -> list[Animation]:
         sizes = []
         for picture in _count(animated.picture["pictures"]):
             shown = game.call(animated, f"{ENEMY}::sub::gotoAndStop", picture)
-            sizes.append((_round(shown.picture["width"]), _round(shown.picture["height"])))
+            sizes.append(_size(shown.picture))
             game.forget(shown)
         animations.append(Animation(sizes))
         game.forget(animated)
     game.forget(enemy)
     return animations
+
+
+def measure_litchi(game: RealGame) -> list[Animation]:
+    """The pictures of a litchi follow each other on their own: nothing can stop on one of them."""
+    started = game.play(game.beginning, [Hold("", FRAMES_TO_LET_THE_LEVEL_START)]).end
+    appeared = game.call(started, f"{GAME}::attachBad", LITCHI, *PLACE)
+    walking = game.play(appeared, [Hold("", FRAMES_OF_A_WALK)])
+    knocked = game.call(walking.end, f"{ENEMY}::knock", KNOCK_IN_CYCLES)
+    frames = [
+        *(appeared.picture, *walking.pictures),
+        *game.play(knocked, [Hold("", FRAMES_OF_A_KNOCK)]).pictures,
+    ]
+    return [
+        Animation(until_it_repeats(_sizes_during(gestures, frames))) for gestures in GESTURES_OF_A_LITCHI.values()
+    ]
+
+
+def _sizes_during(gestures: Collection[Value], frames: Sequence[Picture]) -> list[Size]:
+    """The first time that the enemy makes these gestures."""
+    from_the_start = dropwhile(lambda frame: frame["gesture"] not in gestures, frames)
+    return [_size(frame) for frame in takewhile(lambda frame: frame["gesture"] in gestures, from_the_start)]
+
+
+def until_it_repeats(sizes: Sequence[Size]) -> Sequence[Size]:
+    loops = (sizes[:length] for length in range(1, len(sizes)) if sizes[length:] == sizes[:-length])
+    return next(loops, sizes)
 
 
 def describe(enemies: Mapping[str, Sequence[Animation]]) -> str:
@@ -76,6 +111,10 @@ def _describe_sizes(sizes: Sequence[Size]) -> str:
     return ", ".join(map(str, sizes))
 
 
+def _size(picture: Picture) -> Size:
+    return _round(picture["width"]), _round(picture["height"])
+
+
 def _count(total: object) -> range:
     return range(1, int(total) + 1) if isinstance(total, float) else range(1, 2)
 
@@ -88,6 +127,7 @@ def main(table: Path) -> None:
     run = read_run(ROUTE)
     with RealGame(prepare(run.options), watched=WATCHED) as game:
         enemies = {name: measure(game, number) for name, number in NUMBERS_IN_THE_GAME.items()}
+        enemies["litchi"] = measure_litchi(game)
     table.write_text(describe(enemies))
     subprocess.run(["rustfmt", str(table)], check=True)
 
