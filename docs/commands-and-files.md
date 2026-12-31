@@ -44,7 +44,7 @@ A route is a JSON file:
 |---|---|
 | `options` | The options of the game: `nightmare`, `boost`, `noeffect`... |
 | `time_of_the_first_roll` | The seed of the dice, in microseconds since 1970 |
-| `levels[].level` | The number of the level |
+| `levels[].level` | The number of the level, or `"97.0"` for the cave of nausea |
 | `levels[].entrance` | The state of the game when Igor arrives: his place, his speed, the dice |
 | `levels[].holds` | The keys and for how many frames: `["LU", 8]` holds left and up for 8 frames |
 | `levels[].wait` | The frames without keys before the next level |
@@ -63,7 +63,7 @@ level 26, then 80 frames without keys
 | Part | Meaning |
 |---|---|
 | `options`, `first roll` | The options of the game, and the seed of the dice as a date |
-| `level N, then W frames without keys` | The number of the level, and the wait before the next one |
+| `level N, then W frames without keys` | The number of the level, or 97.0 for the cave of nausea, and the wait before the next one |
 | `at`, `second` | When the action starts, from the first frame of the level. A second is 40 frames |
 | `for` | How many frames it lasts |
 | `keys` | `Left`, `Right`, `Jump`, `Down` and `Bomb`, linked by `+`. `-` is no key |
