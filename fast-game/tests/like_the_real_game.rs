@@ -278,6 +278,16 @@ fn a_ray_gives_igor_other_bombs() {
 }
 
 #[test]
+fn oranges_come_out_of_the_bombs_of_tuberculoz() {
+    replay_of("tuberculoz_and_its_oranges").is_exactly_like_the_real_game();
+}
+
+#[test]
+fn tuberculoz_raises_flames_then_the_wind_then_charges() {
+    replay_of("the_attacks_of_tuberculoz").is_exactly_like_the_real_game();
+}
+
+#[test]
 #[ignore = "needs the recordings made by tas/record_scenes.py in build/recordings"]
 fn random_games_are_all_the_same() {
     let has_failed = |name: &String| {

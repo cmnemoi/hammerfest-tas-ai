@@ -10,6 +10,10 @@ const SPEED_OF_A_ZEST: f64 = 6.0;
 const SPEED_OF_A_BALL: f64 = 8.5;
 pub const LONGEST_FLIGHT_OF_A_BALL: f64 = 73.6;
 const REACH_OF_A_ZEST: f64 = 13.0;
+const SPEED_OF_A_FLAME: f64 = 3.0;
+const SPEED_OF_A_FIREBALL: f64 = 6.0;
+const REACH_OF_THE_FIRE: f64 = 24.0;
+const HEIGHT_OF_THE_FIRE: f64 = 10.0;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ShotKind {
@@ -19,6 +23,8 @@ pub enum ShotKind {
     Zest,
     /// Thrown by a strawberry to another one, or to Igor when it is alone.
     Ball(Target),
+    /// Sent by Tuberculoz, from the ground or towards Igor.
+    Fire,
 }
 
 /// What an enemy shoots. It flies straight through everything and kills Igor.
@@ -37,6 +43,7 @@ impl ShotKind {
         match self {
             ShotKind::Pip => &[(14.3, 8.65)],
             ShotKind::Ball(_) => &[(13.3, 13.3)],
+            ShotKind::Fire => &[(30.0, 30.0)],
             ShotKind::Zest => &[
                 (17.6, 11.2),
                 (15.75, 14.6),
@@ -72,6 +79,21 @@ pub fn throw_the_ball(thrower: Position, target: Target, stage: &mut Stage) {
     fire(ShotKind::Ball(target), thrower, velocity, stage);
 }
 
+/// Rises from the bottom of the screen.
+pub fn raise_a_flame(column_x: f64, stage: &mut Stage) {
+    let start = Position { x: column_x, y: ROWS as f64 * CELL_SIZE - HEIGHT_OF_THE_FIRE };
+    fire(ShotKind::Fire, start, Velocity { x: 0.0, y: -SPEED_OF_A_FLAME }, stage);
+}
+
+pub fn spit_a_fireball(shooter: Position, stage: &mut Stage) {
+    let igor = stage.choose_igor();
+    let mouth = shooter.lowered(-HEIGHT_OF_THE_FIRE);
+    let start = where_it_starts(mouth);
+    let angle = (igor.y - start.y).atan2(igor.x - start.x);
+    let velocity = Velocity { x: angle.cos() * SPEED_OF_A_FIREBALL, y: angle.sin() * SPEED_OF_A_FIREBALL };
+    fire(ShotKind::Fire, mouth, velocity, stage);
+}
+
 fn fire(kind: ShotKind, shooter: Position, velocity: Velocity, stage: &mut Stage) {
     stage.shots.push(Shot { kind, position: where_it_starts(shooter), velocity, age: 0.0, is_gone: false });
 }
@@ -104,7 +126,7 @@ impl Shot {
             self.meet_its_catcher(stage);
         }
         match self.kind {
-            ShotKind::Pip | ShotKind::Zest => self.is_gone = !entered.is_on_the_screen(),
+            ShotKind::Pip | ShotKind::Zest | ShotKind::Fire => self.is_gone = !entered.is_on_the_screen(),
             ShotKind::Ball(_) => self.bounce_on_the_borders(),
         }
     }
@@ -143,8 +165,11 @@ impl Shot {
     }
 
     fn touches(&self, igor: &Igor) -> bool {
+        if self.kind == ShotKind::Fire {
+            return igor.body.position.distance_to(self.position) <= REACH_OF_THE_FIRE;
+        }
         let is_within_reach = match self.kind {
-            ShotKind::Pip | ShotKind::Ball(_) => true,
+            ShotKind::Pip | ShotKind::Ball(_) | ShotKind::Fire => true,
             ShotKind::Zest => (igor.body.position.x - self.position.x).abs() <= REACH_OF_A_ZEST,
         };
         is_within_reach && igor.overlaps(self.position, self.size())
@@ -158,7 +183,9 @@ impl Shot {
 
     fn occupies(&self, cell: Cell) -> bool {
         let center = self.position.cell();
-        cell.is_on_the_screen() && [center, center.left(), center.right(), center.above()].contains(&cell)
+        let is_under_a_fire = self.kind == ShotKind::Fire && cell == center.below();
+        cell.is_on_the_screen()
+            && (is_under_a_fire || [center, center.left(), center.right(), center.above()].contains(&cell))
     }
 }
 

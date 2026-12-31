@@ -1,6 +1,7 @@
 pub const CYCLES_PER_SECOND: f64 = 32.0;
 const SECONDS_PER_FRAME: f64 = 0.025;
 const SMOOTHING: f64 = 0.95;
+const CYCLES_PER_FRAME_OF_SLOW_TIME: f64 = 0.3;
 
 /// The game counts time in cycles, and smooths how many of them each frame lasts.
 ///
@@ -12,6 +13,7 @@ pub struct Clock {
     cycles_per_frame_for_friction: f64,
     frictions: Frictions,
     has_just_entered_the_level: bool,
+    cycles_of_slow_time: f64,
 }
 
 /// What slows a body down.
@@ -63,18 +65,35 @@ impl Clock {
             cycles_per_frame_for_friction: cycles_per_frame_before_transition,
             frictions: frictions(cycles_per_frame_before_transition),
             has_just_entered_the_level: true,
+            cycles_of_slow_time: 0.0,
         }
     }
 
     pub fn tick(&mut self) {
         self.cycles_per_frame =
             self.cycles_per_frame * SMOOTHING + (1.0 - SMOOTHING) * SECONDS_PER_FRAME * CYCLES_PER_SECOND;
+        self.stay_slow();
         let friction_changes = (self.cycles_per_frame_for_friction - self.cycles_per_frame).abs() > 0.0;
         if friction_changes && !self.has_just_entered_the_level {
             self.cycles_per_frame_for_friction = self.cycles_per_frame;
             self.frictions = frictions(self.cycles_per_frame);
         }
         self.has_just_entered_the_level = false;
+    }
+
+    /// The game shows the death of its last boss in slow motion.
+    pub fn slow_down(&mut self, cycles: f64) {
+        self.cycles_of_slow_time = cycles;
+    }
+
+    fn stay_slow(&mut self) {
+        if self.cycles_of_slow_time <= 0.0 {
+            return;
+        }
+        self.cycles_of_slow_time -= self.cycles_per_frame;
+        if self.cycles_of_slow_time > 0.0 {
+            self.cycles_per_frame = CYCLES_PER_FRAME_OF_SLOW_TIME;
+        }
     }
 
     pub fn cycles_per_frame(self) -> f64 {

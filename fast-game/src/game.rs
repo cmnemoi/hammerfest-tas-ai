@@ -14,7 +14,9 @@ use crate::keys::Keys;
 use crate::level::Level;
 use crate::particle::{self, Particles};
 use crate::stage::{Birth, Stage};
-use crate::{bomb, letters, shot};
+use crate::tuberculoz::Tuberculoz;
+use crate::tuberculoz::trophies::{self, Trophies};
+use crate::{bomb, letters, shot, tuberculoz};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Outcome {
@@ -41,6 +43,7 @@ impl<'level> Game<'level> {
         dice.skip(entrance.rolls_for_the_items);
         let Crowd { enemies, saws, spears_that_have_not_looked_for_igor } =
             crowd::appear(level, entrance.options.anger_of_the_enemies_at_first(), &mut dice);
+        let tuberculoz = entrance.has_tuberculoz.then(|| Tuberculoz::arriving(&mut dice));
         let stage = Stage {
             level,
             options: entrance.options,
@@ -53,6 +56,8 @@ impl<'level> Game<'level> {
             igor: Igor::entering(&entrance),
             enemies,
             bat: entrance.has_the_bat.then(Bat::arriving),
+            tuberculoz,
+            trophies: Trophies::default(),
             spears_that_have_not_looked_for_igor,
             saws,
             bombs: Vec::new(),
@@ -75,6 +80,10 @@ impl<'level> Game<'level> {
         }
         stage.level.let_the_portals_sparkle(&mut stage.dice);
         stage.move_the_platforms();
+        if tuberculoz::lets_igor_out(stage) {
+            self.outcome = Outcome::Left;
+            return;
+        }
         gifts::update(stage);
         hurry_up::update(stage);
         stage.breaks_an_unknown_rule |= stage.level.has_a_secret_near(stage.igor.body.position.cell());
@@ -82,6 +91,8 @@ impl<'level> Game<'level> {
         let mut igor = stage.igor;
         igor.update(keys, stage);
         stage.igor = igor;
+        trophies::count_the_dead(stage);
+        stage.breaks_an_unknown_rule |= trophies::is_igor_near_one(stage);
         if igor.body.is_below_the_screen() {
             self.outcome = if stage.is_clear() { Outcome::Left } else { Outcome::Died };
             return;
@@ -147,6 +158,11 @@ impl<'level> Game<'level> {
     /// Until it has left the screen.
     pub fn bat(&self) -> Option<&Bat> {
         self.stage.bat.as_ref().filter(|bat| !bat.is_gone)
+    }
+
+    /// Until it is defeated.
+    pub fn tuberculoz(&self) -> Option<&Tuberculoz> {
+        self.stage.tuberculoz.as_ref().filter(|boss| !boss.is_defeated)
     }
 
     /// How many bombs have exploded without touching any enemy.

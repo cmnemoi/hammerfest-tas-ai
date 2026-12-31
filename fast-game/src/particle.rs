@@ -5,7 +5,7 @@ use crate::clock::{Clock, Friction};
 use crate::dice::Dice;
 use crate::geometry::{CELL_SIZE, Position, Velocity};
 use crate::keys::Direction;
-use crate::stage::Stage;
+use crate::stage::{Birth, Stage};
 
 const MOST_PARTICLES: usize = 16;
 const SHORTEST_LIFE: f64 = 64.0;
@@ -22,6 +22,7 @@ const ROLLS_PER_DUST_GRAIN: usize = 6;
 /// screen is full of splinters.
 #[derive(Clone, Copy, Debug)]
 pub struct Particle {
+    birth: Birth,
     body: Body,
     plan: Option<Velocity>,
     bounce: f64,
@@ -38,12 +39,13 @@ pub enum Splinters {
     Fire,
     Peel,
     Stone,
+    Dust,
 }
 
 impl Splinters {
     fn bounce(self) -> f64 {
         match self {
-            Splinters::Bomb | Splinters::Fire | Splinters::Stone => 0.6,
+            Splinters::Bomb | Splinters::Fire | Splinters::Stone | Splinters::Dust => 0.6,
             Splinters::Enemy => 0.5,
             Splinters::Peel => 0.4,
             Splinters::Metal => 0.3,
@@ -52,8 +54,8 @@ impl Splinters {
 
     fn spread(self) -> f64 {
         match self {
-            Splinters::Bomb | Splinters::Metal | Splinters::Fire | Splinters::Peel | Splinters::Stone => 1.0,
             Splinters::Enemy => 0.3,
+            _ => 1.0,
         }
     }
 
@@ -61,7 +63,7 @@ impl Splinters {
         match self {
             Splinters::Metal => 2,
             Splinters::Peel => 1,
-            Splinters::Bomb | Splinters::Enemy | Splinters::Fire | Splinters::Stone => 0,
+            _ => 0,
         }
     }
 
@@ -86,6 +88,12 @@ struct Delay {
 }
 
 impl Particles {
+    /// Where they are only counts once they have caught up.
+    pub fn bodies(&mut self) -> impl Iterator<Item = (Birth, &mut Body)> {
+        let particles = Arc::make_mut(&mut self.when_last_moved).iter_mut();
+        particles.filter(|particle| !particle.is_gone).map(|particle| (particle.birth, &mut particle.body))
+    }
+
     pub fn wait_one_frame(&mut self, clock: Clock) {
         if !self.when_last_moved.is_empty() {
             self.delay.get_or_insert(Delay { first_clock: clock, frames: 0 }).frames += 1;
@@ -131,7 +139,8 @@ pub fn scatter_towards(
     }
     let mut goes_left = stage.dice.roll(2) == 0;
     for _ in 0..count {
-        let mut particle = Particle::appear(splinters, origin, &mut stage.dice);
+        let birth = stage.next_birth();
+        let mut particle = Particle::appear(splinters, origin, birth, &mut stage.dice);
         if origin.x <= CELL_SIZE {
             goes_left = false;
         }
@@ -168,7 +177,7 @@ pub fn raise_dust(dice: &mut Dice) {
 }
 
 impl Particle {
-    fn appear(splinters: Splinters, origin: Position, dice: &mut Dice) -> Particle {
+    fn appear(splinters: Splinters, origin: Position, birth: Birth, dice: &mut Dice) -> Particle {
         let life_left = splinters.life(dice);
         let rise = f64::from(dice.roll(65)) / 10.0 + 1.5;
         let drift = (1.0 + f64::from(dice.roll(50)) / 10.0) * dice.roll_a_side();
@@ -176,6 +185,7 @@ impl Particle {
         let _rotation = dice.roll(360);
         dice.skip(splinters.extra_rolls_for_their_look());
         Particle {
+            birth,
             body: Body { ignores_friction: true, ..Body::at(origin.lowered(-1.0)) },
             plan: Some(Velocity { x: drift * splinters.spread(), y: -rise }),
             bounce: splinters.bounce(),

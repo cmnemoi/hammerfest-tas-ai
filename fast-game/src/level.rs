@@ -197,6 +197,10 @@ impl Level {
         }
     }
 
+    pub fn is_near_the_door_of_the_boss(&self, cell: Cell) -> bool {
+        self.script.door_of_the_boss.is_some_and(|(door, reach)| door.distance_to(cell) <= reach)
+    }
+
     pub fn has_a_glint(&self) -> bool {
         self.script.has_a_glint
     }

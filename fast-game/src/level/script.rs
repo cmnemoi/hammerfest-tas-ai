@@ -11,6 +11,7 @@ const REACH_OF_A_PORTAL: f64 = 1.0;
 
 /// Removes the arrow that shows the way out.
 const HIDE_THE_WAY_OUT: f64 = 2.0;
+const OPEN_THE_DOOR_OF_THE_BOSS: f64 = 5.0;
 
 #[derive(Clone, Debug, Default)]
 pub struct Script {
@@ -22,6 +23,8 @@ pub struct Script {
     pub secrets_near: Vec<(Cell, f64)>,
     pub secrets_to_blow_up: Vec<Cell>,
     pub has_a_glint: bool,
+    /// Igor leaves the level of Tuberculoz by staying near a cell.
+    pub door_of_the_boss: Option<(Cell, f64)>,
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -71,6 +74,9 @@ impl Script {
             }
             "$t_option" | "$multi" | "$mirror" | "$ninja" => {}
             "$t_pos" if only_moves_platforms_once(element) => self.passages.push(read_passage(element)?),
+            "$t_pos" if opens_the_door_of_the_boss(element) => {
+                self.door_of_the_boss = Some((element.cell("$x", "$y")?, element.number("$d")?));
+            }
             "$t_pos" => self.secrets_near.push((element.cell("$x", "$y")?, element.number("$d")?)),
             "$enter" => self.secrets_near.push((element.cell("$x", "$y")?, 0.0)),
             "$e_openPortal" => self.secrets_near.push((element.cell("$x", "$y")?, REACH_OF_A_PORTAL)),
@@ -109,6 +115,11 @@ fn read_changes(line: &Element) -> Result<Vec<TileChange>, LevelError> {
     let cells = (first.row..=last.row)
         .flat_map(|row| (first.column..=last.column).map(move |column| Cell { column, row }));
     Ok(cells.map(|cell| TileChange { cell, tile }).collect())
+}
+
+fn opens_the_door_of_the_boss(place: &Element) -> bool {
+    let mut triggers = place.children.iter().filter(|child| child.name == "$e_ctrigger");
+    triggers.any(|trigger| trigger.number("$id") == Ok(OPEN_THE_DOOR_OF_THE_BOSS))
 }
 
 fn only_moves_platforms_once(place: &Element) -> bool {
