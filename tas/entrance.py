@@ -30,12 +30,7 @@ class Entrance:
     frames_before_the_level: int
     exit_from_the_previous_level: Picture
     just_before_the_level: Picture
-
-    @property
-    def is_through_a_portal(self) -> bool:
-        """No other way leads to the cave."""
-        exit_frame = self.exit_from_the_previous_level
-        return self.level == CAVE_OF_NAUSEA or exit_frame.get("level_behind_the_portal") is not None
+    is_through_a_portal: bool
 
 
 def find_entrance(pictures: Sequence[Picture], *, level: Level) -> Entrance:
@@ -45,8 +40,16 @@ def find_entrance(pictures: Sequence[Picture], *, level: Level) -> Entrance:
         if level_of(before) != level or not before["is_locked"]:
             exit_from_the_previous_level = after
         if level_of(after) == level and before["is_locked"] and not after["is_locked"]:
-            return Entrance(level, frames, exit_from_the_previous_level, before)
+            is_through_a_portal = any(_shows_a_portal_to(level, picture) for picture in pictures[:frames])
+            return Entrance(level, frames, exit_from_the_previous_level, before, is_through_a_portal)
     raise NeverEntered(f"level {level} has not started after {len(pictures)} frames")
+
+
+def _shows_a_portal_to(level: Level, picture: Picture) -> bool:
+    """Only a portal leads to the cave of nausea."""
+    return level_of(picture) == level and (
+        level == CAVE_OF_NAUSEA or picture.get("level_behind_the_portal") is not None
+    )
 
 
 def describe_entrance(entrance: Entrance, options: Sequence[str]) -> str:

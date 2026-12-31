@@ -129,6 +129,23 @@ def test_a_portal_drops_igor_at_the_place_of_the_player_and_knocks_him():
     assert description.endswith(" knocked 19.2 leaves_by portal")
 
 
+def test_the_game_forgets_the_portal_before_it_locks_igor():
+    unknown = dict.fromkeys([*WATCHED_BETWEEN_LEVELS, "dice"])
+    in_the_cave = unknown | {"dimension": 1.0}
+    taken = {"level_behind_the_portal": 99.0, "dimension_behind_the_portal": 0.0}
+    pictures = [
+        in_the_cave | picture(126, PLAYED),
+        in_the_cave | picture(126, PLAYED) | taken,
+        unknown | picture(99, LOCKED),
+        unknown | picture(99, PLAYED),
+    ]
+
+    description = describe_entrance(find_entrance(pictures, level=99), [])
+
+    assert " igor 370.0 19.0 " in description
+    assert description.endswith(" knocked 19.2")
+
+
 def test_the_way_out_of_level_97_is_a_portal_but_igor_falls_into_it():
     seen = dict.fromkeys([*WATCHED_BETWEEN_LEVELS, "dice"])
     entrance = find_entrance(
