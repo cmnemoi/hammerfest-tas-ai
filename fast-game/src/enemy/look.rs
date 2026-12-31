@@ -31,8 +31,9 @@ pub struct Look {
     pictures_per_cycle: Option<f64>,
     /// Where the enemy goes back when it takes aim for longer than its pictures, if it does.
     loop_of_the_aim: Option<usize>,
-    /// Angry enemies walk in another way.
     is_angry: bool,
+    /// Angry enemies walk in another way.
+    walks_angrily: bool,
     gesture: Gesture,
     picture: usize,
     /// How far the current picture is from the next one, or nothing once the animation is over.
@@ -52,13 +53,14 @@ impl Look {
             pictures_per_cycle: pictures_per_cycle(kind),
             loop_of_the_aim: (kind == EnemyKind::Raspberry).then_some(FIRST_PICTURE_OF_THE_LOOP),
             is_angry: false,
+            walks_angrily: false,
             gesture: Gesture::InTheAir,
             picture: 0,
             progress: Some(0.0),
         }
     }
 
-    /// The way of walking changes with the next gesture.
+    /// The way of walking changes with the next step.
     pub fn get_angry(&mut self) {
         self.is_angry = true;
     }
@@ -78,7 +80,8 @@ impl Look {
     }
 
     pub fn change_to(&mut self, gesture: Gesture) {
-        if self.gesture == gesture || self.gesture == Gesture::Overheating {
+        let has_just_become_angry = gesture == Gesture::Walking && self.is_angry && !self.walks_angrily;
+        if self.gesture == gesture && !has_just_become_angry || self.gesture == Gesture::Overheating {
             return;
         }
         let keeps_its_animation = self.follows_the_frames()
@@ -86,7 +89,8 @@ impl Look {
         if keeps_its_animation {
             self.gesture = gesture;
         } else {
-            *self = Look { gesture, picture: 0, progress: Some(0.0), ..*self };
+            let walks_angrily = self.is_angry;
+            *self = Look { gesture, walks_angrily, picture: 0, progress: Some(0.0), ..*self };
         }
     }
 
@@ -149,7 +153,7 @@ impl Look {
     fn sizes(&self) -> Sizes {
         let number = match self.gesture {
             gesture if self.follows_the_frames() => number_of_a_lychee_animation(gesture),
-            Gesture::Walking if self.is_angry => 1,
+            Gesture::Walking if self.walks_angrily => 1,
             Gesture::Walking => 0,
             Gesture::Frozen => 2,
             Gesture::Knocked => return KNOCKED,
@@ -201,5 +205,25 @@ fn animations_of(kind: EnemyKind) -> &'static [Sizes] {
         EnemyKind::Pineapple => &sizes::PINEAPPLE,
         EnemyKind::Crawler => &sizes::CRAWLER,
         EnemyKind::Raspberry => &sizes::RASPBERRY,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn an_enemy_that_becomes_angry_begins_another_walk_at_its_next_step() {
+        let mut look = Look::of(EnemyKind::Raspberry);
+        look.change_to(Gesture::Walking);
+        look.animate(15.0);
+        let before = look.size();
+
+        look.get_angry();
+        assert_eq!(look.size(), before);
+
+        look.change_to(Gesture::Walking);
+        let (width, height) = sizes::RASPBERRY[1][0];
+        assert_eq!(look.size(), Size { width, height });
     }
 }
