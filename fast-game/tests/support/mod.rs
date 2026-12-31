@@ -127,8 +127,10 @@ impl Replay {
     }
 
     /// The fast game stops when it does not know the rules of what happens: that is not a mistake.
+    /// Nor does it know that the level of an order goes back to its beginning once somebody dies out of order.
     pub fn is_exactly_like_the_real_game_until_an_unknown_rule(&self) {
-        if self.outcome == Outcome::Unknown {
+        let goes_back_to_its_beginning = self.real.outcome == Outcome::Left;
+        if self.outcome == Outcome::Unknown || goes_back_to_its_beginning {
             self.frames_are_the_same();
         } else {
             self.is_exactly_like_the_real_game();

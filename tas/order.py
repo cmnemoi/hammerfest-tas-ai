@@ -1,11 +1,5 @@
-"""The orders of Les derniers ordres: how to reach each one from the menu, and which enemies must die, in order.
+"""The orders of Les derniers ordres: how to reach each one from the menu, and which enemies must die, in order."""
 
-As a program, it plays an order in the real game in one go, from the menu, and checks that it is done.
-
-Usage: order.py NAME
-"""
-
-import sys
 from collections.abc import Sequence
 from dataclasses import dataclass
 from itertools import dropwhile, pairwise
@@ -14,7 +8,7 @@ from pathlib import Path
 from entrance import Entrance, describe_arrival
 from game_files import DERNIERS_ORDRES, prepare
 from real_game import Hold, Picture, RealGame
-from run import Run, keys_of, read_run
+from run import Run, keys_of
 from scene import GAME, IGOR
 
 OPTIONS = ("boost",)
@@ -27,8 +21,9 @@ class Order:
     name: str
     level: int
     enemies: int
+    """All those that must die, with the children that some of them leave."""
     way_to_the_room_before: tuple[Hold, ...]
-    """Igor falls along the right side of the hub, enters the portal and stays in the room before the order."""
+    """Igor falls along a side of the hub, enters the portal and stays in the room before the order."""
 
     @property
     def room_before(self) -> int:
@@ -81,6 +76,12 @@ ORDERS = {
             enemies=11,
             way_to_the_room_before=(Hold("", 20), Hold("R", 25), Hold("", 67), Hold("L", 20), Hold("", 40)),
         ),
+        Order(
+            "54.12.1G.8",
+            level=59,
+            enemies=18,
+            way_to_the_room_before=(Hold("", 20), Hold("L", 25), Hold("", 72), Hold("R", 20), Hold("", 40)),
+        ),
     )
 }
 
@@ -113,8 +114,8 @@ def check_order(order: Order, pictures: Sequence[Picture]) -> OrderDone:
         if after["lives"] < before["lives"]:
             raise OrderMissed(f"Igor dies at frame {frame}")
         to_kill, left = order.numbers_to_kill(before), order.numbers_to_kill(after)
-        killed = to_kill[: len(to_kill) - len(left)]
-        if killed + left != to_kill:
+        killed = _killed_between(to_kill, left)
+        if killed is None:
             raise OrderMissed(f"the level goes back to its beginning at frame {frame}")
         deaths += [Death(enemy, frame) for enemy in killed]
     last = in_the_level[-1]
@@ -124,6 +125,16 @@ def check_order(order: Order, pictures: Sequence[Picture]) -> OrderDone:
         raise OrderMissed("Igor does not take the crystal")
     frames_without_the_crystal = [picture for picture in in_the_level if picture["score"] < order.points_of_the_crystal]
     return OrderDone(deaths, len(frames_without_the_crystal))
+
+
+def _killed_between(to_kill: Sequence[int], left: Sequence[int]) -> Sequence[int] | None:
+    """The first ones die, and children can come after the last one. Nothing when the enemies are not the same any more."""
+    if not left:
+        return to_kill
+    survivors = [number for number in to_kill if number in left]
+    killed = to_kill[: len(to_kill) - len(survivors)]
+    are_the_same = survivors and [*killed, *left[: len(survivors)]] == list(to_kill)
+    return killed if are_the_same else None
 
 
 def describe_entrance_of_the_order(order: Order, entrance: Entrance) -> str:
@@ -142,13 +153,8 @@ def play_order(order: Order, run: Run) -> OrderDone:
         return check_order(order, game.play(game.beginning, keys_of(run.levels)).pictures)
 
 
-def tell_order(order: Order, run: Run) -> None:
-    done = play_order(order, run)
+def tell_order(order: Order, pictures: Sequence[Picture]) -> None:
+    done = check_order(order, pictures)
     for death in done.deaths:
         print(f"frame {death.frame}: enemy {death.enemy} dies")
     print(f"frame {done.frames_until_the_crystal}: Igor takes the crystal, {order.points_of_the_crystal:,} points")
-
-
-if __name__ == "__main__":
-    asked = ORDERS[sys.argv[1]]
-    tell_order(asked, read_run(asked.route))

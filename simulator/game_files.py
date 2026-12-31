@@ -118,6 +118,8 @@ def files_of_the_run(contree: Contree, options: Sequence[str]) -> Files:
 
 
 def write(path: Path, content: bytes) -> None:
+    if path.exists() and path.read_bytes() == content:
+        return
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_bytes(content)
 

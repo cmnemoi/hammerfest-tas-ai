@@ -1,22 +1,16 @@
-"""The whole run: the keys of each level, one after the other, from the menu.
-
-As a program, it plays tas/route.json in the real game in one go, without coming back to any moment,
-and checks that every level starts where the previous one was left.
-
-Usage: run.py
-"""
+"""The whole run: the keys of each level, one after the other, from the menu."""
 
 import json
 from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
-from game_files import prepare
 from levels import CAVE_OF_NAUSEA, Level, level_after, level_of
-from real_game import Hold, Picture, RealGame
+from real_game import Hold, Picture
 from scene import IGOR, WATCHED_TO_KNOW_THE_LEVEL
 
 ROUTE = Path(__file__).with_name("route.json")
+WATCHED_IN_A_RUN = WATCHED_TO_KNOW_THE_LEVEL | {"igor_x": f"{IGOR}::x"}
 LEVELS_WHOSE_EXIT_MOVES_IGOR = (0, 97, CAVE_OF_NAUSEA, 101)
 
 
@@ -106,18 +100,9 @@ def check_run(levels: Sequence[LevelRoute], pictures: Sequence[Picture]) -> None
         start = exit_frame + route.wait
 
 
-def play_run(run: Run) -> None:
-    """In the real game, from the menu. A run that does not go well raises BrokenRun."""
-    watched = WATCHED_TO_KNOW_THE_LEVEL | {"igor_x": f"{IGOR}::x"}
-    with RealGame(
-        prepare(run.options), watched=watched, time_of_the_first_roll=run.time_of_the_first_roll
-    ) as real_game:
-        pictures = real_game.play(real_game.beginning, keys_of(run.levels)).pictures
+def tell_run(run: Run, pictures: Sequence[Picture]) -> None:
+    """A run that does not go well raises BrokenRun."""
     check_run(run.levels, pictures)
     for route in run.levels:
         print(f"level {route.level}: left after {route.frames} frames, then {route.wait} frames of transition")
     print(f"the real game plays the whole run in one go: {len(pictures)} frames from the menu")
-
-
-if __name__ == "__main__":
-    play_run(read_run(ROUTE))

@@ -69,3 +69,18 @@ def test_calling_a_method_of_the_game_changes_it_without_playing_a_frame(game):
     moment = game.call(game.beginning, "goto", 13)
 
     assert (moment.picture["level"], moment.picture["frame"]) == (13, 0)
+
+
+def test_a_game_that_plays_for_good_is_photographed_on_its_way(game, tmp_path):
+    photographs = {1: tmp_path / "first.png", 3: tmp_path / "third.png"}
+
+    played = game.play_for_good([Hold("R", frames=2), Hold("L", frames=2)], photographs)
+
+    assert places(played.pictures) == [105, 110, 105, 100]
+    assert [photograph.read_text() for photograph in photographs.values()] == ["105", "105"]
+
+
+def test_a_game_that_played_for_good_goes_on_from_its_end(game):
+    played = game.play_for_good([Hold("R", frames=2)])
+
+    assert places(game.play(played.end, [Hold("R", frames=1)]).pictures) == [115]

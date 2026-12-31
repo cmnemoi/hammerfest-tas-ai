@@ -14,9 +14,9 @@ from film_with_sound import (
     mp4_without_the_menu,
     play_to_the_end,
     record_despite_a_crash,
+    script_of_the_pace,
     served,
     settings_of_libtas,
-    waiting_script,
 )
 from libtas_movie import FRAMES_BEFORE_THE_CLICK, FRAMES_PER_SECOND
 from PIL import Image
@@ -63,12 +63,16 @@ def test_libtas_reads_our_settings_even_when_the_computer_keeps_them_elsewhere(t
 
 
 def test_libtas_lets_the_server_answer_after_the_click_on_play(tmp_path):
-    settings_of_libtas(tmp_path)
-
-    script = waiting_script(tmp_path).read_text()
+    script = script_of_the_pace(tmp_path).read_text()
 
     assert f"frame >= {FRAMES_BEFORE_THE_CLICK}" in script
     assert "runtime.sleepMS" in script
+
+
+def test_libtas_hurries_once_the_server_has_answered(tmp_path):
+    script = script_of_the_pace(tmp_path).read_text()
+
+    assert script.index("runtime.sleepMS") < script.index("runtime.setFastForward(1)")
 
 
 def test_a_game_that_stops_answering_is_an_error_that_tells_what_it_said(tmp_path):
@@ -81,6 +85,19 @@ def test_a_game_that_stops_answering_is_an_error_that_tells_what_it_said(tmp_pat
 def test_a_game_that_crashes_is_an_error_that_tells_what_it_said(tmp_path):
     with pytest.raises(RecordingCrashed, match="no screen"):
         play_to_the_end(["sh", "-c", "echo no screen >&2; exit 1"], {}, log=tmp_path / "log", seconds=9)
+
+
+def test_the_recording_is_whole_even_when_libtas_ends_before_the_program_that_writes_it(tmp_path):
+    recording = tmp_path / "part.mkv"
+
+    play_to_the_end(["sh", "-c", f"(sleep 0.3; echo whole > {recording}) &"], {}, log=tmp_path / "log", seconds=9)
+
+    assert recording.read_text() == "whole\n"
+
+
+def test_a_recording_that_is_never_whole_is_an_error(tmp_path):
+    with pytest.raises(RecordingCrashed):
+        play_to_the_end(["sh", "-c", "sleep 60 &"], {}, log=tmp_path / "log", seconds=0.5)
 
 
 class Recorder:

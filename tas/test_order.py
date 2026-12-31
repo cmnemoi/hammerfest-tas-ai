@@ -76,6 +76,25 @@ def test_a_level_put_back_to_its_beginning_is_not_a_success():
         check_order(ORDER, [played(2, 3), played(3), played(2, 3), played(), CRYSTAL_TAKEN])
 
 
+def test_the_children_of_a_dead_enemy_must_die_last():
+    done = check_order(
+        ORDER, [played(2, 3), played(3), played(3, 4, 5), played(4, 5), played(5), played(), CRYSTAL_TAKEN]
+    )
+
+    assert [death.enemy for death in done.deaths] == [2, 3, 4, 5]
+
+
+def test_an_enemy_can_die_when_the_children_of_another_one_appear():
+    done = check_order(ORDER, [played(2, 3), played(3, 4), played(4), played(), CRYSTAL_TAKEN])
+
+    assert done.deaths == [Death(2, frame=1), Death(3, frame=2), Death(4, frame=3)]
+
+
+def test_a_level_put_back_to_its_beginning_has_only_new_enemies():
+    with pytest.raises(OrderMissed, match="beginning"):
+        check_order(ORDER, [played(2, 3), played(3), played(4, 5), played(5), played(), CRYSTAL_TAKEN])
+
+
 def test_the_order_must_have_begun():
     with pytest.raises(OrderMissed, match="never reaches"):
         check_order(ORDER, [played(level=25)])
@@ -103,3 +122,8 @@ def test_five_enemies_make_a_larger_crystal():
 def test_a_crystal_is_never_larger_than_the_one_of_ten_enemies():
     assert ORDERS["54.6"].enemies == 11
     assert ORDERS["54.6"].points_of_the_crystal == 250_000
+
+
+def test_the_children_of_the_apricots_count_in_the_order_that_has_some():
+    assert ORDERS["54.12.1G.8"].enemies == 18
+    assert ORDERS["54.12.1G.8"].points_of_the_crystal == 250_000

@@ -8,7 +8,7 @@ Usage: convert_inputs.py write RUN...
 """
 
 import argparse
-from collections.abc import Callable
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import replace
 from itertools import pairwise
 from pathlib import Path
@@ -20,7 +20,7 @@ from inputs import Story, UnreadableInputs, describe_inputs, joined, read_inputs
 from levels import LAST_LEVEL, Level, enemies_of, level_after
 from order import IGOR, OrderMissed
 from play import RUNS, KeptRun
-from real_game import Hold, Moment, RealGame
+from real_game import Hold, Moment, Picture, RealGame
 from run import BrokenRun, LevelRoute, Run, keys_of, read_run, write_run
 from scene import WATCHED_BETWEEN_LEVELS
 from story import WATCHED_FOR_THE_STORY, tell_story
@@ -30,20 +30,21 @@ def inputs_of(route: Path) -> Path:
     return route.with_suffix(".txt")
 
 
-def write_inputs(kept: KeptRun) -> Path:
+def write_inputs(kept: KeptRun, photographs: Mapping[int, Path] = {}) -> Path:
+    """The real game plays the run once. It refuses a run that misses its goal, and takes photographs on its way."""
     run, text = read_run(kept.route), inputs_of(kept.route)
-    text.write_text(describe_inputs(run, stories_of(run, kept)))
+    text.write_text(told_by_the_real_game(run, kept, photographs))
     return text
 
 
-def stories_of(run: Run, kept: KeptRun) -> list[Story]:
-    """What the real game shows in each level, until the first frame of the next one."""
-    with RealGame(
-        prepare(run.options, kept.contree),
-        watched=WATCHED_FOR_THE_STORY,
-        time_of_the_first_roll=run.time_of_the_first_roll,
-    ) as game:
-        before, pictures = game.beginning.picture, game.play(game.beginning, keys_of(run.levels)).pictures
+def told_by_the_real_game(run: Run, kept: KeptRun, photographs: Mapping[int, Path] = {}) -> str:
+    pictures = kept.play(run, also_watched=WATCHED_FOR_THE_STORY, photographs=photographs)
+    return describe_inputs(run, stories_of(run, kept, pictures))
+
+
+def stories_of(run: Run, kept: KeptRun, pictures: Sequence[Picture]) -> list[Story]:
+    """What the pictures show in each level, until the first frame of the next one."""
+    before, *pictures = pictures
     stories: list[Story] = []
     for route in run.levels:
         frames = route.frames + route.wait
@@ -65,9 +66,9 @@ def apply_inputs(kept: KeptRun) -> bool:
         time_of_the_first_roll=asked.time_of_the_first_roll,
     ) as game:
         run = measured(asked, game, lambda entrance: kept.describe_entrance(entrance, asked.options))
-    kept.play(run)
+    text = told_by_the_real_game(run, kept)
     write_run(run, kept.route)
-    write_inputs(kept)
+    inputs_of(kept.route).write_text(text)
     return True
 
 

@@ -7,6 +7,7 @@ import os
 import signal
 import socket
 import sys
+from pathlib import Path
 
 
 class WalkingGame:
@@ -42,6 +43,11 @@ def serve(address: str, watched: list[str]) -> None:
             orders.flush()
             order = wait_for_an_order_to_follow(orders)
         moment, pictures = order[1], []
+        photographs = (
+            dict(photograph.split("=", 1) for photograph in order[3].split("\t"))
+            if order[0] == "P" and order[3]
+            else {}
+        )
         if order[0] == "C":
             game.call(order[2], order[3])
             pictures.append(game.picture(watched))
@@ -51,13 +57,17 @@ def serve(address: str, watched: list[str]) -> None:
                 for _ in range(int(frames)):
                     game.advance(keys)
                     pictures.append(game.picture(watched))
+                    if photograph := photographs.get(str(len(pictures))):
+                        Path(photograph).write_text(str(game.x))
 
 
 def wait_for_an_order_to_follow(orders) -> list[str]:
     for line in orders:
-        order = line.split()
+        order = line.rstrip("\n").split(" ", 3)
         if order[0] == "Q":
             break
+        if order[0] == "P":
+            return order
         if os.fork() == 0:
             return order
     os._exit(0)

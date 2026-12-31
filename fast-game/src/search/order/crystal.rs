@@ -11,7 +11,7 @@ const COLUMN: f64 = 200.0;
 const HEIGHT_AT_FIRST: f64 = -20.0;
 const FALL_PER_FRAME: f64 = 4.0;
 /// Half a pixel less than in the real game, where the crystal is not exactly there.
-const REACH: f64 = 49.5;
+pub const REACH: f64 = 49.5;
 const MERIT_OF_THE_CRYSTAL: f64 = 100_000.0;
 const COST_OF_A_FRAME: f64 = 10.0;
 
@@ -67,7 +67,8 @@ impl Attempt for CrystalCatch<'_> {
     }
 }
 
-fn crystal_after(frames: usize) -> Position {
+/// So many frames after the death of the last enemy.
+pub fn crystal_after(frames: usize) -> Position {
     Position { x: COLUMN, y: HEIGHT_AT_FIRST + FALL_PER_FRAME * frames as f64 }
 }
 

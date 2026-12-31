@@ -60,12 +60,12 @@ def test_libtas_finds_every_frame_and_the_clock_in_the_movie(movie):
     assert settings["General"]["framerate_num"] == "40"
 
 
-def test_the_box_of_the_monotonic_clock_is_ticked_or_ruffle_could_freeze(movie):
-    """The box of libTAS writes 100 when it is ticked, and -1 otherwise."""
+def test_the_clock_wakes_up_ruffle_but_never_advances_because_the_computer_is_busy(movie):
+    """Never advancing is -1, and Ruffle could freeze. The box of libTAS writes 100, which a busy computer reaches."""
     settings = configparser.ConfigParser()
     settings.read_string(movie["config.ini"])
 
-    assert settings["mainthread_timetrack"]["clock_gettime_monotonic"] == "100"
+    assert int(settings["mainthread_timetrack"]["clock_gettime_monotonic"]) >= 2000
 
 
 def test_the_downloads_have_15_seconds_to_end_before_the_click():
@@ -90,6 +90,7 @@ def test_each_order_has_its_movie():
         "order_15.11.1.ltm",
         "order_82.2.ltm",
         "order_54.6.ltm",
+        "order_54.12.1G.8.ltm",
     ]
 
 

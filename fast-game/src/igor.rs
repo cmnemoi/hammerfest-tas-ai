@@ -8,6 +8,7 @@ use crate::geometry::{Cell, Position, Size, Velocity};
 use crate::keys::{Direction, Keys};
 use crate::level::{Ray, Tile};
 use crate::particle::raise_dust;
+use crate::piece;
 use crate::saw;
 use crate::shot;
 use crate::stage::Stage;
@@ -161,6 +162,7 @@ impl Igor {
         enemy::meet_igor(self, stage);
         saw::meet_igor(self, stage);
         shot::meet_igor(self, stage);
+        piece::meet_igor(self, stage);
         fireball::meet_igor(self, stage);
     }
 

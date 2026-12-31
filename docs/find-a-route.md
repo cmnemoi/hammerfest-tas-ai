@@ -38,7 +38,9 @@ The order 82.2 is harder to find. From nothing, 300 rounds with the seed 2 do it
 
 For the order 54.6, 60 rounds with the seed 2 do it in 1427 frames, in 4 minutes on 4 cores.
 
-Another order needs its own strategy in the search. `fast-game/src/search/order/` holds those of these three levels: `strawberry_throw.rs`, `kiwi_throws.rs` and `black_bombs.rs`.
+The order 54.12.1G.8 is the longest. 60 rounds with the seed 2 find nothing quicker than its route, in 2 minutes on 4 cores. That route comes from about an hour of searches, each one started from the best beginnings of the one before. This command always starts from nothing.
+
+Another order needs its own strategy in the search. `fast-game/src/search/order/` holds those of these four levels: `strawberry_throw.rs`, `kiwi_throws.rs`, `black_bombs.rs` and `frozen_falls.rs`.
 
 ## Then
 

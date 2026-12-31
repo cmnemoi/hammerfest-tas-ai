@@ -6,40 +6,64 @@ Usage: play.py RUN...
 """
 
 import argparse
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
-from functools import partial
 from pathlib import Path
 
 import run as speedrun
 from entrance import Entrance, describe_entrance
-from game_files import DERNIERS_ORDRES, HAMMERFEST_DELUXE, Contree
+from game_files import DERNIERS_ORDRES, HAMMERFEST_DELUXE, Contree, prepare
 from levels import Level, level_file
 from order import ORDERS, Order, describe_entrance_of_the_order, tell_order
+from real_game import Picture, RealGame
 
 
 @dataclass(frozen=True)
 class KeptRun:
     route: Path
     contree: Contree
-    play: Callable[[speedrun.Run], None]
+    watched: Mapping[str, str]
+    """What tells whether the run reaches its goal."""
+    check: Callable[[speedrun.Run, Sequence[Picture]], None]
     """It fails if the run does not reach its goal."""
     describe_entrance: Callable[[Entrance, Sequence[str]], str]
     level_file: Callable[[Level], Path | None]
+
+    def play(
+        self, run: speedrun.Run, *, also_watched: Mapping[str, str] = {}, photographs: Mapping[int, Path] = {}
+    ) -> list[Picture]:
+        """In the real game, from the picture just before the first frame. It fails like the check."""
+        with RealGame(
+            prepare(run.options, self.contree),
+            watched={**self.watched, **also_watched},
+            time_of_the_first_roll=run.time_of_the_first_roll,
+            takes_photographs=bool(photographs),
+        ) as game:
+            pictures = game.play_for_good(speedrun.keys_of(run.levels), photographs).pictures
+        self.check(run, pictures)
+        return [game.beginning.picture, *pictures]
 
 
 def _of_order(order: Order) -> KeptRun:
     return KeptRun(
         order.route,
         DERNIERS_ORDRES,
-        play=partial(tell_order, order),
+        watched=order.watched,
+        check=lambda _, pictures: tell_order(order, pictures),
         describe_entrance=lambda entrance, _: describe_entrance_of_the_order(order, entrance),
         level_file=lambda level: order.level_file if level == order.level else None,
     )
 
 
 RUNS = {
-    "speedrun": KeptRun(speedrun.ROUTE, HAMMERFEST_DELUXE, speedrun.play_run, describe_entrance, level_file),
+    "speedrun": KeptRun(
+        speedrun.ROUTE,
+        HAMMERFEST_DELUXE,
+        speedrun.WATCHED_IN_A_RUN,
+        speedrun.tell_run,
+        describe_entrance,
+        level_file,
+    ),
     **{order.route.stem: _of_order(order) for order in ORDERS.values() if order.route.exists()},
 }
 

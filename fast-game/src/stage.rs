@@ -15,6 +15,7 @@ use crate::igor::Igor;
 use crate::level::Level;
 use crate::options::Options;
 use crate::particle::{self, Particles};
+use crate::piece::Piece;
 use crate::portal::WayOut;
 use crate::saw::Saw;
 use crate::scripted_objects::ScriptedObjects;
@@ -64,6 +65,8 @@ pub struct Stage<'level> {
     pub bombs_for_nothing: usize,
     pub particles: Particles,
     pub shots: Vec<Shot>,
+    /// Of the raspberries that go somewhere else.
+    pub pieces: Vec<Piece>,
     /// Once the game has lost its patience.
     pub ball_of_fire: Option<BallOfFire>,
     /// Some levels have none.

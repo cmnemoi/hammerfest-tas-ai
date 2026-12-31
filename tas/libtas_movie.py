@@ -25,9 +25,10 @@ FRAMES_BEFORE_THE_KEYS = FRAMES_BEFORE_THE_CLICK + 2
 CODES = {"L": "ff51", "U": "ff52", "R": "ff53", "D": "ff54", "S": "20"}
 MOUSE_ON_PLAY = "|M210:260:A:.....:0|"
 CLICK_ON_PLAY = "|M210:260:A:1....:0|"
-CALLS_TO_THE_CLOCK_BEFORE_IT_ADVANCES = 100
-"""As when the box is ticked in libTAS. Without it Ruffle can freeze: it waits for the clock to advance,
-but libTAS only advances it when a frame is drawn."""
+CALLS_TO_THE_CLOCK_BEFORE_IT_ADVANCES = 2000
+"""Without this limit Ruffle can freeze: it waits for the clock to advance, but libTAS only advances it when a frame
+is drawn. The box of libTAS writes 100, which is too few: on a busy computer Ruffle asks for the time more often than
+that while it waits, so the clock advances by 1 ms at random frames, and the same movie plays differently."""
 
 
 def movie_of(route: Path) -> Path:

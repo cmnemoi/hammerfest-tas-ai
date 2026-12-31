@@ -165,8 +165,23 @@ fn a_crawler_goes_round_the_platforms_and_spits_fire() {
 }
 
 #[test]
+fn a_frozen_crawler_lets_its_platform_go() {
+    replay_of("a_frozen_crawler_falling").is_exactly_like_the_real_game_until_an_unknown_rule();
+}
+
+#[test]
+fn a_raspberry_near_a_bomb_goes_elsewhere_in_pieces() {
+    replay_of("a_raspberry_going_elsewhere_in_pieces").is_exactly_like_the_real_game();
+}
+
+#[test]
 fn a_frozen_kiwi_knocks_litchis_above_a_hole_as_in_the_order_82_2() {
     replay_of("the_order_82_2").is_exactly_like_the_real_game();
+}
+
+#[test]
+fn ice_falls_into_holes_and_knocks_litchis_as_in_the_order_54_12_1g_8() {
+    replay_of("the_order_54_12_1G_8").is_exactly_like_the_real_game();
 }
 
 #[test]
