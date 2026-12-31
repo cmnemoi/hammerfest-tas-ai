@@ -14,7 +14,7 @@ pub fn update(stage: &mut Stage) {
     let left_to_give = &stage.level.objects_of_the_script()[given..];
     for object in left_to_give.iter().take_while(|object| age_of_the_level >= object.cycles_before) {
         stage.scripted_objects.given += 1;
-        if !stage.is_clear() {
+        if stage.can_have_objects() {
             let birth = stage.next_birth();
             stage.special_objects.put(birth, object.cell.standing_position());
         }

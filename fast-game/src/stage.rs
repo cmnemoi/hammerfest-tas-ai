@@ -18,6 +18,7 @@ use crate::scripted_objects::ScriptedObjects;
 use crate::shaking::Shaking;
 use crate::shot::Shot;
 use crate::special_object::SpecialObjects;
+use crate::torch::Torch;
 use crate::tuberculoz::trophies::{self, Trophies};
 use crate::tuberculoz::{self, Tuberculoz};
 
@@ -61,11 +62,12 @@ pub struct Stage<'level> {
     /// Some levels have none.
     pub gifts: Option<Gifts>,
     pub glint: Option<Glint>,
+    pub torches: Vec<Torch>,
     /// Something happened whose effects have not been written yet: what follows would be wrong.
     pub breaks_an_unknown_rule: bool,
 }
 
-impl Stage<'_> {
+impl<'level> Stage<'level> {
     /// Enemies choose their target among the players at random, even when Igor is alone.
     pub fn choose_igor(&mut self) -> Position {
         let _only_player = self.dice.roll(1);
@@ -134,10 +136,22 @@ impl Stage<'_> {
             && self.tuberculoz.as_ref().is_none_or(|boss| boss.is_defeated)
     }
 
+    /// The game gives no more of them once the enemies of the level are dead.
+    pub fn can_have_objects(&self) -> bool {
+        self.level.enemies().is_empty() || !self.is_clear()
+    }
+
     /// The platforms may move once the enemies are gone, or because of where Igor is.
     pub fn move_the_platforms(&mut self) {
         let level = if self.is_clear() { self.level.once_cleared() } else { self.level };
-        let level = level.once_igor_is_in(self.igor.body.position.cell());
+        self.change_level(level);
+        while let Some((passage, level)) = self.level.passage_near(self.igor.body.position.cell()) {
+            self.change_level(level);
+            crowd::ambush(&passage.ambush, self);
+        }
+    }
+
+    fn change_level(&mut self, level: &'level Level) {
         if !std::ptr::eq(self.level, level) {
             particle::catch_up(self);
             self.level = level;

@@ -17,6 +17,7 @@ use crate::particle::{self, Particles};
 use crate::scripted_objects::{self, ScriptedObjects};
 use crate::special_object::{self, SpecialObjects};
 use crate::stage::{Birth, Stage};
+use crate::torch::Torch;
 use crate::tuberculoz::Tuberculoz;
 use crate::tuberculoz::trophies::{self, Trophies};
 use crate::{bomb, letters, shot, tuberculoz};
@@ -72,6 +73,7 @@ impl<'level> Game<'level> {
             shots: Vec::new(),
             gifts: (entrance.rolls_for_the_items > 0).then_some(Gifts::TO_COME),
             glint: level.has_a_glint().then_some(Glint::ToHang),
+            torches: vec![Torch::JUST_HUNG; level.torches()],
             breaks_an_unknown_rule: false,
         };
         Game { stage, outcome: Outcome::Playing }
@@ -83,6 +85,9 @@ impl<'level> Game<'level> {
         stage.clock.tick();
         if let Some(glint) = &mut stage.glint {
             glint.burn(&mut stage.dice);
+        }
+        for torch in &mut stage.torches {
+            torch.burn(&mut stage.dice);
         }
         stage.level.let_the_portals_sparkle(&mut stage.dice);
         stage.move_the_platforms();

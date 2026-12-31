@@ -31,6 +31,8 @@ const CYCLES_PER_FRAME: f64 = 0.8;
 const DEATH_OF_TUBERCULOZ: f64 = 400.0;
 /// The bat cannot be hurt again before that.
 const FRAMES_BETWEEN_TWO_WOUNDS: f64 = 120.0;
+/// More than any work: setting an ambush off is always progress.
+const AFTER_AN_AMBUSH: f64 = 5000.0;
 const FATAL: f64 = 1000.0;
 
 /// How many frames each thing left to do seems to take.
@@ -115,6 +117,10 @@ impl Taste {
 
     pub fn frames_to_go(&self, game: &Game, paths: &Paths) -> f64 {
         let igor = game.igor_position();
+        let paths = paths.as_it_is_now(game.level());
+        if let Some(way) = paths.frames_to_the_ambush(igor.cell(), game.level()) {
+            return AFTER_AN_AMBUSH + way;
+        }
         if let Some(boss) = game.tuberculoz() {
             return self.frames_to_defeat(boss, game, paths);
         }

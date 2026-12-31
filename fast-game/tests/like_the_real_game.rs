@@ -185,6 +185,11 @@ fn an_enemy_born_against_the_border_is_put_back_inside() {
 }
 
 #[test]
+fn enemies_come_out_when_igor_passes_under_two_torches() {
+    replay_of("an_ambush_under_two_torches").is_exactly_like_the_real_game();
+}
+
+#[test]
 fn a_glint_on_a_wall_rolls_dice_while_it_is_dark() {
     replay_of("a_glint").is_exactly_like_the_real_game();
 }

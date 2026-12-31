@@ -31,6 +31,7 @@ mod shot;
 mod spear;
 mod special_object;
 mod stage;
+mod torch;
 mod tuberculoz;
 
 pub use bat::{Bat, Guard};
