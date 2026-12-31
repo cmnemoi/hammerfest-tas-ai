@@ -1,7 +1,7 @@
 from dataclasses import dataclass, field
 
 import pytest
-from chain import Arrival, Chain, RouteRefusedByTheRealGame, arrive_after, read_routes
+from chain import FRAMES_OF_THE_ELEVATOR, Arrival, Chain, RouteRefusedByTheRealGame, arrive_after, read_routes
 from real_game import Hold, Played
 from run import LevelRoute
 
@@ -173,4 +173,4 @@ def test_the_chain_ends_in_the_elevator_of_the_last_level():
 
     end = chain.play_until(104, [start])[0]
 
-    assert (end.frames, end.routes[0].wait) == (100 + 5, 0)
+    assert (end.frames, end.routes[0].wait) == (100 + 5, FRAMES_OF_THE_ELEVATOR)

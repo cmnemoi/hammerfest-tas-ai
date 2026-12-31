@@ -25,6 +25,7 @@ from scene import WATCHED_BETWEEN_LEVELS
 ROOT = Path(__file__).resolve().parents[1]
 FIND_ROUTES = ROOT / "fast-game/target/release/find_routes"
 MOST_ROUTES_PLAYED_IN_THE_REAL_GAME = 12
+FRAMES_OF_THE_ELEVATOR = 540
 LONGEST_TRANSITION = 120
 
 type Route = Sequence[Hold]
@@ -151,7 +152,8 @@ class Chain:
 
 
 def end_of_the_run(arrival: Arrival, route: Route, moment: Moment) -> Arrival:
-    last = LevelRoute(level=arrival.level, entrance=arrival.entrance, holds=tuple(route), wait=0)
+    """The clock stops when Igor takes the elevator, but the film goes on until he is up."""
+    last = LevelRoute(level=arrival.level, entrance=arrival.entrance, holds=tuple(route), wait=FRAMES_OF_THE_ELEVATOR)
     return Arrival(LAST_LEVEL + 1, "", moment, arrival.frames + frames_of(route), (*arrival.routes, last))
 
 
