@@ -8,6 +8,7 @@ from film_with_sound import (
     different_points,
     longest_part,
     mp4_without_the_menu,
+    play_to_the_end,
     served,
     settings_of_libtas,
     waiting_script,
@@ -54,6 +55,18 @@ def test_libtas_lets_the_server_answer_after_the_click_on_play(tmp_path):
 
     assert f"frame >= {FRAMES_BEFORE_THE_CLICK}" in script
     assert "runtime.sleepMS" in script
+
+
+def test_a_game_that_stops_answering_is_an_error_that_tells_what_it_said(tmp_path):
+    stuck = ["sh", "-c", "echo no cursor; sleep 60 & sleep 60"]
+
+    with pytest.raises(FilmingFailed, match="no cursor"):
+        play_to_the_end(stuck, {}, log=tmp_path / "log", seconds=1)
+
+
+def test_a_game_that_crashes_is_an_error_that_tells_what_it_said(tmp_path):
+    with pytest.raises(FilmingFailed, match="no screen"):
+        play_to_the_end(["sh", "-c", "echo no screen >&2; exit 1"], {}, log=tmp_path / "log", seconds=9)
 
 
 def test_the_film_is_the_part_recorded_once_the_window_has_its_size(tmp_path):

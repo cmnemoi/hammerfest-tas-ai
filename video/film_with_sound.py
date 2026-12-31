@@ -12,10 +12,11 @@ import http.server
 import json
 import os
 import shutil
+import signal
 import subprocess
 import tempfile
 import threading
-from collections.abc import Iterable, Iterator
+from collections.abc import Iterable, Iterator, Mapping
 from contextlib import contextmanager
 from datetime import UTC, datetime, timedelta
 from functools import partial
@@ -33,7 +34,9 @@ from setup import RUFFLE_WITH_A_WINDOW
 
 BUILD = Path(__file__).resolve().parents[1] / "build"
 SCREEN = "1024x768x24"
-LONGEST_ERROR = 1000
+LONGEST_ERROR = 3000
+LONGEST_RECORDING = 600
+"""In seconds. The speedrun takes two minutes."""
 FRAMES_OF_THE_ANSWERS = 40
 MILLISECONDS_FOR_AN_ANSWER = 50
 COMPARED_PICTURES = 12
@@ -72,10 +75,24 @@ def record(run: Run, movie: Path, contree: Contree, folder: Path) -> Path:
         command += ["--lua", str(waiting_script(folder)), *game]
         environment = {**os.environ, "DISPLAY": display, "HOME": str(folder), "QT_QPA_PLATFORM": "xcb"}
         environment.pop("WAYLAND_DISPLAY", None)
-        played = subprocess.run(command, env=environment, capture_output=True, text=True, check=False)
-    if played.returncode != 0:
-        raise FilmingFailed(played.stderr[-LONGEST_ERROR:])
+        play_to_the_end(command, environment, log=folder / "log", seconds=LONGEST_RECORDING)
     return longest_part(folder)
+
+
+def play_to_the_end(command: list[str], environment: Mapping[str, str], *, log: Path, seconds: float) -> None:
+    """When the game cannot start, libTAS waits for it forever."""
+    with log.open("w") as output:
+        libtas = subprocess.Popen(
+            command, env=environment, stdout=output, stderr=subprocess.STDOUT, start_new_session=True
+        )
+        try:
+            failed = libtas.wait(timeout=seconds) != 0
+        except subprocess.TimeoutExpired:
+            os.killpg(libtas.pid, signal.SIGKILL)
+            libtas.wait()
+            failed = True
+    if failed:
+        raise FilmingFailed(log.read_text(errors="replace")[-LONGEST_ERROR:])
 
 
 def settings_of_libtas(home: Path) -> None:

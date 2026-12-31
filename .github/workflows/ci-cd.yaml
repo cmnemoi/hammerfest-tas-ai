@@ -104,7 +104,8 @@ jobs:
           echo "$LIBTAS_DIGEST  $RUNNER_TEMP/libtas.deb" | sha256sum --check
           sudo apt-get update
           sudo apt-get install --yes --no-install-recommends \
-            "$RUNNER_TEMP/libtas.deb" ffmpeg libvulkan1 mesa-vulkan-drivers xvfb
+            "$RUNNER_TEMP/libtas.deb" ffmpeg libvulkan1 mesa-vulkan-drivers xvfb \
+            libegl1 libgl1 libxcursor1 libxi6 libxkbcommon-x11-0 libxrandr2 # Ruffle opens them once started.
       - name: Play the run in the real game
         if: steps.film.outputs.cache-hit != 'true'
         run: mise run play "$RUN"
