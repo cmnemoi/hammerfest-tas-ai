@@ -1,6 +1,7 @@
 """The levels of the game, in the files of Eternalfest, and the order in which the run plays them."""
 
 import re
+from collections import Counter
 from itertools import pairwise
 from pathlib import Path
 
@@ -74,3 +75,40 @@ def _name_of(dimension: Value, number: Value) -> Level | None:
         return None
     place = int(dimension or MAIN_DIMENSION), int(number)
     return NAMES_IN_THE_OTHER_DIMENSIONS.get(place, place[1])
+
+
+ENEMY = re.compile(r'<bad id="bad_(\w+)".*? x="(\d+)\.\d+" y="(\d+)\.\d+"')
+ENGLISH_NAMES = {
+    "cerise": "cherry",
+    "pomme": "apple",
+    "banane": "banana",
+    "citron": "lemon",
+    "bombe": "walking bomb",
+    "poire": "pear",
+    "abricot2": "small apricot",
+    "abricot": "apricot",
+    "fraise": "strawberry",
+    "framboise": "raspberry",
+    "baleine": "whale",
+    "ananas": "pineapple",
+}
+SPEAR = "spear"
+"""It never moves and never dies."""
+
+type Tile = tuple[int, int]
+
+
+def enemies_of(file: Path) -> dict[Tile, str]:
+    """Their names, by the tile where they start. Those of the same kind have a number."""
+    found = [
+        (ENGLISH_NAMES.get(kind, kind), (int(column), int(row)))
+        for kind, column, row in ENEMY.findall(file.read_text(encoding="utf-8"))
+        if kind != SPEAR
+    ]
+    how_many = Counter(kind for kind, _ in found)
+    seen: Counter[str] = Counter()
+    names = {}
+    for kind, tile in found:
+        seen[kind] += 1
+        names[tile] = kind if how_many[kind] == 1 else f"{kind} {seen[kind]}"
+    return names
