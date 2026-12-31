@@ -153,3 +153,16 @@ Le gain sur les routes, vu sur les premières graines, n'est pas confirmé. La b
 La dernière variante est activée. Elle ne change rien dès que le premier tour trouve une route : `find_routes` rend les mêmes routes octet par octet aux niveaux 13 et 17, pour un temps équivalent. Elle ne peut donc rien gagner sur la route actuelle. Elle servira aux niveaux où le premier tour échoue, à condition de demander au moins deux tours.
 
 **Variété dans une exploration (MAP-Elites).** Une situation ne garde qu'un quart environ des parties. Refusée sur les graines 1 à 4 : +3,5 frames pour la moitié des explorations et +12 pour toutes (59 % et 29 % de hasard), avec les niveaux 16 et 17 plus lents. Le bench ne garde que 5 parties, donc cette idée reste mal jugée pour une exploration de 200.
+
+## Paires de niveaux : premiers gains
+
+`route_pair.py` a tourné en entier sur les paires 12–13 et 16–17. Les durées comptent les transitions. Chaque meilleure paire a été rejouée depuis le menu dans le vrai jeu, avec le préfixe de la route actuelle. Les routes et les mesures brutes sont dans `research/pairs/`.
+
+| Paire | Entrées distinctes | Essayées | Route actuelle | Entrée d'origine, un round | Meilleure paire | Gain |
+|---|---:|---:|---:|---:|---:|---:|
+| 12–13 | 15 | 15 | 675 | 678 | 660 (273 + 255) | 15 |
+| 16–17 | 54 | 50 | 762 | 761 | 707 (350 + 225) | 55 |
+
+Dans les deux cas, le premier niveau dure autant qu'avant. Tout le gain vient du second, abordé par une autre entrée. Sur la paire 16–17, 5 essais sur 55 n'ont donné aucune route valable. La comparaison n'est pas à budget égal : la recherche a essayé 15 et 50 entrées au lieu d'une.
+
+Aucune des deux n'est dans `tas/route.json`. Chacune change l'entrée du niveau suivant, donc la suite est à rechercher : 18 et 19 après la paire 16–17, 14 à 19 après la paire 12–13. Les deux gains ne s'additionnent pas tels quels.
