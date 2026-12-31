@@ -249,7 +249,7 @@ Les routes de `find_routes` sont identiques à l'octet près aux niveaux 13, 17,
 
 Ces chiffres ne concernent que l'exploration. Pour la commande `find_routes` entière, polissage compris, le gain est plus petit : 182 s de calcul contre 232 s pour `main`, soit 21 % de moins, en un passage sur les niveaux 13, 17, 26, 37, 45, 52, 55 et 59.
 
-Après la fusion avec les règles de Tuberculoz, des touches au hasard donnent les mêmes images que `main` : 2,5 millions d'images sur 103 niveaux, dont 600 000 contre Tuberculoz. La mort de Tuberculoz n'est jamais arrivée pendant ce contrôle.
+Après la fusion avec les règles de Tuberculoz, des touches au hasard donnent les mêmes images que `main` : 2,5 millions d'images sur 103 niveaux, dont 600 000 contre Tuberculoz. La mort de Tuberculoz n'est jamais arrivée pendant ce contrôle, mais `find_routes` le bat avec les mêmes trois routes de 2 255 frames dans les deux versions. Contre lui, le gain n'est que de 4 % (203 s de calcul contre 211 s, en un passage).
 
 ## Foresight partagé et adaptatif : refusé
 
