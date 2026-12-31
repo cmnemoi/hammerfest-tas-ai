@@ -231,3 +231,47 @@ Bench de 2 s par recherche avec 5 parties, une entrée pour chacun des niveaux 1
 | La même, au moins 3 frames, pour la moitié des explorations | 0 | 93 % | 1 |
 
 Aucune variante ne change les routes de façon mesurable. Le nombre d'échecs baisse un peu, mais il est trop faible au départ pour conclure. Le code n'est pas gardé. Aucun essai avec 200 parties n'a été fait.
+
+## `Game` sans allocations : 27 à 37 % de calcul en moins, mêmes routes
+
+Mesure à effort fixe : une exploration de 40 parties, 4 fois, avec la même graine. Les deux versions jouent à tour de rôle sur le même cœur, et chaque temps est comparé à ceux de la référence juste avant et juste après. Sans cette précaution, la même version varie de 20 % d'un moment à l'autre sur cette machine.
+
+| Changement | Temps | Remarque |
+|---|---:|---|
+| mimalloc, touches partagées entre les parties, tri des places au lieu des parties, foresight repris au dernier point de reprise quand Igor meurt | -16 % | mesurés ensemble, au niveau 26 |
+| Distance calculée seulement si les deux axes sont assez proches | -3 % | au niveau 26 |
+| Chute des éclats calculée une fois pour toutes les parties qui la partagent | -10 % | au niveau 26 |
+| **Total, niveaux 13, 37 et 45** | **-27 %, -28 %, -37 %** | |
+
+Seul le nombre d'éclats change la partie, et seulement quand l'écran déborde. Entre 94 et 98 % de leurs mouvements étaient calculés plusieurs fois.
+
+Les routes de `find_routes` sont identiques à l'octet près aux niveaux 13, 17, 22, 26, 31, 37, 45 et 55. Réduire la taille d'un ennemi (ses habitudes en référence) ne change pas le temps : pas gardé.
+
+## Foresight partagé et adaptatif : refusé
+
+Le foresight joue environ 60 % des frames de l'exploration. Dans plus de 75 % des cas, Igor est en l'air pendant qu'une bombe brûle.
+
+Bench de 0,5 s par recherche avec 5 parties, une entrée pour chacun des niveaux 10 à 59, graines 1 à 4.
+
+| Variante | Changement médian | Hasard | Recherches sans route, sur 200 | Niveaux perdus |
+|---|---:|---:|---:|---|
+| Recherche actuelle | | | 28 | |
+| Témoin, mêmes réglages | 0 | 4,7 % | 29 | |
+| En l'air, arrêt dès que les bombes ont explosé | +24 | 0,1 % | 38 | 53 |
+| En l'air, arrêt 15 frames après | +19 | 0,1 % | 36 | 53 |
+| 45 frames au lieu de 57 | +5,5 | 22 % | 38 | 16, 53 |
+| Tous les 3 choix au lieu de 2 | +4 | 32 % | 32 | 53 |
+| 1,5 partie examinée par partie gardée, au lieu de 2 | 0 | 88 % | 36 | 21, 53, 58 |
+
+Le témoin a 4,7 % de hasard sans aucune différence de code : un résultat juste sous le seuil de 5 % doit donc être confirmé. Des futurs arrêtés à des moments différents se comparent sans doute mal entre eux, ce qui expliquerait les deux pires variantes ; ce n'est pas vérifié.
+
+### Parties jumelles
+
+Avec 40 parties, 7 à 28 % des parties gardées sont exactement dans le même état qu'une autre, atteint par d'autres touches. N'en garder qu'une ne perd aucune possibilité, mais ne rend pas les routes plus courtes :
+
+| Bench | Changement médian | Hasard | Recherches sans route |
+|---|---:|---:|---:|
+| 5 parties, 0,5 s, niveaux 10 à 59, graines 1 à 4 | 0 | 71 % | 25 sur 200, contre 28 |
+| 200 parties, 20 s, niveaux 10 à 19, graines 1 et 2 | 0 | 89 % | 0 sur 60, contre 0 |
+
+Le code n'est pas gardé.
