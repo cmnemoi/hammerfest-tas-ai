@@ -2,12 +2,12 @@
 
 from collections.abc import Sequence
 
-from real_game import Picture
+from real_game import Picture, Value
 
 GAME = "#0::#0::GameManager::SELF::current"
 IGOR = f"{GAME}::lists::4::0"
-MOST_ENEMIES = 8
-MOST_BOMBS = 3
+MOST_ENEMIES = 16
+MOST_BOMBS = 12
 LIVES_AT_THE_START = 6
 
 
@@ -24,7 +24,7 @@ def _enemy(place: int) -> dict[str, str]:
 
 
 def _bomb(place: int) -> dict[str, str]:
-    path = f"{GAME}::lists::5::{place}"
+    path = f"{GAME}::lists::8::{place}"
     return {
         f"bomb_{place}_x": f"{path}::x",
         f"bomb_{place}_y": f"{path}::y",
@@ -57,10 +57,12 @@ WATCHED = {
 
 def describe(pictures: Sequence[Picture], *, keys: Sequence[str], level: int) -> list[str]:
     """One line per frame, until Igor dies or leaves the level."""
-    enemy_numbers = [number for place in range(MOST_ENEMIES) if (number := pictures[0][f"enemy_{place}_number"])]
+    enemy_numbers: list[Value] = []
     lines = []
     for picture, held in zip(pictures, keys, strict=True):
         story = held or "-"
+        numbers = [picture[f"enemy_{place}_number"] for place in range(MOST_ENEMIES)]
+        enemy_numbers += [number for number in numbers if number and number not in enemy_numbers]
         if picture["level"] != level:
             return [*lines, f"{story} left"]
         if picture["igor_is_dying"] or picture["lives"] != LIVES_AT_THE_START:

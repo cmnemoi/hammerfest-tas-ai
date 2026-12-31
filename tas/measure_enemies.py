@@ -27,8 +27,14 @@ NUMBERS_IN_THE_GAME = {
     "apple": 0,
     "cherry": 1,
     "banana": 2,
+    "apricot": 5,
+    "small_apricot": 6,
+    "pear": 7,
+    "walking_bomb": 8,
     "orange": 9,
     "lemon": 11,
+    "lychee": 17,
+    "peeled_lychee": 19,
 }
 
 type Size = tuple[float, float]

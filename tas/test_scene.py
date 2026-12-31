@@ -55,6 +55,18 @@ def test_enemies_keep_their_order_when_one_of_them_disappears():
     assert lines[1] == "- dice 77 igor 70.0 139.0 enemy gone enemy 151.0 400.0 healthy"
 
 
+def test_an_enemy_that_appears_later_is_told_after_the_others():
+    alone = picture(**enemy(0, FIRST_ENEMY))
+    with_a_child = picture(**enemy(0, FIRST_ENEMY), **enemy(1, SECOND_ENEMY, x=150.0))
+
+    lines = describe([alone, with_a_child], keys=["", ""], level=LEVEL)
+
+    assert lines == [
+        "- dice 77 igor 70.0 139.0 enemy 230.0 400.0 healthy",
+        "- dice 77 igor 70.0 139.0 enemy 230.0 400.0 healthy enemy 150.0 400.0 healthy",
+    ]
+
+
 def test_bombs_are_told_with_their_state():
     bomb = {"bomb_0_x": 70.0, "bomb_0_y": 137.0, "bomb_0_is_exploding": True}
 

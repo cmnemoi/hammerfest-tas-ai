@@ -1,21 +1,26 @@
-"""Records random games of a level in the real game, to compare the fast game with them.
+"""Records games of a level in the real game, to compare the fast game with them.
 
 Usage: record_scenes.py LEVEL GAMES OUTPUT_FOLDER [--bombs classic|black|blue|green] [--options nightmare,boost,noeffect]
+                        [--routes-of FIND_ROUTES]
 
-Igor has these bombs from the beginning, as if a ray had given them.
+Igor has these bombs from the beginning, as if a ray had given them. He plays at random, or
+along the quickest route that a build of find_routes knows: much more happens then.
 """
 
 import argparse
 import random
 from collections.abc import Iterator, Sequence
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+from chain import Route, find_routes_with_the_fast_game
 from entrance import describe_entrance, find_entrance
 from game_files import prepare
 from real_game import Continuation, Hold, Moment, RealGame
 from run import ROUTE, keys_of, read_run
 from scene import GAME, IGOR, WATCHED, describe
 
+SEARCHES_AT_THE_SAME_TIME = 2
 LEVEL_REACHED_BY_THE_WARP = 10
 FRAMES_TO_LET_LEVEL_0_START = 60
 FRAMES_IN_A_SCENE = 260
@@ -63,6 +68,12 @@ def random_holds(dice: random.Random) -> Iterator[Hold]:
         yield hold
 
 
+def quickest_routes(level: int, entrances: Sequence[str], program: Path) -> list[Route]:
+    find_routes = find_routes_with_the_fast_game(rounds=1, program=program)
+    with ThreadPoolExecutor(SEARCHES_AT_THE_SAME_TIME) as searches:
+        return [routes[0] for routes in searches.map(lambda entrance: find_routes(level, entrance), entrances)]
+
+
 def keys_at_each_frame(holds: Sequence[Hold]) -> list[str]:
     return [hold.keys for hold in holds for _ in range(hold.frames)]
 
@@ -71,7 +82,9 @@ def give_bombs(game: RealGame, start: Moment, kind: str) -> Moment:
     return game.call(start, f"{IGOR}::changeWeapon", BOMBS[kind])
 
 
-def record(level: int, games: int, folder: Path, bombs: str, options: Sequence[str]) -> None:
+def record(
+    level: int, games: int, folder: Path, bombs: str, options: Sequence[str], find_routes: Path | None
+) -> None:
     folder.mkdir(parents=True, exist_ok=True)
     with RealGame(prepare(options), watched=WATCHED) as game:
         level_0 = game.play(game.beginning, [Hold("", FRAMES_TO_LET_LEVEL_0_START)]).end
@@ -84,13 +97,16 @@ def record(level: int, games: int, folder: Path, bombs: str, options: Sequence[s
                 moment, entrance = enter_another_level(game, level_0, level, dice, options)
             starts.append((give_bombs(game, moment, bombs), f"{entrance} bombs {bombs}"))
             scripts.append(list(random_holds(dice)))
+        if find_routes:
+            scripts = quickest_routes(level, [entrance for _, entrance in starts], find_routes)
         scenes = [Continuation(moment, holds) for (moment, _), holds in zip(starts, scripts, strict=True)]
         for number, played in enumerate(game.play_all(scenes)):
             moment, entrance = starts[number]
             lines = describe(
                 [moment.picture, *played.pictures], keys=["", *keys_at_each_frame(scripts[number])], level=level
             )
-            name = "_".join(["level", str(level), bombs, *options, f"{number:02}"])
+            player = ["skilled"] if find_routes else []
+            name = "_".join(["level", str(level), bombs, *options, *player, f"{number:02}"])
             (folder / f"{name}.txt").write_text("\n".join([entrance, *lines]) + "\n")
 
 
@@ -101,9 +117,10 @@ def main() -> None:
     parser.add_argument("folder", type=Path)
     parser.add_argument("--bombs", choices=BOMBS, default="classic")
     parser.add_argument("--options", default="", help="separated by commas")
+    parser.add_argument("--routes-of", type=Path, metavar="FIND_ROUTES")
     chosen = parser.parse_args()
     options = [option for option in chosen.options.split(",") if option]
-    record(chosen.level, chosen.games, chosen.folder, chosen.bombs, options)
+    record(chosen.level, chosen.games, chosen.folder, chosen.bombs, options, chosen.routes_of)
 
 
 if __name__ == "__main__":

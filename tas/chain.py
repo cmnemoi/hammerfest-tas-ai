@@ -137,9 +137,9 @@ def _read_hold(word: str) -> Hold:
     return Hold(keys.replace("-", ""), int(frames))
 
 
-def find_routes_with_the_fast_game(rounds: int) -> RouteFinder:
+def find_routes_with_the_fast_game(rounds: int, *, program: Path = FIND_ROUTES) -> RouteFinder:
     def find_routes(level: int, entrance: str) -> list[Route]:
-        command = [str(FIND_ROUTES), str(level_file(level)), str(rounds), "24"]
+        command = [str(program), str(level_file(level)), str(rounds), "24"]
         found = subprocess.run(command, input=entrance, capture_output=True, text=True, check=True)
         return list(read_routes(found.stdout))
 
