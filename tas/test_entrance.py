@@ -1,6 +1,6 @@
 import pytest
 from entrance import NeverEntered, describe_entrance, find_entrance
-from scene import WATCHED
+from scene import WATCHED_BETWEEN_LEVELS
 
 TRANSITION = {"enemies": 0.0, "cycles_per_frame": 0.8003}
 
@@ -54,14 +54,14 @@ def test_an_entrance_is_described_with_all_that_the_level_inherits():
 
 
 def test_the_warp_rolls_the_dice_once_more_than_a_normal_entrance():
-    seen = dict.fromkeys([*WATCHED, "dice"])
+    seen = dict.fromkeys([*WATCHED_BETWEEN_LEVELS, "dice"])
     entrance = find_entrance([seen | picture(0, 0), seen | picture(10, 0), seen | picture(10, 4)], level=10)
 
     assert " rolls 5 " in describe_entrance(entrance, ["nightmare", "boost"])
 
 
 def test_igor_can_leave_a_level_while_he_is_still_going_up():
-    seen = dict.fromkeys([*WATCHED, "dice"]) | {"igor_fall_start": None}
+    seen = dict.fromkeys([*WATCHED_BETWEEN_LEVELS, "dice"]) | {"igor_fall_start": None}
     entrance = find_entrance([seen | picture(10, 0), seen | picture(11, 0), seen | picture(11, 4)], level=11)
 
     assert " falling_from - " in describe_entrance(entrance, ["nightmare", "boost"])
@@ -69,14 +69,14 @@ def test_igor_can_leave_a_level_while_he_is_still_going_up():
 
 @pytest.mark.parametrize(("best_combo", "letters"), [(0.0, 1), (1.0, 1), (2.0, 2), (4.0, 4)])
 def test_enemies_killed_together_give_more_letters_to_draw(best_combo, letters):
-    seen = dict.fromkeys([*WATCHED, "dice"]) | {"best_combo": best_combo}
+    seen = dict.fromkeys([*WATCHED_BETWEEN_LEVELS, "dice"]) | {"best_combo": best_combo}
     entrance = find_entrance([seen | picture(10, 0), seen | picture(11, 0), seen | picture(11, 4)], level=11)
 
     assert f" letters {letters} rolls 4 " in describe_entrance(entrance, ["nightmare", "boost"])
 
 
 def test_what_has_not_happened_yet_counts_as_zero():
-    seen = dict.fromkeys([*WATCHED, "dice"])
+    seen = dict.fromkeys([*WATCHED_BETWEEN_LEVELS, "dice"])
     entrance = find_entrance([seen | picture(10, 0), seen | picture(11, 0), seen | picture(11, 4)], level=11)
 
     description = describe_entrance(entrance, [])

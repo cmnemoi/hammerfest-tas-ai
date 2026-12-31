@@ -18,7 +18,7 @@ from entrance import NeverEntered, describe_entrance, find_entrance
 from game_files import prepare
 from real_game import Continuation, Hold, Moment, Picture, Played, RealGame
 from run import LevelRoute, Run, first_frames, keys_of, read_run, write_run
-from scene import WATCHED
+from scene import WATCHED_BETWEEN_LEVELS
 
 ROOT = Path(__file__).resolve().parents[1]
 FIND_ROUTES = ROOT / "fast-game/target/release/find_routes"
@@ -186,7 +186,9 @@ def main(first_level: int, last_level: int, rounds: int, arrivals_kept: int, rou
         print(f"level {last.level}: {last.frames} frames, {arrival.frames} since the start", flush=True)
         write_run(Run(run.options, run.time_of_the_first_roll, arrival.routes), route_file)
 
-    with RealGame(prepare(run.options), watched=WATCHED, time_of_the_first_roll=run.time_of_the_first_roll) as game:
+    with RealGame(
+        prepare(run.options), watched=WATCHED_BETWEEN_LEVELS, time_of_the_first_roll=run.time_of_the_first_roll
+    ) as game:
         chain = Chain(game, play_the_known_routes_first, options=run.options, arrivals_kept=arrivals_kept)
         chain.play_until(last_level + 1, [arrive_in_level_10(game, known[0].holds, run.options)], tell)
 

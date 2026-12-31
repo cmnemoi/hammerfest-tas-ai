@@ -12,7 +12,7 @@ from entrance import NeverEntered, describe_entrance, find_entrance
 from game_files import prepare
 from real_game import CONTINUATIONS_AT_ONCE, Continuation, Hold, RealGame
 from run import ROUTE, LevelRoute, Run, check_run, first_frames, keys_of, read_run, write_run
-from scene import WATCHED
+from scene import WATCHED_BETWEEN_LEVELS
 
 FINISHES = ("", "L", "R", "D", "LD", "RD", "S", "LS", "RS", "US", "UD", "LU", "RU")
 
@@ -136,7 +136,7 @@ def experiment(args):
     run = read_run(ROUTE)
     index = next(place for place, route in enumerate(run.levels) if route.level == args.level)
     prefix = run.levels[:index]
-    first, second = run.levels[index:index + 2]
+    first, second = run.levels[index : index + 2]
     baseline = (first, second)
     window, slack = 40, 20
     head, tails = variants(first.holds, window, slack)
@@ -151,13 +151,15 @@ def experiment(args):
     if args.dry_run:
         return
     started = perf_counter()
-    with RealGame(prepare(run.options), watched=WATCHED, time_of_the_first_roll=run.time_of_the_first_roll) as game:
+    with RealGame(
+        prepare(run.options), watched=WATCHED_BETWEEN_LEVELS, time_of_the_first_roll=run.time_of_the_first_roll
+    ) as game:
         played = game.play(game.beginning, keys_of(prefix))
         check_run(prefix, played.pictures)
         candidates = discover(game, played.end, first, window, slack)
         original = Candidate(first, second.entrance)
         alternatives = [one for one in candidates if one.entrance != original.entrance]
-        selected = [original, *alternatives[:args.limit - 1]]
+        selected = [original, *alternatives[: args.limit - 1]]
         report(distinct=len(candidates), selected=len(selected))
 
         def finish(candidate, rounds):

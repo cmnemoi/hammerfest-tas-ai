@@ -32,24 +32,29 @@ def _bomb(place: int) -> dict[str, str]:
     }
 
 
-WATCHED = {
+WATCHED_BETWEEN_LEVELS = {
     "level": f"{GAME}::world::currentId",
-    "lives": f"{IGOR}::lives",
     "igor_x": f"{IGOR}::x",
     "igor_y": f"{IGOR}::y",
     "igor_speed_x": f"{IGOR}::dx",
     "igor_speed_y": f"{IGOR}::dy",
     "igor_direction": f"{IGOR}::dir",
     "igor_fall_start": f"{IGOR}::fallStart",
-    "igor_is_dying": f"{IGOR}::fl_kill",
     "igor_shield": f"{IGOR}::shieldTimer",
-    "igor_is_shielded": f"{IGOR}::fl_shield",
     "cycles_per_frame": "#0::#0::Timer::tmod",
     "enemies": f"{GAME}::lists::16::length",
     "best_combo": f"{GAME}::statsMan::stats::0::current",
     "shake_left": f"{GAME}::shakeTimer",
     "shake_total": f"{GAME}::shakeTotal",
     "shake_power": f"{GAME}::shakePower",
+}
+"""Enough to know how a level is left and how the next one is entered. Reading a value at every frame is slow."""
+
+WATCHED = {
+    **WATCHED_BETWEEN_LEVELS,
+    "lives": f"{IGOR}::lives",
+    "igor_is_dying": f"{IGOR}::fl_kill",
+    "igor_is_shielded": f"{IGOR}::fl_shield",
     **{name: path for place in range(MOST_ENEMIES) for name, path in _enemy(place).items()},
     **{name: path for place in range(MOST_BOMBS) for name, path in _bomb(place).items()},
 }
