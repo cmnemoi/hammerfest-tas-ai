@@ -11,6 +11,7 @@ mod enemy;
 mod entrance;
 mod game;
 mod geometry;
+mod gifts;
 mod igor;
 mod keys;
 mod letters;

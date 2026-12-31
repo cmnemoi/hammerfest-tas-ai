@@ -27,13 +27,17 @@ NUMBERS_IN_THE_GAME = {
     "apple": 0,
     "cherry": 1,
     "banana": 2,
+    "pineapple": 4,
     "apricot": 5,
     "small_apricot": 6,
     "pear": 7,
     "walking_bomb": 8,
     "orange": 9,
+    "strawberry": 10,
     "lemon": 11,
+    "whale": 12,
     "lychee": 17,
+    "kiwi": 18,
     "peeled_lychee": 19,
 }
 

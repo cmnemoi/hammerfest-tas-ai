@@ -3,7 +3,7 @@
 use super::script::Script;
 use super::{EnemyKind, EnemySpawn, LevelError, Ray, Tile};
 use crate::bomb::BombKind;
-use crate::geometry::{COLUMNS, Cell, ROWS};
+use crate::geometry::{COLUMNS, Cell, Position, ROWS};
 
 pub fn read_tiles(text: &str) -> Result<[[Tile; ROWS]; COLUMNS], LevelError> {
     const SECTION: &str = "plateformes";
@@ -60,6 +60,11 @@ fn read_cell(text: &str, column: &'static str, row: &'static str) -> Result<Cell
     Ok(Cell { column: read_coordinate(text, column)?, row: read_coordinate(text, row)? })
 }
 
+pub fn read_places_for_the_treasure(text: &str) -> Result<Vec<Position>, LevelError> {
+    let places = text.match_indices("<effet ").map(|(start, _)| read_cell(&text[start..], "x", "y"));
+    places.map(|cell| Ok(cell?.standing_position())).collect()
+}
+
 pub fn read_enemies(text: &str) -> Result<Vec<EnemySpawn>, LevelError> {
     text.match_indices("<bad ").map(|(start, _)| read_enemy(&text[start..])).collect()
 }
@@ -76,6 +81,7 @@ fn read_enemy(text: &str) -> Result<EnemySpawn, LevelError> {
         "bad_abricot" => EnemyKind::Apricot,
         "bad_abricot2" => EnemyKind::SmallApricot,
         "bad_litchi" => EnemyKind::Lychee,
+        "bad_fraise" => EnemyKind::Strawberry,
         "bad_spear" => EnemyKind::Spear,
         other => return Err(LevelError::NotSupported(format!("enemy {other}"))),
     };

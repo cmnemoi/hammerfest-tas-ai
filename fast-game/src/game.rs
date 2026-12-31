@@ -4,6 +4,7 @@ use crate::dice::Dice;
 use crate::enemy::{self, Condition, Enemy};
 use crate::entrance::Entrance;
 use crate::geometry::Position;
+use crate::gifts::{self, Gifts};
 use crate::igor::Igor;
 use crate::keys::Keys;
 use crate::level::Level;
@@ -51,6 +52,7 @@ impl<'level> Game<'level> {
             bombs_for_nothing: 0,
             particles: Particles::default(),
             shots: Vec::new(),
+            gifts: (entrance.rolls_for_the_items > 0).then_some(Gifts::TO_COME),
             breaks_an_unknown_rule: false,
         };
         Game { stage, outcome: Outcome::Playing }
@@ -64,6 +66,7 @@ impl<'level> Game<'level> {
         if stage.is_clear() {
             stage.open_the_end_of_the_level();
         }
+        gifts::update(stage);
         stage.cycles_before_the_hurry_up -= stage.clock.cycles_per_frame();
         stage.breaks_an_unknown_rule |= stage.cycles_before_the_hurry_up <= 0.0;
         stage.breaks_an_unknown_rule |= stage.level.has_a_secret_near(stage.igor.body.position.cell());

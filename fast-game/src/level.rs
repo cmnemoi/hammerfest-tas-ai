@@ -58,6 +58,7 @@ pub enum EnemyKind {
     SmallApricot,
     Lychee,
     PeeledLychee,
+    Strawberry,
     Spear,
 }
 
@@ -73,6 +74,7 @@ pub struct Level {
     terrain: Terrain,
     enemies: Vec<EnemySpawn>,
     spears: Vec<Spear>,
+    places_for_the_treasure: Vec<Position>,
     portals: usize,
     teleporters: Vec<Teleporter>,
     script: Script,
@@ -100,6 +102,7 @@ impl Level {
             tiles,
             enemies: file::read_enemies(text)?,
             spears: Vec::new(),
+            places_for_the_treasure: file::read_places_for_the_treasure(text)?,
             script: file::read_script(text)?,
             once_cleared: None,
         };
@@ -175,6 +178,10 @@ impl Level {
 
     pub fn spears(&self) -> &[Spear] {
         &self.spears
+    }
+
+    pub fn places_for_the_treasure(&self) -> &[Position] {
+        &self.places_for_the_treasure
     }
 
     pub fn enemies(&self) -> &[EnemySpawn] {

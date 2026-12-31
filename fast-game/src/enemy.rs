@@ -1,3 +1,4 @@
+pub mod ball_game;
 mod habits;
 mod look;
 mod moves;
@@ -18,7 +19,7 @@ use look::{Gesture, Look};
 
 const EXTRA_SPEED_PER_ANGER: f64 = 0.7;
 const MOST_ANGER: u32 = 3;
-/// Even in a nightmare, whoever appears during the level is calm.
+/// Even in a nightmare, whoever gets out of a peel is calm.
 const CALM: u32 = 0;
 const CLOSE_TO_IGOR: f64 = 110.0;
 const TOUCHING_IGOR: f64 = 20.0;
@@ -47,6 +48,7 @@ const ROLLS_WHEN_OVERHEATING: usize = 2;
 const EXPLOSION_RADIUS: f64 = 100.0;
 const EXPLOSION_POWER: f64 = 30.0;
 const HIGHEST_LEAP_OF_A_KNOCKED_LYCHEE: f64 = 11.4;
+const MOST_DRIFT_OF_THE_PEEL: i32 = 20;
 const HEIGHT_OF_THE_SMALL_ONES: f64 = -10.0;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -88,6 +90,7 @@ pub struct Enemy {
     is_near_igor: bool,
     /// Who got out of its peel.
     child: Option<usize>,
+    ball_player: Option<ball_game::Player>,
     cycles_before_shooting: f64,
     cycles_before_next_crack: f64,
     /// After a blue bomb, the enemy falls through platforms down to this height.
@@ -97,7 +100,10 @@ pub struct Enemy {
 
 pub fn appear(spawns: &[EnemySpawn], anger: u32, dice: &mut Dice) -> Vec<Enemy> {
     let walkers = spawns.iter().filter(|spawn| spawn.kind != EnemyKind::Spear);
-    walkers.enumerate().map(|(number, spawn)| Enemy::appear(number, *spawn, anger, dice)).collect()
+    let mut enemies: Vec<Enemy> =
+        walkers.enumerate().map(|(number, spawn)| Enemy::appear(number, *spawn, anger, dice)).collect();
+    ball_game::begin(&mut enemies);
+    enemies
 }
 
 pub fn let_the_spears_look_for_igor(stage: &mut Stage) {
@@ -158,11 +164,16 @@ impl Enemy {
             has_looked_for_igor: false,
             is_near_igor: false,
             child: None,
+            ball_player: habits.plays_ball().then_some(ball_game::Player::WITHOUT_THE_BALL),
             cycles_before_shooting: CYCLES_BEFORE_SHOOTING,
             cycles_before_next_crack: 0.0,
             lands_only_below: None,
             is_gone: false,
         }
+    }
+
+    pub fn number(&self) -> usize {
+        self.number
     }
 
     /// Who got out of this peel, among the enemies of the game.
@@ -203,6 +214,7 @@ impl Enemy {
         }
         let number = stage.enemies.len();
         self.child = Some(number);
+        self.is_gone = true;
         let position = self.body.position.shifted(CELL_SIZE / 2.0);
         let birth = stage.next_birth();
         let mut child =
@@ -212,8 +224,10 @@ impl Enemy {
         child.look.change_to(Gesture::TakingAim);
         stage.enemies.push(child);
         let count = stage.dice.roll(3) as usize + 5;
-        stage.dice.skip(3);
-        scatter(Splinters::Peel, self.body.position, count, stage);
+        let rise = f64::from(stage.dice.roll(MOST_DRIFT_OF_THE_PEEL));
+        let drift = f64::from(stage.dice.roll(MOST_DRIFT_OF_THE_PEEL)) * stage.dice.roll_a_side();
+        let origin = Position { x: self.body.position.x + drift, y: self.body.position.y - rise };
+        scatter(Splinters::Peel, origin, count, stage);
     }
 
     fn overheat(&mut self, dice: &mut Dice) {
@@ -271,6 +285,7 @@ impl Enemy {
             if self.habits.end == End::TwoSmallOnes {
                 self.leave_two_small_ones(stage);
             }
+            self.leave_the_ball_to_another(stage);
             let (cycles, power) = DEATH_SHAKING;
             stage.shaking.start(cycles, power);
             self.condition = Condition::Dying;
@@ -278,7 +293,6 @@ impl Enemy {
         }
         let is_an_empty_peel = self.child.is_some();
         if is_an_empty_peel {
-            self.is_gone = true;
             return;
         }
         if self.habits.end == End::NewSkin && matches!(self.condition, Condition::Knocked { .. }) {
@@ -292,6 +306,7 @@ impl Enemy {
         self.leave_a_trail(stage);
         self.face_the_way();
         self.look_like_falling();
+        self.get_ready_to_throw(cycles, stage);
     }
 
     fn leave_two_small_ones(&self, stage: &mut Stage) {
@@ -300,7 +315,8 @@ impl Enemy {
             let position = Position { x, y: HEIGHT_OF_THE_SMALL_ONES };
             let (birth, number) = (stage.next_birth(), stage.enemies.len());
             let kind = EnemyKind::SmallApricot;
-            let small_one = Enemy::appear_at(position, kind, CALM, birth, number, &mut stage.dice);
+            let anger = stage.options.anger_of_the_enemies_at_first();
+            let small_one = Enemy::appear_at(position, kind, anger, birth, number, &mut stage.dice);
             stage.enemies.push(small_one);
         }
     }
@@ -385,11 +401,11 @@ impl Enemy {
     }
 
     fn shoot(&mut self, shooting: Shooting, stage: &mut Stage) {
+        self.plan = Some(Plan::WalkAgain { delay: shooting.rest });
         match shooting.projectile {
-            Projectile::Shot(kind) => {
-                self.plan = Some(Plan::WalkAgain { delay: shooting.rest });
-                shot::fire(kind, self.body.position, self.facing, stage);
-            }
+            Projectile::Pip => shot::spit_a_pip(self.body.position, self.facing, stage),
+            Projectile::Zest => shot::throw_a_zest(self.body.position, stage),
+            Projectile::Ball => self.throw_the_ball(stage),
             Projectile::Bomb(explosive) => {
                 self.plan = Some(Plan::WalkBack { delay: shooting.rest });
                 let birth = stage.next_birth();
@@ -415,6 +431,9 @@ impl Enemy {
         let Some(shooting) = self.habits.shooting else { return };
         let can_shoot = self.cycles_before_shooting <= 0.0 && self.is_ready();
         if can_shoot && stage.dice.roll(1000) < shooting.chance {
+            if self.habits.plays_ball() && !self.finds_a_target(stage) {
+                return;
+            }
             self.plan = Some(Plan::Shoot { shooting, delay: shooting.aiming });
             self.halt();
             self.look.change_to(Gesture::TakingAim);
@@ -657,6 +676,7 @@ impl Traveller for Enemy {
             }
             self.meet_the_spears(stage);
             self.meet_other_enemies(stage);
+            shot::meet_enemy(self, stage);
             stage.enemies[self.number] = *self;
             bomb::meet_enemy(self.number, stage);
             *self = stage.enemies[self.number];

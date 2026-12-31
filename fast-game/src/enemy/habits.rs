@@ -1,6 +1,5 @@
 use crate::bomb::Explosive;
 use crate::level::EnemyKind;
-use crate::shot::ShotKind;
 
 /// What a kind of enemy knows how to do, besides walking on its platform.
 #[derive(Clone, Copy, Debug)]
@@ -45,8 +44,13 @@ pub struct Shooting {
 
 #[derive(Clone, Copy, Debug)]
 pub enum Projectile {
-    Shot(ShotKind),
+    /// Straight ahead.
+    Pip,
+    /// Straight up or down, towards Igor.
+    Zest,
     Bomb(Explosive),
+    /// There is only one ball, that the enemies of this kind throw to each other.
+    Ball,
 }
 
 const WALKS_ONLY: Habits = Habits {
@@ -82,6 +86,10 @@ const PEELED_LYCHEE: Habits = Habits {
 };
 
 impl Habits {
+    pub fn plays_ball(&self) -> bool {
+        matches!(self.shooting, Some(Shooting { projectile: Projectile::Ball, .. }))
+    }
+
     pub fn of(kind: EnemyKind) -> Habits {
         match kind {
             EnemyKind::Cherry | EnemyKind::Spear => WALKS_ONLY,
@@ -90,7 +98,7 @@ impl Habits {
                 jumps_over_gaps: true,
                 highest_climb: 1,
                 shooting: Some(Shooting {
-                    projectile: Projectile::Shot(ShotKind::Pip),
+                    projectile: Projectile::Pip,
                     chance: 20,
                     aiming: 20.0,
                     rest: 12.0,
@@ -102,7 +110,7 @@ impl Habits {
             EnemyKind::Lemon => Habits {
                 jumps_over_gaps: true,
                 shooting: Some(Shooting {
-                    projectile: Projectile::Shot(ShotKind::Zest),
+                    projectile: Projectile::Zest,
                     chance: 30,
                     aiming: 50.0,
                     rest: 20.0,
@@ -117,6 +125,15 @@ impl Habits {
                     chance: 40,
                     aiming: 50.0,
                     rest: 8.0,
+                }),
+                ..WALKS_ONLY
+            },
+            EnemyKind::Strawberry => Habits {
+                shooting: Some(Shooting {
+                    projectile: Projectile::Ball,
+                    chance: 40,
+                    aiming: 0.0,
+                    rest: 10.0,
                 }),
                 ..WALKS_ONLY
             },

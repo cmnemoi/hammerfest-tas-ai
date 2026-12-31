@@ -3,6 +3,7 @@ use crate::clock::Clock;
 use crate::dice::Dice;
 use crate::enemy::{self, Enemy};
 use crate::geometry::Position;
+use crate::gifts::Gifts;
 use crate::igor::Igor;
 use crate::level::Level;
 use crate::options::Options;
@@ -40,6 +41,8 @@ pub struct Stage<'level> {
     pub bombs_for_nothing: usize,
     pub particles: Particles,
     pub shots: Vec<Shot>,
+    /// Some levels have none.
+    pub gifts: Option<Gifts>,
     /// Something happened whose effects have not been written yet: what follows would be wrong.
     pub breaks_an_unknown_rule: bool,
 }
@@ -59,9 +62,18 @@ impl Stage<'_> {
     pub fn update_enemies_and_bombs(&mut self) {
         enemy::let_the_spears_look_for_igor(self);
         let (mut next_enemy, mut next_bomb) = (0, 0);
+        let mut treasure_birth = self.gifts.and_then(|gifts| gifts.birth_of_the_treasure());
         loop {
             let enemy_birth = self.enemies.get(next_enemy).map(|enemy| enemy.birth);
             let bomb_birth = self.bombs.get(next_bomb).map(|bomb| bomb.birth);
+            let next_birth = [enemy_birth, bomb_birth].into_iter().flatten().min();
+            if let Some(birth) = treasure_birth
+                && next_birth.is_none_or(|next| birth < next)
+            {
+                Gifts::sparkle(&mut self.dice);
+                treasure_birth = None;
+                continue;
+            }
             match (enemy_birth, bomb_birth) {
                 (Some(enemy_birth), Some(bomb_birth)) if bomb_birth < enemy_birth => {
                     bomb::update(next_bomb, self);

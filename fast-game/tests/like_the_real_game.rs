@@ -157,6 +157,21 @@ fn teleporters_of_the_top_row_only_let_out() {
 }
 
 #[test]
+fn strawberries_throw_their_ball_to_each_other() {
+    replay_of("strawberries_playing_ball").is_exactly_like_the_real_game();
+}
+
+#[test]
+fn small_apricots_come_back_and_gifts_appear_with_time() {
+    replay_of("gifts_for_a_slow_igor").is_exactly_like_the_real_game();
+}
+
+#[test]
+fn the_peel_of_a_lychee_disappears_at_once() {
+    replay_of("lychees_in_one_blast").is_exactly_like_the_real_game();
+}
+
+#[test]
 fn igor_dies_when_his_shield_runs_out_near_an_enemy() {
     let replay = replay_of("a_shield_running_out_near_an_enemy");
 
