@@ -208,6 +208,7 @@ impl Enemy {
     }
 
     fn slide_along_the_platform(&mut self, cycles: f64, stage: &mut Stage) {
+        self.body.ignores_next_gravity = false;
         let left = self.body.position.cell();
         self.body.position.x += self.body.velocity.x * cycles;
         self.body.position.y += self.body.velocity.y * cycles;

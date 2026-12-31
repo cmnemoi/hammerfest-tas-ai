@@ -170,6 +170,11 @@ fn a_frozen_kiwi_knocks_litchis_above_a_hole_as_in_the_order_82_2() {
 }
 
 #[test]
+fn black_bombs_lift_litchis_above_a_wall_as_in_the_order_54_6() {
+    replay_of("the_order_54_6").is_exactly_like_the_real_game();
+}
+
+#[test]
 fn enemies_die_when_they_touch_a_spear() {
     replay_of("an_enemy_dying_on_a_spear").is_exactly_like_the_real_game();
 }
