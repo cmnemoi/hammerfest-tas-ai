@@ -45,8 +45,10 @@ impl fmt::Display for UnknownHeuristic {
 impl std::error::Error for UnknownHeuristic {}
 
 impl Heuristics {
-    /// Those that have passed the bench.
-    pub const PROVEN: Heuristics = Heuristics { foresight: Share::ALL, ..Heuristics::NONE };
+    /// Looking ahead passed the bench. The jumps do not change its median, but correct a mistake
+    /// without which level 16 has no route.
+    pub const PROVEN: Heuristics =
+        Heuristics { foresight: Share::ALL, jumps_from_the_ground: Share::ALL, ..Heuristics::NONE };
     pub const NONE: Heuristics = Heuristics {
         surf: Share::NONE,
         bombs_for_nothing: Share::NONE,
