@@ -6,7 +6,7 @@
 |---|---|---|
 | `mise run install` | Fetches the submodules, installs the Python packages and the git hooks | |
 | `mise run setup` | Does `install`, then downloads the game and builds the real one in `build/` | |
-| `mise run check` | Runs what the CI runs: `lint`, `test:python` and `test:fast-game` | |
+| `mise run check` | Runs the checks of the CI: `lint`, `test:python` and `test:fast-game` | |
 | `mise run lint` | Runs the checks of `.pre-commit-config.yaml` on each file | |
 | `mise run format` | Formats the code, and fixes what ruff can fix | |
 | `mise run test:python` | Tests the Python code and checks the plans of the levels | |
