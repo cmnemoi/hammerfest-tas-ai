@@ -247,6 +247,10 @@ Seul le nombre d'éclats change la partie, et seulement quand l'écran déborde.
 
 Les routes de `find_routes` sont identiques à l'octet près aux niveaux 13, 17, 22, 26, 31, 37, 45 et 55. Réduire la taille d'un ennemi (ses habitudes en référence) ne change pas le temps : pas gardé.
 
+Ces chiffres ne concernent que l'exploration. Pour la commande `find_routes` entière, polissage compris, le gain est plus petit : 182 s de calcul contre 232 s pour `main`, soit 21 % de moins, en un passage sur les niveaux 13, 17, 26, 37, 45, 52, 55 et 59.
+
+Après la fusion avec les règles de Tuberculoz, des touches au hasard donnent les mêmes images que `main` : 2,5 millions d'images sur 103 niveaux, dont 600 000 contre Tuberculoz. La mort de Tuberculoz n'est jamais arrivée pendant ce contrôle.
+
 ## Foresight partagé et adaptatif : refusé
 
 Le foresight joue environ 60 % des frames de l'exploration. Dans plus de 75 % des cas, Igor est en l'air pendant qu'une bombe brûle.

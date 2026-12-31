@@ -93,7 +93,7 @@ Règle retenue : faire d'abord ce qui accélère la recherche, avec un effort fa
 | 6 | Recherche guidée par les TOML | Moyen | Très élevé | Refusé par le bench : aucun gain, et le niveau 13 perdu en suivant le plan de près |
 | 7 | Actions dépendantes de l'état | Moyen | Élevé | Touches inutiles sautées : gardé, 24 % de calcul en moins et de meilleures routes au bench. Choix jusqu'à un événement : refusés |
 | 8 | MAP-Elites / Go-Explore | Moyen | Très élevé | Archive gardée contre les échecs, sans gain sur les routes ; variété refusée |
-| 9 | État `Game` sans allocations | Moyen | Élevé | Fait : 27 à 37 % de calcul en moins, routes identiques |
+| 9 | État `Game` sans allocations | Moyen | Élevé | Fait : 21 % de calcul en moins pour `find_routes`, 27 à 37 % pour l'exploration seule, routes identiques |
 | 10 | Foresight partagé et adaptatif | Élevé | Très élevé | Refusé par le bench : regarder moins loin ou moins souvent donne de moins bonnes routes, et retirer les parties jumelles ne change rien |
 | 11 | Catalogue automatique de tricks | Élevé | Imprévisible | À faire |
 | 12 | Heuristique apprise | Élevé | Très élevé | À part |
