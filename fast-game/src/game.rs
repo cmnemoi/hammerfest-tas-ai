@@ -119,6 +119,11 @@ impl<'level> Game<'level> {
         self.stage.dice.state()
     }
 
+    /// Whether the last enemy has died, and left the screen.
+    pub fn is_clear(&self) -> bool {
+        self.stage.is_clear()
+    }
+
     pub fn enemies(&self) -> &[Enemy] {
         &self.stage.enemies
     }

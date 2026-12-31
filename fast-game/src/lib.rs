@@ -33,5 +33,7 @@ pub use geometry::{Cell, Position, Velocity};
 pub use keys::{Direction, Keys, UnknownKey};
 pub use level::{EnemyKind, EnemySpawn, Level, LevelError, Ray, Tile};
 pub use options::{Options, RefusedOptions};
-pub use search::{Effort, Heuristics, Route, find_routes, find_routes_within};
+pub use search::{
+    Effort, Heuristics, OrderEffort, Route, find_order_routes, find_routes, find_routes_within,
+};
 pub use shaking::Shaking;

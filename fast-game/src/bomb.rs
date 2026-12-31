@@ -106,6 +106,11 @@ impl Bomb {
         self.body.position
     }
 
+    /// In cycles.
+    pub fn fuse_left(&self) -> f64 {
+        self.fuse_left
+    }
+
     pub fn is_exploding(&self) -> bool {
         self.fuse_left <= 0.0
     }
