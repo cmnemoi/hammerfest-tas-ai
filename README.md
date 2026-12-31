@@ -49,7 +49,7 @@ it when a frame is drawn.
 
 Do not fast-forward through the click on Play. The click asks the server for the game, and the game starts when
 the answer comes. libTAS does not control how long that takes: in fast-forward the answer sometimes comes one
-frame late, and every key is then one frame early.
+frame late, and every key is then one frame early. Once Igor is there, fast-forward is safe.
 
 | Level | Frames | Record |
 |---|---|---|
