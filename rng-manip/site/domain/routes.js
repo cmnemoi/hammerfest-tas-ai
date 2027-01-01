@@ -36,6 +36,8 @@ const SECONDS_TO_FIND_THE_DICE_AGAIN = 20;
 const LETTERS_TO_FIND_THE_DICE_AGAIN = 2;
 const SECONDS_OF_A_LIFE = 60;
 const LETTERS_IN_A_LIFE = 6;
+/** Each one is a minute in the same level. In simulated games, a fifth one almost never gave another object. */
+const MOST_DEATHS_IN_A_LEVEL = 4;
 /** Nobody knows exactly how many bombs exploded before a death: the last ones make up for it. */
 const SPARE_AFTER_A_DEATH = 12;
 
@@ -72,9 +74,9 @@ export function findRareEntries(state, farthest, stock, { kinds, rarities }) {
 
 /**
  * The ways to a wanted object. Each has the stages in the levels: how long to stay, then how many bombs to explode
- * once the enemies are dead. The ones that need the fewest levels are first: a long series of bombs is better than
- * levels that can go wrong. Then come the calm ones, where no bomb explodes after the fireball has come, and those
- * that have to dodge it for the shortest time.
+ * once the enemies are dead. The ones that wait for the fireball more than once are last. Before them, the ones that need
+ * the fewest levels are first: a long series of bombs is better than levels that can go wrong. Then come the calm ones,
+ * where no bomb explodes after the fireball has come, and those that have to dodge it for the shortest time.
  *
  * `state` is the one after the entry when we have just arrived. Otherwise the stars are already over.
  */
@@ -105,11 +107,17 @@ export function planRoutes(situation, { levels, stock, wanted, missingQuests = [
   return [...clearings.flatMap((clearing) => routesFrom(clearing, game)), ...deaths]
     .sort(
       (one, other) =>
+        deathsTooMany(one) - deathsTooMany(other) ||
         one.stages.length - other.stages.length ||
         one.deaths - other.deaths ||
         one.secondsWithTheFireball - other.secondsWithTheFireball ||
         one.seconds - other.seconds,
     );
+}
+
+/** One death is better than another level, but the next ones are a long wait. */
+function deathsTooMany({ deaths }) {
+  return Math.max(0, deaths - 1);
 }
 
 /** From a level that is clear: we look for the object in the next one, or go on through it. */
@@ -121,12 +129,13 @@ function routesFrom(clearing, game) {
  * Igor can stay in the level when the fireball kills him: it then starts its minute again. An enemy must be alive, since
  * the letters only fall with one, and a letter tells where the dice are after the death.
  */
-function routesThroughDeaths({ level, enemies, falls = [], secondsOfThisLife, livesToLose = 0 }, game) {
+function routesThroughDeaths({ level, enemies, falls = [], secondsOfThisLife, deathsHere = 0, livesToLose = 0 }, game) {
   if (enemies === 0) return [];
   const bombsNow = bombsUntil(SECONDS_BEFORE_A_DEATH, secondsOfThisLife, game);
   const bombsOfALife = bombsUntil(SECONDS_BEFORE_A_DEATH, SECONDS_TO_FIND_THE_DICE_AGAIN, game);
   const lastBombs = Math.min(MOST_BOMBS_TO_COUNT, bombsBeforeTheFireball(SECONDS_TO_FIND_THE_DICE_AGAIN + enemies * SECONDS_TO_KILL, game));
-  return Array.from({ length: Math.max(0, livesToLose) }, (_, index) => index + 1).flatMap((deaths) => {
+  const mostDeaths = Math.max(0, Math.min(livesToLose, MOST_DEATHS_IN_A_LEVEL - deathsHere));
+  return Array.from({ length: mostDeaths }, (_, index) => index + 1).flatMap((deaths) => {
     const letters = Math.max(0, LETTERS_IN_A_LIFE - falls.length % LETTERS_IN_A_LIFE) + (deaths - 1) * LETTERS_IN_A_LIFE + LETTERS_TO_FIND_THE_DICE_AGAIN;
     const rolls = letters * ROLLS_OF_A_FALL + deaths * COSTS.deathWithTheFireball.rolls + enemies * ROLLS_TO_KILL;
     const target = game.entries.find((entry) => entry.rolls >= rolls + SPARE_AFTER_A_DEATH);

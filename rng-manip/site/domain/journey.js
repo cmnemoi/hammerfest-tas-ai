@@ -78,6 +78,7 @@ function startAt(level, { levels }) {
     secondsInTheLevel: 0,
     /** When Igor died, the fireball starts its minute again. The letters do not. */
     lastDeath: { seconds: 0, falls: 0 },
+    deathsHere: 0,
     /** What had rolled the dice when Igor died. Null once a letter fell after that. */
     rolledBeforeTheDeath: null,
     /** What we saw in the level before, and what rolled the dice there. */
@@ -161,7 +162,7 @@ function afterAboutSomeBombs(situation, count, { missingQuests = [] }) {
 
 /** The letters went on falling while the player waited for the fireball. Nobody counts them. */
 function afterADeath(situation, game) {
-  const dead = afterRolls(situation, "deathWithTheFireball", game);
+  const dead = { ...afterRolls(situation, "deathWithTheFireball", game), deathsHere: situation.deathsHere + 1 };
   if (situation.phase !== "following" || situation.enemies === 0) return dead;
   const seconds = situation.lastDeath.seconds + SECONDS_UNTIL_THE_FIREBALL_KILLS;
   const unseen = Math.max(0, Math.floor(seconds / SECONDS_BETWEEN_LETTERS) - situation.falls.length);

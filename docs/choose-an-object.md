@@ -48,7 +48,7 @@ The fireball ends a series of bombs after about a minute. When Igor dies, it goe
 3. If a letter is already there when Igor comes back, ignore it. It disappears, and a new one appears 2 seconds later. Show where this one lands, and the next one if the card asks for it. The tool then knows the dice again.
 4. Kill the enemy, and explode the last bombs.
 
-Before the game, "Vies que tu veux bien perdre" sets how many lives the tool can ask for. By default, it is all the lives that your quests give you, 6 at most: no game goes far enough to miss them. With 0, it never asks. In the games that we simulated, six lives gave at least five times as many objects as none.
+Before the game, "Vies que tu veux bien perdre" sets how many lives the tool can ask for. By default, it is all the lives that your quests give you, 6 at most: no game goes far enough to miss them. With 0, it never asks. The tool never asks for more than 4 deaths in the same level, because each one is a minute of waiting. In the games that we simulated, six lives gave at least five times as many objects as none.
 
 ## If something goes wrong
 

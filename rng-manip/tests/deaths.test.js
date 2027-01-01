@@ -94,3 +94,27 @@ test("the object comes after the death, in the next level", () => {
   assert.equal(player.level, level + 1);
   assert.ok([player.drawn.effect, player.drawn.points].includes(player.step.object.id));
 });
+
+/** In level 2, once the first two letters fell. */
+const routesAfter = (deathsHere) =>
+  starts.map((state) => planRoutes({ state, level: 2, enemies: 1, falls: [null, null], secondsInTheLevel: 20, deathsHere, livesToLose: 6 }, { levels, stock: Stock.without([]), wanted: { kinds: ["effects", "points"], rarities: [5, 6] } }));
+const mostDeaths = (routes) => Math.max(...routes.flat().map(({ deaths }) => deaths));
+
+test("nobody waits for the fireball more than four times in the same level", () => {
+  assert.equal(mostDeaths(routesAfter(0)), 4);
+  assert.equal(mostDeaths(routesAfter(3)), 1);
+  assert.equal(mostDeaths(routesAfter(4)), 0);
+});
+
+test("the next level is better than a second death", () => {
+  const choices = routesAfter(0).filter((routes) => routes.some(({ deaths }) => deaths <= 1));
+  assert.ok(choices.length > 0);
+  for (const [best] of choices) assert.ok(best.deaths <= 1);
+});
+
+test("a death only counts in its own level", () => {
+  const player = whoMustDie().obeys();
+  assert.equal(player.situation.deathsHere, 1);
+  player.obeysUntil(isOver);
+  assert.equal(player.situation.deathsHere, 0);
+});
