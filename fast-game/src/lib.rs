@@ -54,6 +54,7 @@ pub use keys::{Direction, Keys, UnknownKey, UnreadableHold, read_holds};
 pub use level::{EnemyKind, EnemySpawn, Level, LevelError, Ray, Tile};
 pub use options::{Options, RefusedOptions};
 pub use portal::WayOut;
+pub use search::{Goal, Paths, mission_routes};
 pub use search::{
     Effort, FightEffort, Heuristics, KnownOrder, LuckEffort, OrderEffort, Route, UmbrellaEffort,
     UnknownOrder, Wish, find_fights, find_order_routes, find_routes, find_routes_within,

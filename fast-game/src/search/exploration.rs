@@ -1,3 +1,5 @@
+pub mod mission;
+
 use std::collections::HashMap;
 
 use super::archive::{Archive, Situation};

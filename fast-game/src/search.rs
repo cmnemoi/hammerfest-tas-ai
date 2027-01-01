@@ -37,13 +37,14 @@ use crate::level::Level;
 use archive::Archive;
 pub use boss_fight::{FightEffort, find_fights};
 use deadline::Deadline;
+pub use exploration::mission::{Goal, mission_routes};
 use exploration::{Exploration, Findings};
 pub use finishes::finish_otherwise;
 pub use heuristics::Heuristics;
 use heuristics::Share;
 pub use luck::{LuckEffort, make_a_wish_come_true};
 pub use order::{KnownOrder, OrderEffort, UnknownOrder, find_order_routes};
-use paths::Paths;
+pub use paths::Paths;
 use taste::Taste;
 pub use umbrella::{UmbrellaEffort, Wish, find_umbrella_routes};
 
