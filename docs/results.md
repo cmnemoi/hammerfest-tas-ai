@@ -4,7 +4,7 @@ A second is 40 frames, except while the map is open in the orders 82.1 and 82.3.
 
 ## The speedrun
 
-The category is [any% no wrong warp, no RNG](https://www.speedrun.com/hammerfest?h=any-noww-no-rng&x=wk61ryxd-ylqdwpmn.1gn636ol). The route goes through level 0, then the levels 10 to 103, through the cave of nausea (97.0) instead of level 98: 36355 frames from the menu, or 15 minutes and 8.9 seconds. It ends when Igor takes the elevator of the last level.
+The category is [any% no wrong warp, no RNG](https://www.speedrun.com/hammerfest?h=any-noww-no-rng&x=wk61ryxd-ylqdwpmn.1gn636ol). The route goes through level 0, then the levels 10 to 103, through the cave of nausea (97.0) instead of level 98: 36336 frames from the menu, or 15 minutes and 8.4 seconds. It ends when Igor takes the elevator of the last level.
 
 Igor leaves level 81 by the left. He then falls next to the umbrella of level 82, which takes him to level 83. This umbrella works although the objects have no effect.
 
@@ -46,7 +46,7 @@ Igor leaves level 81 by the left. He then falls next to the umbrella of level 82
 | 43 | 312 | 939 |
 | 44 | 238 | 854 |
 | 45 | 226 | 445 |
-| 46 | 217 | 477 |
+| 46 | 214 | 477 |
 | 47 | 282 | 865 |
 | 48 | 231 | 559 |
 | 49 | 359 | 573 |
@@ -81,7 +81,7 @@ Igor leaves level 81 by the left. He then falls next to the umbrella of level 82
 | 78 | 220 | 254 |
 | 79 | 208 | 333 |
 | 80 | 294 | 534 |
-| 81 | 557 | 987 |
+| 81 | 541 | 987 |
 | 82 | 135 | 83 |
 | 83 | 566 | 623 |
 | 84 | 491 | 835 |
