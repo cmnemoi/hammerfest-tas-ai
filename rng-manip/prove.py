@@ -53,22 +53,19 @@ WATCHED_BY_THE_ROBOT = WATCHED | {
 SEED = 20270101
 FIRST_LEVEL = 2
 TIME_OF_A_GAME = 1791142419001000
-LETTERS_TO_SEARCH = 4
-"""The fireball comes before the sixth: Igor has 6 lives."""
 OUT_OF_THE_LEVEL = (200, 530)
 EXIT = (200, 530)
-LETTERS_TO_PASS_THE_STARS = 2
 ATTEMPTS_AT_ONCE = 24
 FRAMES_TO_KILL = 220
 FRAMES_TO_DIE = 30
+FRAMES_TO_SEE_THE_EFFECT = 380
+FRAMES_TO_SEE_THE_POINTS = 520
 FRAMES_BEFORE_THE_FIREBALL = 52 * 40
 FRAMES_PER_BOMB = 34
 LEVEL_WITH_A_RAY = 6
 FAR_FROM_THE_RAY = (330, 395)
 """Igor throws blue bombs once he has gone through the ray, and a blue bomb never rolls the dice."""
 FARTHEST_STEP = 40
-LAST_LETTER_BEFORE_THE_FIREBALL = 4
-LAST_LEVEL = 6
 FRAMES_TO_LEAVE = 200
 FRAMES_OF_A_BOMB = 80
 ONE_MORE_BOMB = [Hold("S", 2), Hold("", 6)]
@@ -76,6 +73,10 @@ WAIT_FOR_A_BOMB = STEPS_ON_THE_SPOT * 4
 
 
 type Keys = list[Hold]
+
+
+class TheFireballIsComing(Exception):
+    """Before the end of the bombs."""
 
 
 class IgorDidNotLeave(Exception):
@@ -89,11 +90,10 @@ class Adviser:
     process: subprocess.Popen
     answer: dict = field(default_factory=dict)
 
-    def tell(self, kind: str, **facts: object) -> dict:
-        self.process.stdin.write(json.dumps({"type": kind, **facts}) + "\n")
+    def tell(self, *events: dict) -> None:
+        self.process.stdin.write(json.dumps(events) + "\n")
         self.process.stdin.flush()
         self.answer = json.loads(self.process.stdout.readline())
-        return self.answer
 
 
 @contextmanager
@@ -115,71 +115,57 @@ class Robot:
         self._pictures_here: list[Picture] = []
         self._arrive()
 
-    def find_the_dice(self) -> None:
-        """Waits for the letters of level 2 without any bomb."""
-        self._watch_letters(LETTERS_TO_SEARCH)
-        found = self._adviser.tell("search")
-        print(f"  {len(found['candidates'])} state(s) fit {len(found['falls'])} letters and 2 objects")
+    def follow_the_advice(self) -> bool | None:
+        """Does each step until the tool promises an object, and tells if the real game shows it."""
+        ways_to_do = {
+            "effect": self._tell_the_effect,
+            "letter": self._tell_the_next_letter,
+            "letterName": self._tell_the_name_of_the_letter,
+            "points": self._tell_the_points,
+            "kill": self._kill_everyone,
+            "leave": self._leave_after_the_bombs,
+        }
+        self._adviser.tell()
+        while (step := self._adviser.answer["step"])["kind"] in ways_to_do:
+            print(f"  level {self._now.picture['level']:.0f}: {_in_words(step)}")
+            ways_to_do[step["kind"]](step)
+        if step["kind"] != "promise":
+            print(f"  {step['kind']}")
+            return None
+        return self._shows(step["object"])
 
-    def follow_the_advice(self) -> int | None:
-        """Goes from level to level until the tool promises an object, and says which one the real game shows."""
-        while self._now.picture["level"] <= LAST_LEVEL:
-            self._wait_as_told(self._best_route())
-            self._kill_everyone()
-            route = self._best_route()
-            print(f"  {_in_words(route)}" if route else "  no calm route from here")
-            is_done = self._explode(route["stages"][0]["bombs"] if route else 0)
-            self._leave()
-            if route and len(route["stages"]) == 1 and is_done:
-                return self._object_shown()
-        return None
+    def _tell_the_effect(self, _step: dict) -> None:
+        self._wait_until(FRAMES_TO_SEE_THE_EFFECT)
+        effects = [int(seen["id"]) for seen in self._shown_here("special") if seen["id"] != LETTER]
+        self._adviser.tell(_sighting("effect", effects))
 
-    def _wait_as_told(self, route: dict | None) -> None:
-        """Without any route, the letters after the stars are the best way to get one."""
-        if route and route["stages"][0]["pace"] != "stars":
-            return
-        self._watch_letters(max(0, LETTERS_TO_PASS_THE_STARS - self._letters_seen))
-        while len(self._adviser.answer["candidates"]) > 1 and self._can_wait_for_a_letter():
-            self._watch_letters(1)
+    def _tell_the_points(self, _step: dict) -> None:
+        self._wait_until(FRAMES_TO_SEE_THE_POINTS)
+        specials = self._shown_here("special")
+        points = [FIRST_ID_OF_POINTS + int(seen["id"]) for seen in self._shown_here("object") if seen not in specials]
+        self._adviser.tell(_sighting("points", points))
 
-    def _best_route(self) -> dict | None:
-        """The robot does not know how to dodge the fireball."""
-        return next(
-            (route for route in self._adviser.answer["routes"] if route["isCalm"] or self._is_nearly_done(route)), None
-        )
+    def _tell_the_name_of_the_letter(self, _step: dict) -> None:
+        names = [list(LETTERS)[int(seen["subId"])] for seen in self._shown_here("special") if seen["id"] == LETTER]
+        self._adviser.tell(_sighting("letter", names))
 
-    def _is_nearly_done(self, route: dict) -> bool:
-        """The tool guesses the time. The robot has a clock."""
-        return len(route["stages"]) == 1 and self._has_time_for(route["stages"][0]["bombs"])
+    def _tell_the_next_letter(self, step: dict) -> None:
+        """Nobody sees a letter that falls on Igor: he takes it at once."""
+        self._wait_until(step["number"] * FRAMES_BETWEEN_LETTERS + FRAMES_TO_LAND)
+        letters = letters_shown(self._now.picture)
+        self._adviser.tell({"type": "fall", "cell": _cell_of(letters[0]) if letters else None})
 
-    def _has_time_for(self, bombs: int) -> bool:
-        frames_left = self._arrival + FRAMES_BEFORE_THE_FIREBALL - self._now.picture["frame"]
-        return bombs * FRAMES_PER_BOMB < frames_left
+    def _shown_here(self, kind: str) -> list[Picture]:
+        return [seen for picture in self._pictures_here for seen in objects_shown(picture, kind)]
 
-    def _can_wait_for_a_letter(self) -> bool:
-        """The letters before the stars say nothing: nobody knows yet where the stars will lead."""
-        letters = self._letters_seen
-        return LETTERS_TO_PASS_THE_STARS <= letters < LAST_LETTER_BEFORE_THE_FIREBALL
-
-    def _watch_letters(self, count: int) -> None:
-        """Tells where each letter lands. Nobody sees a letter that falls on Igor: he takes it at once."""
-        cells = []
-        for _ in range(count):
-            self._letters_seen += 1
-            landed = self._arrival + self._letters_seen * FRAMES_BETWEEN_LETTERS + FRAMES_TO_LAND
-            while (left := int(landed - self._now.picture["frame"]) // 2) > 0:
-                self._stay_away_from_the_ray()
-                self._play(STEPS_ON_THE_SPOT * min(left, FARTHEST_STEP))
-            letters = letters_shown(self._now.picture)
-            cells.append(_cell_of(letters[0]) if letters else None)
-        self._tell_the_objects()
-        for cell in cells:
-            self._adviser.tell("fall", cell=cell)
+    def _wait_until(self, frame_of_the_level: int) -> None:
+        while (left := int(self._arrival + frame_of_the_level - self._now.picture["frame"]) // 2) > 0:
+            self._stay_away_from_the_ray()
+            self._play(STEPS_ON_THE_SPOT * min(left, FARTHEST_STEP))
 
     def _arrive(self) -> None:
         """The dice roll when the level begins."""
         before = self._now.picture["dice"]
-        self._letters_seen = 0
         while self._now.picture["dice"] == before:
             self._play(STEPS_ON_THE_SPOT)
         self._arrival = self._now.picture["frame"]
@@ -191,28 +177,15 @@ class Robot:
         if igor["level"] == LEVEL_WITH_A_RAY and abs(igor["igor_x"] - place) > FARTHEST_STEP:
             self._now = self._game.call(self._now, f"{IGOR}::moveTo", *FAR_FROM_THE_RAY)
 
-    def _tell_the_objects(self) -> None:
-        """A clue stays unknown when Igor took the object as soon as it appeared."""
-        letter = effect = points = None
-        for picture in self._pictures_here:
-            special = objects_shown(picture, "special")
-            for seen in special:
-                if seen["id"] == LETTER:
-                    letter = list(LETTERS)[int(seen["subId"])]
-                else:
-                    effect = int(seen["id"])
-            for seen in objects_shown(picture, "object"):
-                if seen not in special:
-                    points = FIRST_ID_OF_POINTS + int(seen["id"])
-        self._adviser.tell("sighting", sighting={"letter": letter, "effect": effect, "points": points})
-
-    def _kill_everyone(self) -> None:
+    def _kill_everyone(self, _step: dict) -> None:
         if self._now.picture["level"] == FIRST_LEVEL:
             self._kill_with_bombs()
+            return
+        deaths = int(self._now.picture["enemies"])
         while self._now.picture["enemies"]:
             self._now = self._game.call(self._now, f"{ENEMY}::moveTo", *OUT_OF_THE_LEVEL)
             self._play(STEPS_ON_THE_SPOT * FRAMES_TO_DIE)
-            self._adviser.tell("death")
+        self._adviser.tell(*[{"type": "death"}] * deaths)
 
     def _kill_with_bombs(self) -> None:
         """Tries the keys of the other games, then random ones, and counts what a player would count."""
@@ -248,8 +221,7 @@ class Robot:
     def _tell_what_happened(self, pictures: list[Picture]) -> None:
         events = _count_what_happens(pictures)
         print(f"  the enemy is dead: {dict(events)}")
-        for kind in events.elements():
-            self._adviser.tell(kind)
+        self._adviser.tell(*[{"type": kind} for kind in events.elements()])
 
     def _random_keys(self) -> Iterator[Hold]:
         frames = 0
@@ -262,10 +234,15 @@ class Robot:
             yield hold
         yield from STEPS_ON_THE_SPOT * (FRAMES_OF_A_BOMB // 2)
 
-    def _explode(self, count: int) -> bool:
-        """Tells if there was time for all of them. A player who runs out of time leaves, and asks for another route."""
-        if not self._has_time_for(count):
-            return False
+    def _leave_after_the_bombs(self, step: dict) -> None:
+        exploded = self._explode(step["bombs"])
+        self._leave()
+        self._adviser.tell(*[{"type": "bomb"}] * exploded, {"type": "departure"})
+
+    def _explode(self, count: int) -> int:
+        frames_left = self._arrival + FRAMES_BEFORE_THE_FIREBALL - self._now.picture["frame"]
+        if count * FRAMES_PER_BOMB > frames_left:
+            raise TheFireballIsComing
         exploded = 0
         while exploded < count:
             self._stay_away_from_the_ray()
@@ -273,9 +250,7 @@ class Robot:
             before = self._now.picture
             pictures = self._play(ONE_MORE_BOMB if left > 0 else WAIT_FOR_A_BOMB)
             exploded += _count_what_happens([before, *pictures])["bomb"]
-        for _ in range(exploded):
-            self._adviser.tell("bomb")
-        return True
+        return exploded
 
     def _leave(self) -> None:
         self._now = self._game.call(self._now, f"{IGOR}::moveTo", *EXIT)
@@ -285,14 +260,14 @@ class Robot:
             if self._now.picture["frame"] > left_at + FRAMES_TO_LEAVE:
                 raise IgorDidNotLeave
         self._arrive()
-        self._adviser.tell("departure")
 
-    def _object_shown(self) -> int:
-        while True:
-            self._play(STEPS_ON_THE_SPOT * (FRAMES_TO_DIE // 2))
-            for seen in objects_shown(self._now.picture, "special"):
-                if seen["id"] != LETTER:
-                    return int(seen["id"])
+    def _shows(self, promised: dict) -> bool:
+        self._wait_until(FRAMES_TO_SEE_THE_POINTS)
+        effects = {seen["id"] for seen in self._shown_here("special") if seen["id"] != LETTER}
+        points = {FIRST_ID_OF_POINTS + seen["id"] for seen in self._shown_here("object")}
+        is_here = promised["id"] in effects | points
+        print(f"  the tool promised {promised['name']}: {'it is here' if is_here else 'IT IS NOT HERE'}")
+        return is_here
 
     def _play(self, holds: list[Hold]) -> list[Picture]:
         previous = self._now
@@ -326,26 +301,27 @@ def _count_what_happens(pictures: list[Picture]) -> Counter:
     return events
 
 
-def _in_words(route: dict) -> str:
-    stages = ", ".join(f"level {stage['level']} {stage['pace']} {stage['bombs']} bombs" for stage in route["stages"])
-    return f"{stages}, for {route['object']['name']}"
+def _sighting(clue: str, seen: list) -> dict:
+    """A clue stays unknown when Igor took the object as soon as it appeared."""
+    return {"type": "sighting", "sighting": {clue: seen[0] if seen else None}}
+
+
+def _in_words(step: dict) -> str:
+    return " ".join(str(step[part]) for part in ("kind", "number", "bombs") if part in step)
 
 
 def prove(number: int) -> bool | None:
-    """Tells if the object of the tool appears. Nothing when no calm route appears before level 7."""
+    """Tells if the object of the tool appears. Nothing when no route leads to an object before level 7."""
     files = game_files.prepare([], in_low_detail=True)
     time = TIME_OF_A_GAME + 1_234_567 * number
     with RealGame(files, watched=WATCHED_BY_THE_ROBOT, time_of_the_first_roll=time) as game, an_adviser() as adviser:
         beginning = game.play(game.beginning, [Hold("", FRAMES_BEFORE_THE_GAME)]).end
         arrival = game.call(beginning, f"{GAME}::goto", FIRST_LEVEL)
-        robot = Robot(game, adviser, arrival, random.Random(SEED + number))
-        robot.find_the_dice()
-        shown = robot.follow_the_advice()
-        if shown is None:
+        try:
+            return Robot(game, adviser, arrival, random.Random(SEED + number)).follow_the_advice()
+        except TheFireballIsComing:
+            print("  the robot cannot dodge the fireball")
             return None
-        expected = adviser.answer["expected"]
-        print(f"  the tool says {expected['effect']}, the game shows {shown}")
-        return shown == expected["effect"]
 
 
 if __name__ == "__main__":
