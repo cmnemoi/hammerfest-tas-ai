@@ -1,0 +1,56 @@
+# What rolls the dice
+
+The game has one generator of random numbers. Each event below makes it roll. We measured all of them in the real game played by Ruffle, at 40 frames per second, in levels 2 to 8.
+
+## Without details and without shaking
+
+| Event | Rolls |
+|---|---|
+| Entry in a level | 5, and 2 per enemy |
+| A letter falls, every 10 seconds | 3 |
+| The effect object, from the 8th to the 16th second | 1 or 5 per frame, about 640 in all |
+| The points object | 0 |
+| A white bomb explodes | 1 |
+| A blue bomb explodes, after the blue ray of level 6 | 0 |
+| A frozen enemy lands on a platform | 1 |
+| A frozen enemy kills another one | 1 |
+| An enemy dies at the bottom of the level | 50, even without shaking |
+| Igor stands still for 8 seconds | 1 |
+| Igor falls out of a level that is not clear | 1 |
+| The fireball arrives | 0 |
+| Igor dies while the fireball is there | 155 to 167 |
+| Igor walks or jumps | 0 |
+| A cherry or an orange | 0 |
+| An apple | at least 1 per frame |
+
+Once a level is clear, no letter falls any more. Only bombs roll the dice then.
+
+At 30 frames per second, an enemy that dies rolls 110 times instead of 50.
+
+## With the other options
+
+| Event | Rolls |
+|---|---|
+| A bomb explodes, with shaking | 55 |
+| A bomb explodes, with details | 20, and more if Igor or an enemy falls |
+
+## What an entry draws
+
+The rolls of an entry come in this order:
+
+1. The letter, among 50: C, R and A have 10 chances, Y has 6, S and T have 5, L has 4
+2. The place of the effect object
+3. The effect object
+4. The place of the points object
+5. The points object
+6. For each enemy, its direction, then its target
+
+An object of coefficient 1 has 2000 chances in the draw, 2 has 1000, 3 has 300, 4 has 100, 5 has 10 and 6 has 1. For an account with each quest done, one entry in 861 gives an effect of coefficient 5, and one in 15,068 gives an effect of coefficient 6.
+
+## Where a letter lands
+
+The first roll is a row among 25, the second a column among 20. The letter then goes down to the first platform, and comes back from the top if there is none.
+
+## The levels where we can count
+
+Only these levels have no other enemy than cherries and oranges: 2, 3, 4, 5, 6, 10, 14, 16, 64 and 75. Levels 14 and 75 also have teleporters, which we did not measure.
