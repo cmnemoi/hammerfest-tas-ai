@@ -22,7 +22,7 @@ It is a run that finishes, not a quick one: in the room 5, Igor waits for a whol
 |---|---|---|
 | 1, the cherry | 403 | He goes over the wall, freezes the cherry from below, and a second bomb pushes her into the void. He falls after her. |
 | 2, the strawberry | 1252 | He goes through the teleporters and the rays that throw him, and kills the strawberry. |
-| 3, the pineapple | 1512 | He freezes the pineapple, throws it up its column from below, then passes between two spears. |
+| 3, the pineapple | 1505 | He freezes the pineapple, throws it up its column from below, then passes between two spears. |
 | 4, the teleporters | 515 | He climbs a shaft whose floor is made of spears, and jumps into the teleporter at the top. |
 | 5, the last challenge | 7256 | He must survive a countdown in a rain of meteors, with spears on the whole floor. He climbs above the screen, where the ball of fire cannot reach him, and stays there for 7135 frames. Then he dives. |
 | 6, the free fall | 3523 | Nothing: he falls, and the game tells him that he has succeeded. |

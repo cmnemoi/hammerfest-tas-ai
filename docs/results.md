@@ -107,7 +107,7 @@ Igor leaves level 81 by the left. He then falls next to the umbrella of level 82
 
 ## The speedrun with objects
 
-The category is [any% no wrong warp, RNG](https://www.speedrun.com/hammerfest?h=any-noww-rng&x=wk61ryxd-ylqdwpmn.qznwmwkq). Igor may take the objects, so he goes from umbrella to umbrella: 14550 frames from the menu, or 6 minutes and 3.8 seconds.
+The category is [any% no wrong warp, RNG](https://www.speedrun.com/hammerfest?h=any-noww-rng&x=wk61ryxd-ylqdwpmn.qznwmwkq). Igor may take the objects, so he goes from umbrella to umbrella: 14549 frames from the menu, or 6 minutes and 3.7 seconds.
 
 He takes an umbrella after 320 frames in each of the levels 10, 13, 16, 19, 22, 25 and 28, then in the levels that end with 1, 4 and 7 up to 97. [Why there is always one](how-it-works.md#how-igor-always-finds-an-umbrella). He fights in the others:
 
@@ -121,7 +121,7 @@ He takes an umbrella after 320 frames in each of the levels 10, 13, 16, 19, 22, 
 | 80 | 251 |
 | 90 | 235 |
 | 100 | 560 |
-| 101 | 1832 |
+| 101 | 1831 |
 | 102 | 103 |
 | 103 | 172 |
 
@@ -183,6 +183,6 @@ Igor loses no life. [How the order is done](order-54.12.1G.8.md) tells the rest.
 
 | | Frames | Seconds |
 |---|---|---|
-| Last portal taken, from the menu | 19134 | 478.4 |
+| Last portal taken, from the menu | 19127 | 478.2 |
 
 Igor has no life to lose. [How the contrée is finished](cenotaphe-de-byakuren.md) tells the rest.
