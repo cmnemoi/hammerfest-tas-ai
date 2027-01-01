@@ -5,7 +5,7 @@ use crate::dice::Dice;
 use crate::game::{Game, Outcome};
 use crate::keys::Keys;
 
-const LONGEST_CHANGE: i32 = 12;
+pub const LONGEST_CHANGE: i32 = 12;
 
 /// Keeps every change that is not worse: one that brings nothing may open the way to a good one.
 pub fn improve(route: &Route, start: &Game, dice: &mut Dice, tries: usize) -> Route {
@@ -30,21 +30,32 @@ pub fn improve(route: &Route, start: &Game, dice: &mut Dice, tries: usize) -> Ro
     best
 }
 
-/// The game at regular frames of a route, so that a change is not played again from the entrance.
-struct Checkpoints<'level> {
-    games: Vec<Game<'level>>,
+/// What can be played again from any of its frames.
+pub trait Playable: Clone {
+    fn play(&mut self, keys: Keys);
 }
 
-impl<'level> Checkpoints<'level> {
+impl Playable for Game<'_> {
+    fn play(&mut self, keys: Keys) {
+        Game::play(self, keys);
+    }
+}
+
+/// The game at regular frames of a route, so that a change is not played again from the entrance.
+pub struct Checkpoints<Played> {
+    games: Vec<Played>,
+}
+
+impl<Played: Playable> Checkpoints<Played> {
     /// Each game takes memory, and closer ones would hardly save more frames.
     const FRAMES_BETWEEN_TWO: usize = 16;
 
-    fn of(start: &Game<'level>) -> Checkpoints<'level> {
+    pub fn of(start: &Played) -> Checkpoints<Played> {
         Checkpoints { games: vec![start.clone()] }
     }
 
     /// The closest game that does not come after this frame, and its own frame.
-    fn last_before(&mut self, frame: usize, keys: &[Keys]) -> (usize, &Game<'level>) {
+    pub fn last_before(&mut self, frame: usize, keys: &[Keys]) -> (usize, &Played) {
         let place = frame / Self::FRAMES_BETWEEN_TWO;
         for known in self.games.len()..=place {
             let mut game = self.games[known - 1].clone();
@@ -55,7 +66,7 @@ impl<'level> Checkpoints<'level> {
         (place * Self::FRAMES_BETWEEN_TWO, &self.games[place])
     }
 
-    fn forget_after(&mut self, frame: usize) {
+    pub fn forget_after(&mut self, frame: usize) {
         self.games.truncate(frame / Self::FRAMES_BETWEEN_TWO + 1);
     }
 }

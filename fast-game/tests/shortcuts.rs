@@ -1,0 +1,115 @@
+//! A shortcut makes a level shorter, and the rest of the run goes on as if nothing had changed.
+
+use fast_game::{
+    Entrance, Game, Goal, Keys, Level, Outcome, RecordedLevel, Shortcut, ShortcutEffort, find_shortcuts,
+    read_holds,
+};
+
+const ENTRANCE: &str = "level 10 options nightmare,boost,noeffect igor 200.0 -201.0 speed 0.0 0.0 facing 1.0 \
+    falling_from 380.0 shield 0.0 cycles 0.8 friction 0.8 dice 1662076203 letters 0 rolls 0 shake 0 0 0";
+const EFFORT: ShortcutEffort = ShortcutEffort { searches: 2, changes_in_a_search: 2000, seed: 0 };
+/// Igor waits on the floor, for nothing, before he walks to the hole. He then falls against the border.
+const SLOW: &str = "-*90 R*200";
+const FASTER: &str = "-*60 R*200";
+
+#[test]
+fn a_shortcut_leads_to_the_same_place_with_the_same_dice() {
+    let level = a_floor_with_a_hole_on_the_right();
+    let (slow, next) = two_levels(&level, SLOW);
+
+    let shortcuts = find_shortcuts(vec![Some(slow.clone()), Some(next)], Goal::LeaveTheLastLevel, EFFORT);
+
+    let of_the_first_level = shortcuts.iter().find(|shortcut| shortcut.place == 0).unwrap();
+    assert_eq!(of_the_first_level.frames_saved, slow.keys.len() - of_the_first_level.route.frames());
+    assert!(of_the_first_level.frames_saved > 0);
+    let usual = leave(&level, slow.entrance, &slow.keys).inheritance();
+    let quicker = leave(&level, slow.entrance, &of_the_first_level.route.keys).inheritance();
+    assert_eq!(quicker.dice, usual.dice);
+}
+
+#[test]
+fn a_run_ends_in_any_way() {
+    let level = a_floor_with_a_hole_on_the_right();
+    let entrance = ENTRANCE.parse().unwrap();
+    let only_level = RecordedLevel { level: &level, entrance, keys: until_the_exit(&level, entrance, SLOW) };
+    let faster = until_the_exit(&level, entrance, FASTER).len();
+
+    let shortcuts = find_shortcuts(vec![Some(only_level)], Goal::LeaveTheLastLevel, EFFORT);
+
+    assert!(shortcuts[0].route.frames() < faster);
+}
+
+#[test]
+fn a_level_that_the_fast_game_does_not_know_keeps_its_keys() {
+    let level = a_floor_with_a_hole_on_the_right();
+    let (slow, _) = two_levels(&level, SLOW);
+
+    let shortcuts = find_shortcuts(vec![None, Some(slow), None], Goal::LeaveTheLastLevel, EFFORT);
+
+    assert!(shortcuts.iter().all(|shortcut| shortcut.place == 1));
+}
+
+#[test]
+fn a_level_that_the_fast_game_plays_otherwise_keeps_its_keys() {
+    let level = a_floor_with_a_hole_on_the_right();
+    let entrance = ENTRANCE.parse().unwrap();
+    let never_left = RecordedLevel { level: &level, entrance, keys: read_holds("-*300").unwrap() };
+
+    assert_eq!(find_shortcuts(vec![Some(never_left)], Goal::LeaveTheLastLevel, EFFORT), []);
+}
+
+#[test]
+fn the_same_effort_finds_the_same_shortcuts() {
+    let level = a_floor_with_a_hole_on_the_right();
+    let find = || -> Vec<Shortcut> {
+        let (slow, next) = two_levels(&level, SLOW);
+        find_shortcuts(vec![Some(slow), Some(next)], Goal::LeaveTheLastLevel, EFFORT)
+    };
+
+    assert_eq!(find(), find());
+}
+
+fn a_floor_with_a_hole_on_the_right() -> Level {
+    let column_with_floor = format!("{}1{}", "0".repeat(5), "0".repeat(19));
+    let columns = [column_with_floor.repeat(15), "0".repeat(5 * 25)].concat();
+    Level::parse(&format!("<plateformes>{columns}</plateformes>")).unwrap()
+}
+
+/// Igor plays the same level twice.
+fn two_levels<'level>(level: &'level Level, keys: &str) -> (RecordedLevel<'level>, RecordedLevel<'level>) {
+    let entrance: Entrance = ENTRANCE.parse().unwrap();
+    let first = RecordedLevel { level, entrance, keys: until_the_exit(level, entrance, keys) };
+    let left = leave(level, entrance, &first.keys).inheritance();
+    let mut next_entrance = entrance;
+    next_entrance.position.x = left.x;
+    next_entrance.dice = left.dice;
+    next_entrance.facing = left.facing;
+    next_entrance.falling_from = left.falling_from;
+    let next = RecordedLevel {
+        level,
+        entrance: next_entrance,
+        keys: until_the_exit(level, next_entrance, "-*60 L*40 R*200"),
+    };
+    (first, next)
+}
+
+fn until_the_exit(level: &Level, entrance: Entrance, holds: &str) -> Vec<Keys> {
+    let mut keys = read_holds(holds).unwrap();
+    let mut game = Game::start(level, entrance);
+    let frames = keys.iter().take_while(|&&keys| {
+        game.play(keys);
+        game.outcome() == Outcome::Playing
+    });
+    let frames = frames.count() + 1;
+    keys.truncate(frames);
+    keys
+}
+
+fn leave<'level>(level: &'level Level, entrance: Entrance, keys: &[Keys]) -> Game<'level> {
+    let mut game = Game::start(level, entrance);
+    for &keys in keys {
+        game.play(keys);
+    }
+    assert_eq!(game.outcome(), Outcome::Left);
+    game
+}
