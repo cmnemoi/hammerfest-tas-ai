@@ -1,3 +1,4 @@
+use crate::body::stop_if_slow;
 use crate::enemy::Enemy;
 use crate::enemy::ball_game::{self, Target};
 use crate::geometry::{CELL_SIZE, COLUMNS, Cell, Position, ROWS, Size, Velocity};
@@ -143,6 +144,8 @@ impl Shot {
             ShotKind::Pip | ShotKind::Zest | ShotKind::Fire => self.is_gone = !entered.is_on_the_screen(),
             ShotKind::Ball(_) => self.bounce_on_the_borders(),
         }
+        self.velocity.x = stop_if_slow(self.velocity.x);
+        self.velocity.y = stop_if_slow(self.velocity.y);
     }
 
     fn is_a_lost_ball(&self) -> bool {

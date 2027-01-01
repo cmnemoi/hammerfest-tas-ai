@@ -403,6 +403,6 @@ impl Body {
     }
 }
 
-fn stop_if_slow(speed: f64) -> f64 {
+pub fn stop_if_slow(speed: f64) -> f64 {
     if speed.abs() <= SLOWEST_SPEED { 0.0 } else { speed }
 }

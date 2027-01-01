@@ -11,6 +11,7 @@ mod ball_of_fire;
 mod bat;
 mod body;
 mod bomb;
+mod bomb_pictures;
 mod clock;
 mod combos;
 mod crowd;
