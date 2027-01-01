@@ -46,6 +46,28 @@ impl Teleporter {
         }
     }
 
+    pub fn let_out_in_the_middle(self) -> Exit {
+        Exit { teleporter: self, place: self.middle() }
+    }
+
+    /// As far from its middle as one came in, when the script joins it to the entrance.
+    pub fn let_out_whoever_enters(self, entrance: Teleporter, cell: Cell) -> Exit {
+        let came_in = cell.standing_position();
+        let (from, to) = (entrance.center(), self.center());
+        let place = if self.is_vertical() {
+            Position { x: to.x, y: to.y + came_in.y - from.y }
+        } else {
+            Position { x: to.x + came_in.x - from.x, y: to.y }
+        };
+        Exit { teleporter: self, place: place.lowered(-HEIGHT_ABOVE_THE_GROUND) }
+    }
+
+    /// Half a cell too far to the right when it lies flat: this is how the game computes it.
+    fn center(self) -> Position {
+        let middle = self.middle().lowered(HEIGHT_ABOVE_THE_GROUND);
+        if self.is_vertical() { middle } else { middle.shifted(CELL_SIZE / 2.0) }
+    }
+
     fn middle(self) -> Position {
         let first = self.first.standing_position().lowered(-HEIGHT_ABOVE_THE_GROUND);
         let cells = f64::from(self.last.column - self.first.column + self.last.row - self.first.row + 1);
@@ -126,15 +148,14 @@ pub fn possible_exits(entrance: Teleporter, cell: Cell, teleporters: &[Teleporte
         teleporter,
         place: entrance.leads(cell, teleporter).standing_position().lowered(-HEIGHT_ABOVE_THE_GROUND),
     };
-    let in_the_middle = |teleporter: Teleporter| Exit { teleporter, place: teleporter.middle() };
     let alike: Vec<Teleporter> = others().filter(|&other| entrance.has_the_shape_of(other)).collect();
     if let Some(&facing) = alike.iter().find(|&&other| entrance.faces(other)) {
         return vec![as_far_from_the_end(facing)];
     }
     match alike[..] {
-        [] => others().map(in_the_middle).collect(),
+        [] => others().map(Teleporter::let_out_in_the_middle).collect(),
         [only] => vec![as_far_from_the_end(only)],
-        _ => alike.into_iter().map(in_the_middle).collect(),
+        _ => alike.into_iter().map(Teleporter::let_out_in_the_middle).collect(),
     }
 }
 

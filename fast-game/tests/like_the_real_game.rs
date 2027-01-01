@@ -474,6 +474,27 @@ fn a_saw_first_meets_whoever_arrived_first_in_its_cell() {
     replay_of("a_saw_meeting_a_bomb_then_igor").is_exactly_like_the_real_game();
 }
 
+/// In the contrée « Le Cénotaphe de Byakuren », as the three next ones.
+#[test]
+fn a_cherry_dies_of_the_bombs_that_igor_throws_up_to_her() {
+    replay_of("the_room_of_the_cherry").is_exactly_like_the_real_game();
+}
+
+#[test]
+fn igor_goes_through_bumpers_and_teleporters_that_the_script_joins() {
+    replay_of("the_room_of_the_strawberry").is_exactly_like_the_real_game();
+}
+
+#[test]
+fn six_bombs_lift_a_frozen_pineapple_then_igor() {
+    replay_of("the_room_of_the_pineapple").is_exactly_like_the_real_game();
+}
+
+#[test]
+fn igor_climbs_an_empty_shaft_with_bombs_only() {
+    replay_of("the_room_of_the_teleporters").is_exactly_like_the_real_game();
+}
+
 #[test]
 #[ignore = "needs the recordings made by tas/record_scenes.py in build/recordings"]
 fn random_games_are_all_the_same() {

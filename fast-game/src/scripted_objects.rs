@@ -10,6 +10,12 @@ pub struct ScriptedObjects {
     given: usize,
 }
 
+impl ScriptedObjects {
+    pub fn age_of_the_level(&self) -> f64 {
+        self.age_of_the_level
+    }
+}
+
 pub fn update(stage: &mut Stage) {
     stage.scripted_objects.age_of_the_level += stage.clock.cycles_per_frame();
     let ScriptedObjects { age_of_the_level, given } = stage.scripted_objects;

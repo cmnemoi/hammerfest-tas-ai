@@ -1,8 +1,10 @@
 //! Comes from under the screen once the game has lost its patience, goes through everything after Igor, kills him
 //! and sets off the bombs.
 
-use crate::geometry::{Position, Size};
-use crate::stage::Stage;
+use crate::bomb::{self, Bomb};
+use crate::geometry::{Cell, Position, Size};
+use crate::igor::Igor;
+use crate::stage::{Birth, Stage};
 
 const SPEED: f64 = 2.5;
 const EXTRA_SPEED_PER_ANGER: f64 = 0.05;
@@ -13,8 +15,20 @@ const CYCLES_BETWEEN_ANGERS: f64 = 128.0;
 /// Nobody feels it before.
 const CYCLES_TO_LIGHT_UP: f64 = 85.0;
 const WHOLE_TURN: f64 = 360.0;
-/// Its picture turns with it: this is the largest one seen in the real game.
-const LARGEST_SIZE: Size = Size { width: 56.0, height: 56.0 };
+/// Its picture is a rectangle that turns with it. This is its length and its width in each picture of its
+/// animation, measured in the real game. Each one lasts two frames.
+const PICTURES: [(f64, f64); 9] = [
+    (48.89, 25.69),
+    (40.29, 26.32),
+    (42.21, 26.11),
+    (45.68, 25.3),
+    (44.45, 26.29),
+    (44.41, 26.15),
+    (44.87, 26.04),
+    (46.09, 26.08),
+    (44.13, 25.52),
+];
+const FRAMES_PER_PICTURE: usize = 2;
 
 #[derive(Clone, Copy, Debug)]
 pub struct BallOfFire {
@@ -25,17 +39,23 @@ pub struct BallOfFire {
     anger: u32,
     cycles_since_the_last_anger: f64,
     cycles_before_it_burns: f64,
+    age_in_frames: usize,
+    pub birth: Birth,
 }
 
 impl BallOfFire {
-    pub const RISING: BallOfFire = BallOfFire {
-        position: Position { x: 210.0, y: 529.0 },
-        angle: 270.0,
-        turn: TURN * TURN_FACTOR_PER_ANGER,
-        anger: 0,
-        cycles_since_the_last_anger: 0.0,
-        cycles_before_it_burns: CYCLES_TO_LIGHT_UP,
-    };
+    pub fn rising(birth: Birth) -> BallOfFire {
+        BallOfFire {
+            position: Position { x: 210.0, y: 529.0 },
+            angle: 270.0,
+            turn: TURN * TURN_FACTOR_PER_ANGER,
+            anger: 0,
+            cycles_since_the_last_anger: 0.0,
+            cycles_before_it_burns: CYCLES_TO_LIGHT_UP,
+            age_in_frames: 0,
+            birth,
+        }
+    }
 
     pub fn position(&self) -> Position {
         self.position
@@ -63,22 +83,57 @@ impl BallOfFire {
         self.angle = (self.angle + difference.clamp(-most, most)).rem_euclid(WHOLE_TURN);
     }
 
-    fn may_touch_something(&self, stage: &Stage) -> bool {
-        let burns = self.cycles_before_it_burns <= 0.0;
-        let is_near_igor = stage.igor.overlaps(self.position, LARGEST_SIZE);
-        let is_near_a_bomb =
-            stage.bombs.iter().any(|bomb| bomb.may_be_touched_by(self.position, LARGEST_SIZE));
-        burns && (is_near_igor || is_near_a_bomb)
+    fn size(&self) -> Size {
+        let (length, width) = PICTURES[self.age_in_frames / FRAMES_PER_PICTURE % PICTURES.len()];
+        let (sine, cosine) = self.angle.to_radians().sin_cos();
+        let (sine, cosine) = (sine.abs(), cosine.abs());
+        Size { width: length * cosine + width * sine, height: length * sine + width * cosine }
+    }
+
+    fn burns(&self) -> bool {
+        self.cycles_before_it_burns <= 0.0
+    }
+
+    fn occupies(&self, cell: Cell) -> bool {
+        let center = self.position.cell();
+        cell.is_on_the_screen()
+            && [center, center.left(), center.right(), center.above(), center.below()].contains(&cell)
     }
 }
 
-/// Exactly when it touches something is not known: it depends on its picture.
 pub fn update(stage: &mut Stage) {
     let Some(mut ball) = stage.ball_of_fire else { return };
+    let size = ball.size();
+    let left = ball.position.cell();
     let difficulty = stage.options.difficulty(stage.lives);
     ball.hunt(stage.igor.body.position, stage.clock.cycles_per_frame(), difficulty);
-    stage.breaks_an_unknown_rule |= ball.may_touch_something(stage);
+    let entered = ball.position.cell();
+    if ball.burns() && entered != left && entered.is_on_the_screen() {
+        if stage.igor.occupies(entered) && stage.igor.overlaps(ball.position, size) {
+            stage.igor.die_in_spite_of_his_shield();
+        }
+        bomb::set_off(stage, |bomb| bomb.is_touched_by_fire(entered, ball.position, size));
+    }
+    ball.age_in_frames += 1;
     stage.ball_of_fire = Some(ball);
+}
+
+/// Things touch each other when one of them enters a cell that the other occupies.
+pub fn meet_igor(igor: &mut Igor, stage: &Stage) {
+    let cell = igor.body.position.cell();
+    let touches =
+        |ball: BallOfFire| ball.burns() && ball.occupies(cell) && igor.overlaps(ball.position, ball.size());
+    if stage.ball_of_fire.is_some_and(touches) {
+        igor.die_in_spite_of_his_shield();
+    }
+}
+
+/// Tells whether a bomb that has just entered a cell explodes.
+pub fn sets_off(bomb: &Bomb, stage: &Stage) -> bool {
+    let cell = bomb.position().cell();
+    stage.ball_of_fire.is_some_and(|ball| {
+        ball.burns() && ball.occupies(cell) && bomb.is_touched_by_fire(cell, ball.position, ball.size())
+    })
 }
 
 #[cfg(test)]
@@ -90,7 +145,7 @@ mod tests {
     const DIFFICULTY: f64 = 1.45;
 
     fn ball_after(frames: usize) -> BallOfFire {
-        let mut ball = BallOfFire::RISING;
+        let mut ball = BallOfFire::rising(Birth::AT_THE_START);
         for _ in 0..frames {
             ball.hunt(IGOR, CYCLES, DIFFICULTY);
         }

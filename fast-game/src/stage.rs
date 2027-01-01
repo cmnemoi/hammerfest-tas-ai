@@ -1,4 +1,4 @@
-use crate::ball_of_fire::BallOfFire;
+use crate::ball_of_fire::{self, BallOfFire};
 use crate::bat::{self, Bat, fireball};
 use crate::bomb::{self, Bomb};
 use crate::clock::Clock;
@@ -55,6 +55,7 @@ pub struct Stage<'level> {
     pub lives: u32,
     pub clock: Clock,
     pub dice: Dice,
+    pub rolls_of_the_contree: usize,
     pub last_birth: Birth,
     pub last_arrival: Arrival,
     pub hurry_ups: HurryUps,
@@ -101,6 +102,7 @@ enum Turn {
     Shot,
     SpecialObject,
     Fire,
+    BallOfFire,
 }
 
 impl<'level> Stage<'level> {
@@ -127,7 +129,7 @@ impl<'level> Stage<'level> {
         bat::update(self);
         tuberculoz::update(self);
         trophies::count_the_dead(self);
-        let mut has_the_fire_burnt = false;
+        let (mut has_the_fire_burnt, mut has_the_ball_of_fire_flown) = (false, false);
         let (mut next_enemy, mut next_bomb, mut next_shot, mut next_object) = (0, 0, 0, 0);
         loop {
             let mut eldest: Option<(Birth, Turn)> = None;
@@ -144,6 +146,9 @@ impl<'level> Stage<'level> {
             consider(self.special_objects.get(next_object).map(|object| object.birth), Turn::SpecialObject);
             if !has_the_fire_burnt {
                 consider(fireball::birth(self), Turn::Fire);
+            }
+            if !has_the_ball_of_fire_flown {
+                consider(self.ball_of_fire.map(|ball| ball.birth), Turn::BallOfFire);
             }
             let Some((_, turn)) = eldest else { break };
             match turn {
@@ -169,6 +174,10 @@ impl<'level> Stage<'level> {
                     fireball::update(self);
                     has_the_fire_burnt = true;
                     continue;
+                }
+                Turn::BallOfFire => {
+                    ball_of_fire::update(self);
+                    has_the_ball_of_fire_flown = true;
                 }
             }
             trophies::count_the_dead(self);

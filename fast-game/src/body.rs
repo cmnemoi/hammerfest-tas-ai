@@ -1,6 +1,6 @@
 use crate::clock::Friction;
 use crate::geometry::{Cell, Position, Velocity};
-use crate::level::{Teleporter, Tile};
+use crate::level::{Level, Ray, Teleporter, Tile};
 use crate::stage::{Arrival, Stage};
 
 const RISING_GRAVITY: f64 = 1.0;
@@ -11,6 +11,9 @@ const FASTEST_BLAST: f64 = -10.0;
 const LONGEST_STRIDE: f64 = 20.0;
 const LEFT_BORDER: f64 = 10.0;
 const RIGHT_BORDER: f64 = 390.0;
+const FASTEST_BEFORE_A_BUMPER: f64 = 20.0;
+const BUMP_DOWN: f64 = 5.0;
+const BUMP_ACROSS: f64 = 7.0;
 pub const BOTTOM_OF_THE_SCREEN: f64 = 550.0;
 
 /// What moves in a level, whoever it is.
@@ -45,6 +48,7 @@ pub struct Body {
     pub ends_its_travel: bool,
     /// The teleporter that the body has just come out of: it must leave it before entering again.
     pub last_teleporter: Option<Teleporter>,
+    pub has_gone_through_a_bumper: bool,
     pub fall_start: Option<f64>,
 }
 
@@ -209,6 +213,7 @@ impl Body {
             bumps_into_platform_sides: false,
             ends_its_travel: false,
             last_teleporter: None,
+            has_gone_through_a_bumper: false,
             fall_start: None,
         }
     }
@@ -240,6 +245,24 @@ impl Body {
         self.position = exit.place;
         self.last_teleporter = Some(exit.teleporter);
         self.ends_its_travel = true;
+        true
+    }
+
+    /// A bumper lying flat throws up or down, and a standing one throws aside. Tells whether the
+    /// body is in one.
+    pub fn go_through_bumpers(&mut self, level: &Level) -> bool {
+        let is_bumper = |cell: Cell| level.tile_at(cell) == Tile::Ray(Ray::Bumper);
+        let cell = self.position.cell();
+        if !is_bumper(cell) {
+            return false;
+        }
+        self.has_gone_through_a_bumper = true;
+        let lies_flat = is_bumper(cell.left()) || is_bumper(cell.right());
+        if lies_flat && self.velocity.y.abs() < FASTEST_BEFORE_A_BUMPER {
+            self.velocity = Velocity { x: 0.0, y: self.velocity.y * BUMP_DOWN };
+        } else if !lies_flat && self.velocity.x.abs() < FASTEST_BEFORE_A_BUMPER {
+            self.velocity = Velocity { x: self.velocity.x * BUMP_ACROSS, y: 0.0 };
+        }
         true
     }
 

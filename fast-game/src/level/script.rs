@@ -1,5 +1,6 @@
 //! Reads what happens in a level besides the usual rules: triggers, with their effects inside.
 
+mod calls;
 mod element;
 
 use super::{EnemyKind, EnemySpawn, LevelError, Ray, Tile};
@@ -7,6 +8,7 @@ use crate::bomb::BombKind;
 use crate::geometry::Cell;
 use crate::portal::{FloatingPortal, Opening};
 use crate::special_object::ObjectKind;
+use calls::Call;
 use element::Element;
 
 /// How close to a portal Igor goes through it.
@@ -17,6 +19,11 @@ const HIDE_THE_WAY_OUT: f64 = 2.0;
 const FREE_THE_FRUITS: f64 = 3.0;
 const TAKE_THE_ELEVATOR: f64 = 4.0;
 const OPEN_THE_DOOR_OF_THE_BOSS: f64 = 5.0;
+
+const LOSE_PATIENCE: f64 = 12.0;
+
+/// What changes how Igor moves, in the contrées. Their other own effects are only there to be seen.
+const UNWRITTEN_RULES: [&str; 2] = ["invertControls", "freefall"];
 
 const CARROT: f64 = 102.0;
 /// They turn the picture from left to right, or upside down.
@@ -44,6 +51,10 @@ pub struct Script {
     pub elevator: Option<(Cell, f64)>,
     /// A bomb frees the fruits from there.
     pub prison: Option<Cell>,
+    /// When the game loses its patience at once, whatever the time that Igor has taken.
+    pub cycles_before_the_ball_of_fire: Option<f64>,
+    /// From a teleporter to another one, each given by one of its cells.
+    pub links: Vec<(Cell, Cell)>,
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -89,6 +100,23 @@ impl Script {
             script.follow(&trigger, Moment::Start)?;
         }
         script.objects.sort_by(|one, other| one.cycles_before.total_cmp(&other.cycles_before));
+        Ok(script)
+    }
+
+    /// What these levels do besides is ignored: only the contrées that use it have been compared with the real game.
+    pub fn read_from_the_recent_editor(text: &str) -> Result<Script, LevelError> {
+        let triggers = calls::read_all(text);
+        if let Some(rule) = UNWRITTEN_RULES.into_iter().find(|rule| calls::contain(&triggers, rule)) {
+            return Err(LevelError::NotSupported(format!("script {rule}")));
+        }
+        let mut script = Script::default();
+        for trigger in triggers.iter().filter(|trigger| trigger.name == "timer") {
+            let cycles_before = trigger.number("t")?;
+            if trigger.inside.iter().any(loses_patience) {
+                script.cycles_before_the_ball_of_fire = Some(cycles_before);
+            }
+            script.links.extend(read_links(&trigger.inside)?);
+        }
         Ok(script)
     }
 
@@ -155,6 +183,23 @@ impl Script {
             Moment::End => &mut self.changes_at_the_end,
         }
     }
+}
+
+fn loses_patience(call: &Call) -> bool {
+    call.name == "ctrigger" && call.number("id") == Ok(LOSE_PATIENCE)
+}
+
+/// `addLink(x=5, y=3, id="HH", to="HB")`
+fn read_links(calls: &[Call]) -> Result<Vec<(Cell, Cell)>, LevelError> {
+    let ends: Vec<&Call> = calls.iter().filter(|call| call.name == "addLink").collect();
+    let mut links = Vec::new();
+    for entrance in &ends {
+        let name = entrance.text("to")?;
+        for exit in ends.iter().filter(|exit| exit.text("id") == Ok(name)) {
+            links.push((entrance.cell()?, exit.cell()?));
+        }
+    }
+    Ok(links)
 }
 
 fn moves_platforms(element: &Element) -> bool {

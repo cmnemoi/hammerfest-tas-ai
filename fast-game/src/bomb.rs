@@ -1,3 +1,4 @@
+use crate::ball_of_fire;
 use crate::bat::fireball;
 use crate::body::{Body, Traveller, advance};
 use crate::dice::Dice;
@@ -11,6 +12,7 @@ use crate::{elevator, tuberculoz};
 
 pub const BLAST_RADIUS: f64 = 60.0;
 const BOUNCE: f64 = 0.5;
+const BOUNCE_ON_WALLS_AFTER_A_BUMPER: f64 = 0.7;
 const LOWEST_BOUNCE: f64 = 2.0;
 const FUSE_AFTER_A_SAW: f64 = 19.2;
 const KICK: Velocity = Velocity { x: 3.5, y: -7.4 };
@@ -62,7 +64,6 @@ const AGE_OF_A_GROWN_BLACK_BOMB: f64 = 16.0;
 /// Of the other bombs of Igor, whatever they do.
 const SMALLEST_COLOURED_SIZE: Size = Size { width: 19.0, height: 21.0 };
 const LARGEST_COLOURED_SIZE: Size = Size { width: 66.0, height: 55.0 };
-const LARGEST_SIZE: Size = Size { width: 28.9, height: 42.2 };
 const MOST_CYCLES_IN_A_FRAME: f64 = 1.0;
 const SIZE_OF_A_GREEN_BOMB: Size = Size { width: 22.1, height: 21.0 };
 
@@ -179,6 +180,8 @@ pub struct Bomb {
     pub body: Body,
     fuse_left: f64,
     blast_left: f64,
+    /// Fire does not put the fuse out: once it has burnt out, the bomb explodes again.
+    cycles_before_it_explodes_again: Option<f64>,
     bounces: bool,
     /// Igor kicks a flying bomb only once.
     can_be_kicked_in_the_air: bool,
@@ -247,6 +250,7 @@ impl Bomb {
             body,
             fuse_left: explosive.fuse(),
             blast_left: explosive.cycles_of_the_blast(),
+            cycles_before_it_explodes_again: None,
             bounces: false,
             can_be_kicked_in_the_air: true,
             bounce_to_come: None,
@@ -338,6 +342,7 @@ impl Bomb {
         if self.is_exploding() {
             self.blast_left -= cycles;
             self.is_gone = self.blast_left <= 0.0;
+            self.explode_again_once_the_fuse_has_burnt_out(stage);
             return;
         }
         if let Some(velocity) = self.bounce_to_come.take() {
@@ -354,6 +359,21 @@ impl Bomb {
         self.body.stay_inside_the_borders();
         self.lean_while_it_flies();
         self.watch_for_igor(stage);
+    }
+
+    pub fn be_set_off_by_fire(&mut self, stage: &mut Stage) {
+        self.cycles_before_it_explodes_again = Some(self.fuse_left);
+        self.explode(stage);
+        self.blast_left += stage.clock.cycles_per_frame();
+    }
+
+    fn explode_again_once_the_fuse_has_burnt_out(&mut self, stage: &mut Stage) {
+        let Some(cycles) = &mut self.cycles_before_it_explodes_again else { return };
+        *cycles -= stage.clock.cycles_per_frame();
+        if *cycles <= 0.0 {
+            self.cycles_before_it_explodes_again = None;
+            self.explode(stage);
+        }
     }
 
     fn watch_for_igor(&mut self, stage: &Stage) {
@@ -542,10 +562,6 @@ impl Bomb {
         self.is_gone = true;
     }
 
-    pub fn may_be_touched_by(&self, fire: Position, size: Size) -> bool {
-        !self.is_exploding() && self.body.position.overlaps(LARGEST_SIZE, fire, size)
-    }
-
     pub fn is_touched_by_fire(&self, cell: Cell, fire: Position, size: Size) -> bool {
         let is_burning = !self.is_exploding() && !self.is_gone;
         is_burning && self.occupies(cell) && self.body.position.overlaps(self.size(), fire, size)
@@ -589,6 +605,11 @@ impl Traveller for Bomb {
         }
     }
 
+    fn hit_a_wall(&mut self, _stage: &mut Stage) {
+        let bounce = if self.body.has_gone_through_a_bumper { BOUNCE_ON_WALLS_AFTER_A_BUMPER } else { 0.0 };
+        self.body.velocity.x *= -bounce;
+    }
+
     fn enter_a_cell(&mut self, stage: &mut Stage) {
         let cell = self.body.position.cell();
         let touches = |enemy: &Enemy| enemy.occupies(cell) && self.touches(enemy);
@@ -599,7 +620,11 @@ impl Traveller for Bomb {
         if fireball::puts_out(self, stage) {
             self.go_out();
         }
+        if ball_of_fire::sets_off(self, stage) {
+            self.be_set_off_by_fire(stage);
+        }
         self.body.go_through_teleporters(stage);
+        self.body.go_through_bumpers(stage.level);
     }
 }
 
@@ -638,6 +663,16 @@ pub fn update(index: usize, stage: &mut Stage) {
     if !bomb.is_gone {
         bomb.update(stage);
         stage.bombs[index] = bomb;
+    }
+}
+
+pub fn set_off(stage: &mut Stage, is_touched: impl Fn(&Bomb) -> bool) {
+    for index in 0..stage.bombs.len() {
+        let mut bomb = stage.bombs[index];
+        if is_touched(&bomb) {
+            bomb.be_set_off_by_fire(stage);
+            stage.bombs[index] = bomb;
+        }
     }
 }
 

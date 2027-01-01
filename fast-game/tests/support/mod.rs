@@ -13,6 +13,7 @@ use std::path::PathBuf;
 /// The game keeps 15 digits, and the recordings 9 decimals.
 const TOLERANCE: f64 = 1e-6;
 const GAMES: &str = "../hammerfest-tas/games";
+const CENOTAPH: &str = "../games/cenotaphe/src/levels/deepnight/Dimension 10 - Le Cénotaphe de Byakuren";
 const LONGEST_FALL_IN_FRAMES: usize = 200;
 
 /// A scene of the real game, played again by the fast game with the same keys.
@@ -38,16 +39,26 @@ pub fn replay_of(name: &str) -> Replay {
     Replay { real, frames, outcome: game.outcome(), levels_skipped: game.levels_skipped() }
 }
 
-/// The levels of the official game have a number, and the orders have a name like `15.11.1`.
+/// The levels of the official game have a number, the orders have a name like `15.11.1`, and the rooms of the
+/// cenotaph are `cenotaphe-1` to `cenotaphe-5`.
 fn level(name: &str) -> Level {
     let path = PathBuf::from(match name.parse::<u32>() {
         Ok(number) => format!("{GAMES}/hammerfest-deluxe/src/levels/adventure/level{number:03}.lvl"),
         Err(_) if name == "97.0" => format!(
             "{GAMES}/hammerfest-deluxe/src/levels/deepnight/Dimension 97 - Caverne de la nausee/level125.lvl"
         ),
+        Err(_) if name.starts_with("cenotaphe-") => {
+            room_of_the_cenotaph(name.trim_start_matches("cenotaphe-"))
+        }
         Err(_) => format!("{GAMES}/derniers-ordres/src/levels/deepnight/{name}/01.lvl"),
     });
     Level::load(&path).unwrap_or_else(|error| panic!("{error}: run git submodule update --init --recursive"))
+}
+
+fn room_of_the_cenotaph(number: &str) -> String {
+    let rooms = std::fs::read_dir(CENOTAPH).unwrap_or_else(|error| panic!("{CENOTAPH}: {error}"));
+    let paths = rooms.map(|room| room.unwrap().path().display().to_string());
+    paths.into_iter().find(|path| path.contains(&format!("/0{number} - "))).expect("no such room")
 }
 
 fn look_at(game: &Game) -> Frame {
@@ -224,6 +235,8 @@ fn some_entrance() -> Entrance {
         rolls_for_the_items: 0,
         shaking: Shaking { left: 0.0, power: 0.0, total: 0.0 },
         bombs: BombKind::Classic,
+        most_bombs: 2,
+        rolls_of_the_contree: 0,
         locked_keys: LockedKeys { bomb: false, down: false },
         cycles_before_igor_recovers: 0.0,
         way_out: WayOut::Bottom,

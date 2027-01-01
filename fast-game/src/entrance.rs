@@ -3,6 +3,7 @@ use std::{fmt, str::FromStr};
 use crate::bat;
 use crate::bomb::BombKind;
 use crate::geometry::{Position, Velocity};
+use crate::igor::MOST_BOMBS_AT_FIRST;
 use crate::keys::Direction;
 use crate::options::{Options, RefusedOptions};
 use crate::portal::WayOut;
@@ -33,6 +34,10 @@ pub struct Entrance {
     pub rolls_for_the_items: usize,
     pub shaking: Shaking,
     pub bombs: BombKind,
+    /// How many bombs Igor can have at the same time.
+    pub most_bombs: usize,
+    /// The programs that a contrée adds to the game may roll dice at each frame.
+    pub rolls_of_the_contree: usize,
     pub locked_keys: LockedKeys,
     /// How long Igor does not obey yet: a portal knocks him.
     pub cycles_before_igor_recovers: f64,
@@ -81,6 +86,8 @@ impl FromStr for Entrance {
             rolls_for_the_items: rolls as usize,
             shaking: Shaking { left, power, total },
             bombs: read_bombs(text)?,
+            most_bombs: read_most_bombs(text)?,
+            rolls_of_the_contree: read_rolls_of_the_contree(text)?,
             locked_keys: read_locked_keys(text),
             cycles_before_igor_recovers: numbers_after("knocked", text).map_or(0.0, |[cycles]| cycles),
             way_out: read_way_out(text)?,
@@ -94,6 +101,17 @@ impl FromStr for Entrance {
 fn read_lives(text: &str) -> Result<u32, UnreadableEntrance> {
     let Ok([lives]) = words_after("lives", text) else { return Ok(LIVES_OF_THE_OFFICIAL_GAME) };
     lives.parse().map_err(|_| UnreadableEntrance::Unreadable("lives"))
+}
+
+/// Igor has two bombs unless the entrance says otherwise: an object may have given him more of them.
+fn read_most_bombs(text: &str) -> Result<usize, UnreadableEntrance> {
+    let Ok([most]) = words_after("bombs_at_once", text) else { return Ok(MOST_BOMBS_AT_FIRST) };
+    most.parse().map_err(|_| UnreadableEntrance::Unreadable("bombs_at_once"))
+}
+
+fn read_rolls_of_the_contree(text: &str) -> Result<usize, UnreadableEntrance> {
+    let Ok([rolls]) = words_after("rolls_at_each_frame", text) else { return Ok(0) };
+    rolls.parse().map_err(|_| UnreadableEntrance::Unreadable("rolls_at_each_frame"))
 }
 
 /// Igor has classic bombs unless the entrance says otherwise.

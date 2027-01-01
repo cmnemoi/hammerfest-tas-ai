@@ -1,4 +1,4 @@
-use fast_game::{BombKind, Cell, EnemyKind, EnemySpawn, Level, LevelError, Ray, Tile};
+use fast_game::{BombKind, Cell, EnemyKind, EnemySpawn, Level, LevelError, Position, Ray, Tile};
 use std::path::Path;
 
 const LEVELS: &str = "../hammerfest-tas/games/hammerfest-deluxe/src/levels/adventure";
@@ -224,4 +224,59 @@ fn a_level_without_enemies_has_an_ambush_to_set_off() {
 
     assert!(ambush_left(86, Cell { column: 18, row: 19 }));
     assert!(!ambush_left(86, Cell { column: 7, row: 11 }));
+}
+
+/// Of the contrée « Le Cénotaphe de Byakuren », whose levels are written for a more recent editor.
+fn load_level_of_the_cenotaph(name: &str) -> Result<Level, LevelError> {
+    Level::load(
+        &Path::new("../games/cenotaphe/src/levels/deepnight")
+            .join(format!("Dimension 10 - Le Cénotaphe de Byakuren/{name}.lvl")),
+    )
+}
+
+fn level_of_the_cenotaph(name: &str) -> Level {
+    load_level_of_the_cenotaph(name).unwrap()
+}
+
+#[test]
+fn the_players_name_the_fruits_in_their_own_levels() {
+    let level = level_of_the_cenotaph("01 - Défi de la cerise");
+
+    let fruits: Vec<&EnemySpawn> =
+        level.enemies().iter().filter(|spawn| spawn.kind != EnemyKind::Spear).collect();
+    assert_eq!(fruits, [&EnemySpawn { kind: EnemyKind::Cherry, cell: Cell { column: 9, row: 23 } }]);
+    assert_eq!(level.enemies().len(), 13);
+}
+
+#[test]
+fn some_rays_disarm_igor_and_others_throw_everybody() {
+    let cherry = level_of_the_cenotaph("01 - Défi de la cerise");
+    let strawberry = level_of_the_cenotaph("02 - Défi de la fraise");
+
+    assert_eq!(cherry.tile_at(Cell { column: 9, row: 7 }), Tile::Ray(Ray::Disarmament));
+    assert_eq!(strawberry.tile_at(Cell { column: 4, row: 4 }), Tile::Ray(Ray::Bumper));
+    assert_eq!(strawberry.tile_at(Cell { column: 5, row: 4 }), Tile::Ray(Ray::Teleporter));
+}
+
+/// Seen in the real game, which usually joins the teleporters of the same shape.
+#[test]
+fn the_script_of_a_room_says_where_its_teleporters_lead() {
+    let strawberry = level_of_the_cenotaph("02 - Défi de la fraise");
+
+    let exit_after = |column: i32, row: i32| {
+        let cell = Cell { column, row };
+        let entrance = strawberry.teleporter_at(cell).unwrap();
+        strawberry.possible_exits(entrance, cell).iter().map(|exit| exit.place).collect::<Vec<Position>>()
+    };
+    assert_eq!(exit_after(5, 4), [Position { x: 170.0, y: 159.0 }]);
+    assert_eq!(exit_after(8, 7), [Position { x: 110.0, y: 119.0 }]);
+    assert_eq!(exit_after(19, 24), [Position { x: 230.0, y: 439.0 }]);
+}
+
+#[test]
+fn a_room_that_swaps_the_keys_or_lets_igor_float_is_refused() {
+    let refusal_of = |name: &str| load_level_of_the_cenotaph(name).unwrap_err();
+
+    assert_eq!(refusal_of("05 - Défi final"), LevelError::NotSupported("script invertControls".into()));
+    assert_eq!(refusal_of("06 - Chute libre"), LevelError::NotSupported("script invertControls".into()));
 }

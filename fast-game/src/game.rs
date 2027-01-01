@@ -12,7 +12,7 @@ use crate::gifts::{self, Gifts};
 use crate::glasses::Glasses;
 use crate::glint::Glint;
 use crate::hurry_up::{self, HurryUps};
-use crate::igor::{Igor, MOST_BOMBS_AT_FIRST, UsefulKeys};
+use crate::igor::{Igor, UsefulKeys};
 use crate::keys::Keys;
 use crate::level::Level;
 use crate::particle::Particles;
@@ -24,7 +24,7 @@ use crate::torch::Torch;
 use crate::treasure::{self, Treasure};
 use crate::tuberculoz::Tuberculoz;
 use crate::tuberculoz::trophies::{self, Trophies};
-use crate::{ball_of_fire, bomb, letters, piece, shot, tuberculoz};
+use crate::{bomb, letters, piece, shot, tuberculoz};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Outcome {
@@ -61,6 +61,7 @@ impl<'level> Game<'level> {
             hurry_ups: HurryUps::starting(entrance.options, entrance.lives),
             clock,
             dice,
+            rolls_of_the_contree: entrance.rolls_of_the_contree,
             last_birth: Birth::AT_THE_START,
             last_arrival: Arrival::AT_THE_START,
             shaking: entrance.shaking,
@@ -89,7 +90,7 @@ impl<'level> Game<'level> {
             gifts: (entrance.rolls_for_the_items > 0).then(|| Gifts::hiding(treasure)),
             glint: level.has_a_glint().then_some(Glint::ToHang),
             is_portal_open: false,
-            most_bombs_of_igor: MOST_BOMBS_AT_FIRST,
+            most_bombs_of_igor: entrance.most_bombs,
             levels_skipped: None,
             way_out: entrance.way_out,
             torches: vec![Torch::JUST_HUNG; level.torches()],
@@ -143,7 +144,6 @@ impl<'level> Game<'level> {
         }
         stage.update_everyone_from_the_eldest();
         piece::update_all(stage);
-        ball_of_fire::update(stage);
         special_object::clean_up(&mut stage.special_objects);
         stage.particles.wait_one_frame();
         bomb::clean_up(&mut stage.bombs);
@@ -153,6 +153,7 @@ impl<'level> Game<'level> {
         if let Some(glint) = &mut stage.glint {
             glint.wait_in_the_dark(&mut stage.dice);
         }
+        stage.dice.skip(stage.rolls_of_the_contree);
         if stage.igor.is_dead {
             self.outcome = Outcome::Died;
         } else if stage.breaks_an_unknown_rule {
@@ -192,6 +193,11 @@ impl<'level> Game<'level> {
 
     pub fn is_portal_open(&self) -> bool {
         self.stage.is_portal_open
+    }
+
+    /// Some rays take all his bombs from him.
+    pub fn igor_is_disarmed(&self) -> bool {
+        self.stage.igor.is_disarmed()
     }
 
     pub fn igor_bombs(&self) -> BombKind {
