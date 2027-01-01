@@ -120,13 +120,20 @@ def through_the_portal_of_level_97(**seen):
 
 
 def test_a_portal_drops_igor_at_the_place_of_the_player_and_knocks_him():
-    entrance = find_entrance(through_the_portal_of_level_97(igor_x=355.0, igor_y=97.0), level="97.0")
+    entrance = find_entrance(through_the_portal_of_level_97(igor_x=355.0, igor_y=97.0, igor_speed_y=0.0), level="97.0")
 
     description = describe_entrance(entrance, ["noeffect"])
 
     assert description.startswith("level 97.0 options noeffect igor 210.0 159.0 speed 0.0 0.0 ")
     assert " falling_from - shield 0.0 cycles 0.8004 friction 0.8007 " in description
     assert description.endswith(" knocked 19.2 leaves_by portal")
+
+
+def test_igor_only_keeps_his_vertical_speed_through_a_portal():
+    glide = {"igor_speed_x": -0.46, "igor_speed_y": -0.71}
+    entrance = find_entrance(through_the_portal_of_level_97(**glide), level="97.0")
+
+    assert " speed 0.0 -0.71 " in describe_entrance(entrance, ["noeffect"])
 
 
 def test_the_game_forgets_the_portal_before_it_locks_igor():
@@ -156,6 +163,30 @@ def test_the_way_out_of_level_97_is_a_portal_but_igor_falls_into_it():
 
     assert " knocked " not in description
     assert description.endswith(" leaves_by portal")
+
+
+def test_the_secret_passage_of_level_81_is_on_the_left():
+    seen = dict.fromkeys([*WATCHED_BETWEEN_LEVELS, "dice"])
+    entrance = find_entrance(
+        [seen | picture(80, LOCKED), seen | picture(81, LOCKED), seen | picture(81, PLAYED)], level=81
+    )
+
+    description = describe_entrance(entrance, ["noeffect"])
+
+    assert description.endswith(" leaves_by left")
+
+
+def entrance_of_level_85(*, lives):
+    seen = dict.fromkeys([*WATCHED_BETWEEN_LEVELS, "dice"]) | {"lives": lives}
+    return find_entrance([seen | picture(84, LOCKED), seen | picture(85, LOCKED), seen | picture(85, PLAYED)], level=85)
+
+
+def test_a_life_more_makes_the_next_levels_harder():
+    assert describe_entrance(entrance_of_level_85(lives=7.0), []).endswith(" lives 7")
+
+
+def test_the_lives_of_the_official_game_go_without_saying():
+    assert " lives " not in describe_entrance(entrance_of_level_85(lives=6.0), [])
 
 
 def test_a_level_without_items_rolls_no_dice_for_them():

@@ -297,3 +297,28 @@ Avec 40 parties, 7 à 28 % des parties gardées sont exactement dans le même é
 | 200 parties, 20 s, niveaux 10 à 19, graines 1 et 2 | 0 | 89 % | 0 sur 60, contre 0 |
 
 Le code n'est pas gardé.
+
+## Plusieurs entrées par niveau : mieux sur les niveaux longs
+
+La chaîne peut finir un niveau autrement pour entrer dans le suivant à d'autres endroits, puis chercher depuis chaque entrée (`--other-entrances`). Totaux en frames, transitions comprises, en un seul passage sur 4 cœurs :
+
+| Entrées × tours | Niveaux 20 à 29 | Durée | Niveaux 60 à 67 | Durée | Niveaux 60 à 69 | Durée |
+|---|---:|---:|---:|---:|---:|---:|
+| 10 × 1 | 2 992 | 952 s | 3 268 | 2 057 s | 4 008 | 2 488 s |
+| 1 × 45 | 2 995 | 633 s | 3 366 | 1 092 s | 4 173 | 1 311 s |
+| 4 × 14 | 3 025 | 932 s | **3 158** | 1 499 s | **3 925** | 1 860 s |
+| 1 × 68 (20 à 29) ou 1 × 85 (60 à 69) | 2 994 | 734 s | 3 271 | 1 849 s | arrêté | |
+
+La route de `main` fait 3 171 frames sur les niveaux 20 à 29, et 4 470 sur les niveaux 60 à 69 : tous les essais terminés font mieux.
+
+- **Niveaux longs :** 4 entrées gagnent 113 frames sur une seule entrée cherchée plus longtemps, en moins de temps.
+- **Niveaux courts :** 4 entrées perdent 31 frames, en plus de temps.
+- **10 entrées :** un seul tour ne suffit pas à rentabiliser le polissage, refait pour chaque entrée.
+
+C'est un seul passage par réglage : ces écarts ne sont pas séparés du hasard.
+
+### Une balle qui frôle Igor
+
+L'essai 1 × 85 s'est arrêté au niveau 68 : le vrai jeu a refusé les 12 routes essayées. Dans les deux qui ont été rejouées image par image, Igor meurt à la frame 151, très probablement touché par la balle d'une fraise. Le jeu rapide la fait passer à 0,1 pixel de lui, car il lui donnait alors une taille fixe, alors que dans le vrai jeu elle change avec son image. Les 12 routes se ressemblaient trop pour qu'une seule échappe à l'erreur.
+
+La règle est corrigée depuis : `tas/measure_igor.py` mesure Igor dans le vrai jeu, et `fast-game/src/igor/look.rs` rejoue ses animations. Sur 100 parties au hasard, 19 images sur 36 745 n'ont pas encore la bonne taille : une chute recommencée au niveau 85 et un coup de pied dans une bombe au niveau 33. La cause de ces deux cas n'est pas connue.

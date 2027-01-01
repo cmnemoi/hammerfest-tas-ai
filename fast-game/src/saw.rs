@@ -1,7 +1,7 @@
-use crate::bomb::{Bomb, BombKind};
+use crate::bomb::{Bomb, BombKind, Contact};
 use crate::dice::Dice;
 use crate::enemy::{DEADLY_REACH, Enemy};
-use crate::geometry::{Cell, Position, Size};
+use crate::geometry::{Cell, Position, Size, Velocity};
 use crate::igor::Igor;
 use crate::keys::Direction;
 use crate::level::Level;
@@ -10,9 +10,15 @@ use crate::stage::Stage;
 
 const SPEED: f64 = 3.0;
 const REACH_BELOW: f64 = 28.0;
-/// It turns on itself, so its size keeps changing between these two.
-const SMALLEST_SIZE: Size = Size { width: 38.0, height: 38.0 };
-const LARGEST_SIZE: Size = Size { width: 54.0, height: 54.0 };
+/// Of its square picture, when it stands upright.
+const SIDE: f64 = 37.27;
+/// It turns its feet to the platform little by little: by this part of what is left, at each frame.
+const PROMPTNESS: f64 = 0.3;
+const PUSH_BACKWARDS: f64 = 3.0;
+const PUSH_OFF_A_WALL: f64 = 4.0;
+const PUSH_OFF_THE_GROUND: f64 = 13.0;
+const LEAP_BESIDE_A_WALL: f64 = 8.0;
+const SPARKS_WHEN_IT_PUSHES_A_BOMB: usize = 2;
 const STUN: f64 = 96.0;
 const SPLINTERS_WHEN_STUNNED: usize = 5;
 const SPLINTERS_WHEN_AWAKE: usize = 3;
@@ -30,6 +36,8 @@ pub struct Saw {
     /// The last place where a platform supported it: it goes back there when it recovers, and goes on as it did.
     last_supported: Supported,
     reach: f64,
+    /// In degrees, none when it stands on the ground.
+    tilt: f64,
     has_looked_for_igor: bool,
     /// In cycles.
     stun_left: f64,
@@ -80,6 +88,11 @@ impl Way {
     fn opposite(self) -> Way {
         Way { columns: -self.columns, rows: -self.rows }
     }
+
+    /// Of whoever has the feet there, in degrees.
+    fn tilt(self) -> f64 {
+        f64::from(self.rows).atan2(f64::from(self.columns)).to_degrees() - 90.0
+    }
 }
 
 impl Saw {
@@ -98,6 +111,7 @@ impl Saw {
             course,
             last_supported: Supported { position, course },
             reach: DEADLY_REACH,
+            tilt: PROMPTNESS * support.tilt(),
             has_looked_for_igor: false,
             stun_left: 0.0,
         })
@@ -142,9 +156,23 @@ impl Saw {
         if !self.is_stunned() {
             self.advance(stage);
         }
+        if !self.is_stunned() {
+            self.turn_its_feet_to_the_platform();
+        }
         if self.is_stunned() {
             stage.dice.skip(ROLLS_FOR_THE_SHAKING_PICTURE);
         }
+    }
+
+    fn turn_its_feet_to_the_platform(&mut self) {
+        let left_to_turn = (self.course.support.tilt() - self.tilt + 180.0).rem_euclid(360.0) - 180.0;
+        self.tilt += PROMPTNESS * left_to_turn;
+    }
+
+    fn size(&self) -> Size {
+        let (height, width) = self.tilt.to_radians().sin_cos();
+        let side = SIDE * (height.abs() + width.abs());
+        Size { width: side, height: side }
     }
 
     /// The ice it runs into can stun it on its way.
@@ -166,18 +194,28 @@ impl Saw {
     }
 
     fn meet_everyone(&mut self, cell: Cell, stage: &mut Stage) {
+        let igor_arrived = stage.igor.body.last_arrival_in_a_cell;
+        self.meet_bombs(cell, |bomb| bomb.body.last_arrival_in_a_cell < igor_arrived, stage);
         if stage.igor.occupies(cell) {
             let mut igor = stage.igor;
             self.meet_igor(&mut igor, stage);
             stage.igor = igor;
         }
-        let disturbs_a_bomb =
-            stage.bombs.iter().any(|bomb| bomb.occupies(cell) && self.may_touch(bomb.position()));
-        stage.breaks_an_unknown_rule |= disturbs_a_bomb;
+        self.meet_bombs(cell, |bomb| bomb.body.last_arrival_in_a_cell >= igor_arrived, stage);
         for index in 0..stage.enemies.len() {
             let enemy = stage.enemies[index];
             if enemy.occupies(cell) {
                 self.meet_enemy(&enemy, stage);
+            }
+        }
+    }
+
+    fn meet_bombs(&self, cell: Cell, are_met_now: impl Fn(&Bomb) -> bool, stage: &mut Stage) {
+        for index in 0..stage.bombs.len() {
+            let mut bomb = stage.bombs[index];
+            if bomb.occupies(cell) && are_met_now(&bomb) {
+                self.meet_bomb(&mut bomb, stage);
+                stage.bombs[index] = bomb;
             }
         }
     }
@@ -191,14 +229,45 @@ impl Saw {
 
     /// Even when his shield protects him.
     fn throw_sparks_on(&self, igor: &Igor, stage: &mut Stage) {
-        if self.is_stunned() {
-            return;
-        }
-        if igor.overlaps(self.position, SMALLEST_SIZE) {
+        if !self.is_stunned() && igor.overlaps(self.position, self.size()) {
             let sparks = stage.dice.roll(MOST_EXTRA_SPARKS) as usize + FEWEST_SPARKS;
             scatter(Splinters::Bomb, self.position, sparks, stage);
-        } else if igor.overlaps(self.position, LARGEST_SIZE) {
-            stage.breaks_an_unknown_rule = true;
+        }
+    }
+
+    fn meet_bomb(&self, bomb: &mut Bomb, stage: &mut Stage) {
+        if self.is_stunned() || !bomb.is_from_igor() {
+            return;
+        }
+        match bomb.contact_with(self.position, self.size()) {
+            Contact::Certain => {
+                let push = self.push();
+                bomb.be_pushed_by_a_saw(push, stage);
+                let side = if push.x < 0.0 { Direction::Left } else { Direction::Right };
+                scatter_towards(
+                    Some(side),
+                    Splinters::Fire,
+                    bomb.position(),
+                    SPARKS_WHEN_IT_PUSHES_A_BOMB,
+                    stage,
+                );
+            }
+            Contact::Possible => stage.breaks_an_unknown_rule = true,
+            Contact::Impossible => {}
+        }
+    }
+
+    /// Away from its platform, and where it comes from.
+    fn push(&self) -> Velocity {
+        let Course { way, support } = self.course;
+        let goes_along_a_wall = way.columns == 0;
+        if goes_along_a_wall {
+            Velocity { x: -PUSH_OFF_A_WALL * f64::from(support.columns), y: -LEAP_BESIDE_A_WALL }
+        } else {
+            Velocity {
+                x: -PUSH_BACKWARDS * f64::from(way.columns),
+                y: -PUSH_OFF_THE_GROUND * f64::from(support.rows),
+            }
         }
     }
 
@@ -207,11 +276,8 @@ impl Saw {
         if !enemy.strikes() {
             return;
         }
-        let position = enemy.body.position;
-        if self.position.overlaps(SMALLEST_SIZE, position, enemy.size()) {
+        if self.position.overlaps(self.size(), enemy.body.position, enemy.size()) {
             self.stun(stage);
-        } else if self.position.overlaps(LARGEST_SIZE, position, enemy.size()) {
-            stage.breaks_an_unknown_rule = true;
         }
     }
 
@@ -242,10 +308,6 @@ impl Saw {
         let center = self.position.cell();
         cell.is_on_the_screen()
             && [center, center.left(), center.right(), center.above(), center.below()].contains(&cell)
-    }
-
-    fn may_touch(&self, position: Position) -> bool {
-        self.position.overlaps(LARGEST_SIZE, position, LARGEST_SIZE)
     }
 }
 
@@ -290,7 +352,12 @@ fn change_those(are_chosen: impl Fn(&Saw) -> bool, stage: &mut Stage, change: im
     }
 }
 
-/// A saw that is awake throws bombs away: this rule has not been written yet.
-pub fn may_be_disturbed_from(position: Position, stage: &Stage) -> bool {
-    stage.saws.iter().any(|saw| !saw.is_stunned() && saw.occupies(position.cell()) && saw.may_touch(position))
+pub fn meet_bomb(bomb: &mut Bomb, stage: &mut Stage) {
+    let cell = bomb.position().cell();
+    for index in 0..stage.saws.len() {
+        let saw = stage.saws[index];
+        if saw.occupies(cell) {
+            saw.meet_bomb(bomb, stage);
+        }
+    }
 }

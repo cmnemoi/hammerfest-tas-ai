@@ -18,6 +18,7 @@ ROLLS_FOR_THE_ITEMS = 4
 ROLLS_FOR_THE_WARP = 1
 CYCLES_TO_RECOVER_FROM_A_PORTAL = 19.2
 LEVEL_AFTER_THE_WARP = 10
+LIVES_OF_THE_OFFICIAL_GAME = 6
 LEAVES_WITH_AN_UMBRELLA = " leaves_by umbrella"
 
 
@@ -64,9 +65,14 @@ def describe_entrance(entrance: Entrance, options: Sequence[str]) -> str:
     )
     if entrance.is_through_a_portal:
         arrival += f" knocked {CYCLES_TO_RECOVER_FROM_A_PORTAL}"
+    lives = entrance.just_before_the_level.get("lives")
+    if lives is not None and lives != LIVES_OF_THE_OFFICIAL_GAME:
+        arrival += f" lives {lives:.0f}"
     itinerary = itinerary_of(options)
     if entrance.level in itinerary.left_by_a_portal:
         arrival += " leaves_by portal"
+    if entrance.level in itinerary.left_by_the_left:
+        arrival += " leaves_by left"
     if entrance.level in itinerary.left_with_an_umbrella:
         arrival += LEAVES_WITH_AN_UMBRELLA
     return arrival
@@ -75,7 +81,7 @@ def describe_entrance(entrance: Entrance, options: Sequence[str]) -> str:
 def _in_front_of_the_portal(entrance: Entrance) -> Entrance:
     """The game only moves Igor there during the first frame of the level."""
     x, y = place_in_front_of_the_portal(entrance.level)
-    moved = {"igor_x": x, "igor_y": y, "igor_speed_x": 0.0, "igor_speed_y": 0.0, "igor_fall_start": None}
+    moved = {"igor_x": x, "igor_y": y, "igor_speed_x": 0.0, "igor_fall_start": None}
     before = entrance.just_before_the_level | moved | {"igor_shield": 0.0}
     return replace(entrance, just_before_the_level=before)
 

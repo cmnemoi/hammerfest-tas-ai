@@ -4,108 +4,110 @@ A second is 40 frames, except while the map is open in the orders 82.1 and 82.3.
 
 ## The speedrun
 
-The category is [any% no wrong warp, no RNG](https://www.speedrun.com/hammerfest?h=any-noww-no-rng&x=wk61ryxd-ylqdwpmn.1gn636ol). The route goes through level 0, then the levels 10 to 103, through the cave of nausea (97.0) instead of level 98: 40273 frames from the menu, or 16 minutes and 46.8 seconds. It ends when Igor takes the elevator of the last level.
+The category is [any% no wrong warp, no RNG](https://www.speedrun.com/hammerfest?h=any-noww-no-rng&x=wk61ryxd-ylqdwpmn.1gn636ol). The route goes through level 0, then the levels 10 to 103, through the cave of nausea (97.0) instead of level 98: 36370 frames from the menu, or 15 minutes and 9.3 seconds. It ends when Igor takes the elevator of the last level.
+
+Igor leaves level 81 by the left. He then falls next to the umbrella of level 82, which takes him to level 83. This umbrella works although the objects have no effect.
 
 | Level | Frames | Record |
 |---|---|---|
-| 10 | 128 | 204 |
-| 11 | 202 | 345 |
-| 12 | 273 | 369 |
-| 13 | 270 | 358 |
-| 14 | 216 | 295 |
-| 15 | 199 | 350 |
-| 16 | 350 | 479 |
-| 17 | 280 | 393 |
-| 18 | 187 | 329 |
-| 19 | 218 | 485 |
-| 20 | 234 | 355 |
-| 21 | 282 | 654 |
-| 22 | 215 | 389 |
-| 23 | 297 | 327 |
-| 24 | 308 | 311 |
-| 25 | 198 | 321 |
-| 26 | 281 | 398 |
-| 27 | 257 | 330 |
-| 28 | 231 | 246 |
-| 29 | 208 | 386 |
-| 30 | 449 | 511 |
-| 31 | 308 | 385 |
-| 32 | 203 | 310 |
-| 33 | 237 | 343 |
-| 34 | 328 | 501 |
-| 35 | 488 | 710 |
-| 36 | 536 | 565 |
-| 37 | 254 | 507 |
-| 38 | 226 | 390 |
-| 39 | 383 | 375 |
-| 40 | 290 | 455 |
-| 41 | 280 | 461 |
-| 42 | 274 | 335 |
-| 43 | 359 | 939 |
-| 44 | 274 | 854 |
-| 45 | 257 | 445 |
-| 46 | 229 | 477 |
-| 47 | 349 | 865 |
-| 48 | 246 | 559 |
-| 49 | 411 | 573 |
-| 50 | 240 | 430 |
-| 51 | 195 | 374 |
-| 52 | 436 | 706 |
-| 53 | 443 | 601 |
-| 54 | 279 | 331 |
-| 55 | 257 | 389 |
-| 56 | 380 | 435 |
-| 57 | 330 | 605 |
-| 58 | 247 | 547 |
+| 10 | 129 | 204 |
+| 11 | 221 | 345 |
+| 12 | 293 | 369 |
+| 13 | 245 | 358 |
+| 14 | 180 | 295 |
+| 15 | 188 | 350 |
+| 16 | 328 | 479 |
+| 17 | 219 | 393 |
+| 18 | 201 | 329 |
+| 19 | 215 | 485 |
+| 20 | 216 | 355 |
+| 21 | 224 | 654 |
+| 22 | 214 | 389 |
+| 23 | 250 | 327 |
+| 24 | 257 | 311 |
+| 25 | 212 | 321 |
+| 26 | 211 | 398 |
+| 27 | 230 | 330 |
+| 28 | 210 | 246 |
+| 29 | 217 | 386 |
+| 30 | 409 | 511 |
+| 31 | 300 | 385 |
+| 32 | 184 | 310 |
+| 33 | 248 | 343 |
+| 34 | 319 | 501 |
+| 35 | 401 | 710 |
+| 36 | 459 | 565 |
+| 37 | 247 | 507 |
+| 38 | 254 | 390 |
+| 39 | 285 | 375 |
+| 40 | 289 | 455 |
+| 41 | 328 | 461 |
+| 42 | 240 | 335 |
+| 43 | 312 | 939 |
+| 44 | 238 | 854 |
+| 45 | 226 | 445 |
+| 46 | 217 | 477 |
+| 47 | 282 | 865 |
+| 48 | 231 | 559 |
+| 49 | 359 | 573 |
+| 50 | 276 | 430 |
+| 51 | 193 | 374 |
+| 52 | 433 | 706 |
+| 53 | 362 | 601 |
+| 54 | 261 | 331 |
+| 55 | 255 | 389 |
+| 56 | 340 | 435 |
+| 57 | 343 | 605 |
+| 58 | 263 | 547 |
 | 59 | 143 | 157 |
-| 60 | 259 | 391 |
-| 61 | 362 | 629 |
-| 62 | 681 | 829 |
-| 63 | 495 | 583 |
-| 64 | 243 | 382 |
-| 65 | 425 | 957 |
-| 66 | 260 | 606 |
-| 67 | 410 | 762 |
-| 68 | 390 | 594 |
-| 69 | 285 | 663 |
-| 70 | 326 | 595 |
-| 71 | 572 | 593 |
-| 72 | 328 | 671 |
-| 73 | 599 | 531 |
-| 74 | 237 | 515 |
-| 75 | 342 | 374 |
-| 76 | 580 | 657 |
-| 77 | 365 | 510 |
+| 60 | 228 | 391 |
+| 61 | 287 | 629 |
+| 62 | 502 | 829 |
+| 63 | 471 | 583 |
+| 64 | 214 | 382 |
+| 65 | 381 | 957 |
+| 66 | 226 | 606 |
+| 67 | 331 | 762 |
+| 68 | 375 | 594 |
+| 69 | 249 | 663 |
+| 70 | 318 | 595 |
+| 71 | 463 | 593 |
+| 72 | 295 | 671 |
+| 73 | 498 | 531 |
+| 74 | 223 | 515 |
+| 75 | 235 | 374 |
+| 76 | 469 | 657 |
+| 77 | 344 | 510 |
 | 78 | 220 | 254 |
-| 79 | 217 | 333 |
-| 80 | 335 | 534 |
-| 81 | 556 | 987 |
-| 82 | 294 | 83 |
-| 83 | 625 | 623 |
-| 84 | 508 | 835 |
-| 85 | 530 | 985 |
-| 86 | 407 | 769 |
-| 87 | 422 | 1418 |
-| 88 | 370 | 483 |
-| 89 | 246 | 486 |
-| 90 | 308 | 609 |
-| 91 | 415 | 782 |
-| 92 | 695 | 1310 |
-| 93 | 298 | 422 |
-| 94 | 331 | 667 |
-| 95 | 863 | 650 |
-| 96 | 936 | 1667 |
-| 97 | 550 | 909 |
-| 97.0 | 253 | 462 |
-| 99 | 301 | 938 |
-| 100 | 684 | 995 |
-| 101 | 2125 | 4091 |
-| 102 | 102 | 910 |
-| 103 | 176 | ? |
+| 79 | 208 | 333 |
+| 80 | 294 | 534 |
+| 81 | 557 | 987 |
+| 82 | 135 | 83 |
+| 83 | 568 | 623 |
+| 84 | 491 | 835 |
+| 85 | 417 | 985 |
+| 86 | 388 | 769 |
+| 87 | 359 | 1418 |
+| 88 | 306 | 483 |
+| 89 | 202 | 486 |
+| 90 | 304 | 609 |
+| 91 | 274 | 782 |
+| 92 | 517 | 1310 |
+| 93 | 243 | 422 |
+| 94 | 293 | 667 |
+| 95 | 691 | 650 |
+| 96 | 817 | 1667 |
+| 97 | 531 | 909 |
+| 97.0 | 181 | 462 |
+| 99 | 238 | 938 |
+| 100 | 615 | 995 |
+| 101 | 1843 | 4091 |
+| 102 | 103 | 910 |
+| 103 | 177 | ? |
 
 ## The speedrun with objects
 
-The category is [any% no wrong warp, RNG](https://www.speedrun.com/hammerfest?h=any-noww-rng&x=wk61ryxd-ylqdwpmn.qznwmwkq). Igor may take the objects, so he goes from umbrella to umbrella: 14647 frames from the menu, or 6 minutes and 6.2 seconds.
+The category is [any% no wrong warp, RNG](https://www.speedrun.com/hammerfest?h=any-noww-rng&x=wk61ryxd-ylqdwpmn.qznwmwkq). Igor may take the objects, so he goes from umbrella to umbrella: 14550 frames from the menu, or 6 minutes and 3.8 seconds.
 
 He takes an umbrella after 320 frames in each of the levels 10, 13, 16, 19, 22, 25 and 28, then in the levels that end with 1, 4 and 7 up to 97. [Why there is always one](how-it-works.md#how-igor-always-finds-an-umbrella). He fights in the others:
 
@@ -119,7 +121,7 @@ He takes an umbrella after 320 frames in each of the levels 10, 13, 16, 19, 22, 
 | 80 | 251 |
 | 90 | 235 |
 | 100 | 560 |
-| 101 | 1929 |
+| 101 | 1832 |
 | 102 | 103 |
 | 103 | 172 |
 
@@ -176,3 +178,11 @@ Igor loses no life. [How the order is done](order-54.6.md) tells the rest.
 | Crystal taken | 1906 | 47.7 |
 
 Igor loses no life. [How the order is done](order-54.12.1G.8.md) tells the rest.
+
+## Le Cénotaphe de Byakuren
+
+| | Frames | Seconds |
+|---|---|---|
+| Last portal taken, from the menu | 19134 | 478.4 |
+
+Igor has no life to lose. [How the contrée is finished](cenotaphe-de-byakuren.md) tells the rest.

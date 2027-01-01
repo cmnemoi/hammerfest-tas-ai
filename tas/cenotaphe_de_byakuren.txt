@@ -1,0 +1,2597 @@
+options:
+first roll: 2026-10-04T19:33:39.001000+00:00
+
+# 263 frames, 6.6 s
+level 0, then 56 frames without keys
+# at  second   for  keys
+    0    0.00    30  -
+   30    0.75     2  Enter
+   32    0.80    40  -
+   72    1.80     4  K+T
+   76    1.90   187  -
+
+# 80 frames, 2.0 s
+level 10, then 56 frames without keys
+# at  second   for  keys
+    0    0.00    80  -
+
+# 166 frames, 4.2 s
+level 1, then 66 frames without keys
+# at  second   for  keys
+    0    0.00    61  -
+   61    1.52    18  Right
+   79    1.98    87  -
+
+# 403 frames, 10.1 s
+level 2, then 66 frames without keys
+# at  second   for  keys
+    0    0.00    48  -
+   48    1.20     8  Right
+   56    1.40     4  -
+   60    1.50     4  Right
+   64    1.60     2  Left+Bomb         # throws a bomb from (11, 5)
+   66    1.65     8  -
+   74    1.85     2  Right
+   76    1.90     2  -
+   78    1.95     2  Right
+   80    2.00     2  Right+Bomb        # throws a bomb from (12, 5)
+   82    2.05     2  Right
+   84    2.10     8  -
+   92    2.30     2  Left
+   94    2.35     2  -
+   96    2.40     2  Left
+   98    2.45     2  Bomb              # throws a bomb from (12, 6)
+  100    2.50     2  Right
+  102    2.55     2  -
+  104    2.60     2  Right
+  106    2.65     2  Left+Bomb         # throws a bomb from (12, 6)
+  108    2.70     2  -
+  110    2.75     8  Right
+  118    2.95     2  Bomb              # throws a bomb from (14, 5)
+  120    3.00     4  -                 # a bomb explodes
+  124    3.10     4  Left
+  128    3.20     2  Bomb              # throws a bomb from (13, 5)
+  130    3.25     6  Right
+  136    3.40     2  Left+Bomb         # throws a bomb from (14, 4); a bomb explodes
+  138    3.45     6  Right
+  144    3.60     2  Left+Bomb         # throws a bomb from (14, 4); a bomb explodes
+  146    3.65     6  Right
+  152    3.80     2  Bomb              # throws a bomb from (15, 3)
+  154    3.85     2  Left              # a bomb explodes
+  156    3.90     2  -
+  158    3.95     2  Left
+  160    4.00     2  Right+Bomb        # throws a bomb from (15, 3)
+  162    4.05    10  Right
+                                       # 163: a bomb explodes
+                                       # 170: a bomb explodes
+  172    4.30    24  -
+                                       # 174: a bomb explodes
+  196    4.90     2  Left
+  198    4.95     2  -
+  200    5.00     2  Right             # a bomb explodes
+  202    5.05     2  Left+Bomb         # throws a bomb from (17, 10)
+  204    5.10     6  Left
+                                       # 205: a bomb explodes
+                                       # 208: a bomb explodes
+  210    5.25     8  -
+  218    5.45     2  Right
+  220    5.50     4  -
+  224    5.60     2  Right
+  226    5.65     2  -
+  228    5.70     4  Right
+  232    5.80     8  -
+  240    6.00     2  Left
+  242    6.05     2  -
+  244    6.10     2  Right
+  246    6.15     2  -
+  248    6.20     2  Left+Bomb         # throws a bomb from (17, 18)
+  250    6.25     6  Right
+  256    6.40     2  Left+Bomb         # throws a bomb from (17, 17)
+  258    6.45    10  Left              # a bomb explodes
+  268    6.70    12  -
+  280    7.00     2  Right
+  282    7.05     2  Left
+  284    7.10     2  Right+Bomb        # throws a bomb from (15, 21)
+  286    7.15     6  Right
+  292    7.30     8  -
+  300    7.50     2  Left
+  302    7.55     4  -
+  306    7.65     4  Left
+  310    7.75     2  Left+Bomb         # throws a bomb from (16, 24)
+  312    7.80    16  Left              # a bomb explodes
+  328    8.20     2  Left+Bomb         # throws a bomb from (13, 25)
+  330    8.25     8  Left
+  338    8.45     2  Bomb              # throws a bomb from (11, 24)
+  340    8.50     8  Right
+  348    8.70     2  Left+Bomb         # throws a bomb from (12, 24)
+  350    8.75    10  Left
+  360    9.00     2  Right
+  362    9.05     2  Left
+  364    9.10     2  Right
+  366    9.15     6  -
+  372    9.30     2  Right
+  374    9.35     2  Bomb              # throws a bomb from (11, 24)
+  376    9.40     6  Left
+  382    9.55     2  Right+Bomb        # drops a bomb at (10, 23)
+  384    9.60     2  Right
+                                       # 385: a bomb explodes; frozen: cherry
+  386    9.65     2  Right+Bomb        # kicks a bomb
+  388    9.70     6  Right
+                                       # 390: a bomb explodes
+  394    9.85     9  -
+                                       # 401: dead: cherry
+
+# 1252 frames, 31.3 s
+level 3, then 66 frames without keys
+# at  second   for  keys
+    0    0.00    48  -
+   48    1.20     3  Left
+   51    1.27    72  -
+  123    3.08     3  Bomb              # drops a bomb at (12, 21)
+  126    3.15     3  Left
+  129    3.23     3  Left+Bomb         # throws a bomb from (19, 24)
+  132    3.30     3  Left
+  135    3.38     3  Left+Bomb         # throws a bomb from (18, 23)
+  138    3.45     6  -
+  144    3.60     9  Right
+  153    3.83     3  Right+Jump
+  156    3.90     3  Left
+  159    3.98     3  Right
+  162    4.05     3  Left
+  165    4.12     3  Right
+  168    4.20     3  Down              # kicks a bomb up
+  171    4.28     3  Right+Bomb        # drops a bomb at (12, 21)
+  174    4.35     3  Down              # kicks a bomb up
+  177    4.42     3  Left+Bomb         # drops a bomb at (12, 21)
+                                       # 179: a bomb explodes
+  180    4.50     3  Left
+  183    4.58     3  Bomb              # throws a bomb from (19, 24)
+                                       # 185: a bomb explodes
+  186    4.65     6  -
+  192    4.80     3  Left+Bomb         # throws a bomb from (18, 24)
+  195    4.88     6  Right
+  201    5.03     3  -
+  204    5.10     3  Right+Down        # kicks a bomb up
+  207    5.17     3  Left+Bomb         # drops a bomb at (12, 21)
+  210    5.25     3  Left+Jump
+  213    5.33     3  -
+  216    5.40     3  Right
+  219    5.47     3  Left+Bomb         # throws a bomb from (11, 20)
+  222    5.55     3  -
+  225    5.62     3  Left+Bomb         # throws a bomb from (18, 23)
+                                       # 227: a bomb explodes; frozen: strawberry
+  228    5.70     6  -
+                                       # 233: a bomb explodes
+  234    5.85     9  Left
+                                       # 239: a bomb explodes
+  243    6.08     3  Left+Bomb         # throws a bomb from (16, 24)
+  246    6.15     6  Right
+  252    6.30     3  Left+Bomb         # throws a bomb from (17, 23)
+  255    6.38    12  Left
+                                       # 263: a bomb explodes
+  267    6.67     3  Left+Bomb         # throws a bomb from (14, 24)
+  270    6.75     6  Right
+  276    6.90     3  Left+Bomb         # throws a bomb from (15, 23)
+  279    6.97    12  Left
+  291    7.28     3  Bomb              # throws a bomb from (12, 24)
+  294    7.35     6  -
+  300    7.50     3  Right
+  303    7.58     3  Left+Bomb         # throws a bomb from (13, 24)
+  306    7.65     3  -
+  309    7.72     9  Left
+  318    7.95     3  Left+Bomb         # throws a bomb from (10, 24)
+  321    8.03     6  Right
+  327    8.18     3  Left+Bomb         # throws a bomb from (11, 23)
+  330    8.25     6  Left
+  336    8.40     3  -
+  339    8.47     3  Left
+  342    8.55     3  Bomb              # throws a bomb from (9, 24)
+  345    8.62     9  -
+  354    8.85     3  Right
+  357    8.93     3  Bomb              # throws a bomb from (9, 24)
+  360    9.00     6  -
+  366    9.15     3  Left
+  369    9.22     3  Bomb              # throws a bomb from (9, 24)
+  372    9.30     6  -
+  378    9.45     3  Right
+  381    9.53     3  Bomb              # throws a bomb from (9, 24)
+  384    9.60     9  -
+  393    9.82     3  Left
+  396    9.90     3  Bomb              # throws a bomb from (9, 24)
+  399    9.97     6  -
+  405   10.12     3  Right
+  408   10.20     3  Bomb              # throws a bomb from (9, 24)
+  411   10.28     6  -
+  417   10.43     3  Left
+  420   10.50     3  Bomb              # throws a bomb from (9, 24)
+  423   10.57     6  -
+  429   10.72     3  Right
+  432   10.80     3  Bomb              # throws a bomb from (9, 24)
+  435   10.88     3  Left
+  438   10.95     3  -
+  441   11.03     3  Bomb              # throws a bomb from (8, 23)
+  444   11.10     6  -
+  450   11.25     3  Right
+  453   11.32     3  Bomb              # throws a bomb from (9, 23)
+  456   11.40     9  Left
+                                       # 463: thawed: strawberry
+  465   11.62     3  Bomb              # throws a bomb from (7, 23)
+  468   11.70     3  Right
+  471   11.78     3  -
+  474   11.85     3  Bomb              # throws a bomb from (8, 22)
+  477   11.93     3  -
+  480   12.00     3  Left
+  483   12.07     3  -
+  486   12.15     3  Bomb              # throws a bomb from (7, 22)
+  489   12.22     6  -
+  495   12.38     3  Right
+  498   12.45     3  Bomb              # throws a bomb from (8, 22)
+  501   12.53     3  -
+  504   12.60     3  Left
+  507   12.68     3  -
+  510   12.75     3  Bomb              # throws a bomb from (7, 22)
+  513   12.82     6  -
+  519   12.97     3  Right
+  522   13.05     3  Bomb              # throws a bomb from (8, 22)
+  525   13.12     3  Left
+  528   13.20     3  -
+  531   13.28     3  Bomb              # throws a bomb from (7, 21)
+  534   13.35     3  -
+  537   13.43     3  Right
+  540   13.50     3  Bomb              # throws a bomb from (8, 21)
+  543   13.57     3  Left
+  546   13.65     3  -
+  549   13.72     3  Bomb              # throws a bomb from (7, 20)
+  552   13.80     6  -
+  558   13.95     3  Right
+  561   14.03     3  Bomb              # throws a bomb from (8, 20)
+  564   14.10     6  Left
+  570   14.25     3  Left+Bomb         # throws a bomb from (7, 19)
+  573   14.32     3  -
+  576   14.40     6  Right
+  582   14.55     3  Bomb              # throws a bomb from (7, 19)
+  585   14.62     6  -
+  591   14.78     3  Left
+  594   14.85     3  Bomb              # throws a bomb from (7, 19)
+  597   14.93     6  -
+  603   15.07     3  Right
+  606   15.15     3  Bomb              # throws a bomb from (7, 19)
+  609   15.22     6  -
+  615   15.38     3  Left
+  618   15.45     3  Bomb              # throws a bomb from (7, 19)
+  621   15.53     3  Right
+  624   15.60     3  -
+  627   15.68     3  Bomb              # throws a bomb from (8, 18)
+  630   15.75     3  -
+  633   15.82     3  Left
+  636   15.90     3  Bomb              # throws a bomb from (7, 18)
+  639   15.97     3  Right
+  642   16.05     3  -
+  645   16.12     3  Bomb              # throws a bomb from (8, 17)
+  648   16.20     3  -
+  651   16.27     3  Left
+  654   16.35     3  Bomb              # throws a bomb from (7, 17)
+  657   16.43     3  Right
+  660   16.50     3  -
+  663   16.57     3  Bomb              # throws a bomb from (8, 16)
+  666   16.65     6  -
+  672   16.80     3  Left
+  675   16.88     3  Bomb              # throws a bomb from (7, 16)
+  678   16.95     3  Right
+  681   17.02     3  -
+  684   17.10     3  Bomb              # throws a bomb from (8, 15)
+  687   17.18     3  Left
+  690   17.25     3  -
+  693   17.32     3  Left
+  696   17.40     3  Bomb              # throws a bomb from (6, 15)
+  699   17.48     6  Right
+                                       # 701: a bomb explodes
+  705   17.62     3  Bomb              # throws a bomb from (7, 15)
+  708   17.70     3  Left
+                                       # 710: a bomb explodes
+  711   17.77     3  -
+  714   17.85     3  Bomb              # throws a bomb from (7, 14)
+  717   17.93     3  -
+                                       # 719: a bomb explodes
+  720   18.00     3  Right
+  723   18.07     3  Bomb              # throws a bomb from (7, 14)
+  726   18.15     3  Left
+  729   18.23     3  -
+  732   18.30     3  Bomb              # throws a bomb from (7, 13)
+  735   18.38     6  -
+  741   18.52     3  Right
+  744   18.60     3  Bomb              # throws a bomb from (7, 13)
+  747   18.68     3  Left
+  750   18.75     3  -
+  753   18.82     3  Bomb              # throws a bomb from (7, 12)
+  756   18.90     3  -
+  759   18.98     3  Right
+  762   19.05     3  Bomb              # throws a bomb from (7, 12)
+  765   19.12     6  -
+                                       # 770: a bomb explodes
+  771   19.27     3  Left
+  774   19.35     3  Bomb              # throws a bomb from (7, 12)
+  777   19.43     3  Right
+                                       # 779: a bomb explodes
+  780   19.50     3  -
+  783   19.57     3  Bomb              # throws a bomb from (8, 11)
+  786   19.65     3  -
+                                       # 788: a bomb explodes
+  789   19.73     3  Left
+  792   19.80     3  Bomb              # throws a bomb from (7, 11)
+  795   19.88     3  Right
+  798   19.95     3  -
+  801   20.02     3  Bomb              # throws a bomb from (8, 10)
+  804   20.10     9  Left
+  813   20.32     3  Bomb              # throws a bomb from (6, 10)
+  816   20.40     6  -
+                                       # 818: a bomb explodes
+  822   20.55     3  Right
+  825   20.62     3  Bomb              # throws a bomb from (6, 10)
+  828   20.70     6  -
+  834   20.85     3  Left
+  837   20.93     3  Bomb              # throws a bomb from (6, 10)
+  840   21.00     3  Right
+  843   21.07     3  -
+  846   21.15     3  Bomb              # throws a bomb from (7, 9)
+                                       # 848: a bomb explodes
+  849   21.23     3  -
+  852   21.30     3  Left
+  855   21.38     3  Right+Bomb        # throws a bomb from (6, 8)
+                                       # 857: a bomb explodes
+  858   21.45     3  -
+  861   21.52     3  Left+Bomb         # throws a bomb from (5, 5)
+  864   21.60     3  Right
+  867   21.68    21  -
+                                       # 881: a bomb explodes
+  888   22.20     3  Left
+  891   22.27    21  -
+                                       # 893: a bomb explodes
+                                       # 911: a bomb explodes
+  912   22.80     3  Jump
+  915   22.88     3  Left
+                                       # 917: a bomb explodes
+  918   22.95    42  -
+  960   24.00     3  Right
+  963   24.07    30  -
+  993   24.82     6  Right
+  999   24.98     3  Right+Bomb        # throws a bomb from (10, 24)
+ 1002   25.05     9  Right
+ 1011   25.27     3  -
+ 1014   25.35     3  Bomb              # throws a bomb from (12, 24)
+ 1017   25.43     3  -
+ 1020   25.50     3  Left
+ 1023   25.57     3  Right+Bomb        # throws a bomb from (12, 23)
+ 1026   25.65     3  -
+ 1029   25.73     9  Right
+ 1038   25.95     3  Left+Bomb         # throws a bomb from (13, 24)
+ 1041   26.02     9  Right
+ 1050   26.25     3  Left+Bomb         # throws a bomb from (15, 24)
+ 1053   26.32     9  Right
+ 1062   26.55     3  Right+Bomb        # throws a bomb from (16, 23)
+ 1065   26.62    15  Right
+ 1080   27.00     3  -
+ 1083   27.07     3  Bomb              # drops a bomb at (11, 21)
+ 1086   27.15     3  Right+Down        # kicks a bomb up
+ 1089   27.23     3  Bomb              # drops a bomb at (12, 21)
+ 1092   27.30     3  Right
+ 1095   27.38     3  Right+Bomb        # kicks a bomb
+ 1098   27.45     9  Right
+ 1107   27.68     3  -
+ 1110   27.75    12  Left
+ 1122   28.05     3  Bomb              # drops a bomb at (13, 21)
+ 1125   28.12     6  Left
+ 1131   28.27     3  Left+Jump
+ 1134   28.35     3  Left
+ 1137   28.43     3  Right
+ 1140   28.50     3  Right+Bomb        # throws a bomb from (11, 21)
+ 1143   28.57     6  Right
+ 1149   28.73     3  Left+Down         # kicks a bomb up
+ 1152   28.80     3  Left+Bomb         # throws a bomb from (12, 21)
+ 1155   28.88     3  Right
+ 1158   28.95     3  -
+ 1161   29.02     3  Right
+ 1164   29.10     3  Bomb              # throws a bomb from (13, 21)
+ 1167   29.18     3  Left
+ 1170   29.25     3  Right
+ 1173   29.32     3  -
+ 1176   29.40     3  Right
+ 1179   29.48     3  -
+ 1182   29.55     3  Right
+ 1185   29.62     3  Jump
+ 1188   29.70    12  Right
+ 1200   30.00    24  Left
+                                       # 1207: a bomb explodes; dead: strawberry
+                                       # 1213: a bomb explodes
+ 1224   30.60     3  -
+ 1227   30.68     3  Left
+ 1230   30.75     3  Left+Jump
+ 1233   30.82     3  Left
+ 1236   30.90     3  -
+ 1239   30.98     3  Left
+ 1242   31.05     3  Right
+ 1245   31.12     7  -
+                                       # 1246: a bomb explodes
+
+# 1512 frames, 37.8 s
+level 4, then 66 frames without keys
+# at  second   for  keys
+    0    0.00    48  -
+   48    1.20    39  Left
+   87    2.17     3  -
+   90    2.25    33  Left
+  123    3.08    57  -
+  180    4.50    12  Left
+  192    4.80     3  Left+Bomb         # throws a bomb from (3, 23)
+  195    4.88    12  Left
+  207    5.17     3  Bomb              # throws a bomb from (1, 23)
+  210    5.25     3  Left
+  213    5.33     6  -
+  219    5.47     3  Right
+  222    5.55     3  Left
+  225    5.62     3  Right
+  228    5.70     3  Left+Bomb         # drops a bomb at (1, 22)
+  231    5.78     3  Right+Down        # kicks a bomb up
+  234    5.85     3  Bomb              # drops a bomb at (1, 22)
+  237    5.92     3  -
+  240    6.00     3  Right+Down        # kicks a bomb up
+  243    6.08     3  Bomb              # throws a bomb from (1, 23)
+  246    6.15     6  Left
+  252    6.30     3  Left+Bomb         # drops a bomb at (0, 22)
+  255    6.38     3  Right+Down        # kicks a bomb up
+  258    6.45     3  Left+Bomb         # drops a bomb at (1, 22)
+  261    6.53     3  Right+Down        # kicks a bomb up
+  264    6.60     3  -
+  267    6.67     3  Bomb              # throws a bomb from (1, 22)
+  270    6.75     3  -
+  273    6.83     3  Bomb              # kicks a bomb
+  276    6.90     3  -
+  279    6.97     3  Left
+  282    7.05     3  Down              # kicks a bomb up
+                                       # 284: a bomb explodes; frozen: pineapple
+  285    7.12     3  Right
+  288    7.20     3  Left
+                                       # 290: a bomb explodes
+  291    7.28     3  Right
+  294    7.35     3  Left+Bomb         # drops a bomb at (1, 22)
+  297    7.42     3  Right+Down        # kicks a bomb up
+  300    7.50     3  Left
+  303    7.58     3  Right
+  306    7.65     3  -
+                                       # 308: a bomb explodes
+  309    7.72     3  Left
+  312    7.80     3  -
+                                       # 314: a bomb explodes
+  315    7.88     3  Right
+  318    7.95     3  Left
+  321    8.03     3  Right
+  324    8.10     3  Bomb              # drops a bomb at (1, 22)
+  327    8.18     3  -
+  330    8.25     3  Right+Down        # kicks a bomb up
+  333    8.32     3  Left+Bomb         # throws a bomb from (1, 23)
+  336    8.40     3  Left
+  339    8.47     3  -
+  342    8.55     3  Right
+  345    8.62     3  -
+  348    8.70     3  Left
+                                       # 350: a bomb explodes
+  351    8.78     3  -
+  354    8.85     3  Right
+  357    8.93     3  Left
+  360    9.00     3  Right
+  363    9.07     3  -
+  366    9.15     3  Left+Down         # kicks a bomb up
+  369    9.22     3  Left+Bomb         # drops a bomb at (0, 22)
+  372    9.30     3  Right+Down        # kicks a bomb up
+  375    9.38     3  Left+Bomb         # drops a bomb at (1, 22)
+  378    9.45     3  Right
+                                       # 380: a bomb explodes
+  381    9.53     3  Right+Down        # kicks a bomb up
+  384    9.60     3  Bomb              # throws a bomb from (1, 22)
+  387    9.68     3  Right
+                                       # 389: a bomb explodes
+  390    9.75     9  Left
+  399    9.97     3  Right
+  402   10.05     6  Left
+  408   10.20     3  Right+Down        # kicks a bomb up
+  411   10.28     3  Left+Bomb         # drops a bomb at (1, 22)
+  414   10.35     3  Right
+  417   10.43     3  Left
+  420   10.50     3  Right+Down        # kicks a bomb up
+  423   10.57     3  Left
+                                       # 425: a bomb explodes
+  426   10.65     3  Right
+  429   10.72     3  Left+Bomb         # drops a bomb at (1, 22)
+                                       # 431: a bomb explodes
+  432   10.80     3  Right+Down        # kicks a bomb up
+  435   10.88     3  Bomb              # drops a bomb at (1, 22)
+  438   10.95     3  Left+Down         # kicks a bomb up
+  441   11.03     3  Bomb              # drops a bomb at (0, 22)
+  444   11.10     3  Right
+  447   11.18     3  Left
+  450   11.25     3  Right+Down        # kicks a bomb up
+  453   11.32     3  Right+Jump+Bomb   # drops a bomb at (1, 22)
+  456   11.40     9  Right
+  465   11.62     3  Left+Bomb         # throws a bomb from (2, 19)
+                                       # 467: a bomb explodes
+  468   11.70     6  Right
+  474   11.85     3  Right+Bomb        # drops a bomb at (3, 18)
+  477   11.93     3  Left+Down         # kicks a bomb up
+  480   12.00     3  Left+Bomb         # drops a bomb at (3, 18)
+  483   12.07     3  Right+Down        # kicks a bomb up
+                                       # 485: a bomb explodes
+  486   12.15     3  Left+Bomb         # drops a bomb at (3, 18)
+  489   12.22     3  -
+                                       # 491: a bomb explodes
+  492   12.30     3  Right+Down        # kicks a bomb up
+  495   12.38     3  Bomb              # throws a bomb from (2, 19)
+                                       # 497: a bomb explodes
+  498   12.45     3  Left
+  501   12.53     3  -
+  504   12.60     3  Left
+  507   12.68     3  Right
+  510   12.75     6  -
+  516   12.90     3  Left+Down         # kicks a bomb up
+  519   12.97     3  Bomb              # drops a bomb at (1, 20)
+                                       # 521: a bomb explodes
+  522   13.05     3  Down              # kicks a bomb up
+  525   13.12     3  Bomb              # drops a bomb at (1, 20)
+  528   13.20     3  Down              # kicks a bomb up
+                                       # 530: a bomb explodes
+  531   13.28     3  Bomb              # drops a bomb at (1, 20)
+  534   13.35     3  Down              # kicks a bomb up
+                                       # 536: a bomb explodes
+  537   13.43     3  Right+Bomb        # drops a bomb at (1, 20)
+  540   13.50     9  -
+  549   13.72     3  Right+Bomb        # kicks a bomb
+  552   13.80     3  Left
+  555   13.88     3  -
+  558   13.95     3  Right
+  561   14.03    12  -
+  573   14.32     3  Left
+                                       # 575: a bomb explodes
+  576   14.40     3  Right
+  579   14.47     3  Left
+                                       # 581: a bomb explodes
+  582   14.55     3  Left+Bomb         # kicks a bomb
+  585   14.62     6  Right
+                                       # 587: a bomb explodes
+  591   14.78     3  Bomb              # drops a bomb at (2, 20)
+                                       # 593: a bomb explodes
+  594   14.85     3  Down              # kicks a bomb up
+  597   14.93     3  Bomb              # drops a bomb at (2, 20)
+  600   15.00     3  Left+Down         # kicks a bomb up
+  603   15.07     3  Left
+  606   15.15     3  Right
+  609   15.22    12  -
+  621   15.53     3  Jump
+  624   15.60     3  Bomb              # kicks a bomb
+  627   15.68    12  -
+  639   15.97     6  Right
+  645   16.12     3  -
+                                       # 647: a bomb explodes
+  648   16.20     3  Left+Down         # kicks a bomb up
+  651   16.27     3  Right+Bomb        # drops a bomb at (2, 18)
+                                       # 653: a bomb explodes
+  654   16.35     3  Left+Down         # kicks a bomb up
+  657   16.43     3  Bomb              # drops a bomb at (2, 18)
+  660   16.50     3  Right+Down        # kicks a bomb up
+  663   16.57     3  Bomb              # drops a bomb at (3, 18)
+  666   16.65     3  Left+Down         # kicks a bomb up
+  669   16.73     3  Bomb              # drops a bomb at (2, 18)
+  672   16.80     3  Right+Down        # kicks a bomb up
+  675   16.88     3  Left+Bomb         # drops a bomb at (3, 18)
+  678   16.95    30  -
+                                       # 707: a bomb explodes
+  708   17.70     3  Left
+  711   17.77     3  Right+Down        # kicks a bomb up
+                                       # 713: a bomb explodes
+  714   17.85     6  -
+                                       # 719: a bomb explodes
+  720   18.00     3  Left+Jump
+  723   18.07     3  Left+Down         # kicks a bomb up
+                                       # 725: a bomb explodes
+  726   18.15     3  Bomb              # throws a bomb from (1, 17)
+  729   18.23     3  Right
+                                       # 731: a bomb explodes
+  732   18.30    26  -
+                                       # 742: dead: pineapple
+  758   18.95     3  Right
+  761   19.02     3  Left+Bomb         # drops a bomb at (2, 20)
+  764   19.10     3  Left+Down         # kicks a bomb up
+  767   19.18     3  Right+Bomb        # drops a bomb at (1, 20)
+  770   19.25     3  Right
+  773   19.32     3  Right+Jump+Bomb   # drops a bomb at (2, 20)
+  776   19.40     3  Right
+  779   19.48    15  -
+                                       # 782: a bomb explodes
+  794   19.85     3  Jump
+  797   19.93     6  -
+  803   20.07     3  Bomb              # throws a bomb from (3, 15)
+  806   20.15     6  -
+  812   20.30     3  Left
+  815   20.38     3  Right
+                                       # 817: a bomb explodes
+  818   20.45     3  -
+  821   20.52     3  Right+Jump+Bomb   # drops a bomb at (2, 14)
+                                       # 823: a bomb explodes
+  824   20.60     3  Right
+  827   20.68    15  -
+                                       # 829: a bomb explodes
+  842   21.05     3  Jump
+  845   21.12     6  -
+  851   21.27     3  Bomb              # throws a bomb from (3, 9)
+  854   21.35     6  -
+                                       # 859: a bomb explodes
+  860   21.50     3  Left
+  863   21.57     3  Right
+  866   21.65     3  Jump
+  869   21.73     3  Right
+  872   21.80    12  -
+                                       # 877: a bomb explodes
+  884   22.10     3  Right
+  887   22.18     3  Right+Jump
+  890   22.25     6  -
+  896   22.40     3  Bomb              # throws a bomb from (3, 3)
+  899   22.48    21  Right
+                                       # 907: a bomb explodes
+  920   23.00    51  -
+                                       # 952: a bomb explodes
+  971   24.27     3  Right
+  974   24.35     3  -
+  977   24.43     3  Right
+  980   24.50     3  Left
+  983   24.57     3  Right+Bomb        # throws a bomb from (7, 23)
+  986   24.65    15  Right
+ 1001   25.02     3  Bomb              # throws a bomb from (10, 24)
+ 1004   25.10     3  Left
+ 1007   25.18     3  -
+ 1010   25.25     3  Bomb              # throws a bomb from (9, 23)
+ 1013   25.32     3  -
+ 1016   25.40     3  Right
+ 1019   25.48     3  Bomb              # throws a bomb from (10, 23)
+ 1022   25.55     3  Left
+ 1025   25.62     3  -
+ 1028   25.70     3  Bomb              # throws a bomb from (9, 22)
+ 1031   25.77     3  -
+ 1034   25.85     3  Right
+ 1037   25.93     3  Bomb              # throws a bomb from (10, 21)
+ 1040   26.00     1  -
+ 1041   26.02     3  Left
+ 1044   26.10     3  -
+ 1047   26.18     3  Bomb              # throws a bomb from (9, 21)
+ 1050   26.25     6  Right
+ 1056   26.40     3  Bomb              # throws a bomb from (11, 20)
+ 1059   26.48     3  Left
+ 1062   26.55     3  -
+ 1065   26.62     3  Bomb              # throws a bomb from (10, 20)
+ 1068   26.70     3  -
+ 1071   26.77     3  Right
+ 1074   26.85     3  Bomb              # throws a bomb from (11, 19)
+ 1077   26.93     3  Left
+ 1080   27.00     3  -
+ 1083   27.07     3  Bomb              # throws a bomb from (10, 19)
+ 1086   27.15     3  -
+ 1089   27.23     3  Right
+ 1092   27.30     3  Bomb              # throws a bomb from (11, 18)
+ 1095   27.38     3  Left
+ 1098   27.45     3  -
+ 1101   27.52     3  Bomb              # throws a bomb from (10, 18)
+ 1104   27.60     3  -
+ 1107   27.68     3  Right
+ 1110   27.75     3  Bomb              # throws a bomb from (11, 17)
+ 1113   27.82     3  Left
+ 1116   27.90     3  -
+ 1119   27.98     3  Bomb              # throws a bomb from (10, 17)
+ 1122   28.05     3  -
+ 1125   28.12     3  Right
+ 1128   28.20     3  Bomb              # throws a bomb from (11, 16)
+ 1131   28.27     3  Left
+ 1134   28.35     3  -
+ 1137   28.43     3  Bomb              # throws a bomb from (10, 16)
+ 1140   28.50     3  Right
+ 1143   28.57     3  -
+ 1146   28.65     3  Bomb              # throws a bomb from (11, 15)
+ 1149   28.73     6  -
+ 1155   28.88     3  Left
+ 1158   28.95     3  Bomb              # throws a bomb from (10, 15)
+ 1161   29.02     3  Right
+ 1164   29.10     3  -
+ 1167   29.18     3  Bomb              # throws a bomb from (11, 14)
+ 1170   29.25     3  -
+ 1173   29.32     3  Left
+                                       # 1175: a bomb explodes
+ 1176   29.40     3  Bomb              # throws a bomb from (10, 14)
+ 1179   29.48     3  Right
+ 1182   29.55     3  -
+                                       # 1184: a bomb explodes
+ 1185   29.62     3  Bomb              # throws a bomb from (11, 13)
+ 1188   29.70     3  -
+ 1191   29.77     3  Left
+                                       # 1193: a bomb explodes
+ 1194   29.85     3  Bomb              # throws a bomb from (10, 13)
+ 1197   29.93     6  -
+                                       # 1202: a bomb explodes
+ 1203   30.07     3  Right
+ 1206   30.15     3  Left+Bomb         # throws a bomb from (10, 13)
+ 1209   30.23     6  -
+ 1215   30.38     3  Right
+ 1218   30.45     3  -
+ 1221   30.52     3  Bomb              # throws a bomb from (11, 13)
+ 1224   30.60     3  -
+ 1227   30.68     3  Left
+ 1230   30.75     3  Bomb              # throws a bomb from (10, 13)
+                                       # 1232: a bomb explodes
+ 1233   30.82     3  Right
+ 1236   30.90     3  -
+ 1239   30.98     3  Bomb              # throws a bomb from (11, 12)
+                                       # 1241: a bomb explodes
+ 1242   31.05     3  -
+ 1245   31.12     3  Left
+ 1248   31.20     3  Bomb              # throws a bomb from (10, 11)
+                                       # 1250: a bomb explodes
+ 1251   31.27     3  Right
+ 1254   31.35     3  -
+ 1257   31.43     3  Left+Bomb         # throws a bomb from (10, 11)
+ 1260   31.50     6  -
+ 1266   31.65     3  Right
+ 1269   31.73     3  -
+ 1272   31.80     3  Bomb              # throws a bomb from (11, 11)
+ 1275   31.88     3  -
+                                       # 1277: a bomb explodes
+ 1278   31.95     3  Left
+ 1281   32.02     3  Bomb              # throws a bomb from (10, 11)
+ 1284   32.10     3  Right
+                                       # 1286: a bomb explodes
+ 1287   32.17     3  -
+ 1290   32.25     3  Left+Bomb         # throws a bomb from (10, 10)
+ 1293   32.33     6  -
+                                       # 1295: a bomb explodes
+ 1299   32.48     3  Right
+ 1302   32.55     3  -
+                                       # 1304: a bomb explodes
+ 1305   32.62     3  Bomb              # throws a bomb from (11, 11)
+ 1308   32.70     3  -
+ 1311   32.77     3  Left
+                                       # 1313: a bomb explodes
+ 1314   32.85     3  Bomb              # throws a bomb from (10, 10)
+ 1317   32.92     3  Right
+ 1320   33.00     3  -
+ 1323   33.08     3  Bomb              # throws a bomb from (11, 9)
+ 1326   33.15     3  -
+                                       # 1328: a bomb explodes
+ 1329   33.23     3  Left
+ 1332   33.30     3  Bomb              # throws a bomb from (10, 9)
+ 1335   33.38     3  Right
+                                       # 1337: a bomb explodes
+ 1338   33.45     3  -
+ 1341   33.52     3  Bomb              # throws a bomb from (11, 8)
+ 1344   33.60     6  -
+                                       # 1346: a bomb explodes
+ 1350   33.75     3  Left
+ 1353   33.83     3  Bomb              # throws a bomb from (10, 8)
+ 1356   33.90     3  Right
+ 1359   33.98     3  -
+                                       # 1361: a bomb explodes
+ 1362   34.05     3  Bomb              # throws a bomb from (11, 8)
+ 1365   34.12     3  -
+ 1368   34.20     3  Left
+                                       # 1370: a bomb explodes
+ 1371   34.27     3  Bomb              # throws a bomb from (10, 7)
+ 1374   34.35     3  Right
+ 1377   34.42     3  -
+                                       # 1379: a bomb explodes
+ 1380   34.50     3  Bomb              # throws a bomb from (11, 7)
+ 1383   34.58     3  -
+ 1386   34.65     3  Left
+                                       # 1388: a bomb explodes
+ 1389   34.73     3  Bomb              # throws a bomb from (10, 6)
+ 1392   34.80     3  Right
+ 1395   34.88     3  -
+                                       # 1397: a bomb explodes
+ 1398   34.95     3  Right
+ 1401   35.02     3  Right+Bomb        # throws a bomb from (11, 6)
+ 1404   35.10    43  Right
+                                       # 1427: a bomb explodes
+                                       # 1436: a bomb explodes
+                                       # 1445: a bomb explodes
+ 1447   36.17    65  -
+
+# 515 frames, 12.9 s
+level 5, then 66 frames without keys
+# at  second   for  keys
+    0    0.00    48  -
+   48    1.20    49  Left
+   97    2.42     3  Bomb              # throws a bomb from (10, 21)
+  100    2.50     3  -
+  103    2.58     3  Right
+  106    2.65     3  Bomb              # throws a bomb from (11, 21)
+  109    2.73     3  Left
+  112    2.80     3  -
+  115    2.88     3  Bomb              # throws a bomb from (10, 20)
+  118    2.95     3  -
+  121    3.02     3  Right
+  124    3.10     3  Bomb              # throws a bomb from (11, 19)
+  127    3.17     3  Left
+  130    3.25     3  -
+  133    3.33     3  Bomb              # throws a bomb from (10, 19)
+  136    3.40     6  -
+  142    3.55     3  Right
+  145    3.62     3  Bomb              # throws a bomb from (11, 19)
+  148    3.70     3  Left
+  151    3.77     3  -
+                                       # 153: a bomb explodes
+  154    3.85     3  Bomb              # throws a bomb from (10, 18)
+  157    3.92     3  -
+  160    4.00     3  Right
+                                       # 162: a bomb explodes
+  163    4.08     3  Bomb              # throws a bomb from (11, 18)
+  166    4.15     3  Left
+  169    4.22     3  -
+                                       # 171: a bomb explodes
+  172    4.30     3  Bomb              # throws a bomb from (10, 17)
+  175    4.38     3  -
+  178    4.45     3  Right
+                                       # 180: a bomb explodes
+  181    4.53     3  Bomb              # throws a bomb from (11, 17)
+  184    4.60     6  -
+                                       # 189: a bomb explodes
+  190    4.75     3  Left
+  193    4.83     3  Bomb              # throws a bomb from (10, 16)
+  196    4.90     3  Right
+  199    4.97     3  -
+  202    5.05     3  Bomb              # throws a bomb from (11, 16)
+  205    5.12     3  -
+  208    5.20     3  Left
+  211    5.28     3  Bomb              # throws a bomb from (10, 15)
+  214    5.35     3  Right
+  217    5.42     3  -
+                                       # 219: a bomb explodes
+  220    5.50     3  Bomb              # throws a bomb from (11, 15)
+  223    5.58    18  -
+                                       # 228: a bomb explodes
+                                       # 237: a bomb explodes
+  241    6.03     3  Bomb              # throws a bomb from (11, 17)
+  244    6.10     3  Left
+  247    6.17     3  -
+  250    6.25     3  Left
+  253    6.33     3  Bomb              # throws a bomb from (9, 16)
+  256    6.40     3  Right
+  259    6.47     3  -
+  262    6.55     3  Bomb              # throws a bomb from (10, 16)
+  265    6.62     3  -
+                                       # 267: a bomb explodes
+  268    6.70     3  Left
+  271    6.78     3  Bomb              # throws a bomb from (9, 15)
+  274    6.85     3  Right
+                                       # 276: a bomb explodes
+  277    6.92     3  -
+  280    7.00     3  Bomb              # throws a bomb from (10, 15)
+  283    7.08     3  -
+  286    7.15     3  Left
+  289    7.22     3  Bomb              # throws a bomb from (9, 14)
+  292    7.30     6  -
+  298    7.45     3  Right
+  301    7.53     3  Bomb              # throws a bomb from (10, 14)
+  304    7.60     3  Left
+  307    7.67     3  -
+                                       # 309: a bomb explodes
+  310    7.75     3  Bomb              # throws a bomb from (9, 14)
+  313    7.83     3  -
+  316    7.90     3  Right
+  319    7.97     3  Bomb              # throws a bomb from (10, 13)
+  322    8.05     3  Left
+  325    8.12     3  -
+                                       # 327: a bomb explodes
+  328    8.20     3  Bomb              # throws a bomb from (9, 12)
+  331    8.28     3  -
+  334    8.35     3  Right
+                                       # 336: a bomb explodes
+  337    8.43     3  Bomb              # throws a bomb from (10, 12)
+  340    8.50     6  -
+                                       # 345: a bomb explodes
+  346    8.65     3  Left
+  349    8.72     3  Bomb              # throws a bomb from (9, 12)
+  352    8.80     3  Right
+  355    8.88     3  -
+  358    8.95     3  Left+Bomb         # throws a bomb from (10, 11)
+  361    9.03     6  Right
+  367    9.18     3  Left+Bomb         # throws a bomb from (10, 11)
+  370    9.25    24  Left
+                                       # 375: a bomb explodes
+                                       # 384: a bomb explodes
+                                       # 393: a bomb explodes
+  394    9.85     1  Bomb              # throws a bomb from (7, 14)
+  395    9.88     8  Right
+  403   10.07     1  Bomb              # throws a bomb from (9, 13)
+  404   10.10     8  Left
+  412   10.30     1  Bomb              # throws a bomb from (7, 13)
+  413   10.32     9  Right
+  422   10.55     1  Bomb              # throws a bomb from (9, 12)
+  423   10.57     8  Left              # a bomb explodes
+  431   10.78     1  Bomb              # throws a bomb from (8, 12)
+  432   10.80     9  Right
+  441   11.03     1  Bomb              # throws a bomb from (10, 11)
+  442   11.05     9  Left
+                                       # 450: a bomb explodes
+  451   11.28     1  Bomb              # throws a bomb from (8, 11)
+  452   11.30     9  Right
+                                       # 459: a bomb explodes
+  461   11.53     1  Bomb              # throws a bomb from (10, 11)
+  462   11.55     8  Left
+                                       # 468: a bomb explodes
+  470   11.75     1  Bomb              # throws a bomb from (8, 10)
+  471   11.78     8  Right
+                                       # 478: a bomb explodes
+  479   11.97     1  Bomb              # throws a bomb from (10, 9)
+  480   12.00     8  Left
+                                       # 487: a bomb explodes
+  488   12.20     1  Bomb              # throws a bomb from (9, 9)
+  489   12.22     9  Right
+                                       # 497: a bomb explodes
+  498   12.45     3  Left+Jump
+  501   12.53    14  -
+                                       # 507: a bomb explodes
+
+# 7256 frames, 181.4 s
+level 6, then 66 frames without keys
+# at  second   for  keys
+    0    0.00    47  Right
+   47    1.18     1  Bomb              # throws a bomb from (9, 0)
+   48    1.20    18  Left
+   66    1.65     1  Bomb              # throws a bomb from (6, 1)
+   67    1.68     8  Right
+   75    1.88     1  Bomb              # throws a bomb from (8, 1)
+   76    1.90     8  Left
+   84    2.10     1  Bomb              # throws a bomb from (6, 0)
+   85    2.12     8  Right
+   93    2.33     1  Bomb              # throws a bomb from (8, 0)
+   94    2.35     8  Left
+  102    2.55     1  Bomb              # throws a bomb from (6, -1)
+  103    2.58     8  Right             # a bomb explodes
+  111    2.77     1  Bomb              # throws a bomb from (8, -1)
+  112    2.80    11  Left
+                                       # 122: a bomb explodes
+  123    3.08     1  Bomb              # throws a bomb from (6, -2)
+  124    3.10     8  Right
+                                       # 131: a bomb explodes
+  132    3.30     1  Bomb              # throws a bomb from (7, -2)
+  133    3.33     8  Left
+                                       # 140: a bomb explodes
+  141    3.52     1  Bomb              # throws a bomb from (6, -3)
+  142    3.55     8  Right
+                                       # 149: a bomb explodes
+  150    3.75     1  Bomb              # throws a bomb from (7, -3)
+  151    3.77     8  Left
+                                       # 158: a bomb explodes
+  159    3.98     1  Bomb              # throws a bomb from (6, -4)
+  160    4.00     8  Right
+                                       # 167: a bomb explodes
+  168    4.20     1  Bomb              # throws a bomb from (7, -4)
+  169    4.22    11  Left
+  180    4.50     1  Bomb              # throws a bomb from (5, -4)
+  181    4.53     8  Right
+  189    4.72     1  Bomb              # throws a bomb from (7, -5)
+  190    4.75     8  Left
+                                       # 197: a bomb explodes
+  198    4.95     1  Bomb              # throws a bomb from (5, -6)
+  199    4.97    10  Right
+                                       # 206: a bomb explodes
+  209    5.22     1  Bomb              # throws a bomb from (7, -6)
+  210    5.25    12  Left
+                                       # 215: a bomb explodes
+  222    5.55     1  Bomb              # throws a bomb from (5, -6)
+  223    5.58    12  Right
+                                       # 224: a bomb explodes
+  235    5.88     1  Bomb              # throws a bomb from (7, -6)
+  236    5.90    12  Left
+  248    6.20     1  Bomb              # throws a bomb from (5, -6)
+  249    6.22    12  Right
+                                       # 254: a bomb explodes
+  261    6.53     1  Bomb              # throws a bomb from (7, -6)
+  262    6.55    12  Left
+                                       # 265: a bomb explodes
+  274    6.85     1  Bomb              # throws a bomb from (5, -6)
+  275    6.88    12  Right
+                                       # 278: a bomb explodes
+  287    7.17     1  Bomb              # throws a bomb from (7, -6)
+  288    7.20    12  Left
+                                       # 291: a bomb explodes
+  300    7.50     1  Bomb              # throws a bomb from (5, -6)
+  301    7.53    12  Right
+                                       # 304: a bomb explodes
+  313    7.83     1  Bomb              # throws a bomb from (7, -6)
+  314    7.85    12  Left
+                                       # 317: a bomb explodes
+  326    8.15     1  Bomb              # throws a bomb from (5, -6)
+  327    8.18    12  Right
+                                       # 330: a bomb explodes
+  339    8.47     1  Bomb              # throws a bomb from (7, -6)
+  340    8.50    12  Left
+                                       # 343: a bomb explodes
+  352    8.80     1  Bomb              # throws a bomb from (5, -6)
+  353    8.82    12  Right
+                                       # 356: a bomb explodes
+  365    9.12     1  Bomb              # throws a bomb from (7, -6)
+  366    9.15    12  Left
+                                       # 369: a bomb explodes
+  378    9.45     1  Bomb              # throws a bomb from (5, -6)
+  379    9.47    12  Right
+                                       # 382: a bomb explodes
+  391    9.78     1  Bomb              # throws a bomb from (7, -6)
+  392    9.80    12  Left
+                                       # 395: a bomb explodes
+  404   10.10     1  Bomb              # throws a bomb from (5, -6)
+  405   10.12    12  Right
+                                       # 408: a bomb explodes
+  417   10.43     1  Bomb              # throws a bomb from (7, -6)
+  418   10.45    12  Left
+                                       # 421: a bomb explodes
+  430   10.75     1  Bomb              # throws a bomb from (5, -6)
+  431   10.78    12  Right
+                                       # 434: a bomb explodes
+  443   11.07     1  Bomb              # throws a bomb from (7, -6)
+  444   11.10    12  Left
+                                       # 447: a bomb explodes
+  456   11.40     1  Bomb              # throws a bomb from (5, -6)
+  457   11.43    12  Right
+                                       # 460: a bomb explodes
+  469   11.72     1  Bomb              # throws a bomb from (7, -6)
+  470   11.75    12  Left
+                                       # 473: a bomb explodes
+  482   12.05     1  Bomb              # throws a bomb from (5, -6)
+  483   12.07    12  Right
+                                       # 486: a bomb explodes
+  495   12.38     1  Bomb              # throws a bomb from (7, -6)
+  496   12.40    12  Left
+                                       # 499: a bomb explodes
+  508   12.70     1  Bomb              # throws a bomb from (5, -6)
+  509   12.72    12  Right
+                                       # 512: a bomb explodes
+  521   13.03     1  Bomb              # throws a bomb from (7, -6)
+  522   13.05    12  Left
+                                       # 525: a bomb explodes
+  534   13.35     1  Bomb              # throws a bomb from (5, -6)
+  535   13.38    12  Right
+                                       # 538: a bomb explodes
+  547   13.68     1  Bomb              # throws a bomb from (7, -6)
+  548   13.70    12  Left
+                                       # 551: a bomb explodes
+  560   14.00     1  Bomb              # throws a bomb from (5, -6)
+  561   14.03    12  Right
+                                       # 564: a bomb explodes
+  573   14.32     1  Bomb              # throws a bomb from (7, -6)
+  574   14.35    12  Left
+                                       # 577: a bomb explodes
+  586   14.65     1  Bomb              # throws a bomb from (5, -6)
+  587   14.68    12  Right
+                                       # 590: a bomb explodes
+  599   14.97     1  Bomb              # throws a bomb from (7, -6)
+  600   15.00    12  Left
+                                       # 603: a bomb explodes
+  612   15.30     1  Bomb              # throws a bomb from (5, -6)
+  613   15.32    12  Right
+                                       # 616: a bomb explodes
+  625   15.62     1  Bomb              # throws a bomb from (7, -6)
+  626   15.65    12  Left
+                                       # 629: a bomb explodes
+  638   15.95     1  Bomb              # throws a bomb from (5, -6)
+  639   15.97    12  Right
+                                       # 642: a bomb explodes
+  651   16.27     1  Bomb              # throws a bomb from (7, -6)
+  652   16.30    12  Left
+                                       # 655: a bomb explodes
+  664   16.60     1  Bomb              # throws a bomb from (5, -6)
+  665   16.62    12  Right
+                                       # 668: a bomb explodes
+  677   16.93     1  Bomb              # throws a bomb from (7, -6)
+  678   16.95    12  Left
+                                       # 681: a bomb explodes
+  690   17.25     1  Bomb              # throws a bomb from (5, -6)
+  691   17.27    12  Right
+                                       # 694: a bomb explodes
+  703   17.57     1  Bomb              # throws a bomb from (7, -6)
+  704   17.60    12  Left
+                                       # 707: a bomb explodes
+  716   17.90     1  Bomb              # throws a bomb from (5, -6)
+  717   17.93    12  Right
+                                       # 720: a bomb explodes
+  729   18.23     1  Bomb              # throws a bomb from (7, -6)
+  730   18.25    12  Left
+                                       # 733: a bomb explodes
+  742   18.55     1  Bomb              # throws a bomb from (5, -6)
+  743   18.57    12  Right
+                                       # 746: a bomb explodes
+  755   18.88     1  Bomb              # throws a bomb from (7, -6)
+  756   18.90    12  Left
+                                       # 759: a bomb explodes
+  768   19.20     1  Bomb              # throws a bomb from (5, -6)
+  769   19.23    12  Right
+                                       # 772: a bomb explodes
+  781   19.52     1  Bomb              # throws a bomb from (7, -6)
+  782   19.55    12  Left
+                                       # 785: a bomb explodes
+  794   19.85     1  Bomb              # throws a bomb from (5, -6)
+  795   19.88    12  Right
+                                       # 798: a bomb explodes
+  807   20.18     1  Bomb              # throws a bomb from (7, -6)
+  808   20.20    12  Left
+                                       # 811: a bomb explodes
+  820   20.50     1  Bomb              # throws a bomb from (5, -6)
+  821   20.52    12  Right
+                                       # 824: a bomb explodes
+  833   20.82     1  Bomb              # throws a bomb from (7, -6)
+  834   20.85    12  Left
+                                       # 837: a bomb explodes
+  846   21.15     1  Bomb              # throws a bomb from (5, -6)
+  847   21.18    12  Right
+                                       # 850: a bomb explodes
+  859   21.48     1  Bomb              # throws a bomb from (7, -6)
+  860   21.50    12  Left
+                                       # 863: a bomb explodes
+  872   21.80     1  Bomb              # throws a bomb from (5, -6)
+  873   21.82    12  Right
+                                       # 876: a bomb explodes
+  885   22.12     1  Bomb              # throws a bomb from (7, -6)
+  886   22.15    12  Left
+                                       # 889: a bomb explodes
+  898   22.45     1  Bomb              # throws a bomb from (5, -6)
+  899   22.48    12  Right
+                                       # 902: a bomb explodes
+  911   22.77     1  Bomb              # throws a bomb from (7, -6)
+  912   22.80    12  Left
+                                       # 915: a bomb explodes
+  924   23.10     1  Bomb              # throws a bomb from (5, -6)
+  925   23.12    12  Right
+                                       # 928: a bomb explodes
+  937   23.43     1  Bomb              # throws a bomb from (7, -6)
+  938   23.45    12  Left
+                                       # 941: a bomb explodes
+  950   23.75     1  Bomb              # throws a bomb from (5, -6)
+  951   23.77    12  Right
+                                       # 954: a bomb explodes
+  963   24.07     1  Bomb              # throws a bomb from (7, -6)
+  964   24.10    12  Left
+                                       # 967: a bomb explodes
+  976   24.40     1  Bomb              # throws a bomb from (5, -6)
+  977   24.43    12  Right
+                                       # 980: a bomb explodes
+  989   24.73     1  Bomb              # throws a bomb from (7, -6)
+  990   24.75    12  Left
+                                       # 993: a bomb explodes
+ 1002   25.05     1  Bomb              # throws a bomb from (5, -6)
+ 1003   25.07    12  Right
+                                       # 1006: a bomb explodes
+ 1015   25.38     1  Bomb              # throws a bomb from (7, -6)
+ 1016   25.40    12  Left
+                                       # 1019: a bomb explodes
+ 1028   25.70     1  Bomb              # throws a bomb from (5, -6)
+ 1029   25.73    12  Right
+                                       # 1032: a bomb explodes
+ 1041   26.02     1  Bomb              # throws a bomb from (7, -6)
+ 1042   26.05    12  Left
+                                       # 1045: a bomb explodes
+ 1054   26.35     1  Bomb              # throws a bomb from (5, -6)
+ 1055   26.38    12  Right
+                                       # 1058: a bomb explodes
+ 1067   26.68     1  Bomb              # throws a bomb from (7, -6)
+ 1068   26.70    12  Left
+                                       # 1071: a bomb explodes
+ 1080   27.00     1  Bomb              # throws a bomb from (5, -6)
+ 1081   27.02    12  Right
+                                       # 1084: a bomb explodes
+ 1093   27.32     1  Bomb              # throws a bomb from (7, -6)
+ 1094   27.35    12  Left
+                                       # 1097: a bomb explodes
+ 1106   27.65     1  Bomb              # throws a bomb from (5, -6)
+ 1107   27.68    12  Right
+                                       # 1110: a bomb explodes
+ 1119   27.98     1  Bomb              # throws a bomb from (7, -6)
+ 1120   28.00    12  Left
+                                       # 1123: a bomb explodes
+ 1132   28.30     1  Bomb              # throws a bomb from (5, -6)
+ 1133   28.32    12  Right
+                                       # 1136: a bomb explodes
+ 1145   28.62     1  Bomb              # throws a bomb from (7, -6)
+ 1146   28.65    12  Left
+                                       # 1149: a bomb explodes
+ 1158   28.95     1  Bomb              # throws a bomb from (5, -6)
+ 1159   28.98    12  Right
+                                       # 1162: a bomb explodes
+ 1171   29.27     1  Bomb              # throws a bomb from (7, -6)
+ 1172   29.30    12  Left
+                                       # 1175: a bomb explodes
+ 1184   29.60     1  Bomb              # throws a bomb from (5, -6)
+ 1185   29.62    12  Right
+                                       # 1188: a bomb explodes
+ 1197   29.93     1  Bomb              # throws a bomb from (7, -6)
+ 1198   29.95    12  Left
+                                       # 1201: a bomb explodes
+ 1210   30.25     1  Bomb              # throws a bomb from (5, -6)
+ 1211   30.27    12  Right
+                                       # 1214: a bomb explodes
+ 1223   30.57     1  Bomb              # throws a bomb from (7, -6)
+ 1224   30.60    12  Left
+                                       # 1227: a bomb explodes
+ 1236   30.90     1  Bomb              # throws a bomb from (5, -6)
+ 1237   30.93    12  Right
+                                       # 1240: a bomb explodes
+ 1249   31.23     1  Bomb              # throws a bomb from (7, -6)
+ 1250   31.25    12  Left
+                                       # 1253: a bomb explodes
+ 1262   31.55     1  Bomb              # throws a bomb from (5, -6)
+ 1263   31.57    12  Right
+                                       # 1266: a bomb explodes
+ 1275   31.88     1  Bomb              # throws a bomb from (7, -6)
+ 1276   31.90    12  Left
+                                       # 1279: a bomb explodes
+ 1288   32.20     1  Bomb              # throws a bomb from (5, -6)
+ 1289   32.23    12  Right
+                                       # 1292: a bomb explodes
+ 1301   32.52     1  Bomb              # throws a bomb from (7, -6)
+ 1302   32.55    12  Left
+                                       # 1305: a bomb explodes
+ 1314   32.85     1  Bomb              # throws a bomb from (5, -6)
+ 1315   32.88    12  Right
+                                       # 1318: a bomb explodes
+ 1327   33.17     1  Bomb              # throws a bomb from (7, -6)
+ 1328   33.20    12  Left
+                                       # 1331: a bomb explodes
+ 1340   33.50     1  Bomb              # throws a bomb from (5, -6)
+ 1341   33.52    12  Right
+                                       # 1344: a bomb explodes
+ 1353   33.83     1  Bomb              # throws a bomb from (7, -6)
+ 1354   33.85    12  Left
+                                       # 1357: a bomb explodes
+ 1366   34.15     1  Bomb              # throws a bomb from (5, -6)
+ 1367   34.17    12  Right
+                                       # 1370: a bomb explodes
+ 1379   34.48     1  Bomb              # throws a bomb from (7, -6)
+ 1380   34.50    12  Left
+                                       # 1383: a bomb explodes
+ 1392   34.80     1  Bomb              # throws a bomb from (5, -6)
+ 1393   34.83    12  Right
+                                       # 1396: a bomb explodes
+ 1405   35.12     1  Bomb              # throws a bomb from (7, -6)
+ 1406   35.15    12  Left
+                                       # 1409: a bomb explodes
+ 1418   35.45     1  Bomb              # throws a bomb from (5, -6)
+ 1419   35.48    12  Right
+                                       # 1422: a bomb explodes
+ 1431   35.77     1  Bomb              # throws a bomb from (7, -6)
+ 1432   35.80    12  Left
+                                       # 1435: a bomb explodes
+ 1444   36.10     1  Bomb              # throws a bomb from (5, -6)
+ 1445   36.12    12  Right
+                                       # 1448: a bomb explodes
+ 1457   36.42     1  Bomb              # throws a bomb from (7, -6)
+ 1458   36.45    12  Left
+                                       # 1461: a bomb explodes
+ 1470   36.75     1  Bomb              # throws a bomb from (5, -6)
+ 1471   36.77    12  Right
+                                       # 1474: a bomb explodes
+ 1483   37.08     1  Bomb              # throws a bomb from (7, -6)
+ 1484   37.10    12  Left
+                                       # 1487: a bomb explodes
+ 1496   37.40     1  Bomb              # throws a bomb from (5, -6)
+ 1497   37.42    12  Right
+                                       # 1500: a bomb explodes
+ 1509   37.73     1  Bomb              # throws a bomb from (7, -6)
+ 1510   37.75    12  Left
+                                       # 1513: a bomb explodes
+ 1522   38.05     1  Bomb              # throws a bomb from (5, -6)
+ 1523   38.08    12  Right
+                                       # 1526: a bomb explodes
+ 1535   38.38     1  Bomb              # throws a bomb from (7, -6)
+ 1536   38.40    12  Left
+                                       # 1539: a bomb explodes
+ 1548   38.70     1  Bomb              # throws a bomb from (5, -6)
+ 1549   38.73    12  Right
+                                       # 1552: a bomb explodes
+ 1561   39.02     1  Bomb              # throws a bomb from (7, -6)
+ 1562   39.05    12  Left
+                                       # 1565: a bomb explodes
+ 1574   39.35     1  Bomb              # throws a bomb from (5, -6)
+ 1575   39.38    12  Right
+                                       # 1578: a bomb explodes
+ 1587   39.67     1  Bomb              # throws a bomb from (7, -6)
+ 1588   39.70    12  Left
+                                       # 1591: a bomb explodes
+ 1600   40.00     1  Bomb              # throws a bomb from (5, -6)
+ 1601   40.02    12  Right
+                                       # 1604: a bomb explodes
+ 1613   40.33     1  Bomb              # throws a bomb from (7, -6)
+ 1614   40.35    12  Left
+                                       # 1617: a bomb explodes
+ 1626   40.65     1  Bomb              # throws a bomb from (5, -6)
+ 1627   40.67    12  Right
+                                       # 1630: a bomb explodes
+ 1639   40.98     1  Bomb              # throws a bomb from (7, -6)
+ 1640   41.00    12  Left
+                                       # 1643: a bomb explodes
+ 1652   41.30     1  Bomb              # throws a bomb from (5, -6)
+ 1653   41.33    12  Right
+                                       # 1656: a bomb explodes
+ 1665   41.62     1  Bomb              # throws a bomb from (7, -6)
+ 1666   41.65    12  Left
+                                       # 1669: a bomb explodes
+ 1678   41.95     1  Bomb              # throws a bomb from (5, -6)
+ 1679   41.98    12  Right
+                                       # 1682: a bomb explodes
+ 1691   42.27     1  Bomb              # throws a bomb from (7, -6)
+ 1692   42.30    12  Left
+                                       # 1695: a bomb explodes
+ 1704   42.60     1  Bomb              # throws a bomb from (5, -6)
+ 1705   42.62    12  Right
+                                       # 1708: a bomb explodes
+ 1717   42.92     1  Bomb              # throws a bomb from (7, -6)
+ 1718   42.95    12  Left
+                                       # 1721: a bomb explodes
+ 1730   43.25     1  Bomb              # throws a bomb from (5, -6)
+ 1731   43.27    12  Right
+                                       # 1734: a bomb explodes
+ 1743   43.58     1  Bomb              # throws a bomb from (7, -6)
+ 1744   43.60    12  Left
+                                       # 1747: a bomb explodes
+ 1756   43.90     1  Bomb              # throws a bomb from (5, -6)
+ 1757   43.92    12  Right
+                                       # 1760: a bomb explodes
+ 1769   44.23     1  Bomb              # throws a bomb from (7, -6)
+ 1770   44.25    12  Left
+                                       # 1773: a bomb explodes
+ 1782   44.55     1  Bomb              # throws a bomb from (5, -6)
+ 1783   44.58    12  Right
+                                       # 1786: a bomb explodes
+ 1795   44.88     1  Bomb              # throws a bomb from (7, -6)
+ 1796   44.90    12  Left
+                                       # 1799: a bomb explodes
+ 1808   45.20     1  Bomb              # throws a bomb from (5, -6)
+ 1809   45.23    12  Right
+                                       # 1812: a bomb explodes
+ 1821   45.52     1  Bomb              # throws a bomb from (7, -6)
+ 1822   45.55    12  Left
+                                       # 1825: a bomb explodes
+ 1834   45.85     1  Bomb              # throws a bomb from (5, -6)
+ 1835   45.88    12  Right
+                                       # 1838: a bomb explodes
+ 1847   46.17     1  Bomb              # throws a bomb from (7, -6)
+ 1848   46.20    12  Left
+                                       # 1851: a bomb explodes
+ 1860   46.50     1  Bomb              # throws a bomb from (5, -6)
+ 1861   46.52    12  Right
+                                       # 1864: a bomb explodes
+ 1873   46.83     1  Bomb              # throws a bomb from (7, -6)
+ 1874   46.85    12  Left
+                                       # 1877: a bomb explodes
+ 1886   47.15     1  Bomb              # throws a bomb from (5, -6)
+ 1887   47.17    12  Right
+                                       # 1890: a bomb explodes
+ 1899   47.48     1  Bomb              # throws a bomb from (7, -6)
+ 1900   47.50    12  Left
+                                       # 1903: a bomb explodes
+ 1912   47.80     1  Bomb              # throws a bomb from (5, -6)
+ 1913   47.83    12  Right
+                                       # 1916: a bomb explodes
+ 1925   48.12     1  Bomb              # throws a bomb from (7, -6)
+ 1926   48.15    12  Left
+                                       # 1929: a bomb explodes
+ 1938   48.45     1  Bomb              # throws a bomb from (5, -6)
+ 1939   48.48    12  Right
+                                       # 1942: a bomb explodes
+ 1951   48.77     1  Bomb              # throws a bomb from (7, -6)
+ 1952   48.80    12  Left
+                                       # 1955: a bomb explodes
+ 1964   49.10     1  Bomb              # throws a bomb from (5, -6)
+ 1965   49.12    12  Right
+                                       # 1968: a bomb explodes
+ 1977   49.42     1  Bomb              # throws a bomb from (7, -6)
+ 1978   49.45    12  Left
+                                       # 1981: a bomb explodes
+ 1990   49.75     1  Bomb              # throws a bomb from (5, -6)
+ 1991   49.77    12  Right
+                                       # 1994: a bomb explodes
+ 2003   50.08     1  Bomb              # throws a bomb from (7, -6)
+ 2004   50.10    12  Left
+                                       # 2007: a bomb explodes
+ 2016   50.40     1  Bomb              # throws a bomb from (5, -6)
+ 2017   50.42    12  Right
+                                       # 2020: a bomb explodes
+ 2029   50.73     1  Bomb              # throws a bomb from (7, -6)
+ 2030   50.75    12  Left
+                                       # 2033: a bomb explodes
+ 2042   51.05     1  Bomb              # throws a bomb from (5, -6)
+ 2043   51.08    12  Right
+                                       # 2046: a bomb explodes
+ 2055   51.38     1  Bomb              # throws a bomb from (7, -6)
+ 2056   51.40    12  Left
+                                       # 2059: a bomb explodes
+ 2068   51.70     1  Bomb              # throws a bomb from (5, -6)
+ 2069   51.73    12  Right
+                                       # 2072: a bomb explodes
+ 2081   52.02     1  Bomb              # throws a bomb from (7, -6)
+ 2082   52.05    12  Left
+                                       # 2085: a bomb explodes
+ 2094   52.35     1  Bomb              # throws a bomb from (5, -6)
+ 2095   52.38    12  Right
+                                       # 2098: a bomb explodes
+ 2107   52.67     1  Bomb              # throws a bomb from (7, -6)
+ 2108   52.70    12  Left
+                                       # 2111: a bomb explodes
+ 2120   53.00     1  Bomb              # throws a bomb from (5, -6)
+ 2121   53.02    12  Right
+                                       # 2124: a bomb explodes
+ 2133   53.33     1  Bomb              # throws a bomb from (7, -6)
+ 2134   53.35    12  Left
+                                       # 2137: a bomb explodes
+ 2146   53.65     1  Bomb              # throws a bomb from (5, -6)
+ 2147   53.67    12  Right
+                                       # 2150: a bomb explodes
+ 2159   53.98     1  Bomb              # throws a bomb from (7, -6)
+ 2160   54.00    12  Left
+                                       # 2163: a bomb explodes
+ 2172   54.30     1  Bomb              # throws a bomb from (5, -6)
+ 2173   54.33    12  Right
+                                       # 2176: a bomb explodes
+ 2185   54.62     1  Bomb              # throws a bomb from (7, -6)
+ 2186   54.65    12  Left
+                                       # 2189: a bomb explodes
+ 2198   54.95     1  Bomb              # throws a bomb from (5, -6)
+ 2199   54.98    12  Right
+                                       # 2202: a bomb explodes
+ 2211   55.27     1  Bomb              # throws a bomb from (7, -6)
+ 2212   55.30    12  Left
+                                       # 2215: a bomb explodes
+ 2224   55.60     1  Bomb              # throws a bomb from (5, -6)
+ 2225   55.62    12  Right
+                                       # 2228: a bomb explodes
+ 2237   55.92     1  Bomb              # throws a bomb from (7, -6)
+ 2238   55.95    12  Left
+                                       # 2241: a bomb explodes
+ 2250   56.25     1  Bomb              # throws a bomb from (5, -6)
+ 2251   56.27    12  Right
+                                       # 2254: a bomb explodes
+ 2263   56.58     1  Bomb              # throws a bomb from (7, -6)
+ 2264   56.60    12  Left
+                                       # 2267: a bomb explodes
+ 2276   56.90     1  Bomb              # throws a bomb from (5, -6)
+ 2277   56.92    12  Right
+                                       # 2280: a bomb explodes
+ 2289   57.23     1  Bomb              # throws a bomb from (7, -6)
+ 2290   57.25    12  Left
+                                       # 2293: a bomb explodes
+ 2302   57.55     1  Bomb              # throws a bomb from (5, -6)
+ 2303   57.58    12  Right
+                                       # 2306: a bomb explodes
+ 2315   57.88     1  Bomb              # throws a bomb from (7, -6)
+ 2316   57.90    12  Left
+                                       # 2319: a bomb explodes
+ 2328   58.20     1  Bomb              # throws a bomb from (5, -6)
+ 2329   58.23    11  Right
+                                       # 2332: a bomb explodes
+ 2340   58.50     1  Bomb              # throws a bomb from (7, -6)
+ 2341   58.52    12  Left
+                                       # 2345: a bomb explodes
+ 2353   58.83     1  Bomb              # throws a bomb from (5, -6)
+ 2354   58.85    12  Right
+                                       # 2358: a bomb explodes
+ 2366   59.15     1  Bomb              # throws a bomb from (7, -6)
+ 2367   59.17    12  Left
+                                       # 2371: a bomb explodes
+ 2379   59.48     1  Bomb              # throws a bomb from (5, -6)
+ 2380   59.50    12  Right
+                                       # 2384: a bomb explodes
+ 2392   59.80     1  Bomb              # throws a bomb from (7, -6)
+ 2393   59.83    12  Left
+                                       # 2396: a bomb explodes
+ 2405   60.12     1  Bomb              # throws a bomb from (5, -6)
+ 2406   60.15    12  Right
+                                       # 2409: a bomb explodes
+ 2418   60.45     1  Bomb              # throws a bomb from (7, -6)
+ 2419   60.48    12  Left
+                                       # 2422: a bomb explodes
+ 2431   60.77     1  Bomb              # throws a bomb from (5, -6)
+ 2432   60.80    12  Right
+                                       # 2435: a bomb explodes
+ 2444   61.10     1  Bomb              # throws a bomb from (7, -6)
+ 2445   61.12    12  Left
+                                       # 2448: a bomb explodes
+ 2457   61.42     1  Bomb              # throws a bomb from (5, -6)
+ 2458   61.45    12  Right
+                                       # 2461: a bomb explodes
+ 2470   61.75     1  Bomb              # throws a bomb from (7, -6)
+ 2471   61.77    12  Left
+                                       # 2474: a bomb explodes
+ 2483   62.08     1  Bomb              # throws a bomb from (5, -6)
+ 2484   62.10    12  Right
+                                       # 2487: a bomb explodes
+ 2496   62.40     1  Bomb              # throws a bomb from (7, -6)
+ 2497   62.42    12  Left
+                                       # 2500: a bomb explodes
+ 2509   62.73     1  Bomb              # throws a bomb from (5, -6)
+ 2510   62.75    12  Right
+                                       # 2513: a bomb explodes
+ 2522   63.05     1  Bomb              # throws a bomb from (7, -6)
+ 2523   63.08    12  Left
+                                       # 2526: a bomb explodes
+ 2535   63.38     1  Bomb              # throws a bomb from (5, -6)
+ 2536   63.40    12  Right
+                                       # 2539: a bomb explodes
+ 2548   63.70     1  Bomb              # throws a bomb from (7, -6)
+ 2549   63.73    12  Left
+                                       # 2552: a bomb explodes
+ 2561   64.03     1  Bomb              # throws a bomb from (5, -6)
+ 2562   64.05    12  Right
+                                       # 2565: a bomb explodes
+ 2574   64.35     1  Bomb              # throws a bomb from (7, -6)
+ 2575   64.38    12  Left
+                                       # 2578: a bomb explodes
+ 2587   64.67     1  Bomb              # throws a bomb from (5, -6)
+ 2588   64.70    12  Right
+                                       # 2591: a bomb explodes
+ 2600   65.00     1  Bomb              # throws a bomb from (7, -6)
+ 2601   65.03    12  Left
+                                       # 2604: a bomb explodes
+ 2613   65.33     1  Bomb              # throws a bomb from (5, -6)
+ 2614   65.35    12  Right
+                                       # 2617: a bomb explodes
+ 2626   65.65     1  Bomb              # throws a bomb from (7, -6)
+ 2627   65.67    12  Left
+                                       # 2630: a bomb explodes
+ 2639   65.97     1  Bomb              # throws a bomb from (5, -6)
+ 2640   66.00    12  Right
+                                       # 2643: a bomb explodes
+ 2652   66.30     1  Bomb              # throws a bomb from (7, -6)
+ 2653   66.33    12  Left
+                                       # 2656: a bomb explodes
+ 2665   66.62     1  Bomb              # throws a bomb from (5, -6)
+ 2666   66.65    12  Right
+                                       # 2669: a bomb explodes
+ 2678   66.95     1  Bomb              # throws a bomb from (7, -6)
+ 2679   66.97    12  Left
+                                       # 2682: a bomb explodes
+ 2691   67.28     1  Bomb              # throws a bomb from (5, -6)
+ 2692   67.30    12  Right
+                                       # 2695: a bomb explodes
+ 2704   67.60     1  Bomb              # throws a bomb from (7, -6)
+ 2705   67.62    12  Left
+                                       # 2708: a bomb explodes
+ 2717   67.92     1  Bomb              # throws a bomb from (5, -6)
+ 2718   67.95    12  Right
+                                       # 2721: a bomb explodes
+ 2730   68.25     1  Bomb              # throws a bomb from (7, -6)
+ 2731   68.28    12  Left
+                                       # 2734: a bomb explodes
+ 2743   68.58     1  Bomb              # throws a bomb from (5, -6)
+ 2744   68.60    12  Right
+                                       # 2747: a bomb explodes
+ 2756   68.90     1  Bomb              # throws a bomb from (7, -6)
+ 2757   68.92    12  Left
+                                       # 2760: a bomb explodes
+ 2769   69.22     1  Bomb              # throws a bomb from (5, -6)
+ 2770   69.25    12  Right
+                                       # 2773: a bomb explodes
+ 2782   69.55     1  Bomb              # throws a bomb from (7, -6)
+ 2783   69.58    12  Left
+                                       # 2786: a bomb explodes
+ 2795   69.88     1  Bomb              # throws a bomb from (5, -6)
+ 2796   69.90    12  Right
+                                       # 2799: a bomb explodes
+ 2808   70.20     1  Bomb              # throws a bomb from (7, -6)
+ 2809   70.22    12  Left
+                                       # 2812: a bomb explodes
+ 2821   70.53     1  Bomb              # throws a bomb from (5, -6)
+ 2822   70.55    12  Right
+                                       # 2825: a bomb explodes
+ 2834   70.85     1  Bomb              # throws a bomb from (7, -6)
+ 2835   70.88    12  Left
+                                       # 2838: a bomb explodes
+ 2847   71.17     1  Bomb              # throws a bomb from (5, -6)
+ 2848   71.20    12  Right
+                                       # 2851: a bomb explodes
+ 2860   71.50     1  Bomb              # throws a bomb from (7, -6)
+ 2861   71.53    12  Left
+                                       # 2864: a bomb explodes
+ 2873   71.83     1  Bomb              # throws a bomb from (5, -6)
+ 2874   71.85    12  Right
+                                       # 2877: a bomb explodes
+ 2886   72.15     1  Bomb              # throws a bomb from (7, -6)
+ 2887   72.17    12  Left
+                                       # 2890: a bomb explodes
+ 2899   72.47     1  Bomb              # throws a bomb from (5, -6)
+ 2900   72.50    12  Right
+                                       # 2903: a bomb explodes
+ 2912   72.80     1  Bomb              # throws a bomb from (7, -6)
+ 2913   72.83    12  Left
+                                       # 2916: a bomb explodes
+ 2925   73.12     1  Bomb              # throws a bomb from (5, -6)
+ 2926   73.15    12  Right
+                                       # 2929: a bomb explodes
+ 2938   73.45     1  Bomb              # throws a bomb from (7, -6)
+ 2939   73.47    12  Left
+                                       # 2942: a bomb explodes
+ 2951   73.78     1  Bomb              # throws a bomb from (5, -6)
+ 2952   73.80    12  Right
+                                       # 2955: a bomb explodes
+ 2964   74.10     1  Bomb              # throws a bomb from (7, -6)
+ 2965   74.12    12  Left
+                                       # 2968: a bomb explodes
+ 2977   74.42     1  Bomb              # throws a bomb from (5, -6)
+ 2978   74.45    12  Right
+                                       # 2981: a bomb explodes
+ 2990   74.75     1  Bomb              # throws a bomb from (7, -6)
+ 2991   74.78    12  Left
+                                       # 2994: a bomb explodes
+ 3003   75.08     1  Bomb              # throws a bomb from (5, -6)
+ 3004   75.10    12  Right
+                                       # 3007: a bomb explodes
+ 3016   75.40     1  Bomb              # throws a bomb from (7, -6)
+ 3017   75.42    12  Left
+                                       # 3020: a bomb explodes
+ 3029   75.72     1  Bomb              # throws a bomb from (5, -6)
+ 3030   75.75    12  Right
+                                       # 3033: a bomb explodes
+ 3042   76.05     1  Bomb              # throws a bomb from (7, -6)
+ 3043   76.08    12  Left
+                                       # 3046: a bomb explodes
+ 3055   76.38     1  Bomb              # throws a bomb from (5, -6)
+ 3056   76.40    12  Right
+                                       # 3059: a bomb explodes
+ 3068   76.70     1  Bomb              # throws a bomb from (7, -6)
+ 3069   76.72    12  Left
+                                       # 3072: a bomb explodes
+ 3081   77.03     1  Bomb              # throws a bomb from (5, -6)
+ 3082   77.05    12  Right
+                                       # 3085: a bomb explodes
+ 3094   77.35     1  Bomb              # throws a bomb from (7, -6)
+ 3095   77.38    12  Left
+                                       # 3098: a bomb explodes
+ 3107   77.67     1  Bomb              # throws a bomb from (5, -6)
+ 3108   77.70    12  Right
+                                       # 3111: a bomb explodes
+ 3120   78.00     1  Bomb              # throws a bomb from (7, -6)
+ 3121   78.03    12  Left
+                                       # 3124: a bomb explodes
+ 3133   78.33     1  Bomb              # throws a bomb from (5, -6)
+ 3134   78.35    12  Right
+                                       # 3137: a bomb explodes
+ 3146   78.65     1  Bomb              # throws a bomb from (7, -6)
+ 3147   78.67    12  Left
+                                       # 3150: a bomb explodes
+ 3159   78.97     1  Bomb              # throws a bomb from (5, -6)
+ 3160   79.00    12  Right
+                                       # 3163: a bomb explodes
+ 3172   79.30     1  Bomb              # throws a bomb from (7, -6)
+ 3173   79.33    12  Left
+                                       # 3176: a bomb explodes
+ 3185   79.62     1  Bomb              # throws a bomb from (5, -6)
+ 3186   79.65    12  Right
+                                       # 3189: a bomb explodes
+ 3198   79.95     1  Bomb              # throws a bomb from (7, -6)
+ 3199   79.97    12  Left
+                                       # 3202: a bomb explodes
+ 3211   80.28     1  Bomb              # throws a bomb from (5, -6)
+ 3212   80.30    12  Right
+                                       # 3215: a bomb explodes
+ 3224   80.60     1  Bomb              # throws a bomb from (7, -6)
+ 3225   80.62    12  Left
+                                       # 3228: a bomb explodes
+ 3237   80.92     1  Bomb              # throws a bomb from (5, -6)
+ 3238   80.95    12  Right
+                                       # 3241: a bomb explodes
+ 3250   81.25     1  Bomb              # throws a bomb from (7, -6)
+ 3251   81.28    12  Left
+                                       # 3254: a bomb explodes
+ 3263   81.58     1  Bomb              # throws a bomb from (5, -6)
+ 3264   81.60    12  Right
+                                       # 3267: a bomb explodes
+ 3276   81.90     1  Bomb              # throws a bomb from (7, -6)
+ 3277   81.92    12  Left
+                                       # 3280: a bomb explodes
+ 3289   82.22     1  Bomb              # throws a bomb from (5, -6)
+ 3290   82.25    12  Right
+                                       # 3293: a bomb explodes
+ 3302   82.55     1  Bomb              # throws a bomb from (7, -6)
+ 3303   82.58    12  Left
+                                       # 3306: a bomb explodes
+ 3315   82.88     1  Bomb              # throws a bomb from (5, -6)
+ 3316   82.90    12  Right
+                                       # 3319: a bomb explodes
+ 3328   83.20     1  Bomb              # throws a bomb from (7, -6)
+ 3329   83.22    12  Left
+                                       # 3332: a bomb explodes
+ 3341   83.53     1  Bomb              # throws a bomb from (5, -6)
+ 3342   83.55    12  Right
+                                       # 3345: a bomb explodes
+ 3354   83.85     1  Bomb              # throws a bomb from (7, -6)
+ 3355   83.88    12  Left
+                                       # 3358: a bomb explodes
+ 3367   84.17     1  Bomb              # throws a bomb from (5, -6)
+ 3368   84.20    12  Right
+                                       # 3371: a bomb explodes
+ 3380   84.50     1  Bomb              # throws a bomb from (7, -6)
+ 3381   84.53    12  Left
+                                       # 3384: a bomb explodes
+ 3393   84.83     1  Bomb              # throws a bomb from (5, -6)
+ 3394   84.85    12  Right
+                                       # 3397: a bomb explodes
+ 3406   85.15     1  Bomb              # throws a bomb from (7, -6)
+ 3407   85.17    12  Left
+                                       # 3410: a bomb explodes
+ 3419   85.47     1  Bomb              # throws a bomb from (5, -6)
+ 3420   85.50    12  Right
+                                       # 3423: a bomb explodes
+ 3432   85.80     1  Bomb              # throws a bomb from (7, -6)
+ 3433   85.83    12  Left
+                                       # 3436: a bomb explodes
+ 3445   86.12     1  Bomb              # throws a bomb from (5, -6)
+ 3446   86.15    12  Right
+                                       # 3449: a bomb explodes
+ 3458   86.45     1  Bomb              # throws a bomb from (7, -6)
+ 3459   86.47    12  Left
+                                       # 3462: a bomb explodes
+ 3471   86.78     1  Bomb              # throws a bomb from (5, -6)
+ 3472   86.80    12  Right
+                                       # 3475: a bomb explodes
+ 3484   87.10     1  Bomb              # throws a bomb from (7, -6)
+ 3485   87.12    12  Left
+                                       # 3488: a bomb explodes
+ 3497   87.42     1  Bomb              # throws a bomb from (5, -6)
+ 3498   87.45    12  Right
+                                       # 3501: a bomb explodes
+ 3510   87.75     1  Bomb              # throws a bomb from (7, -6)
+ 3511   87.78    12  Left
+                                       # 3514: a bomb explodes
+ 3523   88.08     1  Bomb              # throws a bomb from (5, -6)
+ 3524   88.10    12  Right
+                                       # 3527: a bomb explodes
+ 3536   88.40     1  Bomb              # throws a bomb from (7, -6)
+ 3537   88.42    12  Left
+                                       # 3540: a bomb explodes
+ 3549   88.72     1  Bomb              # throws a bomb from (5, -6)
+ 3550   88.75    12  Right
+                                       # 3553: a bomb explodes
+ 3562   89.05     1  Bomb              # throws a bomb from (7, -6)
+ 3563   89.08     3  Left
+ 3566   89.15     9  Right             # a bomb explodes
+ 3575   89.38     1  Bomb              # throws a bomb from (5, -6)
+ 3576   89.40    12  Left
+                                       # 3579: a bomb explodes
+ 3588   89.70     1  Bomb              # throws a bomb from (7, -6)
+ 3589   89.72    12  Right
+                                       # 3592: a bomb explodes
+ 3601   90.03     1  Bomb              # throws a bomb from (5, -6)
+ 3602   90.05    12  Left
+                                       # 3605: a bomb explodes
+ 3614   90.35     1  Bomb              # throws a bomb from (7, -6)
+ 3615   90.38    12  Right
+                                       # 3618: a bomb explodes
+ 3627   90.67     1  Bomb              # throws a bomb from (5, -6)
+ 3628   90.70    12  Left
+                                       # 3631: a bomb explodes
+ 3640   91.00     1  Bomb              # throws a bomb from (7, -6)
+ 3641   91.03    12  Right
+                                       # 3644: a bomb explodes
+ 3653   91.33     1  Bomb              # throws a bomb from (5, -6)
+ 3654   91.35    12  Left
+                                       # 3657: a bomb explodes
+ 3666   91.65     1  Bomb              # throws a bomb from (7, -6)
+ 3667   91.67    12  Right
+                                       # 3670: a bomb explodes
+ 3679   91.97     1  Bomb              # throws a bomb from (5, -6)
+ 3680   92.00    12  Left
+                                       # 3683: a bomb explodes
+ 3692   92.30     1  Bomb              # throws a bomb from (7, -6)
+ 3693   92.33    12  Right
+                                       # 3696: a bomb explodes
+ 3705   92.62     1  Bomb              # throws a bomb from (5, -6)
+ 3706   92.65    12  Left
+                                       # 3709: a bomb explodes
+ 3718   92.95     1  Bomb              # throws a bomb from (7, -6)
+ 3719   92.97    12  Right
+                                       # 3722: a bomb explodes
+ 3731   93.28     1  Bomb              # throws a bomb from (5, -6)
+ 3732   93.30    12  Left
+                                       # 3735: a bomb explodes
+ 3744   93.60     1  Bomb              # throws a bomb from (7, -6)
+ 3745   93.62    12  Right
+                                       # 3748: a bomb explodes
+ 3757   93.92     1  Bomb              # throws a bomb from (5, -6)
+ 3758   93.95    12  Left
+                                       # 3761: a bomb explodes
+ 3770   94.25     1  Bomb              # throws a bomb from (7, -6)
+ 3771   94.28    12  Right
+                                       # 3774: a bomb explodes
+ 3783   94.58     1  Bomb              # throws a bomb from (5, -6)
+ 3784   94.60    12  Left
+                                       # 3787: a bomb explodes
+ 3796   94.90     1  Bomb              # throws a bomb from (7, -6)
+ 3797   94.92    12  Right
+                                       # 3800: a bomb explodes
+ 3809   95.22     1  Bomb              # throws a bomb from (5, -6)
+ 3810   95.25    12  Left
+                                       # 3813: a bomb explodes
+ 3822   95.55     1  Bomb              # throws a bomb from (7, -6)
+ 3823   95.58    12  Right
+                                       # 3826: a bomb explodes
+ 3835   95.88     1  Bomb              # throws a bomb from (5, -6)
+ 3836   95.90    12  Left
+                                       # 3839: a bomb explodes
+ 3848   96.20     1  Bomb              # throws a bomb from (7, -6)
+ 3849   96.22    12  Right
+                                       # 3852: a bomb explodes
+ 3861   96.53     1  Bomb              # throws a bomb from (5, -6)
+ 3862   96.55    12  Left
+                                       # 3865: a bomb explodes
+ 3874   96.85     1  Bomb              # throws a bomb from (7, -6)
+ 3875   96.88    12  Right
+                                       # 3878: a bomb explodes
+ 3887   97.17     1  Bomb              # throws a bomb from (5, -6)
+ 3888   97.20    12  Left
+                                       # 3891: a bomb explodes
+ 3900   97.50     1  Bomb              # throws a bomb from (7, -6)
+ 3901   97.53    12  Right
+                                       # 3904: a bomb explodes
+ 3913   97.83     1  Bomb              # throws a bomb from (5, -6)
+ 3914   97.85    12  Left
+                                       # 3917: a bomb explodes
+ 3926   98.15     1  Bomb              # throws a bomb from (7, -6)
+ 3927   98.17    12  Right
+                                       # 3930: a bomb explodes
+ 3939   98.47     1  Bomb              # throws a bomb from (5, -6)
+ 3940   98.50    12  Left
+                                       # 3943: a bomb explodes
+ 3952   98.80     1  Bomb              # throws a bomb from (7, -6)
+ 3953   98.83    12  Right
+                                       # 3956: a bomb explodes
+ 3965   99.12     1  Bomb              # throws a bomb from (5, -6)
+ 3966   99.15    12  Left
+                                       # 3969: a bomb explodes
+ 3978   99.45     1  Bomb              # throws a bomb from (7, -6)
+ 3979   99.47    12  Right
+                                       # 3982: a bomb explodes
+ 3991   99.78     1  Bomb              # throws a bomb from (5, -6)
+ 3992   99.80    12  Left
+                                       # 3995: a bomb explodes
+ 4004  100.10     1  Bomb              # throws a bomb from (7, -6)
+ 4005  100.12    12  Right
+                                       # 4008: a bomb explodes
+ 4017  100.42     1  Bomb              # throws a bomb from (5, -6)
+ 4018  100.45    12  Left
+                                       # 4021: a bomb explodes
+ 4030  100.75     1  Bomb              # throws a bomb from (7, -6)
+ 4031  100.78    12  Right
+                                       # 4034: a bomb explodes
+ 4043  101.08     1  Bomb              # throws a bomb from (5, -6)
+ 4044  101.10    12  Left
+                                       # 4047: a bomb explodes
+ 4056  101.40     1  Bomb              # throws a bomb from (7, -6)
+ 4057  101.42    12  Right
+                                       # 4060: a bomb explodes
+ 4069  101.72     1  Bomb              # throws a bomb from (5, -6)
+ 4070  101.75    12  Left
+                                       # 4073: a bomb explodes
+ 4082  102.05     1  Bomb              # throws a bomb from (7, -6)
+ 4083  102.08    12  Right
+                                       # 4086: a bomb explodes
+ 4095  102.38     1  Bomb              # throws a bomb from (5, -6)
+ 4096  102.40    12  Left
+                                       # 4099: a bomb explodes
+ 4108  102.70     1  Bomb              # throws a bomb from (7, -6)
+ 4109  102.72    12  Right
+                                       # 4112: a bomb explodes
+ 4121  103.03     1  Bomb              # throws a bomb from (5, -6)
+ 4122  103.05    12  Left
+                                       # 4125: a bomb explodes
+ 4134  103.35     1  Bomb              # throws a bomb from (7, -6)
+ 4135  103.38    12  Right
+                                       # 4138: a bomb explodes
+ 4147  103.67     1  Bomb              # throws a bomb from (5, -6)
+ 4148  103.70    12  Left
+                                       # 4151: a bomb explodes
+ 4160  104.00     1  Bomb              # throws a bomb from (7, -6)
+ 4161  104.03    12  Right
+                                       # 4164: a bomb explodes
+ 4173  104.33     1  Bomb              # throws a bomb from (5, -6)
+ 4174  104.35    12  Left
+                                       # 4177: a bomb explodes
+ 4186  104.65     1  Bomb              # throws a bomb from (7, -6)
+ 4187  104.67    12  Right
+                                       # 4190: a bomb explodes
+ 4199  104.97     1  Bomb              # throws a bomb from (5, -6)
+ 4200  105.00    12  Left
+                                       # 4203: a bomb explodes
+ 4212  105.30     1  Bomb              # throws a bomb from (7, -6)
+ 4213  105.33    12  Right
+                                       # 4216: a bomb explodes
+ 4225  105.62     1  Bomb              # throws a bomb from (5, -6)
+ 4226  105.65    12  Left
+                                       # 4229: a bomb explodes
+ 4238  105.95     1  Bomb              # throws a bomb from (7, -6)
+ 4239  105.97    12  Right
+                                       # 4242: a bomb explodes
+ 4251  106.28     1  Bomb              # throws a bomb from (5, -6)
+ 4252  106.30    12  Left
+                                       # 4255: a bomb explodes
+ 4264  106.60     1  Bomb              # throws a bomb from (7, -6)
+ 4265  106.62    12  Right
+                                       # 4268: a bomb explodes
+ 4277  106.92     1  Bomb              # throws a bomb from (5, -6)
+ 4278  106.95    12  Left
+                                       # 4281: a bomb explodes
+ 4290  107.25     1  Bomb              # throws a bomb from (7, -6)
+ 4291  107.28    12  Right
+                                       # 4294: a bomb explodes
+ 4303  107.58     1  Bomb              # throws a bomb from (5, -6)
+ 4304  107.60    12  Left
+                                       # 4307: a bomb explodes
+ 4316  107.90     1  Bomb              # throws a bomb from (7, -6)
+ 4317  107.92    12  Right
+                                       # 4320: a bomb explodes
+ 4329  108.22     1  Bomb              # throws a bomb from (5, -6)
+ 4330  108.25    12  Left
+                                       # 4333: a bomb explodes
+ 4342  108.55     1  Bomb              # throws a bomb from (7, -6)
+ 4343  108.58    12  Right
+                                       # 4346: a bomb explodes
+ 4355  108.88     1  Bomb              # throws a bomb from (5, -6)
+ 4356  108.90    12  Left
+                                       # 4359: a bomb explodes
+ 4368  109.20     1  Bomb              # throws a bomb from (7, -6)
+ 4369  109.22    12  Right
+                                       # 4372: a bomb explodes
+ 4381  109.53     1  Bomb              # throws a bomb from (5, -6)
+ 4382  109.55    12  Left
+                                       # 4385: a bomb explodes
+ 4394  109.85     1  Bomb              # throws a bomb from (7, -6)
+ 4395  109.88    12  Right
+                                       # 4398: a bomb explodes
+ 4407  110.17     1  Bomb              # throws a bomb from (5, -6)
+ 4408  110.20    12  Left
+                                       # 4411: a bomb explodes
+ 4420  110.50     1  Bomb              # throws a bomb from (7, -6)
+ 4421  110.53    12  Right
+                                       # 4424: a bomb explodes
+ 4433  110.83     1  Bomb              # throws a bomb from (5, -6)
+ 4434  110.85    12  Left
+                                       # 4437: a bomb explodes
+ 4446  111.15     1  Bomb              # throws a bomb from (7, -6)
+ 4447  111.17    12  Right
+                                       # 4450: a bomb explodes
+ 4459  111.47     1  Bomb              # throws a bomb from (5, -6)
+ 4460  111.50    12  Left
+                                       # 4463: a bomb explodes
+ 4472  111.80     1  Bomb              # throws a bomb from (7, -6)
+ 4473  111.83    12  Right
+                                       # 4476: a bomb explodes
+ 4485  112.12     1  Bomb              # throws a bomb from (5, -6)
+ 4486  112.15    12  Left
+                                       # 4489: a bomb explodes
+ 4498  112.45     1  Bomb              # throws a bomb from (7, -6)
+ 4499  112.47    12  Right
+                                       # 4502: a bomb explodes
+ 4511  112.78     1  Bomb              # throws a bomb from (5, -6)
+ 4512  112.80    12  Left
+                                       # 4515: a bomb explodes
+ 4524  113.10     1  Bomb              # throws a bomb from (7, -6)
+ 4525  113.12    12  Right
+                                       # 4528: a bomb explodes
+ 4537  113.42     1  Bomb              # throws a bomb from (5, -6)
+ 4538  113.45    12  Left
+                                       # 4541: a bomb explodes
+ 4550  113.75     1  Bomb              # throws a bomb from (7, -6)
+ 4551  113.78    12  Right
+                                       # 4554: a bomb explodes
+ 4563  114.08     1  Bomb              # throws a bomb from (5, -6)
+ 4564  114.10    12  Left
+                                       # 4567: a bomb explodes
+ 4576  114.40     1  Bomb              # throws a bomb from (7, -6)
+ 4577  114.42    12  Right
+                                       # 4580: a bomb explodes
+ 4589  114.72     1  Bomb              # throws a bomb from (5, -6)
+ 4590  114.75    12  Left
+                                       # 4593: a bomb explodes
+ 4602  115.05     1  Bomb              # throws a bomb from (7, -6)
+ 4603  115.08    12  Right
+                                       # 4606: a bomb explodes
+ 4615  115.38     1  Bomb              # throws a bomb from (5, -6)
+ 4616  115.40    12  Left
+                                       # 4619: a bomb explodes
+ 4628  115.70     1  Bomb              # throws a bomb from (7, -6)
+ 4629  115.72    12  Right
+                                       # 4632: a bomb explodes
+ 4641  116.03     1  Bomb              # throws a bomb from (5, -6)
+ 4642  116.05    12  Left
+                                       # 4645: a bomb explodes
+ 4654  116.35     1  Bomb              # throws a bomb from (7, -6)
+ 4655  116.38    12  Right
+                                       # 4658: a bomb explodes
+ 4667  116.67     1  Bomb              # throws a bomb from (5, -6)
+ 4668  116.70    12  Left
+                                       # 4671: a bomb explodes
+ 4680  117.00     1  Bomb              # throws a bomb from (7, -6)
+ 4681  117.03    12  Right
+                                       # 4684: a bomb explodes
+ 4693  117.33     1  Bomb              # throws a bomb from (5, -6)
+ 4694  117.35    12  Left
+                                       # 4697: a bomb explodes
+ 4706  117.65     1  Bomb              # throws a bomb from (7, -6)
+ 4707  117.67    12  Right
+                                       # 4710: a bomb explodes
+ 4719  117.97     1  Bomb              # throws a bomb from (5, -6)
+ 4720  118.00    12  Left
+                                       # 4723: a bomb explodes
+ 4732  118.30     1  Bomb              # throws a bomb from (7, -6)
+ 4733  118.33    12  Right
+                                       # 4736: a bomb explodes
+ 4745  118.62     1  Bomb              # throws a bomb from (5, -6)
+ 4746  118.65    12  Left
+                                       # 4749: a bomb explodes
+ 4758  118.95     1  Bomb              # throws a bomb from (7, -6)
+ 4759  118.97    12  Right
+                                       # 4762: a bomb explodes
+ 4771  119.28     1  Bomb              # throws a bomb from (5, -6)
+ 4772  119.30    12  Left
+                                       # 4775: a bomb explodes
+ 4784  119.60     1  Bomb              # throws a bomb from (7, -6)
+ 4785  119.62    12  Right
+                                       # 4788: a bomb explodes
+ 4797  119.92     1  Bomb              # throws a bomb from (5, -6)
+ 4798  119.95    12  Left
+                                       # 4801: a bomb explodes
+ 4810  120.25     1  Bomb              # throws a bomb from (7, -6)
+ 4811  120.28    12  Right
+                                       # 4814: a bomb explodes
+ 4823  120.58     1  Bomb              # throws a bomb from (5, -6)
+ 4824  120.60    12  Left
+                                       # 4827: a bomb explodes
+ 4836  120.90     1  Bomb              # throws a bomb from (7, -6)
+ 4837  120.92    12  Right
+                                       # 4840: a bomb explodes
+ 4849  121.22     1  Bomb              # throws a bomb from (5, -6)
+ 4850  121.25    12  Left
+                                       # 4853: a bomb explodes
+ 4862  121.55     1  Bomb              # throws a bomb from (7, -6)
+ 4863  121.58    12  Right
+                                       # 4866: a bomb explodes
+ 4875  121.88     1  Bomb              # throws a bomb from (5, -6)
+ 4876  121.90    12  Left
+                                       # 4879: a bomb explodes
+ 4888  122.20     1  Bomb              # throws a bomb from (7, -6)
+ 4889  122.22    12  Right
+                                       # 4892: a bomb explodes
+ 4901  122.53     1  Bomb              # throws a bomb from (5, -6)
+ 4902  122.55    12  Left
+                                       # 4905: a bomb explodes
+ 4914  122.85     1  Bomb              # throws a bomb from (7, -6)
+ 4915  122.88    12  Right
+                                       # 4918: a bomb explodes
+ 4927  123.17     1  Bomb              # throws a bomb from (5, -6)
+ 4928  123.20    12  Left
+                                       # 4931: a bomb explodes
+ 4940  123.50     1  Bomb              # throws a bomb from (7, -6)
+ 4941  123.53    12  Right
+                                       # 4944: a bomb explodes
+ 4953  123.83     1  Bomb              # throws a bomb from (5, -6)
+ 4954  123.85    12  Left
+                                       # 4957: a bomb explodes
+ 4966  124.15     1  Bomb              # throws a bomb from (7, -6)
+ 4967  124.17    12  Right
+                                       # 4970: a bomb explodes
+ 4979  124.47     1  Bomb              # throws a bomb from (5, -6)
+ 4980  124.50    12  Left
+                                       # 4983: a bomb explodes
+ 4992  124.80     1  Bomb              # throws a bomb from (7, -6)
+ 4993  124.83    12  Right
+                                       # 4996: a bomb explodes
+ 5005  125.12     1  Bomb              # throws a bomb from (5, -6)
+ 5006  125.15    12  Left
+                                       # 5009: a bomb explodes
+ 5018  125.45     1  Bomb              # throws a bomb from (7, -6)
+ 5019  125.47    12  Right
+                                       # 5022: a bomb explodes
+ 5031  125.78     1  Bomb              # throws a bomb from (5, -6)
+ 5032  125.80    12  Left
+                                       # 5035: a bomb explodes
+ 5044  126.10     1  Bomb              # throws a bomb from (7, -6)
+ 5045  126.12    12  Right
+                                       # 5048: a bomb explodes
+ 5057  126.42     1  Bomb              # throws a bomb from (5, -6)
+ 5058  126.45    12  Left
+                                       # 5061: a bomb explodes
+ 5070  126.75     1  Bomb              # throws a bomb from (7, -6)
+ 5071  126.78    12  Right
+                                       # 5074: a bomb explodes
+ 5083  127.08     1  Bomb              # throws a bomb from (5, -6)
+ 5084  127.10    12  Left
+                                       # 5087: a bomb explodes
+ 5096  127.40     1  Bomb              # throws a bomb from (7, -6)
+ 5097  127.42    12  Right
+                                       # 5100: a bomb explodes
+ 5109  127.72     1  Bomb              # throws a bomb from (5, -6)
+ 5110  127.75    12  Left
+                                       # 5113: a bomb explodes
+ 5122  128.05     1  Bomb              # throws a bomb from (7, -6)
+ 5123  128.07    12  Right
+                                       # 5126: a bomb explodes
+ 5135  128.38     1  Bomb              # throws a bomb from (5, -6)
+ 5136  128.40    12  Left
+                                       # 5139: a bomb explodes
+ 5148  128.70     1  Bomb              # throws a bomb from (7, -6)
+ 5149  128.72    12  Right
+                                       # 5152: a bomb explodes
+ 5161  129.03     1  Bomb              # throws a bomb from (5, -6)
+ 5162  129.05    11  Left
+                                       # 5165: a bomb explodes
+ 5173  129.32     1  Bomb              # throws a bomb from (7, -6)
+ 5174  129.35    12  Right
+                                       # 5178: a bomb explodes
+ 5186  129.65     1  Bomb              # throws a bomb from (4, -6)
+ 5187  129.68    12  Left
+                                       # 5191: a bomb explodes
+ 5199  129.97     1  Bomb              # throws a bomb from (7, -6)
+ 5200  130.00    12  Right
+                                       # 5204: a bomb explodes
+ 5212  130.30     1  Bomb              # throws a bomb from (4, -6)
+ 5213  130.32    12  Left
+                                       # 5217: a bomb explodes
+ 5225  130.62     1  Bomb              # throws a bomb from (7, -6)
+ 5226  130.65    12  Right
+                                       # 5229: a bomb explodes
+ 5238  130.95     1  Bomb              # throws a bomb from (4, -6)
+ 5239  130.97    12  Left
+                                       # 5242: a bomb explodes
+ 5251  131.28     1  Bomb              # throws a bomb from (7, -6)
+ 5252  131.30    12  Right
+                                       # 5255: a bomb explodes
+ 5264  131.60     1  Bomb              # throws a bomb from (4, -6)
+ 5265  131.62    12  Left
+                                       # 5268: a bomb explodes
+ 5277  131.93     1  Bomb              # throws a bomb from (7, -6)
+ 5278  131.95    12  Right
+                                       # 5281: a bomb explodes
+ 5290  132.25     1  Bomb              # throws a bomb from (4, -6)
+ 5291  132.28    12  Left
+                                       # 5294: a bomb explodes
+ 5303  132.57     1  Bomb              # throws a bomb from (7, -6)
+ 5304  132.60    12  Right
+                                       # 5307: a bomb explodes
+ 5316  132.90     1  Bomb              # throws a bomb from (4, -6)
+ 5317  132.93    12  Left
+                                       # 5320: a bomb explodes
+ 5329  133.22     1  Bomb              # throws a bomb from (7, -6)
+ 5330  133.25    12  Right
+                                       # 5333: a bomb explodes
+ 5342  133.55     1  Bomb              # throws a bomb from (4, -6)
+ 5343  133.57    12  Left
+                                       # 5346: a bomb explodes
+ 5355  133.88     1  Bomb              # throws a bomb from (7, -6)
+ 5356  133.90    12  Right
+                                       # 5359: a bomb explodes
+ 5368  134.20     1  Bomb              # throws a bomb from (4, -6)
+ 5369  134.22    12  Left
+                                       # 5372: a bomb explodes
+ 5381  134.53     1  Bomb              # throws a bomb from (7, -6)
+ 5382  134.55    12  Right
+                                       # 5385: a bomb explodes
+ 5394  134.85     1  Bomb              # throws a bomb from (4, -6)
+ 5395  134.88    12  Left
+                                       # 5398: a bomb explodes
+ 5407  135.18     1  Bomb              # throws a bomb from (7, -6)
+ 5408  135.20    12  Right
+                                       # 5411: a bomb explodes
+ 5420  135.50     1  Bomb              # throws a bomb from (4, -6)
+ 5421  135.53    12  Left
+                                       # 5424: a bomb explodes
+ 5433  135.82     1  Bomb              # throws a bomb from (7, -6)
+ 5434  135.85    12  Right
+                                       # 5437: a bomb explodes
+ 5446  136.15     1  Bomb              # throws a bomb from (4, -6)
+ 5447  136.18    12  Left
+                                       # 5450: a bomb explodes
+ 5459  136.47     1  Bomb              # throws a bomb from (7, -6)
+ 5460  136.50    12  Right
+                                       # 5463: a bomb explodes
+ 5472  136.80     1  Bomb              # throws a bomb from (4, -6)
+ 5473  136.82    12  Left
+                                       # 5476: a bomb explodes
+ 5485  137.12     1  Bomb              # throws a bomb from (7, -6)
+ 5486  137.15    12  Right
+                                       # 5489: a bomb explodes
+ 5498  137.45     1  Bomb              # throws a bomb from (4, -6)
+ 5499  137.47    12  Left
+                                       # 5502: a bomb explodes
+ 5511  137.78     1  Bomb              # throws a bomb from (7, -6)
+ 5512  137.80    12  Right
+                                       # 5515: a bomb explodes
+ 5524  138.10     1  Bomb              # throws a bomb from (4, -6)
+ 5525  138.12    12  Left
+                                       # 5528: a bomb explodes
+ 5537  138.43     1  Bomb              # throws a bomb from (7, -6)
+ 5538  138.45    12  Right
+                                       # 5541: a bomb explodes
+ 5550  138.75     1  Bomb              # throws a bomb from (4, -6)
+ 5551  138.78    12  Left
+                                       # 5554: a bomb explodes
+ 5563  139.07     1  Bomb              # throws a bomb from (7, -6)
+ 5564  139.10    12  Right
+                                       # 5567: a bomb explodes
+ 5576  139.40     1  Bomb              # throws a bomb from (4, -6)
+ 5577  139.43    12  Left
+                                       # 5580: a bomb explodes
+ 5589  139.72     1  Bomb              # throws a bomb from (7, -6)
+ 5590  139.75    12  Right
+                                       # 5593: a bomb explodes
+ 5602  140.05     1  Bomb              # throws a bomb from (4, -6)
+ 5603  140.07    12  Left
+                                       # 5606: a bomb explodes
+ 5615  140.38     1  Bomb              # throws a bomb from (7, -6)
+ 5616  140.40    12  Right
+                                       # 5619: a bomb explodes
+ 5628  140.70     1  Bomb              # throws a bomb from (4, -6)
+ 5629  140.72    12  Left
+                                       # 5632: a bomb explodes
+ 5641  141.03     1  Bomb              # throws a bomb from (7, -6)
+ 5642  141.05    12  Right
+                                       # 5645: a bomb explodes
+ 5654  141.35     1  Bomb              # throws a bomb from (4, -6)
+ 5655  141.38    12  Left
+                                       # 5658: a bomb explodes
+ 5667  141.68     1  Bomb              # throws a bomb from (7, -6)
+ 5668  141.70    12  Right
+                                       # 5671: a bomb explodes
+ 5680  142.00     1  Bomb              # throws a bomb from (4, -6)
+ 5681  142.03    12  Left
+                                       # 5684: a bomb explodes
+ 5693  142.32     1  Bomb              # throws a bomb from (7, -6)
+ 5694  142.35    12  Right
+                                       # 5697: a bomb explodes
+ 5706  142.65     1  Bomb              # throws a bomb from (4, -6)
+ 5707  142.68    12  Left
+                                       # 5710: a bomb explodes
+ 5719  142.97     1  Bomb              # throws a bomb from (7, -6)
+ 5720  143.00    12  Right
+                                       # 5723: a bomb explodes
+ 5732  143.30     1  Bomb              # throws a bomb from (4, -6)
+ 5733  143.32    12  Left
+                                       # 5736: a bomb explodes
+ 5745  143.62     1  Bomb              # throws a bomb from (7, -6)
+ 5746  143.65    12  Right
+                                       # 5749: a bomb explodes
+ 5758  143.95     1  Bomb              # throws a bomb from (4, -6)
+ 5759  143.97    12  Left
+                                       # 5762: a bomb explodes
+ 5771  144.28     1  Bomb              # throws a bomb from (7, -6)
+ 5772  144.30    12  Right
+                                       # 5775: a bomb explodes
+ 5784  144.60     1  Bomb              # throws a bomb from (4, -6)
+ 5785  144.62    12  Left
+                                       # 5788: a bomb explodes
+ 5797  144.93     1  Bomb              # throws a bomb from (7, -6)
+ 5798  144.95    12  Right
+                                       # 5801: a bomb explodes
+ 5810  145.25     1  Bomb              # throws a bomb from (4, -6)
+ 5811  145.28    12  Left
+                                       # 5814: a bomb explodes
+ 5823  145.57     1  Bomb              # throws a bomb from (7, -6)
+ 5824  145.60    12  Right
+                                       # 5827: a bomb explodes
+ 5836  145.90     1  Bomb              # throws a bomb from (4, -6)
+ 5837  145.93    12  Left
+                                       # 5840: a bomb explodes
+ 5849  146.22     1  Bomb              # throws a bomb from (7, -6)
+ 5850  146.25    12  Right
+                                       # 5853: a bomb explodes
+ 5862  146.55     1  Bomb              # throws a bomb from (4, -6)
+ 5863  146.57    12  Left
+                                       # 5866: a bomb explodes
+ 5875  146.88     1  Bomb              # throws a bomb from (7, -6)
+ 5876  146.90    12  Right
+                                       # 5879: a bomb explodes
+ 5888  147.20     1  Bomb              # throws a bomb from (4, -6)
+ 5889  147.22    12  Left
+                                       # 5892: a bomb explodes
+ 5901  147.53     1  Bomb              # throws a bomb from (7, -6)
+ 5902  147.55    12  Right
+                                       # 5905: a bomb explodes
+ 5914  147.85     1  Bomb              # throws a bomb from (4, -6)
+ 5915  147.88    12  Left
+                                       # 5918: a bomb explodes
+ 5927  148.18     1  Bomb              # throws a bomb from (7, -6)
+ 5928  148.20    12  Right
+                                       # 5931: a bomb explodes
+ 5940  148.50     1  Bomb              # throws a bomb from (4, -6)
+ 5941  148.53    12  Left
+                                       # 5944: a bomb explodes
+ 5953  148.82     1  Bomb              # throws a bomb from (7, -6)
+ 5954  148.85    12  Right
+                                       # 5957: a bomb explodes
+ 5966  149.15     1  Bomb              # throws a bomb from (4, -6)
+ 5967  149.18    12  Left
+                                       # 5970: a bomb explodes
+ 5979  149.47     1  Bomb              # throws a bomb from (7, -6)
+ 5980  149.50    12  Right
+                                       # 5983: a bomb explodes
+ 5992  149.80     1  Bomb              # throws a bomb from (4, -6)
+ 5993  149.82    12  Left
+                                       # 5996: a bomb explodes
+ 6005  150.12     1  Bomb              # throws a bomb from (7, -6)
+ 6006  150.15    12  Right
+                                       # 6009: a bomb explodes
+ 6018  150.45     1  Bomb              # throws a bomb from (4, -6)
+ 6019  150.47    12  Left
+                                       # 6022: a bomb explodes
+ 6031  150.78     1  Bomb              # throws a bomb from (7, -6)
+ 6032  150.80    12  Right
+                                       # 6035: a bomb explodes
+ 6044  151.10     1  Bomb              # throws a bomb from (4, -6)
+ 6045  151.12    12  Left
+                                       # 6048: a bomb explodes
+ 6057  151.43     1  Bomb              # throws a bomb from (7, -6)
+ 6058  151.45    12  Right
+                                       # 6061: a bomb explodes
+ 6070  151.75     1  Bomb              # throws a bomb from (4, -6)
+ 6071  151.78    12  Left
+                                       # 6074: a bomb explodes
+ 6083  152.07     1  Bomb              # throws a bomb from (7, -6)
+ 6084  152.10    12  Right
+                                       # 6087: a bomb explodes
+ 6096  152.40     1  Bomb              # throws a bomb from (4, -6)
+ 6097  152.43    12  Left
+                                       # 6100: a bomb explodes
+ 6109  152.72     1  Bomb              # throws a bomb from (7, -6)
+ 6110  152.75    12  Right
+                                       # 6113: a bomb explodes
+ 6122  153.05     1  Bomb              # throws a bomb from (4, -6)
+ 6123  153.07    12  Left
+                                       # 6126: a bomb explodes
+ 6135  153.38     1  Bomb              # throws a bomb from (7, -6)
+ 6136  153.40    12  Right
+                                       # 6139: a bomb explodes
+ 6148  153.70     1  Bomb              # throws a bomb from (4, -6)
+ 6149  153.72    12  Left
+                                       # 6152: a bomb explodes
+ 6161  154.03     1  Bomb              # throws a bomb from (7, -6)
+ 6162  154.05    12  Right
+                                       # 6165: a bomb explodes
+ 6174  154.35     1  Bomb              # throws a bomb from (4, -6)
+ 6175  154.38    12  Left
+                                       # 6178: a bomb explodes
+ 6187  154.68     1  Bomb              # throws a bomb from (7, -6)
+ 6188  154.70    12  Right
+                                       # 6191: a bomb explodes
+ 6200  155.00     1  Bomb              # throws a bomb from (4, -6)
+ 6201  155.03    12  Left
+                                       # 6204: a bomb explodes
+ 6213  155.32     1  Bomb              # throws a bomb from (7, -6)
+ 6214  155.35    12  Right
+                                       # 6217: a bomb explodes
+ 6226  155.65     1  Bomb              # throws a bomb from (4, -6)
+ 6227  155.68    12  Left
+                                       # 6230: a bomb explodes
+ 6239  155.97     1  Bomb              # throws a bomb from (7, -6)
+ 6240  156.00    12  Right
+                                       # 6243: a bomb explodes
+ 6252  156.30     1  Bomb              # throws a bomb from (4, -6)
+ 6253  156.32    12  Left
+                                       # 6256: a bomb explodes
+ 6265  156.62     1  Bomb              # throws a bomb from (7, -6)
+ 6266  156.65    12  Right
+                                       # 6269: a bomb explodes
+ 6278  156.95     1  Bomb              # throws a bomb from (4, -6)
+ 6279  156.97    12  Left
+                                       # 6282: a bomb explodes
+ 6291  157.28     1  Bomb              # throws a bomb from (7, -6)
+ 6292  157.30    12  Right
+                                       # 6295: a bomb explodes
+ 6304  157.60     1  Bomb              # throws a bomb from (4, -6)
+ 6305  157.62    12  Left
+                                       # 6308: a bomb explodes
+ 6317  157.93     1  Bomb              # throws a bomb from (7, -6)
+ 6318  157.95    12  Right
+                                       # 6321: a bomb explodes
+ 6330  158.25     1  Bomb              # throws a bomb from (4, -6)
+ 6331  158.28    12  Left
+                                       # 6334: a bomb explodes
+ 6343  158.57     1  Bomb              # throws a bomb from (7, -6)
+ 6344  158.60    12  Right
+                                       # 6347: a bomb explodes
+ 6356  158.90     1  Bomb              # throws a bomb from (4, -6)
+ 6357  158.93    12  Left
+                                       # 6360: a bomb explodes
+ 6369  159.22     1  Bomb              # throws a bomb from (7, -6)
+ 6370  159.25    12  Right
+                                       # 6373: a bomb explodes
+ 6382  159.55     1  Bomb              # throws a bomb from (4, -6)
+ 6383  159.57    12  Left
+                                       # 6386: a bomb explodes
+ 6395  159.88     1  Bomb              # throws a bomb from (7, -6)
+ 6396  159.90    12  Right
+                                       # 6399: a bomb explodes
+ 6408  160.20     1  Bomb              # throws a bomb from (4, -6)
+ 6409  160.22    12  Left
+                                       # 6412: a bomb explodes
+ 6421  160.53     1  Bomb              # throws a bomb from (7, -6)
+ 6422  160.55    12  Right
+                                       # 6425: a bomb explodes
+ 6434  160.85     1  Bomb              # throws a bomb from (4, -6)
+ 6435  160.88    12  Left
+                                       # 6438: a bomb explodes
+ 6447  161.18     1  Bomb              # throws a bomb from (7, -6)
+ 6448  161.20    12  Right
+                                       # 6451: a bomb explodes
+ 6460  161.50     1  Bomb              # throws a bomb from (4, -6)
+ 6461  161.53    12  Left
+                                       # 6464: a bomb explodes
+ 6473  161.82     1  Bomb              # throws a bomb from (7, -6)
+ 6474  161.85    12  Right
+                                       # 6477: a bomb explodes
+ 6486  162.15     1  Bomb              # throws a bomb from (4, -6)
+ 6487  162.18    12  Left
+                                       # 6490: a bomb explodes
+ 6499  162.47     1  Bomb              # throws a bomb from (7, -6)
+ 6500  162.50    12  Right
+                                       # 6503: a bomb explodes
+ 6512  162.80     1  Bomb              # throws a bomb from (4, -6)
+ 6513  162.82    12  Left
+                                       # 6516: a bomb explodes
+ 6525  163.12     1  Bomb              # throws a bomb from (7, -6)
+ 6526  163.15    12  Right
+                                       # 6529: a bomb explodes
+ 6538  163.45     1  Bomb              # throws a bomb from (4, -6)
+ 6539  163.47    12  Left
+                                       # 6542: a bomb explodes
+ 6551  163.78     1  Bomb              # throws a bomb from (7, -6)
+ 6552  163.80    12  Right
+                                       # 6555: a bomb explodes
+ 6564  164.10     1  Bomb              # throws a bomb from (4, -6)
+ 6565  164.12    12  Left
+                                       # 6568: a bomb explodes
+ 6577  164.43     1  Bomb              # throws a bomb from (7, -6)
+ 6578  164.45    12  Right
+                                       # 6581: a bomb explodes
+ 6590  164.75     1  Bomb              # throws a bomb from (4, -6)
+ 6591  164.78    12  Left
+                                       # 6594: a bomb explodes
+ 6603  165.07     1  Bomb              # throws a bomb from (7, -6)
+ 6604  165.10    12  Right
+                                       # 6607: a bomb explodes
+ 6616  165.40     1  Bomb              # throws a bomb from (4, -6)
+ 6617  165.43    12  Left
+                                       # 6620: a bomb explodes
+ 6629  165.72     1  Bomb              # throws a bomb from (7, -6)
+ 6630  165.75    12  Right
+                                       # 6633: a bomb explodes
+ 6642  166.05     1  Bomb              # throws a bomb from (4, -6)
+ 6643  166.07    12  Left
+                                       # 6646: a bomb explodes
+ 6655  166.38     1  Bomb              # throws a bomb from (7, -6)
+ 6656  166.40    12  Right
+                                       # 6659: a bomb explodes
+ 6668  166.70     1  Bomb              # throws a bomb from (4, -6)
+ 6669  166.72    12  Left
+                                       # 6672: a bomb explodes
+ 6681  167.03     1  Bomb              # throws a bomb from (7, -6)
+ 6682  167.05    12  Right
+                                       # 6685: a bomb explodes
+ 6694  167.35     1  Bomb              # throws a bomb from (4, -6)
+ 6695  167.38    12  Left
+                                       # 6698: a bomb explodes
+ 6707  167.68     1  Bomb              # throws a bomb from (7, -6)
+ 6708  167.70    12  Right
+                                       # 6711: a bomb explodes
+ 6720  168.00     1  Bomb              # throws a bomb from (4, -6)
+ 6721  168.03    12  Left
+                                       # 6724: a bomb explodes
+ 6733  168.32     1  Bomb              # throws a bomb from (7, -6)
+ 6734  168.35    12  Right
+                                       # 6737: a bomb explodes
+ 6746  168.65     1  Bomb              # throws a bomb from (4, -6)
+ 6747  168.68    12  Left
+                                       # 6750: a bomb explodes
+ 6759  168.97     1  Bomb              # throws a bomb from (7, -6)
+ 6760  169.00    12  Right
+                                       # 6763: a bomb explodes
+ 6772  169.30     1  Bomb              # throws a bomb from (4, -6)
+ 6773  169.32    12  Left
+                                       # 6776: a bomb explodes
+ 6785  169.62     1  Bomb              # throws a bomb from (7, -6)
+ 6786  169.65    12  Right
+                                       # 6789: a bomb explodes
+ 6798  169.95     1  Bomb              # throws a bomb from (4, -6)
+ 6799  169.97    12  Left
+                                       # 6802: a bomb explodes
+ 6811  170.28     1  Bomb              # throws a bomb from (7, -6)
+ 6812  170.30    12  Right
+                                       # 6815: a bomb explodes
+ 6824  170.60     1  Bomb              # throws a bomb from (4, -6)
+ 6825  170.62    12  Left
+                                       # 6828: a bomb explodes
+ 6837  170.93     1  Bomb              # throws a bomb from (7, -6)
+ 6838  170.95    12  Right
+                                       # 6841: a bomb explodes
+ 6850  171.25     1  Bomb              # throws a bomb from (4, -6)
+ 6851  171.28    12  Left
+                                       # 6854: a bomb explodes
+ 6863  171.57     1  Bomb              # throws a bomb from (7, -6)
+ 6864  171.60    12  Right
+                                       # 6867: a bomb explodes
+ 6876  171.90     1  Bomb              # throws a bomb from (4, -6)
+ 6877  171.93    12  Left
+                                       # 6880: a bomb explodes
+ 6889  172.22     1  Bomb              # throws a bomb from (7, -6)
+ 6890  172.25    12  Right
+                                       # 6893: a bomb explodes
+ 6902  172.55     1  Bomb              # throws a bomb from (4, -6)
+ 6903  172.57    12  Left
+                                       # 6906: a bomb explodes
+ 6915  172.88     1  Bomb              # throws a bomb from (7, -6)
+ 6916  172.90    12  Right
+                                       # 6919: a bomb explodes
+ 6928  173.20     1  Bomb              # throws a bomb from (4, -6)
+ 6929  173.22    12  Left
+                                       # 6932: a bomb explodes
+ 6941  173.53     1  Bomb              # throws a bomb from (7, -6)
+ 6942  173.55    12  Right
+                                       # 6945: a bomb explodes
+ 6954  173.85     1  Bomb              # throws a bomb from (4, -6)
+ 6955  173.88    12  Left
+                                       # 6958: a bomb explodes
+ 6967  174.18     1  Bomb              # throws a bomb from (7, -6)
+ 6968  174.20    12  Right
+                                       # 6971: a bomb explodes
+ 6980  174.50     1  Bomb              # throws a bomb from (4, -6)
+ 6981  174.53    12  Left
+                                       # 6984: a bomb explodes
+ 6993  174.82     1  Bomb              # throws a bomb from (7, -6)
+ 6994  174.85    12  Right
+                                       # 6997: a bomb explodes
+ 7006  175.15     1  Bomb              # throws a bomb from (4, -6)
+ 7007  175.18    12  Left
+                                       # 7010: a bomb explodes
+ 7019  175.47     1  Bomb              # throws a bomb from (7, -6)
+ 7020  175.50    12  Right
+                                       # 7023: a bomb explodes
+ 7032  175.80     1  Bomb              # throws a bomb from (4, -6)
+ 7033  175.82    12  Left
+                                       # 7036: a bomb explodes
+ 7045  176.12     1  Bomb              # throws a bomb from (7, -6)
+ 7046  176.15    12  Right
+                                       # 7049: a bomb explodes
+ 7058  176.45     1  Bomb              # throws a bomb from (4, -6)
+ 7059  176.47    12  Left
+                                       # 7062: a bomb explodes
+ 7071  176.78     1  Bomb              # throws a bomb from (7, -6)
+ 7072  176.80    12  Right
+                                       # 7075: a bomb explodes
+ 7084  177.10     1  Bomb              # throws a bomb from (4, -6)
+ 7085  177.12    12  Left
+                                       # 7088: a bomb explodes
+ 7097  177.43     1  Bomb              # throws a bomb from (7, -6)
+ 7098  177.45    12  Right
+                                       # 7101: a bomb explodes
+ 7110  177.75     1  Bomb              # throws a bomb from (4, -6)
+ 7111  177.78    12  Left
+                                       # 7114: a bomb explodes
+ 7123  178.07     1  Bomb              # throws a bomb from (7, -6)
+ 7124  178.10    11  Right
+                                       # 7127: a bomb explodes
+ 7135  178.38     3  Left
+ 7138  178.45    27  Right
+                                       # 7140: a bomb explodes
+                                       # 7153: a bomb explodes
+ 7165  179.12     9  -
+                                       # 7166: a bomb explodes
+ 7174  179.35    54  Left
+                                       # 7179: a bomb explodes
+ 7228  180.70    28  -
+
+# 3523 frames, 88.1 s
+level 7, then 66 frames without keys
+# at  second   for  keys
+    0    0.00  3523  -
+
+# 3590 frames, 89.8 s
+level 8, then 24 frames without keys
+# at  second   for  keys
+    0    0.00  3556  -
+ 3556   88.90    34  Right+Jump        # earns 83,120 points

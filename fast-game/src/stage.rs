@@ -1,4 +1,4 @@
-use crate::ball_of_fire::BallOfFire;
+use crate::ball_of_fire::{self, BallOfFire};
 use crate::bat::{self, Bat, fireball};
 use crate::bomb::{self, Bomb};
 use crate::clock::Clock;
@@ -19,10 +19,10 @@ use crate::particle::{self, Particles};
 use crate::piece::Piece;
 use crate::portal::WayOut;
 use crate::saw::Saw;
-use crate::scripted_objects::ScriptedObjects;
+use crate::scripted_objects::{self, ScriptedObjects};
 use crate::shaking::Shaking;
-use crate::shot::Shot;
-use crate::special_object::SpecialObjects;
+use crate::shot::{self, Shot};
+use crate::special_object::{self, SpecialObject};
 use crate::torch::Torch;
 use crate::tuberculoz::trophies::{self, Trophies};
 use crate::tuberculoz::{self, Tuberculoz};
@@ -33,6 +33,14 @@ pub struct Birth(u32);
 
 impl Birth {
     pub const AT_THE_START: Birth = Birth(0);
+}
+
+/// Things in the same cell meet someone in the order in which they entered their own cells.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub struct Arrival(u32);
+
+impl Arrival {
+    pub const AT_THE_START: Arrival = Arrival(0);
 }
 
 /// Everything there is in a level being played.
@@ -47,7 +55,9 @@ pub struct Stage<'level> {
     pub lives: u32,
     pub clock: Clock,
     pub dice: Dice,
+    pub rolls_of_the_contree: usize,
     pub last_birth: Birth,
+    pub last_arrival: Arrival,
     pub hurry_ups: HurryUps,
     pub shaking: Shaking,
     pub igor: Igor,
@@ -59,7 +69,7 @@ pub struct Stage<'level> {
     pub trophies: Trophies,
     /// The script gives them before the enemies appear.
     pub glasses: Vec<Glasses>,
-    pub special_objects: SpecialObjects,
+    pub special_objects: Vec<SpecialObject>,
     pub scripted_objects: ScriptedObjects,
     pub elevator: Elevator,
     pub bombs: Vec<Bomb>,
@@ -76,9 +86,23 @@ pub struct Stage<'level> {
     pub glint: Option<Glint>,
     pub torches: Vec<Torch>,
     pub is_portal_open: bool,
+    pub most_bombs_of_igor: usize,
+    /// Once Igor has taken an umbrella.
+    pub levels_skipped: Option<u32>,
     pub way_out: WayOut,
     /// Something happened whose effects have not been written yet: what follows would be wrong.
     pub breaks_an_unknown_rule: bool,
+}
+
+/// Whoever appeared first moves first.
+#[derive(Clone, Copy)]
+enum Turn {
+    Enemy,
+    Bomb,
+    Shot,
+    SpecialObject,
+    Fire,
+    BallOfFire,
 }
 
 impl<'level> Stage<'level> {
@@ -93,59 +117,71 @@ impl<'level> Stage<'level> {
         self.last_birth
     }
 
-    pub fn update_enemies_and_bombs(&mut self) {
+    pub fn next_arrival(&mut self) -> Arrival {
+        self.last_arrival = Arrival(self.last_arrival.0 + 1);
+        self.last_arrival
+    }
+
+    pub fn update_everyone_from_the_eldest(&mut self) {
         glasses::sparkle(self);
         crowd::start_a_frame(self);
         crowd::update_those_after(0, self);
         bat::update(self);
         tuberculoz::update(self);
         trophies::count_the_dead(self);
-        let mut has_the_fire_burnt = false;
-        let (mut next_enemy, mut next_bomb) = (0, 0);
-        let mut last_sparkle = Birth::AT_THE_START;
+        let (mut has_the_fire_burnt, mut has_the_ball_of_fire_flown) = (false, false);
+        let (mut next_enemy, mut next_bomb, mut next_shot, mut next_object) = (0, 0, 0, 0);
         loop {
-            let enemy_birth = self.enemies.get(next_enemy).map(|enemy| enemy.birth);
-            let bomb_birth = self.bombs.get(next_bomb).map(|bomb| bomb.birth);
-            let next_birth = match (enemy_birth, bomb_birth) {
-                (Some(enemy_birth), Some(bomb_birth)) => Some(enemy_birth.min(bomb_birth)),
-                (only_enemy, only_bomb) => only_enemy.or(only_bomb),
-            };
-            if let Some(birth) = self.first_sparkle_after(last_sparkle)
-                && next_birth.is_none_or(|next| birth < next)
-            {
-                Gifts::sparkle(&mut self.dice);
-                last_sparkle = birth;
-                continue;
-            }
-            let is_next = |birth: Birth| next_birth.is_none_or(|next| birth < next);
-            if !has_the_fire_burnt && fireball::birth(self).is_some_and(is_next) {
-                fireball::update(self);
-                has_the_fire_burnt = true;
-                continue;
-            }
-            match (enemy_birth, bomb_birth) {
-                (Some(enemy_birth), Some(bomb_birth)) if bomb_birth < enemy_birth => {
-                    bomb::update(next_bomb, self);
-                    next_bomb += 1;
+            let mut eldest: Option<(Birth, Turn)> = None;
+            let mut consider = |candidate: Option<Birth>, turn: Turn| {
+                if let Some(birth) = candidate
+                    && eldest.is_none_or(|(oldest_so_far, _)| birth < oldest_so_far)
+                {
+                    eldest = Some((birth, turn));
                 }
-                (Some(_), _) => {
+            };
+            consider(self.enemies.get(next_enemy).map(|enemy| enemy.birth), Turn::Enemy);
+            consider(self.bombs.get(next_bomb).map(|bomb| bomb.birth), Turn::Bomb);
+            consider(self.shots.get(next_shot).map(|shot| shot.birth), Turn::Shot);
+            consider(self.special_objects.get(next_object).map(|object| object.birth), Turn::SpecialObject);
+            if !has_the_fire_burnt {
+                consider(fireball::birth(self), Turn::Fire);
+            }
+            if !has_the_ball_of_fire_flown {
+                consider(self.ball_of_fire.map(|ball| ball.birth), Turn::BallOfFire);
+            }
+            let Some((_, turn)) = eldest else { break };
+            match turn {
+                Turn::Enemy => {
                     enemy::update(next_enemy, self);
                     next_enemy += 1;
                     crowd::update_those_after(next_enemy, self);
                 }
-                (None, Some(_)) => {
+                Turn::Bomb => {
                     bomb::update(next_bomb, self);
                     next_bomb += 1;
                 }
-                (None, None) => break,
+                Turn::Shot => {
+                    shot::update(next_shot, self);
+                    next_shot += 1;
+                }
+                Turn::SpecialObject => {
+                    special_object::update(next_object, self);
+                    next_object += 1;
+                    continue;
+                }
+                Turn::Fire => {
+                    fireball::update(self);
+                    has_the_fire_burnt = true;
+                    continue;
+                }
+                Turn::BallOfFire => {
+                    ball_of_fire::update(self);
+                    has_the_ball_of_fire_flown = true;
+                }
             }
             trophies::count_the_dead(self);
         }
-    }
-
-    fn first_sparkle_after(&self, birth: Birth) -> Option<Birth> {
-        let treasure = self.gifts.and_then(|gifts| gifts.birth_of_the_treasure());
-        treasure.into_iter().chain(self.special_objects.births()).filter(|&sparkling| sparkling > birth).min()
     }
 
     pub fn is_clear(&self) -> bool {
@@ -166,6 +202,9 @@ impl<'level> Stage<'level> {
         while let Some((passage, level)) = self.level.passage_near(self.igor.body.position.cell()) {
             self.change_level(level);
             crowd::ambush(&passage.ambush, self);
+            for object in &passage.objects {
+                scripted_objects::give(*object, self);
+            }
         }
     }
 

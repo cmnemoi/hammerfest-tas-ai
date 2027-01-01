@@ -40,6 +40,8 @@ impl FloatingPortal {
 pub enum WayOut {
     #[default]
     Bottom,
+    /// The next level then hides an umbrella.
+    LeftOfTheBottom,
     Portal,
     /// The special object of the level, when it is one.
     Umbrella,

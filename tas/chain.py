@@ -251,15 +251,22 @@ def _read_hold(word: str) -> Hold:
 def find_routes_with_the_fast_game(
     rounds: int,
     *,
+    searches: int = 1,
     program: Path = FIND_ROUTES,
     itinerary: Itinerary = WITHOUT_OBJECTS,
     routes_wanted: int = ROUTES_WANTED,
 ) -> RouteFinder:
-    def find_routes(level: Level, entrance: str) -> list[Route]:
-        luck = luck_wanted_after(level, itinerary)
-        command = [str(program), str(level_file(level)), str(rounds), str(routes_wanted), *luck]
+    """Each search soon keeps to its first idea: another one, with another seed, may have a better idea."""
+
+    def search_once(level: Level, entrance: str, seed: int) -> list[Route]:
+        effort = [str(rounds), str(routes_wanted), str(seed)]
+        command = [str(program), str(level_file(level)), *effort, *luck_wanted_after(level, itinerary)]
         found = subprocess.run(command, input=entrance, capture_output=True, text=True, check=True)
         return list(read_routes(found.stdout))
+
+    def find_routes(level: Level, entrance: str) -> list[Route]:
+        routes = [route for seed in range(searches) for route in search_once(level, entrance, seed)]
+        return sorted(routes, key=frames_of)
 
     return find_routes
 
@@ -312,6 +319,7 @@ def main(
     arrivals_kept: int,
     route_file: Path,
     other_entrances: int,
+    searches: int,
     arrivals_scouted: int,
 ) -> None:
     run = read_run(route_file)
@@ -329,7 +337,10 @@ def main(
         chain = Chain(
             game,
             find_routes_with_the_fast_game(
-                rounds, itinerary=itinerary, routes_wanted=max(ROUTES_WANTED, arrivals_kept, arrivals_scouted)
+                rounds,
+                searches=searches,
+                itinerary=itinerary,
+                routes_wanted=max(ROUTES_WANTED, arrivals_kept, arrivals_scouted),
             ),
             options=run.options,
             arrivals_kept=arrivals_kept,
@@ -353,6 +364,7 @@ if __name__ == "__main__":
         default=0,
         help="how many other ends of a level to try, so that Igor enters the next one elsewhere",
     )
+    parser.add_argument("--searches", type=int, default=1, help="how many times to search from each entrance")
     parser.add_argument(
         "--arrivals-scouted",
         type=int,

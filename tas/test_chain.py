@@ -8,6 +8,7 @@ from chain import (
     RouteRefusedByTheRealGame,
     Scouting,
     arrive_after,
+    find_routes_with_the_fast_game,
     read_routes,
 )
 from levels import WITH_UMBRELLAS
@@ -77,6 +78,16 @@ def picture(*, level, is_locked):
 
 def test_a_route_is_read_with_its_holds():
     assert read_routes("0 5 L*3 -*2\n0 6 RUS*6\n") == [[Hold("L", 3), Hold("", 2)], [Hold("RUS", 6)]]
+
+
+def test_the_quickest_routes_of_several_searches_come_first(tmp_path):
+    frames_by_seed = tmp_path / "find_routes"
+    frames_by_seed.write_text('#!/bin/sh\nframes=$((9 - $4))\necho "0 $frames L*$frames"\n')
+    frames_by_seed.chmod(0o755)
+
+    find_routes = find_routes_with_the_fast_game(rounds=14, searches=3, program=frames_by_seed)
+
+    assert find_routes(15, "level 15") == [[Hold("L", 7)], [Hold("L", 8)], [Hold("L", 9)]]
 
 
 def test_each_level_starts_where_the_real_game_left_the_previous_one():

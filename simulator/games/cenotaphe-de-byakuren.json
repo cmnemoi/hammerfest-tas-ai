@@ -1,0 +1,272 @@
+{
+ "type": "Game",
+ "id": "47a0845d-72a7-4c34-a06c-1d0403fb98ca",
+ "created_at": "2019-10-06T09:31:17.305Z",
+ "key": "cenotaphe_de_byakuren",
+ "owner": {
+  "type": "User",
+  "id": "e6cd6f38-217d-4c0b-90a6-d442a1e6fa2f",
+  "display_name": "maxdefolsch"
+ },
+ "channels": {
+  "offset": 0,
+  "limit": 1,
+  "count": 1,
+  "is_count_exact": false,
+  "active": {
+   "type": "GameChannel",
+   "key": "main",
+   "is_enabled": true,
+   "is_pinned": false,
+   "publication_date": "2019-10-06T18:00:00.000Z",
+   "sort_update_date": "2023-04-01T06:05:17.774Z",
+   "default_permission": "Play",
+   "build": {
+    "version": "1.1.1",
+    "created_at": "2023-04-01T11:36:57.632Z",
+    "git_commit_ref": "3b0948ffc050b6a87b7772c155e5ecf0b0dbc5c3",
+    "main_locale": "fr-FR",
+    "display_name": "Le Cénotaphe de Byakuren",
+    "description": "Ici, vous apprendrez tout sur la lampe noire ! Mais si vous pensez la maîtriser, il va falloir le prouver...",
+    "icon": {
+     "type": "Blob",
+     "id": "df58d4e2-cffa-4f90-8273-e8eb6ace0c8e",
+     "media_type": "image/png",
+     "byte_size": 28483,
+     "digest": {
+      "sha2_256": "cb6ea3ecaea1419d228374989e18a8c0ff5609174b65e355d612300ebc64f405",
+      "sha3_256": "fdd1ce26c5d4d30854309f0501ccb48280e5dfe93a1f7160dcb8f491f23bafb9"
+     }
+    },
+    "loader": "5.1.1",
+    "engine": {
+     "type": "Custom",
+     "blob": {
+      "type": "Blob",
+      "id": "1b341ca6-d66e-4b98-9a62-9b0e48ca2f4e",
+      "media_type": "application/x-shockwave-flash",
+      "byte_size": 10905945,
+      "digest": {
+       "sha2_256": "71c50acd38ed6cbe5abc1e311fdbcb298e53d2c4327a78746f6b42f942403feb",
+       "sha3_256": "7486da7d57c4d822489b60980a2e05276f067d48a7718cfc389540ec1b3793cf"
+      }
+     }
+    },
+    "patcher": {
+     "blob": {
+      "type": "Blob",
+      "id": "b79a3262-506d-43d5-b670-cbee971e3a98",
+      "media_type": "application/x-shockwave-flash",
+      "byte_size": 78162,
+      "digest": {
+       "sha2_256": "d8f6f27ee66cf6c69e5c9e8152e853ce83571d759613c49be62d280da9b1d7de",
+       "sha3_256": "eea1ebacdd360e58b2b0643e6cfdb811e97328493c61def4d315d9fd7ff08be0"
+      }
+     },
+     "framework": {
+      "name": "patchman",
+      "version": "0.10.12"
+     },
+     "meta": null
+    },
+    "debug": null,
+    "content": {
+     "type": "Blob",
+     "id": "51bc0da2-6ad6-4dbb-ac4b-779f472dfda5",
+     "media_type": "application/xml",
+     "byte_size": 69634,
+     "digest": {
+      "sha2_256": "dda81504073d592b0c281c45f56d485c190902ac631fffc5e2ce9bd726d23562",
+      "sha3_256": "839b7b6b697c6a18d4c2a84878b26b38df5eab9f074b80192d57662a26cdc736"
+     }
+    },
+    "content_i18n": {
+     "type": "Blob",
+     "id": "88a493fa-9238-432e-9b4f-d2aea1a210d9",
+     "media_type": "application/xml",
+     "byte_size": 37460,
+     "digest": {
+      "sha2_256": "63cce165f337b6f0bc63b1dbab2e35c2204175dc6451ea9a71530752888f3ecf",
+      "sha3_256": "70ec8fd180f226a03321c34bbca89872071deeaf1502ff08038a0721c90daddc"
+     }
+    },
+    "musics": [
+     {
+      "blob": {
+       "type": "Blob",
+       "id": "978d8d48-d78e-4733-8720-6602c260fe09",
+       "media_type": "audio/mp3",
+       "byte_size": 161066,
+       "digest": {
+        "sha2_256": "9fe85be39162e1ca1aeed317dd8aba9dd26cbb335a96433398ac9684fd1587f3",
+        "sha3_256": "67bc2dc6d82ffab3e8d3db7345feb2ffa87a9600e7b6f0593a7cdf3dbd57e16d"
+       }
+      },
+      "display_name": "./musics/silence.mp3"
+     },
+     {
+      "blob": {
+       "type": "Blob",
+       "id": "55d0bbb5-e77b-416e-a105-fd604073ebd8",
+       "media_type": "audio/mp3",
+       "byte_size": 161066,
+       "digest": {
+        "sha2_256": "9fe85be39162e1ca1aeed317dd8aba9dd26cbb335a96433398ac9684fd1587f3",
+        "sha3_256": "67bc2dc6d82ffab3e8d3db7345feb2ffa87a9600e7b6f0593a7cdf3dbd57e16d"
+       }
+      },
+      "display_name": "./musics/silence.mp3"
+     },
+     {
+      "blob": {
+       "type": "Blob",
+       "id": "b649ee0e-287c-4aa4-8a44-445574788e44",
+       "media_type": "audio/mp3",
+       "byte_size": 161066,
+       "digest": {
+        "sha2_256": "9fe85be39162e1ca1aeed317dd8aba9dd26cbb335a96433398ac9684fd1587f3",
+        "sha3_256": "67bc2dc6d82ffab3e8d3db7345feb2ffa87a9600e7b6f0593a7cdf3dbd57e16d"
+       }
+      },
+      "display_name": "./musics/silence.mp3"
+     },
+     {
+      "blob": {
+       "type": "Blob",
+       "id": "9c3bca00-252d-4fd1-857b-3bed93692633",
+       "media_type": "audio/mp3",
+       "byte_size": 1793491,
+       "digest": {
+        "sha2_256": "f5a795979fdab6b4392aabae60e3e64fd13603d05a6ecf5f16d03daf917faf4c",
+        "sha3_256": "21e3dec2011b43ac396f44b29dcae8dcf2c4c1467ac48d0793fbfd3545accba6"
+       }
+      },
+      "display_name": "./musics/tuto.mp3"
+     },
+     {
+      "blob": {
+       "type": "Blob",
+       "id": "d830b928-d275-452d-99bb-94e02efc2466",
+       "media_type": "audio/mp3",
+       "byte_size": 2373378,
+       "digest": {
+        "sha2_256": "9d2440d3a1aff7f3a19dcbea29afc330a7d1c956ae02ed2a3f4aac55c8f0ab5c",
+        "sha3_256": "d897584435e6fe35332cb5227efb90026af7f8ee8d5bd7bb6a478db28a93d411"
+       }
+      },
+      "display_name": "./musics/inyourface.mp3"
+     },
+     {
+      "blob": {
+       "type": "Blob",
+       "id": "1b5451b3-3c3d-4a02-8d0d-5aca92c6b475",
+       "media_type": "audio/mp3",
+       "byte_size": 1528140,
+       "digest": {
+        "sha2_256": "7b47bebfaf1e72c4e2ee6f600883bd343a137cceb19a644825564b73924562a4",
+        "sha3_256": "f3858bf48abdb1d331ca51c448ccd3a52b1707c014f89ffe7cb6624a05fb19fe"
+       }
+      },
+      "display_name": "./musics/tenshi.mp3"
+     },
+     {
+      "blob": {
+       "type": "Blob",
+       "id": "1bf58ed6-849f-4d21-aa94-0e0548507d21",
+       "media_type": "audio/mp3",
+       "byte_size": 6024378,
+       "digest": {
+        "sha2_256": "85b7d9413bbafcbc4305a17bde44acf41c0a7305fe55fd96a7959e236dcd827b",
+        "sha3_256": "59208aa4523688603a2f9c626dae192d4cb15c1225d50c7b8c21572d97ca7ba9"
+       }
+      },
+      "display_name": "./musics/byakuren.mp3"
+     },
+     {
+      "blob": {
+       "type": "Blob",
+       "id": "e6d47264-65ad-47f7-a493-ddf25f6ef043",
+       "media_type": "audio/mp3",
+       "byte_size": 88777,
+       "digest": {
+        "sha2_256": "3dbff8bf4d3c7716efd6a477b3b94f3da2c779bbd59c601cd1dda3e0a74902cf",
+        "sha3_256": "7f3c2385841c779534e9b7551c78937a90dcf5e77154997795ba24f0fbbcfd42"
+       }
+      },
+      "display_name": "./musics/heartbeat.mp3"
+     },
+     {
+      "blob": {
+       "type": "Blob",
+       "id": "a1c6b49d-a92f-465c-b4b9-901e904be16f",
+       "media_type": "audio/mp3",
+       "byte_size": 314883,
+       "digest": {
+        "sha2_256": "abc6c47fdbbc1bf035d0d7f13f60c60a3e78f07a39dacefec5bb6847c334e538",
+        "sha3_256": "f0fe2676d5f9b870e50e560cd39bc359bb7e6c69bd75b4172f5fcdf47bd5a92f"
+       }
+      },
+      "display_name": "./musics/marisa1.mp3"
+     },
+     {
+      "blob": {
+       "type": "Blob",
+       "id": "747ec50f-9a5f-43bc-ad94-6a166de127a3",
+       "media_type": "audio/mp3",
+       "byte_size": 314499,
+       "digest": {
+        "sha2_256": "a5b0219e03379c5bfd199baeb6d414c0137ac6b0819fc0cdcdd29968be640b53",
+        "sha3_256": "4aedf721db84b8277f5109912d1409af9154c5a00ca2f60fa7451929f2bfa785"
+       }
+      },
+      "display_name": "./musics/marisa2.mp3"
+     },
+     {
+      "blob": {
+       "type": "Blob",
+       "id": "809c2928-a3ed-4d83-9def-a24172a7c19e",
+       "media_type": "audio/mp3",
+       "byte_size": 624294,
+       "digest": {
+        "sha2_256": "98f0463963f807d5b74cfd79c03bae569a67de30d0b820b8f7384d9fb09d34f3",
+        "sha3_256": "b094ee5c5137aca1ec96bce0e674cba8861166246d76ff0638a7a1efc09f0cc7"
+       }
+      },
+      "display_name": "./musics/nyan.mp3"
+     },
+     {
+      "blob": {
+       "type": "Blob",
+       "id": "5d436a25-d0a4-4fbd-8acd-1ce8f20be2d4",
+       "media_type": "audio/mp3",
+       "byte_size": 1182584,
+       "digest": {
+        "sha2_256": "bb13928bde8e2c9c8f227ecd2d80076fc549000439343d52144869cbeaf7ebc0",
+        "sha3_256": "6b464596eca1bb3e70a4f2055d09cd3932097cc5ff0361746cb7b66697370db4"
+       }
+      },
+      "display_name": "./musics/descend.mp3"
+     }
+    ],
+    "modes": {
+     "solo": {
+      "display_name": "Aventure",
+      "is_visible": true,
+      "options": {
+       "boost": {
+        "display_name": "Tornade",
+        "is_visible": true,
+        "is_enabled": true,
+        "default_value": false
+       }
+      }
+     }
+    },
+    "families": "0,1,2,3,4,10,11,12,19,100,101,102,103,104,105,106,107,108,109,110,111,112,113,1000,1001,1002,1003,1004,1005,1006,1007,1008,1009,1010,1011,1012,1013,1014,1015,1016,1017,1018,1023,1025,1026,1030",
+    "category": "Other",
+    "i18n": {}
+   }
+  },
+  "items": []
+ }
+}

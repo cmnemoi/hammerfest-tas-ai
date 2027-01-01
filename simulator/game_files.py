@@ -63,7 +63,15 @@ DERNIERS_ORDRES = Contree(
     name="derniers-ordres", mode="solo", families=_families_given_by(_LES_DERNIERS_ORDRES), game=_LES_DERNIERS_ORDRES
 )
 
-CONTREES = (HAMMERFEST_DELUXE, DERNIERS_ORDRES)
+_LE_CENOTAPHE_DE_BYAKUREN = _read_game("cenotaphe-de-byakuren")
+CENOTAPHE_DE_BYAKUREN = Contree(
+    name="cenotaphe-de-byakuren",
+    mode="solo",
+    families=_families_given_by(_LE_CENOTAPHE_DE_BYAKUREN),
+    game=_LE_CENOTAPHE_DE_BYAKUREN,
+)
+
+CONTREES = (HAMMERFEST_DELUXE, DERNIERS_ORDRES, CENOTAPHE_DE_BYAKUREN)
 
 
 def prepare(

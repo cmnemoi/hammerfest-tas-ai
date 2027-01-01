@@ -8,7 +8,8 @@ use crate::dice::Dice;
 use crate::geometry::{COLUMNS, Cell, Position, ROWS};
 use crate::portal::FloatingPortal;
 use crate::spear::Spear;
-use script::{Passage, Script, ScriptedObject, TileChange};
+pub use script::ScriptedObject;
+use script::{Passage, Script, TileChange};
 use std::{fmt, iter, path::Path};
 pub use teleporter::{Exit, Teleporter};
 pub use terrain::Spot;
@@ -35,6 +36,10 @@ pub enum Ray {
     Bombs(BombKind),
     /// Leads to another world. Its rules have not been written yet.
     Portal,
+    /// Takes his bombs from Igor, until he crosses a ray that gives some.
+    Disarmament,
+    /// Throws whoever goes through it.
+    Bumper,
 }
 
 impl Tile {
@@ -188,7 +193,7 @@ impl Level {
     /// The cells of the other teleporters that may lead to this cell of a teleporter.
     pub fn ways_into(&self, exit: Teleporter, cell: Cell) -> impl Iterator<Item = Cell> {
         let leads_here = move |entrance: Teleporter, way_in: Cell| {
-            let exits = teleporter::possible_exits(entrance, way_in, &self.teleporters);
+            let exits = self.possible_exits(entrance, way_in);
             exits.iter().any(|possible| possible.teleporter == exit && possible.place.cell() == cell)
         };
         let others = self.teleporters.iter().copied().filter(move |&other| other != exit);
@@ -235,7 +240,29 @@ impl Level {
     }
 
     pub fn exit_of(&self, entrance: Teleporter, cell: Cell, dice: &mut Dice) -> Option<Exit> {
-        teleporter::choose_exit(entrance, cell, &self.teleporters, dice)
+        let usual_exit = teleporter::choose_exit(entrance, cell, &self.teleporters, dice);
+        self.linked_exit_of(entrance, cell).or(usual_exit)
+    }
+
+    pub fn possible_exits(&self, entrance: Teleporter, cell: Cell) -> Vec<Exit> {
+        match self.linked_exit_of(entrance, cell) {
+            Some(exit) => vec![exit],
+            None => teleporter::possible_exits(entrance, cell, &self.teleporters),
+        }
+    }
+
+    /// The script of a contrée may say where a teleporter leads, whatever its shape. The game still rolls the dice
+    /// as if it did not.
+    fn linked_exit_of(&self, entrance: Teleporter, way_in: Cell) -> Option<Exit> {
+        let &(_, exit) = self.script.links.iter().find(|&&(cell, _)| entrance.contains(cell))?;
+        self.teleporters
+            .iter()
+            .find(|teleporter| teleporter.contains(exit))
+            .map(|exit| exit.let_out_whoever_enters(entrance, way_in))
+    }
+
+    pub fn cycles_before_the_ball_of_fire(&self) -> Option<f64> {
+        self.script.cycles_before_the_ball_of_fire
     }
 
     pub fn has_a_secret_near(&self, cell: Cell) -> bool {
@@ -258,7 +285,8 @@ impl Level {
         cells_below.find(|above| self.is_solid(above.below())).unwrap_or(cell).standing_position()
     }
 
-    pub fn glasses(&self) -> &[Cell] {
+    /// The number of each pair, and where it appears.
+    pub fn glasses(&self) -> &[(u32, Cell)] {
         &self.script.glasses
     }
 

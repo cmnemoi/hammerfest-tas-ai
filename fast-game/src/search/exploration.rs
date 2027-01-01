@@ -42,46 +42,84 @@ impl Exploration<'_> {
     /// Goes on until the first routes leave.
     pub fn run(&self, start: &Game) -> Findings {
         let mut archive = Archive::default();
-        let mut game = start.clone();
-        self.first_keys.iter().for_each(|&keys| game.play(keys));
-        let mut attempts = vec![Attempt { game, history: History::of(&self.first_keys) }];
-        let mut choices_made = 0;
-        while !attempts.is_empty()
-            && attempts[0].history.frames() < self.longest_route
-            && !self.deadline.has_passed()
-        {
-            let next = attempts.iter().flat_map(|attempt| self.continuations(attempt));
-            let (over, going_on): (Vec<Attempt>, Vec<Attempt>) =
-                next.partition(|attempt| attempt.game.outcome() == Outcome::Left);
-            if !over.is_empty() {
-                let routes = over
-                    .into_iter()
-                    .map(|attempt| Route::ending_like(&attempt.game, attempt.history.to_keys()))
-                    .collect();
-                return Findings { routes, archive };
-            }
-            attempts = self.keep_the_most_promising(going_on, choices_made);
-            choices_made += 1;
+        let has_left = |game: &Game| game.outcome() == Outcome::Left;
+        let over = self.go_on_until(&has_left, 0, start, |attempts| {
             if self.fills_the_archive {
-                for attempt in &attempts {
+                for attempt in attempts {
                     if let Some(situation) = Situation::of(&attempt.game) {
                         archive.remember(situation, &attempt.history);
                     }
                 }
             }
+        });
+        let routes = over
+            .into_iter()
+            .map(|attempt| Route::ending_like(&attempt.game, attempt.history.to_keys()))
+            .collect();
+        Findings { routes, archive }
+    }
+
+    /// The games that reach the goal first, or soon after, each with all its keys from the start.
+    pub fn ways_to<'game>(
+        &self,
+        is_reached: &impl Fn(&Game) -> bool,
+        frames_after_the_first_one: usize,
+        start: &Game<'game>,
+    ) -> Vec<(Game<'game>, Vec<Keys>)> {
+        let over = self.go_on_until(is_reached, frames_after_the_first_one, start, |_| {});
+        over.into_iter().map(|attempt| (attempt.game, attempt.history.to_keys())).collect()
+    }
+
+    fn go_on_until<'game>(
+        &self,
+        is_reached: &impl Fn(&Game) -> bool,
+        frames_after_the_first_one: usize,
+        start: &Game<'game>,
+        mut look_at_those_kept: impl FnMut(&[Attempt<'game>]),
+    ) -> Vec<Attempt<'game>> {
+        let mut game = start.clone();
+        self.first_keys.iter().for_each(|&keys| game.play(keys));
+        let mut attempts = vec![Attempt { game, history: History::of(&self.first_keys) }];
+        let mut over: Vec<Attempt> = Vec::new();
+        let mut last_frame = self.longest_route;
+        let mut choices_made = 0;
+        while !attempts.is_empty()
+            && attempts[0].history.frames() < self.longest_route
+            && !self.deadline.has_passed()
+        {
+            let next = attempts.iter().flat_map(|attempt| self.continuations(attempt, is_reached));
+            let (just_over, going_on): (Vec<Attempt>, Vec<Attempt>) =
+                next.partition(|attempt| is_reached(&attempt.game));
+            if over.is_empty()
+                && let Some(first) = just_over.iter().map(|attempt| attempt.history.frames()).min()
+            {
+                last_frame = first + frames_after_the_first_one;
+            }
+            over.extend(just_over);
+            let frame = attempts[0].history.frames() + self.taste.frames_between_choices;
+            if !over.is_empty() && frame >= last_frame {
+                break;
+            }
+            attempts = self.keep_the_most_promising(going_on, choices_made);
+            choices_made += 1;
+            look_at_those_kept(&attempts);
         }
-        Findings { routes: Vec::new(), archive }
+        over
     }
 
     /// The choices that change nothing are not tried: they would take the place of different games.
-    fn continuations<'game>(&self, attempt: &Attempt<'game>) -> Vec<Attempt<'game>> {
+    fn continuations<'game>(
+        &self,
+        attempt: &Attempt<'game>,
+        is_reached: &impl Fn(&Game) -> bool,
+    ) -> Vec<Attempt<'game>> {
         let mut continuations = Vec::with_capacity(CHOICES.len());
         let mut tried: Vec<(Keys, Option<UsefulKeys>)> = Vec::with_capacity(CHOICES.len());
         for keys in CHOICES.iter().filter_map(|choice| choice.parse::<Keys>().ok()) {
             if tried.iter().any(|&(other_keys, useful_keys)| adds_nothing(keys, other_keys, useful_keys)) {
                 continue;
             }
-            let held = hold(attempt, keys, self.taste.frames_between_choices);
+            let held = hold(attempt, keys, self.taste.frames_between_choices, is_reached);
             tried.push((keys, held.useful_keys));
             continuations.extend(held.attempt);
         }
@@ -142,11 +180,16 @@ struct Held<'level> {
     useful_keys: Option<UsefulKeys>,
 }
 
-fn hold<'level>(attempt: &Attempt<'level>, keys: Keys, frames: usize) -> Held<'level> {
+fn hold<'level>(
+    attempt: &Attempt<'level>,
+    keys: Keys,
+    frames: usize,
+    is_reached: &impl Fn(&Game) -> bool,
+) -> Held<'level> {
     let mut game = attempt.game.clone();
     let mut frames_held = 0;
     let mut useful_keys: Option<UsefulKeys> = None;
-    while frames_held < frames && game.outcome() == Outcome::Playing {
+    while frames_held < frames && game.outcome() == Outcome::Playing && !is_reached(&game) {
         useful_keys = useful_during_the_hold(useful_keys, game.useful_keys());
         game.play(keys);
         frames_held += 1;
@@ -205,8 +248,8 @@ mod tests {
             deadline: Deadline::NEVER,
             fills_the_archive: false,
         };
-        let continuations =
-            exploration.continuations(&Attempt { game: game.clone(), history: History::default() });
+        let continuations = exploration
+            .continuations(&Attempt { game: game.clone(), history: History::default() }, &|_| false);
         continuations.iter().map(|attempt| attempt.history.to_keys()[0].to_string()).collect()
     }
 
@@ -281,7 +324,7 @@ mod tests {
         let held: Vec<(Keys, Held)> = CHOICES
             .iter()
             .map(|choice| choice.parse().unwrap())
-            .map(|keys| (keys, hold(&attempt, keys, 4)))
+            .map(|keys| (keys, hold(&attempt, keys, 4, &|_| false)))
             .collect();
         let seen = |held: &Held| {
             held.attempt.as_ref().map(|attempt| (attempt.game.dice(), attempt.game.igor_position()))

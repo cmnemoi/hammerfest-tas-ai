@@ -18,7 +18,7 @@ from entrance import Entrance, NeverEntered, find_entrance
 from game_files import prepare
 from inputs import Story, UnreadableInputs, describe_inputs, joined, read_inputs
 from levels import LAST_LEVEL, Itinerary, Level, enemies_of, itinerary_of
-from order import IGOR, OrderMissed
+from order import OrderMissed
 from play import RUNS, KeptRun
 from real_game import Hold, Moment, Picture, RealGame
 from run import BrokenRun, LevelRoute, Run, keys_of, read_run, write_run
@@ -62,7 +62,7 @@ def apply_inputs(kept: KeptRun) -> bool:
         return False
     with RealGame(
         prepare(asked.options, kept.contree),
-        watched={**WATCHED_BETWEEN_LEVELS, "lives": f"{IGOR}::lives"},
+        watched=WATCHED_BETWEEN_LEVELS,
         time_of_the_first_roll=asked.time_of_the_first_roll,
     ) as game:
         run = measured(asked, game, lambda entrance: kept.describe_entrance(entrance, asked.options))

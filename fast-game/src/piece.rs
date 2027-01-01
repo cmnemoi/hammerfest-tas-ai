@@ -131,7 +131,7 @@ impl Piece {
     }
 
     fn may_touch(&self, igor: &Igor) -> bool {
-        !self.is_gone && igor.may_be_touched_by(self.position, SIZE)
+        !self.is_gone && igor.overlaps(self.position, SIZE)
     }
 
     fn occupies(&self, cell: Cell) -> bool {
@@ -155,7 +155,7 @@ fn around_zero(angle: f64) -> f64 {
     }
 }
 
-/// It kills him, but exactly when is not known: it depends on his picture.
+/// It kills him, but nobody has compared exactly when with the real game.
 pub fn meet_igor(igor: &Igor, stage: &mut Stage) {
     let cell = igor.body.position.cell();
     stage.breaks_an_unknown_rule |=
@@ -196,7 +196,7 @@ mod tests {
     fn a_piece_that_grazes_igor_may_touch_him() {
         let igor = Igor::entering(&ENTRANCE.parse().unwrap());
 
-        assert!(piece_at(Position { x: IGOR.x + 25.0, y: IGOR.y }).may_touch(&igor));
-        assert!(!piece_at(Position { x: IGOR.x + 35.0, y: IGOR.y }).may_touch(&igor));
+        assert!(piece_at(Position { x: IGOR.x + 18.0, y: IGOR.y }).may_touch(&igor));
+        assert!(!piece_at(Position { x: IGOR.x + 19.0, y: IGOR.y }).may_touch(&igor));
     }
 }

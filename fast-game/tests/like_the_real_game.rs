@@ -238,6 +238,11 @@ fn igor_comes_out_of_a_portal_and_takes_two_pairs_of_glasses() {
 }
 
 #[test]
+fn igor_only_takes_glasses_as_he_enters_a_cell() {
+    replay_of("igor_falling_on_the_glasses").is_exactly_like_the_real_game();
+}
+
+#[test]
 fn a_glint_on_a_wall_rolls_dice_while_it_is_dark() {
     replay_of("a_glint").is_exactly_like_the_real_game();
 }
@@ -272,9 +277,53 @@ fn teleporters_of_the_top_row_only_let_out() {
     replay_of("a_bomb_leaving_by_the_top_of_the_screen").is_exactly_like_the_real_game();
 }
 
+/// He is wider when he runs than when he lands.
+#[test]
+fn a_ball_that_grazes_igor_touches_his_picture() {
+    replay_of("a_ball_grazing_igor_as_he_starts_to_run").is_exactly_like_the_real_game();
+}
+
+/// It takes him to the next level while every enemy is still alive.
+#[test]
+fn igor_leaves_level_82_with_the_umbrella() {
+    replay_of("the_umbrella_of_level_82").is_exactly_like_the_real_game();
+}
+
+#[test]
+fn a_silver_trinket_knocks_every_enemy() {
+    replay_of("a_trinket_knocking_the_strawberries").is_exactly_like_the_real_game();
+}
+
 #[test]
 fn strawberries_throw_their_ball_to_each_other() {
     replay_of("strawberries_playing_ball").is_exactly_like_the_real_game();
+}
+
+/// It does nothing with the option noeffect, but its stars stop rolling dice.
+#[test]
+fn a_treasure_stops_shining_when_igor_picks_it_up() {
+    replay_of("a_treasure_picked_up").is_exactly_like_the_real_game();
+}
+
+#[test]
+fn igor_picks_a_treasure_up_from_below() {
+    replay_of("a_treasure_picked_up_from_below").is_exactly_like_the_real_game();
+}
+
+#[test]
+fn a_treasure_without_ground_falls_through_the_level_again_and_again() {
+    replay_of("a_treasure_falling_on_igor").is_exactly_like_the_real_game();
+}
+
+/// Only the spears are left, so the level is already clear.
+#[test]
+fn a_cleared_level_gives_no_treasure() {
+    replay_of("a_level_with_only_spears").is_exactly_like_the_real_game();
+}
+
+#[test]
+fn igor_gains_a_life_from_the_object_of_level_84() {
+    replay_of("igor_gains_a_life").is_exactly_like_the_real_game();
 }
 
 #[test]
@@ -328,6 +377,11 @@ fn igor_dies_when_his_shield_runs_out_near_an_enemy() {
 #[test]
 fn blue_bombs_drop_enemies_through_their_platform() {
     replay_of("blue_bombs_drop_enemies").is_exactly_like_the_real_game();
+}
+
+#[test]
+fn a_blue_bomb_makes_the_dead_fall_more_slowly() {
+    replay_of("a_blue_bomb_knocking_a_dead_enemy").is_exactly_like_the_real_game();
 }
 
 #[test]
@@ -393,6 +447,52 @@ fn a_saw_throws_sparks_when_it_touches_igor() {
 #[test]
 fn a_saw_that_wakes_up_goes_on_as_it_did_on_its_last_platform() {
     replay_of("a_saw_waking_up").is_exactly_like_the_real_game();
+}
+
+#[test]
+fn a_saw_pushes_the_bombs_of_igor_and_shortens_their_fuses() {
+    replay_of("a_saw_pushing_bombs").is_exactly_like_the_real_game();
+}
+
+#[test]
+fn a_saw_pushes_a_bomb_that_leans_from_further_away() {
+    replay_of("a_saw_pushing_a_bomb_that_leans").is_exactly_like_the_real_game();
+}
+
+#[test]
+fn a_saw_leaves_the_mine_of_a_kiwi_alone() {
+    replay_of("a_saw_passing_over_a_mine").is_exactly_like_the_real_game();
+}
+
+#[test]
+fn a_saw_leaves_the_bomb_of_a_pear_alone() {
+    replay_of("a_pear_throwing_a_bomb_at_a_saw").is_exactly_like_the_real_game();
+}
+
+#[test]
+fn a_saw_first_meets_whoever_arrived_first_in_its_cell() {
+    replay_of("a_saw_meeting_a_bomb_then_igor").is_exactly_like_the_real_game();
+}
+
+/// In the contrée « Le Cénotaphe de Byakuren », as the three next ones.
+#[test]
+fn bombs_push_a_frozen_cherry_into_the_void_beside_igor() {
+    replay_of("the_room_of_the_cherry").is_exactly_like_the_real_game();
+}
+
+#[test]
+fn igor_goes_through_bumpers_and_teleporters_that_the_script_joins() {
+    replay_of("the_room_of_the_strawberry").is_exactly_like_the_real_game();
+}
+
+#[test]
+fn six_bombs_lift_a_frozen_pineapple_then_igor() {
+    replay_of("the_room_of_the_pineapple").is_exactly_like_the_real_game();
+}
+
+#[test]
+fn igor_climbs_an_empty_shaft_with_bombs_only() {
+    replay_of("the_room_of_the_teleporters").is_exactly_like_the_real_game();
 }
 
 #[test]

@@ -1,7 +1,7 @@
 use crate::clock::Friction;
 use crate::geometry::{Cell, Position, Velocity};
-use crate::level::{Teleporter, Tile};
-use crate::stage::Stage;
+use crate::level::{Level, Ray, Teleporter, Tile};
+use crate::stage::{Arrival, Stage};
 
 const RISING_GRAVITY: f64 = 1.0;
 const FALLING_GRAVITY: f64 = 0.9;
@@ -11,6 +11,9 @@ const FASTEST_BLAST: f64 = -10.0;
 const LONGEST_STRIDE: f64 = 20.0;
 const LEFT_BORDER: f64 = 10.0;
 const RIGHT_BORDER: f64 = 390.0;
+const FASTEST_BEFORE_A_BUMPER: f64 = 20.0;
+const BUMP_DOWN: f64 = 5.0;
+const BUMP_ACROSS: f64 = 7.0;
 pub const BOTTOM_OF_THE_SCREEN: f64 = 550.0;
 
 /// What moves in a level, whoever it is.
@@ -18,6 +21,7 @@ pub const BOTTOM_OF_THE_SCREEN: f64 = 550.0;
 pub struct Body {
     pub position: Position,
     pub previous_position: Position,
+    pub last_arrival_in_a_cell: Arrival,
     pub velocity: Velocity,
     pub fall_factor: f64,
     pub rise_factor: f64,
@@ -44,6 +48,7 @@ pub struct Body {
     pub ends_its_travel: bool,
     /// The teleporter that the body has just come out of: it must leave it before entering again.
     pub last_teleporter: Option<Teleporter>,
+    pub has_gone_through_a_bumper: bool,
     pub fall_start: Option<f64>,
 }
 
@@ -162,6 +167,7 @@ fn change_cell(
     stride: &mut Stride,
     stage: &mut Stage,
 ) {
+    traveller.body().last_arrival_in_a_cell = stage.next_arrival();
     if traveller.body().falls_into_the_side_of_a_platform(left, entered, stage) {
         traveller.body().position = left.standing_position();
         stride.y = 0.0;
@@ -187,6 +193,7 @@ impl Body {
         Body {
             position,
             previous_position: position,
+            last_arrival_in_a_cell: Arrival::AT_THE_START,
             velocity: Velocity::NONE,
             fall_factor: 1.0,
             rise_factor: 1.0,
@@ -206,6 +213,7 @@ impl Body {
             bumps_into_platform_sides: false,
             ends_its_travel: false,
             last_teleporter: None,
+            has_gone_through_a_bumper: false,
             fall_start: None,
         }
     }
@@ -237,6 +245,24 @@ impl Body {
         self.position = exit.place;
         self.last_teleporter = Some(exit.teleporter);
         self.ends_its_travel = true;
+        true
+    }
+
+    /// A bumper lying flat throws up or down, and a standing one throws aside. Tells whether the
+    /// body is in one.
+    pub fn go_through_bumpers(&mut self, level: &Level) -> bool {
+        let is_bumper = |cell: Cell| level.tile_at(cell) == Tile::Ray(Ray::Bumper);
+        let cell = self.position.cell();
+        if !is_bumper(cell) {
+            return false;
+        }
+        self.has_gone_through_a_bumper = true;
+        let lies_flat = is_bumper(cell.left()) || is_bumper(cell.right());
+        if lies_flat && self.velocity.y.abs() < FASTEST_BEFORE_A_BUMPER {
+            self.velocity = Velocity { x: 0.0, y: self.velocity.y * BUMP_DOWN };
+        } else if !lies_flat && self.velocity.x.abs() < FASTEST_BEFORE_A_BUMPER {
+            self.velocity = Velocity { x: self.velocity.x * BUMP_ACROSS, y: 0.0 };
+        }
         true
     }
 

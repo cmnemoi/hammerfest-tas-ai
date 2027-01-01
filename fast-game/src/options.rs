@@ -31,6 +31,10 @@ impl Options {
         WALKING_SPEED * factor
     }
 
+    pub fn makes_igor_run(self) -> bool {
+        self.nightmare || self.boost
+    }
+
     pub fn anger_of_the_enemies_at_first(self) -> u32 {
         u32::from(self.nightmare)
     }

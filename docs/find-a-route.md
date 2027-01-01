@@ -14,13 +14,31 @@ Search the levels 15 to 17, with 40 rounds for each and the 3 best arrivals kept
 python tas/chain.py 15 17 40 3 tas/route.json
 ```
 
-To also enter each level from 9 other places, add `--other-entrances 9`. It takes about 10 times longer, so ask for fewer rounds:
+To also enter each level from 3 other places, add `--other-entrances 3`. Each entrance has its own search, so ask for fewer rounds:
 
 ```console
-python tas/chain.py 15 17 1 1 tas/route.json --other-entrances 9
+python tas/chain.py 15 17 14 1 tas/route.json --other-entrances 3
 ```
 
+This took 1 minute and a half per level on the levels 20 to 29, and 3 minutes on the levels 60 to 69, on 4 cores. It found shorter routes than a single entrance on the long levels, but not on the short ones. It also has more chances to go on when the real game refuses the routes of one entrance.
+
+To search several times from each entrance, add `--searches 3`. Each search takes as long again, but soon keeps to its first idea, so another one may find a much quicker route. On the level 36, two searches gave 462 and 394 frames. Prefer several whole searches to shorter ones: with the same work, three searches of 5 rounds beat one of 14 rounds only 6 times out of 16.
+
+The quickest way out of a level can be a bad way into the next one. To have a quick look at the next level from 40 arrivals, and keep the 3 best ones, add `--arrivals-scouted 40`:
+
+```console
+python tas/chain.py 92 100 14 3 tas/route.json --other-entrances 1 --searches 3 --arrivals-scouted 40
+```
+
+This left level 92 after 17 more frames, but level 93 then took 100 frames less. It is slow: count 20 to 30 minutes per level on 4 cores.
+
 The levels before 15 keep their route. The real game plays each new one, and the program replaces `tas/route.json` after each level. The levels after 17 are gone from the file: Igor arrives there with other dice, so their old routes are lost. Search them again, or go back with git.
+
+Level 101 has [its own search](how-it-works.md#how-igor-fights-tuberculoz), where a round is a pass over the whole fight. Each search finds another fight, a few frames quicker or slower. This takes about half an hour on 4 cores:
+
+```console
+python tas/chain.py 101 103 14 1 tas/route.json --searches 3
+```
 
 ## For the speedrun with objects
 

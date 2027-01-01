@@ -70,6 +70,7 @@ impl Paths {
             level.places_for_the_treasure().iter().map(|place| place.cell()).collect();
         let goals_of_the_exit = match way_out {
             WayOut::Portal => &near_the_portal,
+            WayOut::LeftOfTheBottom => &bottom[..1],
             WayOut::Umbrella => &near_the_treasure,
             WayOut::Bottom if door.is_empty() => &bottom,
             WayOut::Bottom => &door,

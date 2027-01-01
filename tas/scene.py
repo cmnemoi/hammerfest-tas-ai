@@ -51,6 +51,7 @@ WATCHED_BETWEEN_LEVELS = {
     "igor_direction": f"{IGOR}::dir",
     "igor_fall_start": f"{IGOR}::fallStart",
     "igor_shield": f"{IGOR}::shieldTimer",
+    "lives": f"{IGOR}::lives",
     "is_bomb_key_locked": f"{IGOR}::ctrl::keyLocks::32",
     "is_down_key_locked": f"{IGOR}::ctrl::keyLocks::40",
     "cycles_per_frame": "#0::#0::Timer::tmod",
@@ -63,7 +64,6 @@ WATCHED_BETWEEN_LEVELS = {
 
 WATCHED = {
     **WATCHED_BETWEEN_LEVELS,
-    "lives": f"{IGOR}::lives",
     "igor_is_dying": f"{IGOR}::fl_kill",
     "igor_is_shielded": f"{IGOR}::fl_shield",
     "boss_x": f"{BOSS}::x",

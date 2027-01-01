@@ -24,6 +24,9 @@ WORDS = {
     "X": "Insight",
     "C": "Map",
     "P": "Pause",
+    "E": "Enter",
+    "K": "K",
+    "T": "T",
 }
 SYMBOLS = {word.lower(): symbol for symbol, word in WORDS.items()}
 NO_KEY = "-"

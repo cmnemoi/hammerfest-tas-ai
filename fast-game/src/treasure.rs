@@ -1,6 +1,7 @@
 //! The special object that a level hides: the dice choose it as soon as Igor enters.
 
 use crate::dice::Dice;
+use crate::geometry::Position;
 use crate::letters;
 use crate::level::Level;
 
@@ -102,6 +103,10 @@ impl Treasure {
         let places = level.places_for_the_treasure().len();
         (places > 0)
             .then(|| Treasure { place: dice.roll(places as i32) as usize, number: draw_an_object(dice) })
+    }
+
+    pub fn position_in(self, level: &Level) -> Position {
+        level.places_for_the_treasure()[self.place]
     }
 
     /// Only umbrellas skip levels.

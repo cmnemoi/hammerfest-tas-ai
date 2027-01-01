@@ -4,7 +4,15 @@ import json
 from dataclasses import replace
 
 import pytest
-from game_files import DERNIERS_ORDRES, HAMMERFEST_DELUXE, Contree, UnknownOption, files_of_the_run, prepare
+from game_files import (
+    CENOTAPHE_DE_BYAKUREN,
+    DERNIERS_ORDRES,
+    HAMMERFEST_DELUXE,
+    Contree,
+    UnknownOption,
+    files_of_the_run,
+    prepare,
+)
 
 GAME = {
     "id": "the-game",
@@ -119,6 +127,13 @@ def test_the_contrees_of_the_repository_can_be_played_with_nightmare_and_boost(c
     run = run_seen_by_the_loader(files_of_the_run(contree, ["nightmare", "boost"]))
 
     assert run["game"]["display_name"] == contree.game["channels"]["active"]["build"]["display_name"]
+    assert run["game_mode"] in run["build"]["modes"]
+
+
+def test_the_cenotaph_can_be_played_by_someone_who_owns_the_black_lamp():
+    run = run_seen_by_the_loader(files_of_the_run(CENOTAPHE_DE_BYAKUREN, []))
+
+    assert run["game"]["display_name"] == "Le Cénotaphe de Byakuren"
     assert run["game_mode"] in run["build"]["modes"]
 
 

@@ -32,7 +32,7 @@ type Picture = dict[str, Value]
 
 @dataclass(frozen=True)
 class Hold:
-    """Holds keys, for some frames: L, R, U, D, S for the space bar, C for the map, P for the pause, and X."""
+    """Holds keys, for some frames: L, R, U, D, S for the space bar, C for the map, P for the pause, E for Enter, X, K, and T."""
 
     keys: str
     frames: int

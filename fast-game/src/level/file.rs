@@ -5,6 +5,9 @@ use super::{EnemyKind, EnemySpawn, LevelError, Ray, Tile};
 use crate::bomb::BombKind;
 use crate::geometry::{COLUMNS, Cell, Position, ROWS};
 
+/// The levels of the official game name their fruits `bad_cerise`, and the players name them `fruit_cerise`.
+const BEFORE_THE_NAME_OF_A_FRUIT: [&str; 2] = ["bad_", "fruit_"];
+
 pub fn read_tiles(text: &str) -> Result<[[Tile; ROWS]; COLUMNS], LevelError> {
     const SECTION: &str = "plateformes";
     let symbols: Vec<char> = between(text, "<plateformes>", "</plateformes>")
@@ -27,12 +30,14 @@ pub fn read_tiles(text: &str) -> Result<[[Tile; ROWS]; COLUMNS], LevelError> {
 fn read_rays(text: &str) -> Vec<Option<Ray>> {
     text.match_indices("<r name")
         .map(|(start, _)| match attribute(&text[start..], "name").ok()? {
-            "warp" => Some(Ray::Teleporter),
+            "warp" | "teleport" => Some(Ray::Teleporter),
             "blanc" => Some(Ray::Bombs(BombKind::Classic)),
             "noir" => Some(Ray::Bombs(BombKind::Black)),
             "bleu" => Some(Ray::Bombs(BombKind::Blue)),
             "vert" => Some(Ray::Bombs(BombKind::Green)),
             "portal" => Some(Ray::Portal),
+            "nobombs" => Some(Ray::Disarmament),
+            "J-O" => Some(Ray::Bumper),
             "rouge" => Some(Ray::Bombs(BombKind::Red)),
             _ => None,
         })
@@ -52,6 +57,9 @@ fn read_tile(symbol: char, rays: &[Option<Ray>]) -> Result<Tile, LevelError> {
 }
 
 pub fn read_script(text: &str) -> Result<Script, LevelError> {
+    if let Some(script) = between(text, "<script type=\"new\">", "</script>") {
+        return Script::read_from_the_recent_editor(script);
+    }
     let script = between(text, "<![CDATA[", "]]>").unwrap_or_default();
     Script::read(script)
 }
@@ -70,26 +78,28 @@ pub fn read_enemies(text: &str) -> Result<Vec<EnemySpawn>, LevelError> {
 }
 
 fn read_enemy(text: &str) -> Result<EnemySpawn, LevelError> {
-    let kind = match attribute(text, "id")? {
-        "bad_cerise" => EnemyKind::Cherry,
-        "bad_orange" => EnemyKind::Orange,
-        "bad_pomme" => EnemyKind::Apple,
-        "bad_banane" => EnemyKind::Banana,
-        "bad_citron" => EnemyKind::Lemon,
-        "bad_bombe" => EnemyKind::WalkingBomb,
-        "bad_poire" => EnemyKind::Pear,
-        "bad_abricot" => EnemyKind::Apricot,
-        "bad_abricot2" => EnemyKind::SmallApricot,
-        "bad_litchi" => EnemyKind::Lychee,
-        "bad_fraise" => EnemyKind::Strawberry,
-        "bad_kiwi" => EnemyKind::Kiwi,
-        "bad_baleine" => EnemyKind::Whale,
-        "bad_ananas" => EnemyKind::Pineapple,
-        "bad_framboise" => EnemyKind::Raspberry,
-        "bad_crawler" => EnemyKind::Crawler,
-        "bad_saw" => EnemyKind::Saw,
-        "bad_spear" => EnemyKind::Spear,
-        other => return Err(LevelError::NotSupported(format!("enemy {other}"))),
+    let name = attribute(text, "id")?;
+    let fruit = BEFORE_THE_NAME_OF_A_FRUIT.iter().find_map(|prefix| name.strip_prefix(prefix));
+    let kind = match fruit.unwrap_or(name) {
+        "cerise" => EnemyKind::Cherry,
+        "orange" => EnemyKind::Orange,
+        "pomme" => EnemyKind::Apple,
+        "banane" => EnemyKind::Banana,
+        "citron" => EnemyKind::Lemon,
+        "bombe" => EnemyKind::WalkingBomb,
+        "poire" => EnemyKind::Pear,
+        "abricot" => EnemyKind::Apricot,
+        "abricot2" => EnemyKind::SmallApricot,
+        "litchi" => EnemyKind::Lychee,
+        "fraise" => EnemyKind::Strawberry,
+        "kiwi" => EnemyKind::Kiwi,
+        "baleine" => EnemyKind::Whale,
+        "ananas" => EnemyKind::Pineapple,
+        "framboise" => EnemyKind::Raspberry,
+        "crawler" => EnemyKind::Crawler,
+        "saw" => EnemyKind::Saw,
+        "spear" | "pic" => EnemyKind::Spear,
+        _ => return Err(LevelError::NotSupported(format!("enemy {name}"))),
     };
     Ok(EnemySpawn { kind, cell: read_cell(text, "x", "y")? })
 }

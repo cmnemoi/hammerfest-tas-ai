@@ -60,6 +60,8 @@ class Itinerary:
 
     levels: tuple[Level, ...]
     left_by_a_portal: tuple[Level, ...] = ()
+    left_by_the_left: tuple[Level, ...] = ()
+    """Whoever falls there finds an umbrella in the next level, and skips it."""
     left_with_an_umbrella: tuple[int, ...] = ()
 
     def after(self, level: Level) -> Level:
@@ -80,7 +82,11 @@ class Itinerary:
 
 LEVELS_SKIPPED_BY_UMBRELLAS = (1, 2, 3)
 """By the red, the blue and the green ones."""
-WITHOUT_OBJECTS = Itinerary((0, *range(10, 98), CAVE_OF_NAUSEA, *range(99, 105)), (97, CAVE_OF_NAUSEA))
+WITHOUT_OBJECTS = Itinerary(
+    (0, *range(10, 98), CAVE_OF_NAUSEA, *range(99, 105)),
+    left_by_a_portal=(97, CAVE_OF_NAUSEA),
+    left_by_the_left=(81,),
+)
 """A warp leads from level 0 to level 10, and the cave of nausea replaces level 98."""
 _FROM_UMBRELLA_TO_UMBRELLA = (*range(10, 30, 3), *(ten + unit for ten in range(30, 100, 10) for unit in (1, 4, 7)))
 WITH_UMBRELLAS = Itinerary(
@@ -114,7 +120,8 @@ def _name_of(dimension: Value, number: Value) -> Level | None:
     return NAMES_IN_THE_OTHER_DIMENSIONS.get(place, place[1])
 
 
-ENEMY = re.compile(r'<bad id="bad_(\w+)".*? x="(\d+)\.\d+" y="(\d+)\.\d+"')
+ENEMY = re.compile(r'<bad id="(?:bad|fruit)_(\w+)".*? x="(\d+)\.\d+" y="(\d+)\.\d+"')
+"""The official levels name a cherry `bad_cerise`, and those of the players name it `fruit_cerise`."""
 ENGLISH_NAMES = {
     "cerise": "cherry",
     "pomme": "apple",
@@ -129,8 +136,8 @@ ENGLISH_NAMES = {
     "baleine": "whale",
     "ananas": "pineapple",
 }
-SPEAR = "spear"
-"""It never moves and never dies."""
+SPEARS = ("spear", "pic")
+"""They never move and never die."""
 
 type Tile = tuple[int, int]
 
@@ -140,7 +147,7 @@ def enemies_of(file: Path) -> dict[Tile, str]:
     found = [
         (ENGLISH_NAMES.get(kind, kind), (int(column), int(row)))
         for kind, column, row in ENEMY.findall(file.read_text(encoding="utf-8"))
-        if kind != SPEAR
+        if kind not in SPEARS
     ]
     how_many = Counter(kind for kind, _ in found)
     seen: Counter[str] = Counter()
