@@ -476,7 +476,7 @@ fn a_saw_first_meets_whoever_arrived_first_in_its_cell() {
 
 /// In the contrée « Le Cénotaphe de Byakuren », as the three next ones.
 #[test]
-fn a_cherry_dies_of_the_bombs_that_igor_throws_up_to_her() {
+fn bombs_push_a_frozen_cherry_into_the_void_beside_igor() {
     replay_of("the_room_of_the_cherry").is_exactly_like_the_real_game();
 }
 
