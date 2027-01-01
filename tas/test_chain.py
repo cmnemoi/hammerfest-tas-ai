@@ -1,7 +1,15 @@
 from dataclasses import dataclass, field, replace
 
 import pytest
-from chain import FRAMES_OF_THE_ELEVATOR, Arrival, Chain, RouteRefusedByTheRealGame, arrive_after, read_routes
+from chain import (
+    FRAMES_OF_THE_ELEVATOR,
+    Arrival,
+    Chain,
+    RouteRefusedByTheRealGame,
+    Scouting,
+    arrive_after,
+    read_routes,
+)
 from levels import WITH_UMBRELLAS
 from real_game import Hold, Played
 from run import LevelRoute
@@ -291,6 +299,50 @@ def test_as_many_arrivals_are_kept_as_asked():
     start = Arrival(level=10, entrance="", moment=FakeMoment(10), frames=0, routes=())
 
     assert len(chain.play_until(11, [start])) == 20
+
+
+class LuckAtTheEntrance(FakeRealGame):
+    """Each key leaves other dice."""
+
+    def _play(self, start, frames):
+        played = super()._play(start, frames)
+        return Played([one | {"dice": start.frame} for one in played.pictures], played.end)
+
+    def play_all(self, continuations):
+        self.keys_played += [one.holds[0].keys for one in continuations if one.holds[0].keys]
+        return [
+            self._play(one.start, sum(hold.frames for hold in one.holds))
+            if not one.holds[0].keys
+            else self._with_the_dice_of(one.holds[0].keys, one)
+            for one in continuations
+        ]
+
+    def _with_the_dice_of(self, keys, one):
+        played = self._play(one.start, sum(hold.frames for hold in one.holds))
+        return Played(played.pictures, FakeMoment(played.end.level, frame=ord(keys), transitioning=True))
+
+
+def test_only_the_luckiest_arrivals_are_kept_after_a_quick_look_at_the_next_level():
+    frames_expected = {ord("L"): 90, ord("R"): 70, ord("U"): 80}
+    looked_at = []
+
+    def scout(level, entrances):
+        looked_at.append((level, len(entrances)))
+        return [frames_expected[int(entrance.split(" dice ")[1].split()[0])] for entrance in entrances]
+
+    chain = Chain(
+        LuckAtTheEntrance(),
+        lambda level, entrance: [[Hold(keys, 5)] for keys in "LRU"],
+        options=OPTIONS,
+        arrivals_kept=2,
+        scouting=Scouting(scout, arrivals=3),
+    )
+    start = Arrival(level=10, entrance="", moment=FakeMoment(10), frames=0, routes=())
+
+    ends = chain.play_until(11, [start])
+
+    assert looked_at == [(11, 3)]
+    assert [end.routes[0].holds[0].keys for end in ends] == ["R", "U"]
 
 
 class Umbrella(FakeRealGame):
