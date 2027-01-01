@@ -43,7 +43,7 @@ The map does the rest. Opened with C, it stops the level but not the measure of 
 | 1016 | A frame of 49 days and 13 hours. The clock goes back to 0 during this one. |
 | 1192 | The speed of the game is back to about -2. The map closes. |
 | 1195 | Both litchis have gone through the floor, and die in the right order. |
-| 1305 | Igor takes the crystal: 122,500 points. |
+| 1304 | Igor takes the crystal: 122,500 points. |
 
 One wait of 49 days and 17 hours is enough for the game. The movie needs two frames because of libTAS: it prepares the sound of each frame, and its count overflows for most frames of this length. It survives these two.
 

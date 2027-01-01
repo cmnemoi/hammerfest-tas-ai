@@ -30,12 +30,12 @@ The rules that put the level back to its beginning are those of [the order 15.11
 | 650 | They fall into the void, in order. |
 | 651 | Both walking bombs explode. |
 | 759 | A last bomb kills the crawler. |
-| 797 | Igor, who climbed meanwhile, takes the crystal: 250,000 points. |
+| 794 | Igor, who climbed meanwhile, takes the crystal: 250,000 points. |
 
 A first warning comes near frame 965. The second one brings a ball of fire near frame 1655. The order ends before both.
 
 ## What is not known
 
-797 frames is the quickest route found, not a proven best. The search in this repository does the order from nothing, but slower: see [look for a quicker route](find-a-route.md#for-an-order). The first six deaths come from an earlier version of its strategy, and the current one did the rest from there, in 5 minutes on 4 cores.
+794 frames is the quickest route found, not a proven best. The search in this repository does the order from nothing, but slower: see [look for a quicker route](find-a-route.md#for-an-order). The first six deaths come from an earlier version of its strategy, and the current one did the rest from there, in 5 minutes on 4 cores. [`mise run shorten`](find-a-route.md#make-a-run-shorter-without-searching-it-again) then took 3 frames off.
 
 The crawler dies more than 100 frames after the others. It is the first place to look for a quicker end.

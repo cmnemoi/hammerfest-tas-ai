@@ -33,10 +33,10 @@ Places are in tiles, from the top left corner. The rules that put the level back
 | 992 | The second litchi dies, and the kiwi knocks the last one. |
 | 1014 | The kiwi slides back into the hole, and dies third: ice falls faster than a litchi. |
 | 1016, 1018 | The last two litchis die, in order. |
-| 1030 | Igor, who climbed meanwhile, takes the crystal: 62,500 points. |
+| 1027 | Igor, who climbed meanwhile, takes the crystal: 62,500 points. |
 
 The second warning of the level comes near frame 1655, with a ball of fire. The order must end before.
 
 ## What is not known
 
-1030 frames is the quickest route found, not a proven best. It comes from 15 minutes of an earlier version of `tas/find_order.py`, on 4 cores. Igor waits for the litchis during most of the level: another way to use the dice may bring them to the hole sooner.
+1027 frames is the quickest route found, not a proven best. It comes from 15 minutes of an earlier version of `tas/find_order.py`, on 4 cores. [`mise run shorten`](find-a-route.md#make-a-run-shorter-without-searching-it-again) then took 3 frames off. Igor waits for the litchis during most of the level: another way to use the dice may bring them to the hole sooner.

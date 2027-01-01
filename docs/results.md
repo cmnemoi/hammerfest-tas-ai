@@ -148,7 +148,7 @@ Igor loses no life. [How the order is done](order-82.1.md) tells the rest.
 | | Frames | Seconds |
 |---|---|---|
 | Last enemy dead | 1018 | 25.5 |
-| Crystal taken | 1030 | 25.8 |
+| Crystal taken | 1027 | 25.7 |
 
 Igor loses no life. [How the order is done](order-82.2.md) tells the rest.
 
@@ -157,7 +157,7 @@ Igor loses no life. [How the order is done](order-82.2.md) tells the rest.
 | | Frames | Seconds of the film |
 |---|---|---|
 | Last enemy dead | 1195 | 34.6 |
-| Crystal taken | 1305 | 37.4 |
+| Crystal taken | 1304 | 37.4 |
 
 The map stays open for 49 days and 19 hours. The film shows this wait in 5 seconds, with a counter. Igor loses no life. [How the order is done](order-82.3.md) tells the rest.
 
@@ -166,7 +166,7 @@ The map stays open for 49 days and 19 hours. The film shows this wait in 5 secon
 | | Frames | Seconds |
 |---|---|---|
 | Last enemy dead | 759 | 19.0 |
-| Crystal taken | 797 | 19.9 |
+| Crystal taken | 794 | 19.9 |
 
 Igor loses no life. [How the order is done](order-54.6.md) tells the rest.
 

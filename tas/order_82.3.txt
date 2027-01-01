@@ -13,7 +13,7 @@ level 46, then 96 frames without keys
   123    3.08    54  -
   177    4.42    12  Left
 
-# 1306 frames, 4304707.0 s
+# 1304 frames, 4304707.0 s
 level 47, then 80 frames without keys
 # at  second   for  keys
     0    0.00     3  Left+Jump+Bomb
@@ -253,10 +253,10 @@ level 47, then 80 frames without keys
  1017 4304699.92     4  -@0ms
  1021 4304699.92   171  -
  1192 4304704.20     1  Pause
- 1193 4304704.22    60  -
+ 1193 4304704.22    58  -
                                        # 1195: dead: litchi 1, litchi 2
- 1253 4304705.72    24  Left+Jump
- 1277 4304706.33    12  Jump
- 1289 4304706.62    17  Right
-                                       # 1305: earns 122,500 points
+ 1251 4304705.67    24  Left+Jump
+ 1275 4304706.28    12  Jump
+ 1287 4304706.58    17  Right
+                                       # 1304: earns 122,500 points
                                        # 1363: a bomb explodes
