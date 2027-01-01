@@ -2,6 +2,8 @@
 
 The game has one generator of random numbers. Each event below makes it roll. We measured all of them in the real game played by Ruffle, at 40 frames per second, in levels 2 to 8.
 
+We checked levels 2 to 5 in Flash Player 32 too. It has the same dice. The entries, the letters, the stars and the deaths roll them as many times.
+
 ## Without details and without shaking
 
 | Event | Rolls |
@@ -46,6 +48,10 @@ The rolls of an entry come in this order:
 6. For each enemy, its direction, then its target
 
 An object of coefficient 1 has 2000 chances in the draw, 2 has 1000, 3 has 300, 4 has 100, 5 has 10 and 6 has 1. For an account with each quest done, one entry in 861 gives an effect of coefficient 5, and one in 15,068 gives an effect of coefficient 6.
+
+## How many different letters a level has
+
+A level has as many different letters as the most enemies that one bomb killed in the level before, according to [Hamm4all](https://hamm4all.net/rules/letters). When each bomb kills one enemy, all the letters of the next level are the same.
 
 ## Where a letter lands
 
