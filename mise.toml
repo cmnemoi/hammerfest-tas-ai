@@ -59,6 +59,14 @@ description = "Put in a route the keys that you changed in its text: mise run in
 dir = "{{config_root}}"
 run = "uv run --locked python tas/convert_inputs.py apply"
 
+[tasks.shorten]
+description = "Make a run shorter in a few minutes, without searching it again: mise run shorten speedrun (needs setup)"
+dir = "{{config_root}}"
+run = [
+  "cargo build --quiet --release --manifest-path fast-game/Cargo.toml --bin find_shortcuts",
+  "uv run --locked python tas/shorten.py",
+]
+
 [tasks.film]
 description = "Write the libTAS movie and the text of runs, and film them with their sound: mise run film speedrun order_15.11.1 (needs setup)"
 dir = "{{config_root}}"

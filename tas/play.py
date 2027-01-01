@@ -15,7 +15,7 @@ import run as speedrun
 from entrance import Entrance, describe_entrance
 from game_files import CENOTAPHE_DE_BYAKUREN, DERNIERS_ORDRES, HAMMERFEST_DELUXE, Contree, prepare
 from levels import Level, level_file
-from order import ORDERS, Order, describe_entrance_of_the_order, tell_order
+from order import ORDERS, Order, check_order, describe_entrance_of_the_order, tell_order
 from real_game import Picture, RealGame
 
 
@@ -29,6 +29,9 @@ class KeptRun:
     """It fails if the run does not reach its goal."""
     describe_entrance: Callable[[Entrance, Sequence[str]], str]
     level_file: Callable[[Level], Path | None]
+    frames_until_the_goal: Callable[[speedrun.Run, Sequence[Picture]], int]
+    """From the menu, or from the moment the level becomes playable for an order."""
+    ends_with_a_crystal: bool = False
 
     def play(
         self, run: speedrun.Run, *, also_watched: Mapping[str, str] = {}, photographs: Mapping[int, Path] = {}
@@ -53,6 +56,8 @@ def _of_order(order: Order) -> KeptRun:
         check=lambda _, pictures: tell_order(order, pictures),
         describe_entrance=lambda entrance, _: describe_entrance_of_the_order(order, entrance),
         level_file=lambda level: order.level_file if level == order.level else None,
+        frames_until_the_goal=lambda _, pictures: check_order(order, pictures).frames_until_the_crystal,
+        ends_with_a_crystal=True,
     )
 
 
@@ -64,6 +69,7 @@ def _through_the_levels(route: Path) -> KeptRun:
         speedrun.tell_run,
         describe_entrance,
         level_file,
+        frames_until_the_goal=lambda run, _: speedrun.frames_until_the_last_exit(run.levels),
     )
 
 
@@ -75,6 +81,7 @@ def _of_the_cenotaph() -> KeptRun:
         check=cenotaph.tell_cenotaph,
         describe_entrance=cenotaph.describe_entrance_of_the_room,
         level_file=cenotaph.level_file,
+        frames_until_the_goal=lambda run, _: speedrun.frames_until_the_last_exit(run.levels),
     )
 
 

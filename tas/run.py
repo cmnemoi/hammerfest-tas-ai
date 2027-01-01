@@ -82,6 +82,10 @@ def keys_of(levels: Sequence[LevelRoute]) -> list[Hold]:
     return [hold for route in levels for hold in (*route.holds, Hold("", route.wait))]
 
 
+def frames_until_the_last_exit(levels: Sequence[LevelRoute]) -> int:
+    return sum(route.frames + route.wait for route in levels) - levels[-1].wait
+
+
 def first_frames(holds: Sequence[Hold], frames: int) -> list[Hold]:
     first_ones = []
     for hold in holds:
