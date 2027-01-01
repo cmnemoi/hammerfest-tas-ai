@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Coeff 5 à la demande</title>
+<meta name="claude:search" content="Outil pour Hammerfest : on indique où tombent les lettres du niveau 2, l'outil retrouve l'état du hasard (RNG), puis dit combien de bombes faire exploser et quel parcours suivre pour qu'un objet de coeff 5 ou 6 apparaisse.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div>
+    <h1>Coeff 5 à la demande</h1>
+    <p>Montre où tombent les lettres, l'outil retrouve les dés d'Hammerfest et te dit quoi faire pour choisir ton objet.</p>
+  </div>
+  <div class="top-actions">
+    <button type="button" id="example">Voir un exemple</button>
+    <button type="button" id="start-again">Nouvelle partie</button>
+  </div>
+</header>
+
+<main>
+  <section class="board" aria-labelledby="level-name">
+    <div class="board-head">
+      <h2 id="level-name">Niveau 2</h2>
+      <p id="clock-hint"></p>
+    </div>
+    <div class="level" id="level"></div>
+    <ol class="falls" id="falls" aria-label="Lettres tombées"></ol>
+    <div class="row">
+      <button type="button" id="missed">Pas vue</button>
+      <button type="button" id="nudge-left" aria-label="Décaler la dernière lettre à gauche">◀ Décaler</button>
+      <button type="button" id="nudge-right" aria-label="Décaler la dernière lettre à droite">Décaler ▶</button>
+      <button type="button" id="undo">Annuler</button>
+    </div>
+  </section>
+
+  <section class="advice" aria-live="polite">
+    <div id="advice"></div>
+    <div id="counters" hidden>
+      <h3>Dis ce qui se passe</h3>
+      <div class="counters" id="counter-buttons"></div>
+    </div>
+    <div id="sighting">
+      <h3 id="sighting-title">Ce que tu vois dans le niveau</h3>
+      <div class="letters" id="letter-choice" role="group" aria-label="Lettre du niveau"></div>
+      <label for="effect">Objet à effet, à 8 s</label>
+      <select id="effect"></select>
+      <label for="points">Objet à points, à 12 s</label>
+      <select id="points"></select>
+    </div>
+  </section>
+</main>
+
+<section class="below">
+  <details id="wishes" open>
+    <summary>Ce que tu cherches</summary>
+    <div class="choices">
+      <label><input type="checkbox" id="want-effects" checked> Objets à effet</label>
+      <label><input type="checkbox" id="want-points"> Objets à points</label>
+      <label><input type="checkbox" id="only-legends"> Coeff 6 seulement</label>
+    </div>
+  </details>
+  <details>
+    <summary>Avant de jouer</summary>
+    <ul>
+      <li>Dans les options du jeu, coupe <strong>les détails</strong> et <strong>les tremblements</strong>. Le jeu doit tourner à 40 images par seconde (touche F pour le voir).</li>
+      <li>Au niveau 2, bouge sans arrêt et ne pose aucune bombe tant que les dés ne sont pas retrouvés. Immobile 8 secondes, Igor s'ennuie, ce qui lance un dé.</li>
+      <li>Laisse l'objet à effet jusqu'à ce qu'il disparaisse : ses étoiles lancent les dés, et l'outil compte sur elles.</li>
+      <li>Esquive la boule de feu : elle arrive vers 1 minute, un peu plus tôt avec beaucoup de vies. Si Igor meurt quand elle est là, elle explose et lance au moins 155 dés.</li>
+      <li>Ne tue jamais deux ennemis d'un coup : le combo ajoute des lettres au niveau suivant.</li>
+      <li>Au niveau 6, ne traverse pas le rayon bleu, en bas à gauche : les bombes bleues ne lancent aucun dé.</li>
+      <li>Ne pose pas de bombe pendant les étoiles, de 8 à 16 s. Ensuite, chaque lettre recale l'outil si tu t'es trompé d'une bombe ou deux.</li>
+    </ul>
+  </details>
+  <details>
+    <summary>Ce qui lance les dés</summary>
+    <div class="table"><table>
+      <thead><tr><th>Événement</th><th>Dés lancés</th></tr></thead>
+      <tbody id="catalogue"></tbody>
+    </table></div>
+    <p>Mesuré dans le vrai jeu, niveaux 2 à 6, détails et tremblements coupés. Marcher et sauter ne lancent rien. Les cerises et les oranges non plus.</p>
+  </details>
+  <details>
+    <summary>Après le niveau 7, lampe noire, coeff 6</summary>
+    <ul id="answers">
+      <li><strong>Après le 7 :</strong> non, sauf exceptions. Chaque pomme lance au moins un dé par image. Seuls les niveaux 10, 14, 16, 64 et 75 n'ont que des cerises et des oranges.</li>
+      <li><strong>Lampe noire :</strong> oui, d'après le code du jeu. Une bombe vaut toujours un dé, et avec 6 bombes à la fois le compte avance environ trois fois plus vite. Je ne l'ai pas encore essayée en jeu.</li>
+      <li><strong>Coeff 5 à points :</strong> oui, coche « Objets à points ». Il y a 17 objets à points de coeff 5 ou 6.</li>
+      <li><strong>Coeff 6 :</strong> par chance seulement. Un niveau sur 15 000 environ en donne un. Un coeff 6 est à portée avant le 7 dans une partie sur trois, parfois au prix de 20 minutes de bombes.</li>
+    </ul>
+  </details>
+  <details>
+    <summary>Tes quêtes</summary>
+    <p>Décoche les quêtes que tu n'as pas finies : leurs objets ne sont pas dans ton tirage. Les lettres n'en dépendent pas, les objets annoncés si.</p>
+    <div class="choices" id="quests"></div>
+  </details>
+</section>
+<script type="module" src="page.js"></script>
+</body>
+</html>
