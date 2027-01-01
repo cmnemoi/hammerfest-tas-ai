@@ -1,4 +1,4 @@
-"""Makes a recorded run shorter in a few minutes, without searching its levels again.
+"""Makes a recorded run shorter, without searching its levels again.
 
 An order that the fast game does not know is played by the real game only, which removes some of its last keys.
 

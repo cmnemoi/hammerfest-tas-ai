@@ -60,7 +60,7 @@ dir = "{{config_root}}"
 run = "uv run --locked python tas/convert_inputs.py apply"
 
 [tasks.shorten]
-description = "Make a run shorter in a few minutes, without searching it again: mise run shorten speedrun (needs setup)"
+description = "Make a run shorter without searching it again: mise run shorten speedrun (needs setup)"
 dir = "{{config_root}}"
 run = [
   "cargo build --quiet --release --manifest-path fast-game/Cargo.toml --bin find_shortcuts",

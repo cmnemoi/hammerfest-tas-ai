@@ -29,6 +29,8 @@ mise run shorten speedrun --passes 3 --seed 1
 | `--changes` | 10000 | How many changes of the keys each search tries |
 | `--seed` | 0 | Another one finds other shortcuts |
 
+For the speedrun, count about half an hour on 4 cores. The real game needs about 5 minutes to play it, and plays it again for each shortcut that it refuses.
+
 An order has a single level, so give it more changes: `--changes 30000` takes less than a minute on 4 cores.
 
 A shortcut stays close to the recorded keys. When several seeds find nothing, search the levels again as below: only a new search finds another tactic.
