@@ -17,8 +17,8 @@ from itertools import pairwise
 from pathlib import Path
 from time import monotonic
 
-from cenotaph import CenotaphMissed
 from chain import read_routes
+from contree import ContreeMissed
 from convert_inputs import inputs_of, stories_of
 from cuts import quickest_end
 from entrance import Entrance, NeverEntered, find_entrance
@@ -45,7 +45,7 @@ class NotQuicker(Exception):
     pass
 
 
-REFUSALS = (BrokenRun, NeverEntered, OrderMissed, CenotaphMissed, NotQuicker)
+REFUSALS = (BrokenRun, NeverEntered, OrderMissed, ContreeMissed, NotQuicker)
 
 
 @dataclass(frozen=True)
