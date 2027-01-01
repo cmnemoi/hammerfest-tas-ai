@@ -37,7 +37,6 @@ DRAWINGS = {
     "igor-hides": (IGOR, 22),
     "bomb": (BOMB, 2),
     "sparkle": (SPARKLE, 3),
-    "cherry": (CHERRY, 1),
     "frozen-cherry": (CHERRY, 3),
 }
 
