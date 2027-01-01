@@ -60,7 +60,7 @@ repos:
         pass_filenames: false
       - id: test
         name: Run the tests of the CI
-        entry: "mise run test:python ::: test:fast-game ::: test:rng-manip"
+        entry: "mise run test:python ::: test:fast-game"
         language: system
         stages: [pre-push]
         always_run: true

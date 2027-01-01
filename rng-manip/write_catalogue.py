@@ -9,7 +9,7 @@ from xml.etree import ElementTree
 
 HERE = Path(__file__).resolve().parent
 GAME = HERE.parent / "hammerfest-tas/games/hammerfest-deluxe/src"
-CATALOGUE = HERE / "site/domain/catalogue.js"
+CATALOGUE = HERE / "tool/site/domain/catalogue.js"
 
 SILENT_LEVELS = range(2, 7)
 """Their enemies never roll the dice. The next one has apples, which roll at each frame."""

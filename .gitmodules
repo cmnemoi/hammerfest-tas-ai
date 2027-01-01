@@ -1,3 +1,6 @@
 [submodule "hammerfest-tas"]
 	path = hammerfest-tas
 	url = https://github.com/cmnemoi/hammerfest-tas.git
+[submodule "rng-manip/tool"]
+	path = rng-manip/tool
+	url = https://github.com/cmnemoi/hammerfest-attrape-coeff.git

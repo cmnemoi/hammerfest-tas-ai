@@ -4,7 +4,7 @@ java = "21.0.2" # Ruffle needs it to build its ActionScript library
 python = "3.14.11"
 uv = "0.14.0"
 prek = "0.6.2"
-node = "22.24.0" # for the tests of rng-manip
+node = "22.24.0" # for Attrape-coeff, in rng-manip/tool
 
 [env]
 _.python.venv = { path = ".venv", create = true }
@@ -41,18 +41,13 @@ description = "Check that the fast game moves exactly like the recordings of the
 dir = "{{config_root}}/fast-game"
 run = "cargo test"
 
-[tasks."test:rng-manip"]
-description = "Check that the tool that finds the dice agrees with recordings of the real game"
-dir = "{{config_root}}/rng-manip"
-run = "npm test"
-
 [tasks.check]
 description = "Run every check of the CI"
-depends = ["lint", "test:python", "test:fast-game", "test:rng-manip"]
+depends = ["lint", "test:python", "test:fast-game"]
 
 [tasks."rng-manip"]
-description = "Open the tool that finds the dice, on http://localhost:8000"
-dir = "{{config_root}}/rng-manip"
+description = "Open Attrape-coeff, on http://localhost:8000"
+dir = "{{config_root}}/rng-manip/tool"
 run = "npm start"
 
 [tasks.play]

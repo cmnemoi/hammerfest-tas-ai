@@ -37,7 +37,7 @@ from record_levels import (
 )
 from write_catalogue import COLUMNS, LETTERS
 
-ADVISER = ["node", str(Path(__file__).resolve().parent / "advise.js")]
+ADVISER = ["node", str(Path(__file__).resolve().parent / "tool/advise.js")]
 IGOR = f"{GAME}::lists::4::0"
 ENEMIES = f"{GAME}::lists::16"
 ENEMY = f"{ENEMIES}::0"

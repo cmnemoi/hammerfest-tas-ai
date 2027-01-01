@@ -13,7 +13,7 @@ import game_files
 from real_game import Hold, Picture, RealGame
 from write_catalogue import FAMILIES_OF_A_NEW_ACCOUNT, SILENT_LEVELS
 
-RECORDINGS = Path(__file__).resolve().parent / "tests/recordings"
+RECORDINGS = Path(__file__).resolve().parent / "tool/tests/recordings"
 
 GAME = "#0::#0::GameManager::SELF::current"
 OBJECTS_AT_ONCE = 3

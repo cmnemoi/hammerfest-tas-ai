@@ -6,13 +6,12 @@
 |---|---|---|
 | `mise run install` | Fetches the submodules, installs the Python packages and the git hooks | |
 | `mise run setup` | Does `install`, then downloads the game and builds the real one in `build/` | |
-| `mise run check` | Runs the checks of the CI: `lint`, `test:python`, `test:fast-game` and `test:rng-manip` | |
+| `mise run check` | Runs the checks of the CI: `lint`, `test:python` and `test:fast-game` | |
 | `mise run lint` | Runs the checks of `.pre-commit-config.yaml` on each file | |
 | `mise run format` | Formats the code, and fixes what ruff can fix | |
 | `mise run test:python` | Tests the Python code and checks the plans of the levels | |
 | `mise run test:fast-game` | Compares the fast game with recordings of the real one | |
-| `mise run test:rng-manip` | Compares the tool that finds the dice with recordings of the real game | |
-| `mise run rng-manip` | Opens this tool on <http://localhost:8000> | |
+| `mise run rng-manip` | Opens [Attrape-coeff](https://github.com/cmnemoi/hammerfest-attrape-coeff) on <http://localhost:8000> | |
 | `mise run play RUN...` | Plays runs in the real game | ✓ |
 | `mise run inputs RUN...` | Writes the keys of runs as a text for people | ✓ |
 | `mise run inputs:apply RUN...` | Reads these texts back, and changes the routes if the real game accepts them | ✓ |
@@ -36,7 +35,7 @@
 | `video/` | The films, and the scripts that read the video of the record |
 | `release/` | The template of the release notes |
 | `research/` | What we measured to make the search quicker |
-| `rng-manip/` | The tool that finds the dice of a game played by a person, and its page. `prove.py` is a robot that plays the real game with it, and checks that the promised object appears. `server/` opens it on this computer, and asks Eternalfest for the profile of the player. `README.md` tells how to put it online. `write_pictures.py` and `photograph_levels.py` write the drawings of the page, taken from the game |
+| `rng-manip/` | What links [Attrape-coeff](https://github.com/cmnemoi/hammerfest-attrape-coeff) to the real game. This tool finds the dice of a game played by a person, and is in the submodule `tool/`. `prove.py` is a robot that plays the real game with it, and checks that the promised object appears. `write_catalogue.py`, `record_levels.py`, `write_pictures.py` and `photograph_levels.py` write what the tool knows of the game |
 | `routing/` | The choice of the exits over several levels |
 | `hammerfest-tas/` | The tools to make a TAS by hand, and the source of the contrées |
 

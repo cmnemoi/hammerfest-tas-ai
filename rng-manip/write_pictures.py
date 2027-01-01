@@ -15,7 +15,7 @@ from PIL import Image
 from record_levels import FIRST_ID_OF_POINTS
 from write_catalogue import LETTERS, read_catalogue
 
-PICTURES = Path(__file__).resolve().parent / "site/pictures"
+PICTURES = Path(__file__).resolve().parent / "tool/site/pictures"
 CELL = 72
 MARGIN = 2
 CELLS_IN_A_ROW = 16

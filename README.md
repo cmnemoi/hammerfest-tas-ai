@@ -23,7 +23,7 @@ Programs, written with an AI agent, that look for tool-assisted runs of
   [libTAS](https://github.com/clementgallet/libTAS). Take a movie and
   [improve it your way](docs/play-in-libtas.md): you do not need this project.
 
-- People can use a part of it without any mod: [a tool](docs/choose-an-object.md)
+- People can use a part of it without any mod: [Attrape-coeff](https://github.com/cmnemoi/hammerfest-attrape-coeff)
   finds the dice of the game from what you see at levels 2 and 3, then tells how to make a
   rare object appear.
 
@@ -43,8 +43,8 @@ To make a TAS by hand, use [hammerfest-tas](https://github.com/cmnemoi/hammerfes
 - [Release the films](docs/release.md)
 - [Look for a quicker route](docs/find-a-route.md)
 - [Test an idea for the search](docs/test-a-search-idea.md)
-- [Choose the next rare object](docs/choose-an-object.md) in a game that you play yourself
-- [What rolls the dice](docs/what-rolls-the-dice.md), event by event
+- [Choose the next rare object](https://github.com/cmnemoi/hammerfest-attrape-coeff/blob/main/docs/choose-an-object.md) in a game that you play yourself
+- [What rolls the dice](https://github.com/cmnemoi/hammerfest-attrape-coeff/blob/main/docs/what-rolls-the-dice.md), event by event
 - [Results](docs/results.md), level by level
 - [Commands and files](docs/commands-and-files.md)
 - [How it works](docs/how-it-works.md), and why it needs two copies of the game
