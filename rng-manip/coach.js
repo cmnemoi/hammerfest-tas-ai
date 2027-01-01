@@ -4,8 +4,6 @@ import { planRoutes } from "./routes.js";
 const LAST_LEVEL = 6;
 /** The first letter falls among the stars, and the second one tells where they led. */
 const LETTERS_OF_A_LEVEL = 2;
-/** A player can dodge it that long. */
-const MOST_SECONDS_WITH_THE_FIREBALL = 20;
 /** Nobody likes to wait for more. */
 const MOST_LETTERS = 3;
 /** One more letter makes the right state about 20 times more likely than the others. */
@@ -17,22 +15,25 @@ const LEAST_CERTAINTY_FOR_A_LETTER = 0.05;
  * - `effect`, `letter` with its number, `letterName`, `points`: tell what appears, in the order of the game
  * - `kill` the `enemies`. `isHurried` when it must be before the stars, `isAfterTheStars` when
  *   the second letter must fall first, `isExact` when each roll of the fight matters
+ * - `die`: explode some `bombs` far from the enemies, then let the fireball kill Igor, who gets one more minute here
  * - `leave` after some `bombs`, to follow the `route`, if there is one
  * - `promise`: the `object` must appear now. Then `won`
  * - `wait` for the search, or `over`
  */
-export function nextStep(situation, { levels, stock, wanted, asksForPlaces }) {
+export function nextStep(situation, game) {
+  const { stock, wanted, asksForPlaces } = game;
   const { level, enemies } = situation;
   if (situation.promise === "kept") return { kind: "won" };
   const object = isBlind(situation) ? null : promisedBy(situation, { stock, wanted });
   if (object) return { kind: "promise", object };
   if (level > LAST_LEVEL) return { kind: "over" };
 
-  const route = situation.isSure ? routeToFollow(situation, { levels, stock, wanted }) : null;
+  const route = situation.isSure ? routeToFollow(situation, game) : null;
   const isHurried = enemies > 0 && canHurry(situation) && route?.stages[0].pace === "fast";
   const question = enemies === 0 || isHurried ? null : nextQuestion(situation, asksForPlaces);
   if (question) return { ...question, route };
   if (isSearching(situation) && level > situation.request.level) return { kind: "wait" };
+  if (route?.deaths > 0) return { kind: "die", bombs: route.stages[0].bombs, enemies, route };
   if (enemies === 0) return { kind: "leave", bombs: route?.stages[0].bombs ?? 0, route };
   const isAfterTheStars = !isHurried && situation.falls.length < LETTERS_OF_A_LEVEL;
   return { kind: "kill", enemies, isHurried, isAfterTheStars, isExact: situation.isSure, route };
@@ -47,6 +48,11 @@ export function afterAFight({ bombs, landings = null, letters, deaths }) {
     ...times(letters, { type: "fall", cell: null }),
     ...times(deaths, { type: "death" }),
   ];
+}
+
+/** What the player tells when the fireball killed Igor, and the enemies are still alive. */
+export function afterADeath({ bombs }) {
+  return [...Array(bombs).fill({ type: "bomb" }), { type: "deathWithTheFireball" }];
 }
 
 /** What the player tells about a letter, even when nobody asked about the ones before. */
@@ -65,10 +71,9 @@ function promisedBy({ phase, promise, expected, isSure, falls }, { stock, wanted
   return drawn.find(({ rarity }) => wanted.rarities.includes(rarity)) ?? null;
 }
 
-/** Another level often gives a better route than a long series of bombs under the fireball. */
 function routeToFollow(situation, game) {
-  const [best] = planRoutes({ ...situation, hasJustArrived: situation.phase === "arrived" && situation.enemies > 0, canHurry: canHurry(situation) }, game);
-  return best && best.secondsWithTheFireball <= MOST_SECONDS_WITH_THE_FIREBALL ? best : null;
+  const [best] = planRoutes({ ...situation, hasJustArrived: situation.phase === "arrived" && situation.enemies > 0, canHurry: canHurry(situation), livesToLose: (game.livesToLose ?? 0) - (situation.livesLost ?? 0) }, game);
+  return best ?? null;
 }
 
 function canHurry({ phase, isLate, isUnverified }) {
@@ -112,13 +117,13 @@ function questionOfASearch({ falls, asked, sighting, request }) {
 }
 
 /** An object is easier to tell than a place: we ask for the places last. */
-function questionToConfirm({ falls, asked, isSure, isUnverified, certainty }) {
+function questionToConfirm({ falls, lastDeath, asked, isSure, isUnverified, certainty }) {
   if ((!isSure || isUnverified) && falls.length === 0) {
     const question = questionAboutTheEntry(asked);
     if (question) return question;
   }
   const question = questionAboutTheSecondLetter(falls);
   if (question) return question;
-  const isWorthALetter = !isSure && certainty >= LEAST_CERTAINTY_FOR_A_LETTER && falls.length < MOST_LETTERS;
+  const isWorthALetter = !isSure && certainty >= LEAST_CERTAINTY_FOR_A_LETTER && falls.length - lastDeath.falls < MOST_LETTERS;
   return isWorthALetter ? { kind: "letter", number: falls.length + 1 } : null;
 }

@@ -1,3 +1,6 @@
+import catalogue from "./catalogue.js";
+import { familiesWithout } from "./quests.js";
+
 /** How many times an object is in the draw, by its rarity. The game calls the last one CANE: it is not the rarest. */
 const WEIGHTS = { 1: 2000, 2: 1000, 3: 300, 4: 100, 5: 10, 6: 1, 7: 60 };
 
@@ -33,17 +36,19 @@ export class Stock {
     this.points = points;
   }
 
-  static ofEveryQuest({ letters, effects, points }) {
-    const weighted = (objects) => new Draw(objects.map((object) => ({ ...object, weight: WEIGHTS[object.rarity] })));
+  static ofEveryQuest() {
+    return Stock.without([]);
+  }
+
+  static without(missingQuests) {
+    const { letters, effects, points } = catalogue;
+    const families = familiesWithout(missingQuests);
+    const weighted = (objects) =>
+      new Draw(objects.filter(({ family }) => families.has(family)).map((object) => ({ ...object, weight: WEIGHTS[object.rarity] })));
     return new Stock({
       letters: new Draw(letters.map(({ name, weight }) => ({ id: name, name, weight }))),
       effects: weighted(effects),
       points: weighted(points),
     });
-  }
-
-  without(families) {
-    const remaining = (draw) => new Draw(draw.candidates.filter(({ family }) => !families.includes(family)));
-    return new Stock({ letters: this.letters, effects: remaining(this.effects), points: remaining(this.points) });
   }
 }

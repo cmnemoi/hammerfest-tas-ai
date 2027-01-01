@@ -1,9 +1,18 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
+import catalogue from "../catalogue.js";
 import { Dice } from "../dice.js";
 import { enterLevel } from "../entry.js";
+import { Stock } from "../stock.js";
 import { SILENT_LEVELS, completeStock, gameAt } from "./games.js";
+
+test("a player who did no quest draws other objects with the same dice", () => {
+  const game = gameAt(3, { player: "_without_quests" });
+  const withoutQuests = Stock.without(catalogue.quests.map(({ id }) => id));
+  assert.deepEqual(enterLevel(new Dice(game.beforeTheEntry), game.level, withoutQuests), game.sighting);
+  assert.notDeepEqual(enterLevel(new Dice(game.beforeTheEntry), game.level, completeStock), game.sighting);
+});
 
 for (const number of SILENT_LEVELS) {
   test(`the dice before level ${number} tell its letter and its objects`, () => {
@@ -13,9 +22,3 @@ for (const number of SILENT_LEVELS) {
     assert.equal(dice.state, game.afterTheEntry);
   });
 }
-
-test("a quest that is not done takes its objects out of the draw", () => {
-  const withoutCards = completeStock.without([4]);
-  assert.equal(withoutCards.effects.placesOf(35), null);
-  assert.ok(withoutCards.effects.total < completeStock.effects.total);
-});

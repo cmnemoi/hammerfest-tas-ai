@@ -12,17 +12,17 @@ const MOST_STRANGERS = 2000;
 const MOST_STRANGERS_IN_THE_FIRST = 250_000;
 
 /** What a worker needs to know to search for the dice, in a form that can be sent to it. Null without enough clues. */
-export function requestFor({ level, falls, sighting }, stock, missingFamilies = []) {
+export function requestFor({ level, falls, sighting }, stock, missingQuests = []) {
   if (sighting.effect === null || falls.length < LETTERS_OF_A_SEARCH) return null;
   if (strangersExpected({ falls, sighting, stock, level: levelNumbered(level) }) > MOST_STRANGERS) return null;
-  return { level, missingFamilies, sighting, falls };
+  return { level, missingQuests, sighting, falls };
 }
 
 /** The same with only the objects and the letters of two levels in a row. */
-export function requestThroughTwoLevels({ level, sighting, before }, stock, missingFamilies = []) {
+export function requestThroughTwoLevels({ level, sighting, before }, stock, missingQuests = []) {
   if (before === null || sighting.effect === null || sighting.points === null) return null;
   if (strangersExpected({ ...before, stock }) > MOST_STRANGERS_IN_THE_FIRST) return null;
-  return { level, missingFamilies, sighting, before };
+  return { level, missingQuests, sighting, before };
 }
 
 export function keyOf(request) {
@@ -30,8 +30,8 @@ export function keyOf(request) {
 }
 
 /** Tries each state of the range, and gives the possible states of the dice after the last letter, with their weight. */
-export function scan({ level, missingFamilies, sighting, falls, before = null }, range) {
-  const stock = Stock.ofEveryQuest(catalogue).without(missingFamilies);
+export function scan({ level, missingQuests, sighting, falls, before = null }, range) {
+  const stock = Stock.without(missingQuests);
   if (before !== null) {
     const first = { sighting: before.sighting, level: levelNumbered(before.level) };
     return searchThroughTwoLevels({ first, passage: before.passage, second: { sighting, level: levelNumbered(level) }, stock }, range);

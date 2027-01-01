@@ -7,6 +7,7 @@ export const POSES = {
   letterName: "igor-stands",
   points: "igor-stands",
   kill: "igor-throws",
+  die: "igor-falls",
   leave: "igor-walks",
   promise: "igor-laughs",
   won: "igor-wins",

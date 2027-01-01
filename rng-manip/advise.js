@@ -17,7 +17,7 @@ const FIRST_LEVEL = 2;
 const WANTED = { kinds: ["effects", "points"], rarities: [5, 6] };
 
 const levels = Object.fromEntries(Object.entries(catalogue.levels).map(([number, level]) => [number, new Level(level)]));
-const game = { levels, stock: Stock.ofEveryQuest(catalogue), findings: new Map() };
+const game = { levels, stock: Stock.ofEveryQuest(), findings: new Map(), livesToLose: 3 };
 const rules = { ...game, wanted: WANTED };
 
 function startWorker() {

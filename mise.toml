@@ -53,7 +53,7 @@ depends = ["lint", "test:python", "test:fast-game", "test:rng-manip"]
 [tasks."rng-manip"]
 description = "Open the tool that finds the dice, on http://localhost:8000"
 dir = "{{config_root}}/rng-manip"
-run = "python -m http.server 8000 --bind 127.0.0.1"
+run = "python serve.py"
 
 [tasks.play]
 description = "Play runs in the real game: mise run play speedrun order_15.11.1 (needs setup)"

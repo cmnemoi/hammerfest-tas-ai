@@ -9,8 +9,8 @@ import { completeStock, gameAt, levels } from "./games.js";
 
 const here = () => gameAt(2).afterEachFall.at(-1);
 const wanted = { kinds: ["effects"], rarities: [5, 6] };
-const plan = (situation = {}) =>
-  planRoutes({ state: here(), level: 2, enemies: 1, ...situation }, { levels, stock: completeStock, wanted });
+const plan = (situation = {}, missingQuests = []) =>
+  planRoutes({ state: here(), level: 2, enemies: 1, ...situation }, { levels, stock: completeStock, wanted, missingQuests });
 
 const lastStageOf = ({ stages }) => stages.at(-1);
 const rarityOf = (kind, id) => completeStock[kind].candidates.find((object) => object.id === id).rarity;
@@ -39,13 +39,22 @@ test("objects that give points can be wanted too", () => {
   assert.equal(enteredAfter(first.rolls).points, first.object.id);
 });
 
-test("the quickest of the calm routes comes first, then those with the shortest fireball", () => {
+test("the object that needs the fewest levels comes first, then the one with the shortest fireball", () => {
   const routes = plan();
-  const calm = routes.filter(({ isCalm }) => isCalm).map(({ seconds }) => seconds);
-  const dangers = routes.map(({ secondsWithTheFireball }) => secondsWithTheFireball);
-  assert.ok(routes[0].isCalm);
-  assert.deepEqual(calm, calm.toSorted((one, other) => one - other));
+  const levelsToCross = routes.map(({ stages }) => stages.length);
+  assert.deepEqual(levelsToCross, levelsToCross.toSorted((one, other) => one - other));
+  const dangers = routes.filter(({ stages }) => stages.length === levelsToCross[0]).map(({ secondsWithTheFireball }) => secondsWithTheFireball);
   assert.deepEqual(dangers, dangers.toSorted((one, other) => one - other));
+});
+
+test("nobody has to dodge the fireball for more than 25 seconds", () => {
+  for (const { secondsWithTheFireball } of plan()) assert.ok(secondsWithTheFireball <= 25);
+});
+
+test("a player with one bomb at once explodes fewer of them before the fireball", () => {
+  const withoutTheSecondBomb = [0];
+  const most = (routes) => Math.max(...routes.filter(({ isCalm }) => isCalm).flatMap(({ stages }) => stages.map(({ bombs }) => bombs)));
+  assert.ok(most(plan({}, withoutTheSecondBomb)) < most(plan()));
 });
 
 test("a calm route has no long series of bombs", () => {

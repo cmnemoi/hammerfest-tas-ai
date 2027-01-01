@@ -1,4 +1,4 @@
-import { ROLLS_TO_KILL, SECONDS_PER_BOMB, SECONDS_TO_KILL } from "./costs.js";
+import { COSTS, ROLLS_TO_KILL, SECONDS_TO_KILL, secondsPerBomb } from "./costs.js";
 import { Dice, advance, advanceBy, faceShown } from "./dice.js";
 import { enterLevel } from "./entry.js";
 import { ROLLS_OF_A_FALL } from "./level.js";
@@ -22,6 +22,17 @@ const SPARE_PER_ENEMY = 4;
 const SECONDS_BETWEEN_LEVELS = 4;
 
 const BOMB_CHOICES = 3;
+
+/** The fireball gets faster every 4 seconds. Until then, Igor is much faster, and after 58 seconds he is not any more. */
+const SECONDS_TO_DODGE = 25;
+
+/** Igor comes back, then one or two letters tell where the dice are. */
+const SECONDS_TO_FIND_THE_DICE_AGAIN = 15;
+const LETTERS_TO_FIND_THE_DICE_AGAIN = 1;
+const SECONDS_OF_A_LIFE = 60;
+const LETTERS_IN_A_LIFE = 6;
+/** Nobody knows exactly what rolls the dice before a death: the last bombs make up for it. */
+const SPARE_AFTER_A_DEATH = 12;
 
 /** It takes 60 seconds with 3 lives, and 52 with 6. Nobody plays exactly as quickly as we think. */
 const SECONDS_BEFORE_THE_FIREBALL = 49;
@@ -53,18 +64,22 @@ export function findRareEntries(state, farthest, stock, { kinds, rarities }) {
 
 /**
  * The ways to a wanted object. Each has the stages in the levels: how long to stay, then how many bombs to explode
- * once the enemies are dead. The calm ones, where no bomb explodes after the fireball has come, are first. Then come
- * those that have to dodge it for the shortest time.
+ * once the enemies are dead. The ones that need the fewest levels are first: a long series of bombs is better than
+ * levels that can go wrong. Then come the calm ones, where no bomb explodes after the fireball has come, and those
+ * that have to dodge it for the shortest time.
  *
  * `state` is the one after the entry when we have just arrived. Otherwise the stars are already over.
  */
-export function planRoutes(situation, { levels, stock, wanted }) {
-  const { state, level, enemies, secondsInTheLevel = 0, hasJustArrived = false, canHurry = false } = situation;
+export function planRoutes(situation, { levels, stock, wanted, missingQuests = [] }) {
+  const { state, level, enemies, secondsInTheLevel = 0, lastDeath = { seconds: 0 }, hasJustArrived = false, canHurry = false } = situation;
+  const secondsOfThisLife = secondsInTheLevel - lastDeath.seconds;
   if (level > LAST_LEVEL) return [];
-  const game = { levels, stock, entries: findRareEntries(state, FARTHEST_ROLL, stock, wanted) };
+  const bombSeconds = secondsPerBomb(missingQuests);
+  const bombsToDodge = Math.floor(SECONDS_TO_DODGE / bombSeconds);
+  const game = { levels, stock, bombsToDodge, secondsPerBomb: bombSeconds, entries: findRareEntries(state, FARTHEST_ROLL, stock, wanted) };
   const start = { state, rolls: 0, seconds: 0, isCalm: true, isVerified: canHurry, stages: [] };
   const clearings = hasJustArrived
-    ? clearingsOf({ level, enemies }, state, start)
+    ? clearingsOf({ level, enemies }, state, start, game)
     : [
         {
           state: advanceBy(state, enemies * ROLLS_TO_KILL),
@@ -75,12 +90,18 @@ export function planRoutes(situation, { levels, stock, wanted }) {
           isVerified: true,
           stages: [],
           stage: { level, pace: "now" },
-          calmBombs: bombsBeforeTheFireball(secondsInTheLevel + enemies * SECONDS_TO_KILL),
+          calmBombs: bombsBeforeTheFireball(secondsOfThisLife + enemies * SECONDS_TO_KILL, game),
         },
       ];
-  return clearings
-    .flatMap((clearing) => routesFrom(clearing, game))
-    .sort((one, other) => one.secondsWithTheFireball - other.secondsWithTheFireball || one.seconds - other.seconds);
+  const deaths = hasJustArrived ? [] : routesThroughDeaths({ ...situation, secondsOfThisLife }, game);
+  return [...clearings.flatMap((clearing) => routesFrom(clearing, game)), ...deaths]
+    .sort(
+      (one, other) =>
+        one.stages.length - other.stages.length ||
+        one.deaths - other.deaths ||
+        one.secondsWithTheFireball - other.secondsWithTheFireball ||
+        one.seconds - other.seconds,
+    );
 }
 
 /** From a level that is clear: we look for the object in the next one, or go on through it. */
@@ -88,17 +109,46 @@ function routesFrom(clearing, game) {
   return [...routesThatEndIn(clearing, game), ...routesThroughTheNextLevel(clearing, game)];
 }
 
-function routesThatEndIn({ stage, stages, rolls, spare, seconds, isCalm, calmBombs }, { entries }) {
+/**
+ * Igor can stay in the level when the fireball kills him: it then starts its minute again. An enemy must be alive, since
+ * the letters only fall with one, and a letter tells where the dice are after the death.
+ */
+function routesThroughDeaths({ level, enemies, falls = [], secondsOfThisLife, livesToLose = 0 }, game) {
+  if (enemies === 0) return [];
+  const bombsNow = bombsBeforeTheFireball(secondsOfThisLife, game);
+  const bombsOfALife = bombsBeforeTheFireball(SECONDS_TO_FIND_THE_DICE_AGAIN, game);
+  const lastBombs = bombsBeforeTheFireball(SECONDS_TO_FIND_THE_DICE_AGAIN + enemies * SECONDS_TO_KILL, game);
+  return Array.from({ length: Math.max(0, livesToLose) }, (_, index) => index + 1).flatMap((deaths) => {
+    const letters = Math.max(0, LETTERS_IN_A_LIFE - falls.length % LETTERS_IN_A_LIFE) + (deaths - 1) * LETTERS_IN_A_LIFE + LETTERS_TO_FIND_THE_DICE_AGAIN;
+    const rolls = letters * ROLLS_OF_A_FALL + deaths * COSTS.deathWithTheFireball.rolls + enemies * ROLLS_TO_KILL;
+    const target = game.entries.find((entry) => entry.rolls >= rolls + SPARE_AFTER_A_DEATH);
+    const bombs = target ? target.rolls - rolls : Infinity;
+    if (bombs > bombsNow + (deaths - 1) * bombsOfALife + lastBombs) return [];
+    return [
+      {
+        stages: [{ level, pace: "now", bombs: Math.min(bombsNow, bombs - SPARE_AFTER_A_DEATH) }],
+        object: target.object,
+        deaths,
+        isCalm: true,
+        secondsWithTheFireball: 0,
+        seconds: deaths * SECONDS_OF_A_LIFE + bombs * game.secondsPerBomb,
+      },
+    ];
+  });
+}
+
+function routesThatEndIn({ stage, stages, rolls, spare, seconds, isCalm, calmBombs }, { entries, secondsPerBomb, bombsToDodge }) {
   const target = entries.find((entry) => entry.rolls >= rolls + spare);
-  if (!target) return [];
-  const bombs = target.rolls - rolls;
+  const bombs = target ? target.rolls - rolls : Infinity;
+  if (bombs > calmBombs + bombsToDodge) return [];
   return [
     {
       stages: [...stages, { ...stage, bombs }],
       object: target.object,
-      seconds: seconds + bombs * SECONDS_PER_BOMB,
+      deaths: 0,
+      seconds: seconds + bombs * secondsPerBomb,
       isCalm: isCalm && bombs <= calmBombs,
-      secondsWithTheFireball: Math.max(0, bombs - calmBombs) * SECONDS_PER_BOMB,
+      secondsWithTheFireball: Math.max(0, bombs - calmBombs) * secondsPerBomb,
     },
   ];
 }
@@ -110,12 +160,12 @@ function routesThroughTheNextLevel(clearing, game) {
     const exit = {
       state: advanceBy(clearing.state, bombs),
       rolls: clearing.rolls + bombs,
-      seconds: clearing.seconds + bombs * SECONDS_PER_BOMB + SECONDS_BETWEEN_LEVELS,
+      seconds: clearing.seconds + bombs * game.secondsPerBomb + SECONDS_BETWEEN_LEVELS,
       isCalm: clearing.isCalm,
       isVerified: clearing.isVerified,
       stages: [...clearing.stages, { ...clearing.stage, bombs }],
     };
-    const clearings = clearingsOf({ level, enemies: game.levels[level].enemies }, enter(level, exit.state, game), exit);
+    const clearings = clearingsOf({ level, enemies: game.levels[level].enemies }, enter(level, exit.state, game), exit, game);
     return clearings.flatMap((next) => routesFrom(next, game));
   });
 }
@@ -136,7 +186,7 @@ function enter(level, state, { levels, stock }) {
  * Where the dice are when the enemies of a level are dead. Nobody hurries twice in a row: no letter would have verified
  * the count of two fights.
  */
-function clearingsOf({ level, enemies }, afterTheEntry, exit) {
+function clearingsOf({ level, enemies }, afterTheEntry, exit, game) {
   const paces = exit.isVerified ? ["fast", "stars"] : ["stars"];
   return paces.map((pace) => {
     const seconds = PACES[pace].seconds + enemies * SECONDS_TO_KILL;
@@ -149,13 +199,13 @@ function clearingsOf({ level, enemies }, afterTheEntry, exit) {
       seconds: exit.seconds + seconds,
       isVerified: pace === "stars",
       stage: { level, pace },
-      calmBombs: bombsBeforeTheFireball(seconds),
+      calmBombs: bombsBeforeTheFireball(seconds, game),
     };
   });
 }
 
-function bombsBeforeTheFireball(secondsInTheLevel) {
-  return Math.max(0, Math.floor((SECONDS_BEFORE_THE_FIREBALL - secondsInTheLevel) / SECONDS_PER_BOMB));
+function bombsBeforeTheFireball(secondsInTheLevel, { secondsPerBomb }) {
+  return Math.max(0, Math.floor((SECONDS_BEFORE_THE_FIREBALL - secondsInTheLevel) / secondsPerBomb));
 }
 
 function stateAfterTheWait(afterTheEntry, pace) {

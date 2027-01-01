@@ -14,7 +14,7 @@ export const CATALOGUE = [
   { what: "Un ennemi meurt en bas du niveau", rolls: "50" },
   { what: "Igor reste immobile 8 secondes", rolls: "1" },
   { what: "Igor tombe dans le vide", rolls: "1" },
-  { what: "Igor meurt quand la boule de feu est là", rolls: "155 à 167" },
+  { what: "Igor meurt quand la boule de feu est là", rolls: "159, à peu près" },
   { what: "Entrée dans un niveau", rolls: "5, plus 2 par ennemi" },
   { what: "Une lettre tombe, toutes les 10 s", rolls: "3" },
   { what: "Étoiles de l'objet à effet, de 8 à 16 s", rolls: "environ 640" },
@@ -32,6 +32,16 @@ export function countOfBombs(count) {
   return `${count} ${count === 1 ? "bombe" : "bombes"}`;
 }
 
+/** Beside the series of bombs that the player ticks. */
+export function leftInWords(bombs) {
+  return bombs === 0 ? "C'est le compte : sors du niveau." : `Coche chaque série quand elle a explosé. Encore ${countOfBombs(bombs)}.`;
+}
+
+export function missingInWords(quests) {
+  if (quests === 0) return "Tu as fini toutes celles qui comptent ici.";
+  return quests === 1 ? "Il t'en manque une. J'en tiens compte." : `Il t'en manque ${quests}. J'en tiens compte.`;
+}
+
 export function orderToKill(enemies) {
   return enemies === 1 ? "Tue l'ennemi" : `Tue les ${enemies} ennemis, un par un`;
 }
@@ -40,6 +50,10 @@ export function whenToKill({ isHurried, isAfterTheStars }, order) {
   const lowered = order.charAt(0).toLowerCase() + order.slice(1);
   if (isHurried) return `Vite : ${lowered}`;
   return isAfterTheStars ? `Attends la lettre de 20 secondes, puis ${lowered}` : order;
+}
+
+export function orderToDie(bombs) {
+  return bombs === 0 ? "Laisse la boule de feu te tuer" : `Fais exploser ${countOfBombs(bombs)}, puis laisse la boule de feu te tuer`;
 }
 
 export function orderToLeave(bombs) {

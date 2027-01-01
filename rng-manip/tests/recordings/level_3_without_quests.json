@@ -1,0 +1,43 @@
+{
+ "level": 3,
+ "dice_before": 1585201299,
+ "dice_after_the_entry": 299694209,
+ "effect": 10,
+ "points": 1027,
+ "falls": [
+  {
+   "letter": 0,
+   "column": 2,
+   "row": 8,
+   "dice": 498525567
+  },
+  {
+   "letter": 0,
+   "column": 11,
+   "row": 5,
+   "dice": 1744881230
+  },
+  {
+   "letter": 0,
+   "column": 6,
+   "row": 11,
+   "dice": 1627396297
+  },
+  {
+   "letter": 0,
+   "column": 11,
+   "row": 5,
+   "dice": 505414425
+  },
+  {
+   "letter": 0,
+   "column": 19,
+   "row": 8,
+   "dice": 298057827
+  }
+ ],
+ "lives": [
+  1.0,
+  1.0
+ ]
+}

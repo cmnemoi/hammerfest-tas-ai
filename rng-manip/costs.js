@@ -1,4 +1,5 @@
 import { Chances } from "./chances.js";
+import { hasASecondBomb } from "./quests.js";
 
 /**
  * What rolls the dice in low detail without shaking, and how many times. All of it was measured in the real game.
@@ -13,8 +14,8 @@ export const COSTS = {
   death: { rolls: 50, chances: Chances.among([[46, 4], [50, 92], [54, 4]]) },
   boredom: always(1),
   igorFell: always(1),
-  /** The fireball only rolls the dice when Igor dies: it explodes. */
-  deathWithTheFireball: { rolls: 155, chances: Chances.uniform(143, 167) },
+  /** The fireball only rolls the dice when Igor dies: it explodes, and the screen shakes for 40 frames. */
+  deathWithTheFireball: { rolls: 159, chances: Chances.among([[143, 1], [147, 1], [151, 4], [155, 14], [159, 60], [163, 14], [167, 6]]) },
   /** The player does not know any more what happened. */
   lostCount: { rolls: 0, chances: Chances.uniform(0, 160) },
   /** The enemies died at any time before the end of the stars, which roll about 640 times. */
@@ -30,8 +31,10 @@ export const SLIPS = Chances.among([
 /** To kill an enemy: a bomb freezes it, it lands on a platform, then it dies at the bottom of the level. */
 export const ROLLS_TO_KILL = COSTS.bomb.rolls + COSTS.landing.rolls + COSTS.death.rolls;
 
-/** With two bombs at once: 30 of them explode in 25 seconds. */
-export const SECONDS_PER_BOMB = 0.85;
+/** With two bombs at once, 30 of them explode in 25 seconds. The fuse of a bomb burns for 1.4 seconds. */
+export function secondsPerBomb(missingQuests) {
+  return hasASecondBomb(missingQuests) ? 0.85 : 1.6;
+}
 
 /** To freeze an enemy, and to push it out of the level. */
 export const SECONDS_TO_KILL = 5;

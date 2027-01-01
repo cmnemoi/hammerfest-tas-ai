@@ -1,15 +1,17 @@
 import { boardOf } from "./board.js";
 import catalogue from "./catalogue.js";
 import { Chances } from "./chances.js";
-import { afterAFight, afterALetter, isSearching, nextStep } from "./coach.js";
+import { afterADeath, afterAFight, afterALetter, isSearching, nextStep } from "./coach.js";
 import { Journey, isBlind } from "./journey.js";
 import { Level } from "./level.js";
 import { bubbleOf, pictureOf } from "./pictures.js";
 import { searchEverywhere } from "./pool.js";
+import { addressOfTheProfile, itemsIn, playerIn } from "./profile.js";
+import { questsMissingWith } from "./quests.js";
 import { keyOf } from "./scan.js";
 import { drawingOf, loadEveryPose, poseIgor } from "./scenery.js";
 import { Stock } from "./stock.js";
-import { CATALOGUE, SURPRISES, countOfBombs, fightInWords, letterOnTheBubble, orderToKill, orderToLeave, whenToKill } from "./words.js";
+import { CATALOGUE, SURPRISES, countOfBombs, fightInWords, leftInWords, letterOnTheBubble, missingInWords, orderToDie, orderToKill, orderToLeave, whenToKill } from "./words.js";
 
 const FIRST_LEVEL = 2;
 const LAST_LEVEL = 6;
@@ -21,19 +23,21 @@ const MOST_WORKERS = 8;
 const LETTER_TO_WAIT_FOR = 2;
 const SAVED_GAME = "coeff-5-coach";
 /** A game saved by an older page tells its events in another way. */
-const VERSION = 3;
+const VERSION = 4;
 const LARGE = 104;
 const MEDIUM = 56;
 const SMALL = 32;
 const RARITIES = [5, 6];
 const KINDS = { effects: ["effects"], everything: ["effects", "points"] };
 const GOALS = [
-  ["everything", "N'importe quel objet", "environ 1 partie sur 5"],
-  ["effects", "Un objet à effet", "environ 1 partie sur 6"],
+  ["everything", "N'importe quel objet", "environ 1 partie sur 3"],
+  ["effects", "Un objet à effet", "environ 1 partie sur 4"],
 ];
 /** Some of the objects of coefficient 5 or 6 that the player can find. */
 const EXAMPLES = { everything: [1076, 17, 1002, 112], effects: [112, 34, 97, 106] };
 const SPARKLES = 5;
+/** Nobody counts farther than that without mistakes. */
+const BOMBS_OF_A_SERIES = 10;
 /** The player reads the keys at a glance. */
 const NAME_OF_A_KEY = /(?<=touche )([A-Z])\b/;
 /** Before, a surprise spoils the search: the player can only start again. */
@@ -43,7 +47,8 @@ const levels = Object.fromEntries(Object.entries(catalogue.levels).map(([number,
 const everyObject = new Map([...catalogue.effects, ...catalogue.points].map((object) => [object.id, object]));
 const element = (id) => document.getElementById(id);
 
-const DEFAULT_CHOICES = { kinds: "everything", missingFamilies: [], asksForPlaces: false };
+/** `missingQuests` is null until the player tells them. */
+const DEFAULT_CHOICES = { kinds: "everything", missingQuests: null, livesToLose: 3, asksForPlaces: false };
 
 /** What the player told. Each answer is a group of events, so that one click on « Retour » takes it back. */
 let game;
@@ -54,7 +59,12 @@ function newGame(kept = {}) {
 }
 
 function stock() {
-  return Stock.ofEveryQuest(catalogue).without(game.missingFamilies);
+  return Stock.without(missingQuests());
+}
+
+/** As long as we do not know, we do as if there were none. */
+function missingQuests() {
+  return game.missingQuests ?? [];
 }
 
 /* The search runs while the player goes on */
@@ -67,7 +77,7 @@ let told = null;
 function journeyNow() {
   const events = game.answers.flatMap(({ events }) => events);
   const isTheSameStart = told !== null && told.events.length <= events.length && told.events.every((event, index) => event === events[index]);
-  const start = isTheSameStart ? told : Journey.at(FIRST_LEVEL, { levels, stock: stock(), missingFamilies: game.missingFamilies, findings, asksForPlaces: game.asksForPlaces });
+  const start = isTheSameStart ? told : Journey.at(FIRST_LEVEL, { levels, stock: stock(), missingQuests: missingQuests(), findings, asksForPlaces: game.asksForPlaces });
   told = events.slice(start.events.length).reduce((journey, event) => journey.with(event), start);
   return told;
 }
@@ -114,7 +124,7 @@ function startWorker() {
 }
 
 function rules() {
-  return { levels, stock: stock(), wanted: { kinds: KINDS[game.kinds], rarities: RARITIES }, asksForPlaces: game.asksForPlaces };
+  return { levels, stock: stock(), wanted: { kinds: KINDS[game.kinds], rarities: RARITIES }, missingQuests: missingQuests(), livesToLose: game.livesToLose, asksForPlaces: game.asksForPlaces };
 }
 
 /* What the player answers */
@@ -144,8 +154,8 @@ function startAgain() {
 
 /** What the player chose before the game stays for the next one. */
 function choices() {
-  const { kinds, missingFamilies, asksForPlaces } = game;
-  return { kinds, missingFamilies, asksForPlaces };
+  const { kinds, missingQuests, livesToLose, asksForPlaces } = game;
+  return { kinds, missingQuests, livesToLose, asksForPlaces };
 }
 
 function start() {
@@ -210,9 +220,10 @@ const CARDS = {
       "Vérifie avec la touche F que le jeu tourne à 40 images par seconde.",
       "Pour me répondre, mets le jeu en pause avec la touche P. Rien ne presse.",
     ),
+    questsOfThePlayer(),
     choiceOfTheObject(),
+    choiceOfTheLives(),
     choiceOfThePlaces(),
-    questions("Je n'ai pas fini toutes les quêtes", "Décoche celles qui te manquent : leurs objets ne peuvent pas apparaître.", ...questBoxes()),
     main(`J'entre au niveau ${FIRST_LEVEL}`, start),
   ],
 
@@ -224,13 +235,15 @@ const CARDS = {
   ],
 
   letter: ({ number }, situation) => {
-    const { level, expected, isSure, phase } = situation;
+    const { level, expected, isSure, phase, lastDeath } = situation;
+    const isTheFirstSinceADeath = lastDeath.seconds > 0 && number === lastDeath.falls + 1;
+    const moment = lastDeath.seconds > 0 ? (isTheFirstSinceADeath ? "La première qui tombe depuis ta mort." : "Celle qui tombe ensuite.") : `Celle de ${number * 10} secondes.`;
     const tell = (noted, cell) => answer(noted, ...afterALetter(number, cell, situation));
     return [
       title(number > 1 && situation.falls.length === number - 1 ? "Où se pose la lettre suivante ?" : "Où se pose la lettre ?"),
-      hint(`Celle de ${number * 10} secondes. ${isBlind(situation) && game.asksForPlaces ? "Clique sur la bonne case, ou juste à côté." : "Clique à peu près au bon endroit, ça suffit."} Bouge en attendant, sans poser de bombe ni prendre d'objet.`),
+      hint(`${moment} ${isBlind(situation) && game.asksForPlaces ? "Clique sur la bonne case, ou juste à côté." : "Clique à peu près au bon endroit, ça suffit."} Bouge en attendant, sans poser de bombe ni prendre d'objet.`),
       ...(phase === "arrived" && isSure && expected && situation.promise === "open" ? [whatMustAppear(expected)] : []),
-      boardOf(level, levels[level], (cell) => tell(`lettre de ${number * 10} s`, cell)),
+      boardOf(level, levels[level], (cell) => tell(lastDeath.seconds > 0 ? "lettre" : `lettre de ${number * 10} s`, cell)),
       quiet("Je ne l'ai pas vue", () => tell("lettre pas vue", null)),
       quiet("L'ennemi est déjà mort", () => answer("ennemi mort avant la lettre", { type: "clearedEarly" })),
     ];
@@ -254,7 +267,8 @@ const CARDS = {
   ],
 
   kill: ({ enemies, isHurried, isAfterTheStars, isExact }, situation) => {
-    const bombs = stepper("Toutes tes bombes dans ce niveau", "bomb");
+    const isBackFromADeath = situation.lastDeath.seconds > 0;
+    const bombs = stepper(isBackFromADeath ? "Toutes tes bombes depuis ta mort" : "Toutes tes bombes dans ce niveau", "bomb");
     const landings = stepper("Retombées de l'ennemi gelé sur une plateforme", "frozen-cherry", enemies);
     const letters = stepper(isAfterTheStars ? "Autres lettres, après celle de 20 secondes" : "Lettres tombées pendant le combat", bubbleOf("C", SMALL));
     const fight = (deaths) => ({ bombs: bombs.count, landings: isExact ? landings.count : null, letters: letters.count, deaths });
@@ -265,7 +279,7 @@ const CARDS = {
     const tooLate = () => answer("trop tard pour finir avant 8 secondes", ...afterAFight({ ...fight(0), landings: 0 }), { type: "late" });
     return [
       title(whenToKill({ isHurried, isAfterTheStars }, orderToKill(enemies))),
-      hint(`${isHurried ? "Finis avant 8 secondes si tu peux, puis mets en pause." : "Quand c'est fini, mets en pause et reste dans le niveau."} Compte chaque bombe depuis ton entrée, celles qui touchent l'ennemi aussi.`),
+      hint(`${isHurried ? "Finis avant 8 secondes si tu peux, puis mets en pause." : "Quand c'est fini, mets en pause et reste dans le niveau."} Compte chaque bombe depuis ${isBackFromADeath ? "ta mort" : "ton entrée"}, celles qui touchent l'ennemi aussi.`),
       bombs.node,
       ...(isExact ? [landings.node] : []),
       ...(isHurried ? [] : [letters.node]),
@@ -275,24 +289,24 @@ const CARDS = {
     ];
   },
 
+  die: ({ bombs, enemies }, { livesLost }) => [
+    bombs > 0 ? titleWithANumber(orderToDie(bombs), bombs) : title(orderToDie(bombs)),
+    hint(`Un objet est à portée si tu restes ici. Quand Igor meurt, la boule de feu te laisse une minute de plus. ${enemies === 1 ? "Garde l'ennemi en vie, et pose tes bombes loin de lui." : "Garde les ennemis en vie, et pose tes bombes loin d'eux."}`),
+    ...(bombs > BOMBS_OF_A_SERIES ? [seriesOf(bombs)] : []),
+    ...waysToTellTheBombs(bombs, "C'est fait, la boule de feu m'a tué", (count) => answer(`${countOfBombs(count)}, une vie en moins`, ...afterADeath({ bombs: count }))),
+    quiet(enemies === 1 ? "J'ai tué l'ennemi" : "J'ai tué les ennemis", () => answer("ennemis morts trop tôt", ...afterAFight({ bombs, letters: 0, deaths: enemies }))),
+    quiet("Je ne veux plus perdre de vie", () => { game.livesToLose = livesLost; show(); }),
+  ],
+
   leave: ({ bombs, route }, { level }) => {
     const leave = (count) => answer(`${countOfBombs(count)}, niveau ${level + 1}`, ...Array(count).fill({ type: "bomb" }), { type: "departure" });
-    const another = make("div", { className: "stack", hidden: true });
-    const exploded = stepper("Bombes explosées en tout", "bomb", bombs);
-    another.append(exploded.node, main(`Je suis au niveau ${level + 1}`, () => leave(exploded.count)));
-    const done = main(`C'est fait, je suis au niveau ${level + 1}`, () => leave(bombs));
-    const change = quiet(bombs > 0 ? "J'en ai fait exploser un autre nombre" : "J'ai quand même fait exploser des bombes", () => {
-      another.hidden = false;
-      change.hidden = done.hidden = true;
-    });
     return [
       bombs > 0 ? titleWithANumber(orderToLeave(bombs), bombs) : title(orderToLeave(bombs)),
       hint(bombs > 0 ? "Pas une de plus, pas une de moins. Bouge entre les bombes." : "Sans poser de bombe."),
+      ...(bombs > BOMBS_OF_A_SERIES ? [seriesOf(bombs)] : []),
       ...(bombs > 0 && level === LEVEL_OF_THE_RAY ? [warning("Ne traverse pas le rayon bleu, en bas à gauche : les bombes bleues ne comptent pas.")] : []),
       ...(route && !route.isCalm ? [warning("La boule de feu arrivera avant la fin. Esquive-la : si Igor meurt, le compte est faux.")] : []),
-      done,
-      change,
-      another,
+      ...waysToTellTheBombs(bombs, `C'est fait, je suis au niveau ${level + 1}`, leave),
     ];
   },
 
@@ -336,7 +350,7 @@ function progressOf({ kind, route }, { level, isSure, phase }) {
     const aim = make("span", { className: "aim" });
     aim.append(make("span", { className: "label", textContent: "Objectif :" }), pictureOf(route.object, SMALL), `${nameOf(route.object)}, niveau ${route.stages.at(-1).level + 1}`);
     parts.push(aim);
-  } else if (["letter", "kill", "leave"].includes(kind)) {
+  } else if (["letter", "kill", "die", "leave"].includes(kind)) {
     parts.push("On cherche un objet à portée");
   }
   return parts;
@@ -389,31 +403,101 @@ function choiceOfTheObject() {
   return choice;
 }
 
+function choiceOfTheLives() {
+  const lives = stepper("Vies que tu veux bien perdre", drawingOf("igor-falls", { height: SMALL }), game.livesToLose);
+  lives.whenChanged = () => { game.livesToLose = lives.count; save(); };
+  const choice = make("div", { className: "lives" });
+  choice.append(lives.node, hint("Mourir te donne une minute de bombes en plus dans le même niveau. Je te le demande seulement quand un objet est à portée. Sans vie à perdre, tu as deux fois moins de chances."));
+  return choice;
+}
+
 function choiceOfThePlaces() {
   const input = make("input", { type: "checkbox", id: "asks-for-places", checked: game.asksForPlaces });
   input.addEventListener("change", () => { game.asksForPlaces = input.checked; save(); });
   const text = make("span", { textContent: "Montrer aussi où tombent les premières lettres" });
-  text.append(make("small", { textContent: "un peu plus de chances, mais à une case près" }));
+  text.append(make("small", { textContent: "le hasard se trouve plus tôt, mais il faut viser à une case près" }));
   return labelled(input, text);
 }
 
-function questBoxes() {
-  const quests = new Map([...catalogue.effects, ...catalogue.points].map(({ family, quest }) => [family, quest]));
-  return [...quests].map(([family, quest]) => {
-    const input = make("input", { type: "checkbox", id: `quest-${family}`, checked: !game.missingFamilies.includes(family) });
-    input.addEventListener("change", () => {
-      const others = game.missingFamilies.filter((missing) => missing !== family);
-      game.missingFamilies = input.checked ? others : [...others, family];
-      save();
-    });
-    return labelled(input, quest);
-  });
+/* The quests, which decide what can appear */
+
+/** Why the last profile could not be read. */
+let troubleWithTheProfile = null;
+
+function questsOfThePlayer() {
+  const quests = make("fieldset", { className: "quests" });
+  quests.append(make("legend", { textContent: "Tes quêtes" }), ...(game.missingQuests === null ? waysToTellTheQuests() : missingOnes()));
+  return quests;
 }
 
-function questions(summary, explanation, ...boxes) {
-  const details = make("details");
-  details.append(make("summary", { textContent: summary }), make("p", { textContent: explanation }), ...boxes);
-  return details;
+function waysToTellTheQuests() {
+  const field = make("label", { className: "search-field", textContent: "Colle ici ta page de profil, ou son lien" });
+  const input = make("input", { type: "text", id: "profile", autocomplete: "off", inputMode: "url" });
+  input.addEventListener("change", () => readTheProfile(input.value));
+  field.append(input);
+  const saved = make("label", { className: "file", textContent: "Ou choisis la page enregistrée (Ctrl + S)" });
+  const file = make("input", { type: "file", id: "saved-profile", accept: ".html,.htm,.json,.txt" });
+  file.addEventListener("change", async () => readTheProfile(await file.files[0].text()));
+  saved.append(file);
+  const explanation = hint("Elles décident des objets qui peuvent apparaître. Sur ton profil Eternalfest, fais Ctrl + A puis Ctrl + C, et reviens coller la page ici : je trouve tes quêtes.");
+  return [troubleWithTheProfile ?? explanation, field, saved, hint("Sans ton profil, je fais comme si tu avais tout fini.")];
+}
+
+function missingOnes() {
+  const count = game.missingQuests.length;
+  const details = make("details", { id: "quests" });
+  const missingFirst = catalogue.quests.toSorted((one, other) => game.missingQuests.includes(other.id) - game.missingQuests.includes(one.id));
+  details.append(make("summary", { textContent: "Voir ou corriger" }), make("p", { textContent: "Coche celles que tu as finies." }), ...missingFirst.map(questBox));
+  return [hint(missingInWords(count)), details, quiet("Lire un autre profil", () => remember(null))];
+}
+
+function questBox({ id, title: name }) {
+  const input = make("input", { type: "checkbox", id: `quest-${id}`, checked: !game.missingQuests.includes(id) });
+  input.addEventListener("change", () => {
+    const others = game.missingQuests.filter((missing) => missing !== id);
+    game.missingQuests = input.checked ? others : [...others, id];
+    save();
+  });
+  return labelled(input, name);
+}
+
+function remember(missing, trouble = null) {
+  game.missingQuests = missing;
+  troubleWithTheProfile = trouble;
+  show();
+}
+
+/** From a page, from what the API answers, or from a link when a server can follow it for us. */
+async function readTheProfile(text) {
+  if (text.trim() === "") return;
+  const player = playerIn(text);
+  const items = itemsIn(text) ?? (player ? await itemsOf(player) : null);
+  remember(items ? questsMissingWith(items) : null, items ? null : troubleWith(player));
+}
+
+/** Only serve.py knows this address: elsewhere, a browser cannot read Eternalfest from another site. */
+async function itemsOf(player) {
+  try {
+    const answered = await fetch(`profile/${player}`);
+    return answered.ok ? itemsIn(await answered.text()) : null;
+  } catch {
+    return null;
+  }
+}
+
+function troubleWith(player) {
+  if (!player) return warning("Je n'y trouve pas tes objets. Il me faut toute ta page de profil d'Eternalfest : Ctrl + A puis Ctrl + C.");
+  const trouble = warning("D'ici, je n'ai pas le droit de suivre le lien. ");
+  const link = make("a", { href: addressOfTheProfile(player), target: "_blank", rel: "noopener", textContent: "Ouvre ton profil" });
+  trouble.append(link, ", fais Ctrl + A puis Ctrl + C, et colle la page ici.");
+  return trouble;
+}
+
+function readWhatIsPasted(event) {
+  if (game.hasStarted || game.missingQuests !== null) return;
+  event.preventDefault();
+  const pasted = ["text/html", "text/plain"].map((type) => event.clipboardData.getData(type));
+  readTheProfile(pasted.find((text) => itemsIn(text)) ?? pasted[1]);
 }
 
 function labelled(input, text) {
@@ -428,6 +512,42 @@ function letterButton(name) {
   button.setAttribute("aria-label", letter);
   button.append(bubbleOf(name, MEDIUM));
   return button;
+}
+
+/** One click when the player did what the card says, and a counter when they did not. */
+function waysToTellTheBombs(bombs, label, tell) {
+  const another = make("div", { className: "stack", hidden: true });
+  const exploded = stepper("Bombes explosées en tout", "bomb", bombs);
+  another.append(exploded.node, main(label, () => tell(exploded.count)));
+  const done = main(label, () => tell(bombs));
+  const change = quiet(bombs > 0 ? "J'en ai fait exploser un autre nombre" : "J'ai quand même fait exploser des bombes", () => {
+    another.hidden = false;
+    change.hidden = done.hidden = true;
+  });
+  return [done, change, another];
+}
+
+/** The player ticks each series once it has exploded, so as not to count a long one in their head. */
+function seriesOf(bombs) {
+  const node = make("div", { className: "series", role: "group", ariaLabel: "Séries de bombes" });
+  const left = make("p", { className: "hint", role: "status" });
+  const whole = Array(Math.floor(bombs / BOMBS_OF_A_SERIES)).fill(BOMBS_OF_A_SERIES);
+  const rest = bombs % BOMBS_OF_A_SERIES;
+  const boxes = [...whole, ...(rest > 0 ? [rest] : [])].map((count, index) => {
+    const input = make("input", { type: "checkbox", id: `series-${index}` });
+    const label = make("label");
+    label.append(input, String(count));
+    return { input, label, count };
+  });
+  const tellWhatIsLeft = () => {
+    left.textContent = leftInWords(boxes.filter(({ input }) => !input.checked).reduce((sum, { count }) => sum + count, 0));
+  };
+  for (const { input } of boxes) input.addEventListener("change", tellWhatIsLeft);
+  tellWhatIsLeft();
+  const keys = make("div", { className: "keys" });
+  keys.append(...boxes.map(({ label }) => label));
+  node.append(keys, left);
+  return node;
 }
 
 /** With the drawing of what it counts. */
@@ -517,6 +637,7 @@ function act(label, action, className = "") {
 function drawWhatNeverChanges() {
   element("new-game").addEventListener("click", startAgain);
   element("back").addEventListener("click", goBack);
+  addEventListener("paste", readWhatIsPasted);
   element("surprise-buttons").append(...SURPRISES.map((surprise) => act(surprise.label, () => tellASurprise(surprise))));
   element("catalogue").append(
     ...CATALOGUE.map(({ what, rolls }) => {

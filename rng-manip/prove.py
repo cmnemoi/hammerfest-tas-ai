@@ -8,6 +8,7 @@ The robot kills the enemy of level 2 with real bombs. In the next levels it thro
 """
 
 import json
+import math
 import random
 import subprocess
 import sys
@@ -38,7 +39,9 @@ from write_catalogue import COLUMNS, LETTERS
 
 ADVISER = ["node", str(Path(__file__).resolve().parent / "advise.js")]
 IGOR = f"{GAME}::lists::4::0"
-ENEMY = f"{GAME}::lists::16::0"
+ENEMIES = f"{GAME}::lists::16"
+ENEMY = f"{ENEMIES}::0"
+MOST_ENEMIES = 2
 BOMBS_AT_ONCE = 4
 WATCHED_BY_THE_ROBOT = WATCHED | {
     "level": f"{GAME}::world::currentId",
@@ -46,6 +49,8 @@ WATCHED_BY_THE_ROBOT = WATCHED | {
     "enemies": f"{GAME}::lists::16::length",
     **{f"bomb{index}": f"{GAME}::lists::5::{index}::uniqId" for index in range(BOMBS_AT_ONCE)},
     "igor_x": f"{IGOR}::x",
+    "igor_y": f"{IGOR}::y",
+    **{f"enemy{index}_{part}": f"{ENEMIES}::{index}::{part}" for index in range(MOST_ENEMIES) for part in ("x", "y")},
     "enemy_is_frozen": f"{ENEMY}::fl_freeze",
     "enemy_is_on_the_ground": f"{ENEMY}::fl_stable",
 }
@@ -60,12 +65,15 @@ FRAMES_TO_KILL = 220
 FRAMES_TO_DIE = 30
 FRAMES_TO_SEE_THE_EFFECT = 380
 FRAMES_TO_SEE_THE_POINTS = 520
-FRAMES_BEFORE_THE_FIREBALL = 52 * 40
+FRAMES_PER_SECOND = 40
+FRAMES_BEFORE_THE_FIREBALL = 52 * FRAMES_PER_SECOND
 FRAMES_PER_BOMB = 34
 SAFE_PLACES = {3: (60, 175), 6: (330, 395)}
 """In level 3, the points object appears where Igor arrives. In level 6, Igor throws blue bombs once he has gone through
 the ray, and a blue bomb never rolls the dice."""
 FARTHEST_STEP = 40
+TOO_CLOSE = 90
+"""An enemy does not reach Igor before the next look at it."""
 FRAMES_TO_LEAVE = 200
 FRAMES_OF_A_BOMB = 80
 ONE_MORE_BOMB = [Hold("S", 2), Hold("", 6)]
@@ -126,6 +134,7 @@ class Robot:
             "letterName": self._tell_the_name_of_the_letter,
             "points": self._tell_the_points,
             "kill": self._kill_everyone,
+            "die": self._die_with_the_fireball,
             "leave": self._leave_after_the_bombs,
         }
         self._adviser.tell()
@@ -170,6 +179,7 @@ class Robot:
     def _wait_until(self, frame_of_the_level: int) -> None:
         while (left := int(self._arrival + frame_of_the_level - self._now.picture["frame"]) // 2) > 0:
             self._stay_in_a_safe_place()
+            self._send_the_enemies_away()
             self._play(STEPS_ON_THE_SPOT * min(left, FARTHEST_STEP))
 
     def _arrive(self) -> None:
@@ -178,6 +188,8 @@ class Robot:
         while self._now.picture["dice"] == before:
             self._play(STEPS_ON_THE_SPOT)
         self._arrival = self._now.picture["frame"]
+        self._last_death = self._arrival
+        self._homes = [_place_of(f"enemy{index}", self._now.picture) for index in range(MOST_ENEMIES)]
         self._pictures_here = []
         self._letters_told = 0
 
@@ -186,6 +198,14 @@ class Robot:
         place = SAFE_PLACES.get(igor["level"])
         if place and abs(igor["igor_x"] - place[0]) > FARTHEST_STEP:
             self._now = self._game.call(self._now, f"{IGOR}::moveTo", *place)
+
+    def _send_the_enemies_away(self) -> None:
+        """A player would dodge them. Here, each one goes back to where it was at the beginning."""
+        igor = _place_of("igor", self._now.picture)
+        for index, home in enumerate(self._homes):
+            enemy = _place_of(f"enemy{index}", self._now.picture)
+            if igor and enemy and home and math.dist(igor, enemy) < TOO_CLOSE:
+                self._now = self._game.call(self._now, f"{ENEMIES}::{index}::moveTo", *home)
 
     def _kill_everyone(self, step: dict) -> None:
         if step["isAfterTheStars"]:
@@ -252,13 +272,27 @@ class Robot:
         self._leave()
         self._adviser.tell(*[{"type": "bomb"}] * exploded, {"type": "departure"})
 
+    def _die_with_the_fireball(self, step: dict) -> None:
+        exploded = self._explode(step["bombs"])
+        lives = self._now.picture["lives"]
+        while self._now.picture["lives"] == lives:
+            self._stay_in_a_safe_place()
+            self._send_the_enemies_away()
+            self._play(STEPS_ON_THE_SPOT)
+        self._last_death = self._now.picture["frame"]
+        print(f"  Igor died {(self._last_death - self._arrival) / FRAMES_PER_SECOND:.0f} seconds after his entry")
+        self._adviser.tell(*[{"type": "bomb"}] * exploded, {"type": "deathWithTheFireball"})
+        if self._adviser.answer["step"]["kind"] == "letter":
+            self._letters_told = self._adviser.answer["step"]["number"] - 1
+
     def _explode(self, count: int) -> int:
-        frames_left = self._arrival + FRAMES_BEFORE_THE_FIREBALL - self._now.picture["frame"]
+        frames_left = max(self._arrival, self._last_death) + FRAMES_BEFORE_THE_FIREBALL - self._now.picture["frame"]
         if count * FRAMES_PER_BOMB > frames_left:
             raise TheFireballIsComing
         exploded = 0
         while exploded < count:
             self._stay_in_a_safe_place()
+            self._send_the_enemies_away()
             left = count - exploded - len(_bombs_shown(self._now.picture))
             before = self._now.picture
             pictures = self._play(ONE_MORE_BOMB if left > 0 else WAIT_FOR_A_BOMB)
@@ -289,6 +323,12 @@ class Robot:
         self._game.forget(previous)
         self._pictures_here += played.pictures
         return played.pictures
+
+
+def _place_of(name: str, picture: Picture) -> tuple[float, float] | None:
+    """None when there is no such enemy."""
+    place = picture[f"{name}_x"], picture[f"{name}_y"]
+    return None if None in place else place
 
 
 def _cell_of(letter: Picture) -> int:

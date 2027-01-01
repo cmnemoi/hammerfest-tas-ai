@@ -1,6 +1,6 @@
 import { Chances } from "./chances.js";
 import { chanceOfARoughClick } from "./clicks.js";
-import { COSTS, SECONDS_PER_BOMB, SECONDS_TO_KILL, SLIPS } from "./costs.js";
+import { COSTS, SECONDS_TO_KILL, SLIPS, secondsPerBomb } from "./costs.js";
 import { Dice, advanceBy } from "./dice.js";
 import { agrees, enterLevel, glanceAt } from "./entry.js";
 import { ROLLS_OF_A_FALL } from "./level.js";
@@ -18,7 +18,10 @@ const MOST_DEPARTURES_WITHOUT_A_CLUE = 40;
 const NEGLIGIBLE = 1e-7;
 
 const SECONDS_BETWEEN_LETTERS = 10;
-const SECONDS_TAKEN = { bomb: SECONDS_PER_BOMB, death: SECONDS_TO_KILL };
+/** The fireball comes between the 52nd and the 60th second, and needs 4 more to catch Igor. */
+const SECONDS_UNTIL_THE_FIREBALL_KILLS = 60;
+/** Igor dies just before or just after a letter. */
+const LETTERS_NOT_COUNTED = Chances.among([[-2, 5], [-1, 45], [0, 45], [1, 5]]);
 
 const NOTHING_SEEN = { letter: null, effect: null, points: null };
 const NO_ROLL = Chances.certain(0);
@@ -54,7 +57,10 @@ export class Journey {
   }
 
   with(event) {
-    return new Journey([...this.events, event], searched(after(this.situation, event, this.#game), this.#game), this.#game);
+    const events = [...this.events, event];
+    const livesLost = events.filter(({ type }) => type === "deathWithTheFireball").length;
+    const situation = searched(after(this.situation, event, this.#game), this.#game);
+    return new Journey(events, { ...situation, livesLost }, this.#game);
   }
 }
 
@@ -68,6 +74,8 @@ function startAt(level, { levels }) {
     asked: [],
     promise: "open",
     secondsInTheLevel: 0,
+    /** When Igor died, the fireball starts its minute again. The letters do not. */
+    lastDeath: { seconds: 0, falls: 0 },
     /** What we saw in the level before, and what rolled the dice there. */
     before: null,
     ...nothingKnown,
@@ -92,9 +100,9 @@ const nothingKnown = {
 };
 
 /** The situation with the answer of the search, as soon as there are enough clues for one. */
-function searched(situation, { stock, missingFamilies, findings, asksForPlaces }) {
+function searched(situation, { stock, missingQuests, findings, asksForPlaces }) {
   if (situation.phase !== "searching" || situation.request) return situation;
-  const request = (asksForPlaces ? requestFor : requestThroughTwoLevels)(situation, stock, missingFamilies);
+  const request = (asksForPlaces ? requestFor : requestThroughTwoLevels)(situation, stock, missingQuests);
   if (request === null) return situation;
   const found = findings?.get(keyOf(request));
   if (!found) return { ...situation, request };
@@ -125,20 +133,33 @@ function after(situation, event, game) {
       return { ...situation, promise: "broken", isSure: false };
     case "doubleKill":
       return { ...situation, isNextLevelStrange: true };
+    case "deathWithTheFireball":
+      return afterADeath(afterRolls(situation, event.type, game));
     case "clearedEarly":
-      return { ...afterRolls(situation, event.type), enemies: 0 };
+      return { ...afterRolls(situation, event.type, game), enemies: 0 };
     default:
-      return afterRolls(situation, event.type);
+      return afterRolls(situation, event.type, game);
   }
 }
 
-function afterRolls(situation, type) {
+function afterRolls(situation, type, { missingQuests = [] }) {
+  const secondsTaken = { bomb: secondsPerBomb(missingQuests), death: SECONDS_TO_KILL };
   return located({
     ...situation,
     enemies: type === "death" ? Math.max(0, situation.enemies - 1) : situation.enemies,
     rolled: situation.rolled.plus(COSTS[type].chances),
-    secondsInTheLevel: situation.secondsInTheLevel + (SECONDS_TAKEN[type] ?? 0),
+    secondsInTheLevel: situation.secondsInTheLevel + (secondsTaken[type] ?? 0),
   });
+}
+
+/** The letters went on falling while the player waited for the fireball. Nobody counts them. */
+function afterADeath(situation) {
+  if (situation.phase !== "following" || situation.enemies === 0) return situation;
+  const seconds = situation.lastDeath.seconds + SECONDS_UNTIL_THE_FIREBALL_KILLS;
+  const unseen = Math.max(0, Math.floor(seconds / SECONDS_BETWEEN_LETTERS) - situation.falls.length);
+  const falls = [...situation.falls, ...Array(unseen).fill(null)];
+  const rolls = Chances.among([...LETTERS_NOT_COUNTED].map(([more, chance]) => [Math.max(0, unseen + more) * ROLLS_OF_A_FALL, chance]));
+  return located({ ...situation, falls, rolled: situation.rolled.plus(rolls), secondsInTheLevel: seconds, lastDeath: { seconds, falls: falls.length } });
 }
 
 function afterAFall(situation, cell, game) {

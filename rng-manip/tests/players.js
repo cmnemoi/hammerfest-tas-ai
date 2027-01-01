@@ -1,6 +1,6 @@
 // A player who follows the orders of the tool, in a game whose dice roll behind their back.
 import { Chances } from "../chances.js";
-import { afterAFight, afterALetter, isSearching, nextStep } from "../coach.js";
+import { afterADeath, afterAFight, afterALetter, isSearching, nextStep } from "../coach.js";
 import { COSTS } from "../costs.js";
 import { Dice, advanceBy } from "../dice.js";
 import { enterLevel } from "../entry.js";
@@ -17,12 +17,14 @@ const wanted = { kinds: ["effects", "points"], rarities: [5, 6] };
 const CAREFUL = { click: (cell) => cell, tell: (fight) => fight };
 /** Accepted to show where the first letters land. */
 export const PRECISE = { ...CAREFUL, asksForPlaces: true };
+/** Lets the fireball kill Igor when the tool wants it. */
+export const BRAVE = { ...PRECISE, livesToLose: 1 };
 /** Clicks beside each letter, and only counts the bombs that explode after the fight: none. */
 export const CLUMSY = { click: (cell, level) => beside(cell, level) ?? cell, tell: (fight) => ({ ...fight, bombs: 0, landings: fight.deaths }) };
 
 export class Player {
-  constructor(state, { click, tell, asksForPlaces = false } = CAREFUL, level = 2) {
-    this.game = { levels, stock: completeStock, findings: new Map(), asksForPlaces };
+  constructor(state, { click, tell, asksForPlaces = false, livesToLose = 0 } = CAREFUL, level = 2) {
+    this.game = { levels, stock: completeStock, findings: new Map(), asksForPlaces, livesToLose };
     this.habits = { click, tell };
     this.journey = Journey.at(level, this.game);
     this.level = level;
@@ -75,6 +77,14 @@ export class Player {
     return this.tells(...Array(bombs).fill({ type: "bomb" }), { type: "departure" });
   }
 
+  /** The letters go on falling, every 10 seconds, until the fireball comes. */
+  diesAfter(bombs) {
+    const LETTERS_BEFORE_THE_DEATH = 6;
+    this.state = advanceBy(this.state, bombs);
+    while (this.lettersSeen < LETTERS_BEFORE_THE_DEATH) this.#watchesALetter();
+    return this.rolls("deathWithTheFireball").tells(...afterADeath({ bombs }));
+  }
+
   #enterNext(state) {
     this.level++;
     this.#enter(state);
@@ -89,6 +99,7 @@ export class Player {
       points: () => this.sees({ points: this.drawn.points }),
       letter: () => this.seesTheLetter(step.number),
       kill: () => this.fights(step),
+      die: () => this.diesAfter(step.bombs),
       leave: () => this.leavesAfter(step.bombs),
     };
     if (!answers[step.kind]) throw new Error(`Nothing to obey: ${step.kind}`);

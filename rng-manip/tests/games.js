@@ -6,7 +6,7 @@ import { Level } from "../level.js";
 import { Stock } from "../stock.js";
 
 export const SILENT_LEVELS = [2, 3, 4, 5, 6];
-export const completeStock = Stock.ofEveryQuest(catalogue);
+export const completeStock = Stock.ofEveryQuest();
 
 export const levels = Object.fromEntries(Object.entries(catalogue.levels).map(([number, level]) => [number, new Level(level)]));
 
@@ -14,8 +14,8 @@ export function levelNumbered(number) {
   return levels[number];
 }
 
-export function gameAt(number) {
-  const recording = JSON.parse(readFileSync(new URL(`recordings/level_${number}.json`, import.meta.url), "utf8"));
+export function gameAt(number, { player = "" } = {}) {
+  const recording = JSON.parse(readFileSync(new URL(`recordings/level_${number}${player}.json`, import.meta.url), "utf8"));
   return {
     level: levelNumbered(number),
     beforeTheEntry: recording.dice_before,
