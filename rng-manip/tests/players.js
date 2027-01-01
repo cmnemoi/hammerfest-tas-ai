@@ -20,7 +20,7 @@ export const PRECISE = { ...CAREFUL, asksForPlaces: true };
 /** Lets the fireball kill Igor when the tool wants it. */
 export const BRAVE = { ...PRECISE, livesToLose: 1 };
 /** Clicks beside each letter, and only counts the bombs that explode after the fight: none. */
-export const CLUMSY = { click: (cell, level) => beside(cell, level) ?? cell, tell: (fight) => ({ ...fight, bombs: 0, landings: fight.deaths }) };
+export const CLUMSY = { click: (cell, level) => beside(cell, level) ?? cell, tell: (fight) => ({ ...fight, bombs: 0 }) };
 
 export class Player {
   constructor(state, { click, tell, asksForPlaces = false, livesToLose = 0 } = CAREFUL, level = 2) {
@@ -142,8 +142,8 @@ export class Player {
 
   fights({ enemies = 1, isExact = true, isAfterTheStars = false } = {}) {
     if (isAfterTheStars) this.#waitsForTheSecondLetter();
-    const fight = { bombs: enemies * 2, landings: enemies, letters: 0, deaths: enemies };
-    for (let count = 0; count < enemies; count++) this.rolls("bomb").rolls("bomb").rolls("landing").rolls("death");
+    const fight = { bombs: enemies * 2, landings: 0, letters: 0, deaths: enemies };
+    for (let count = 0; count < enemies; count++) this.rolls("bomb").rolls("bomb").rolls("death");
     const told = this.habits.tell(fight);
     return this.tells(...afterAFight({ ...told, landings: isExact ? told.landings : null }));
   }

@@ -3,20 +3,21 @@ import { test } from "node:test";
 
 import catalogue from "../catalogue.js";
 import { itemsIn, playerIn } from "../profile.js";
-import { familiesWithout, hasASecondBomb, questsMissingWith } from "../quests.js";
+import { familiesWithout, hasASecondBomb, livesAtTheStart, questsMissingWith } from "../quests.js";
 import { Stock } from "../stock.js";
 
 const EVERY_QUEST = catalogue.quests.map(({ id }) => id);
 const questCalled = (title) => catalogue.quests.find((quest) => quest.title === title).id;
 const CONSTELLATIONS = questCalled("Les constellations");
 const ARMAGEDDON = questCalled("Armageddon");
+const FIRST_STEPS = questCalled("Premiers pas");
 const SAGITTARIUS = 40;
 
 const enoughForEverything = () => Object.fromEntries(catalogue.quests.flatMap(({ needs }) => Object.entries(needs)).map(([item]) => [item, 999]));
 const canDraw = (missingQuests, id) => Stock.without(missingQuests).effects.placesOf(id) !== null;
 
 test("a player who did every quest draws from 32 families of objects ", () => {
-  const families = [...familiesWithout([])].filter((family) => family !== 100);
+  const families = [...familiesWithout([])].filter((family) => family < 100 || family >= 1000);
   assert.equal(families.length, 32);
 });
 
@@ -39,6 +40,12 @@ test("the signs of the zodiac stay in the draw until their quest is done", () =>
 test("the constellations give the second bomb", () => {
   assert.ok(hasASecondBomb([]));
   assert.ok(!hasASecondBomb([CONSTELLATIONS]));
+});
+
+test("Igor starts with one life, and five quests give one more each", () => {
+  assert.equal(livesAtTheStart(EVERY_QUEST), 1);
+  assert.equal(livesAtTheStart([FIRST_STEPS]), 5);
+  assert.equal(livesAtTheStart([]), 6);
 });
 
 test("a quest is done when each of its items was picked up often enough", () => {

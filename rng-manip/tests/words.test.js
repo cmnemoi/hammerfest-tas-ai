@@ -14,7 +14,7 @@ test("an order is short and says how many", () => {
 });
 
 test("a fight is repeated to the player without what did not happen", () => {
-  assert.equal(fightInWords({ bombs: 3, landings: 1, letters: 0 }), "3 bombes, 1 retombée");
+  assert.equal(fightInWords({ bombs: 3, landings: 1, letters: 0 }), "3 bombes, 1 contact avec une plateforme");
   assert.equal(fightInWords({ bombs: 1, landings: 0, letters: 2 }), "1 bombe, 2 lettres");
 });
 

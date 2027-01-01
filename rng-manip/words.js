@@ -10,7 +10,8 @@ export const SURPRISES = [
 
 export const CATALOGUE = [
   { what: "Une bombe explose", rolls: "1" },
-  { what: "Un ennemi gelé retombe sur une plateforme", rolls: "1" },
+  { what: "Un ennemi gelé est soulevé par la bombe", rolls: "0" },
+  { what: "Un ennemi gelé se repose sur une plateforme, même un instant", rolls: "1" },
   { what: "Un ennemi meurt en bas du niveau", rolls: "50" },
   { what: "Igor reste immobile 8 secondes", rolls: "1" },
   { what: "Igor tombe dans le vide", rolls: "1" },
@@ -30,6 +31,10 @@ export function letterOnTheBubble(name) {
 
 export function countOfBombs(count) {
   return `${count} ${count === 1 ? "bombe" : "bombes"}`;
+}
+
+export function livesInWords(count) {
+  return `${count} ${count === 1 ? "vie" : "vies"}`;
 }
 
 /** Beside the series of bombs that the player ticks. */
@@ -63,7 +68,7 @@ export function orderToLeave(bombs) {
 /** What was understood from a fight. */
 export function fightInWords({ bombs, landings, letters }) {
   const parts = [countOfBombs(bombs)];
-  if (landings > 0) parts.push(`${landings} ${landings === 1 ? "retombée" : "retombées"}`);
+  if (landings > 0) parts.push(`${landings} ${landings === 1 ? "contact" : "contacts"} avec une plateforme`);
   if (letters > 0) parts.push(`${letters} ${letters === 1 ? "lettre" : "lettres"}`);
   return parts.join(", ");
 }

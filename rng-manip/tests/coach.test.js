@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { afterAFight, afterALetter } from "../coach.js";
+import { COSTS, ROLLS_TO_KILL } from "../costs.js";
 import { gameAt } from "./games.js";
 import { CLUMSY, PRECISE, Player } from "./players.js";
 
@@ -99,6 +100,11 @@ test("a fight rolls the dice for its bombs, its landings, its letters and its de
   const kinds = (fight) => afterAFight(fight).map(({ type }) => type);
   assert.deepEqual(kinds({ bombs: 2, landings: 1, letters: 1, deaths: 2 }), ["bomb", "bomb", "landing", "fall", "death", "death"]);
   assert.deepEqual(kinds({ bombs: 1, letters: 0, deaths: 1 }), ["bomb", "someLandings", "death"]);
+});
+
+test("a frozen enemy is not expected to land on a platform", () => {
+  assert.equal(COSTS.someLandings.chances.likeliest, 0);
+  assert.equal(ROLLS_TO_KILL, COSTS.bomb.rolls + COSTS.death.rolls);
 });
 
 test("the letters that nobody asked about were not seen", () => {

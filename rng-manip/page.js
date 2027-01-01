@@ -7,11 +7,11 @@ import { Level } from "./level.js";
 import { bubbleOf, pictureOf } from "./pictures.js";
 import { searchEverywhere } from "./pool.js";
 import { addressOfTheProfile, itemsIn, playerIn } from "./profile.js";
-import { questsMissingWith } from "./quests.js";
+import { livesAtTheStart, questsMissingWith } from "./quests.js";
 import { keyOf } from "./scan.js";
 import { drawingOf, loadEveryPose, poseIgor } from "./scenery.js";
 import { Stock } from "./stock.js";
-import { CATALOGUE, SURPRISES, countOfBombs, fightInWords, leftInWords, letterOnTheBubble, missingInWords, orderToDie, orderToKill, orderToLeave, whenToKill } from "./words.js";
+import { CATALOGUE, SURPRISES, countOfBombs, fightInWords, leftInWords, letterOnTheBubble, livesInWords, missingInWords, orderToDie, orderToKill, orderToLeave, whenToKill } from "./words.js";
 
 const FIRST_LEVEL = 2;
 const LAST_LEVEL = 6;
@@ -23,14 +23,14 @@ const MOST_WORKERS = 8;
 const LETTER_TO_WAIT_FOR = 2;
 const SAVED_GAME = "coeff-5-coach";
 /** A game saved by an older page tells its events in another way. */
-const VERSION = 5;
+const VERSION = 6;
 const LARGE = 104;
 const MEDIUM = 56;
 const SMALL = 32;
 const RARITIES = [5, 6];
 const KINDS = { effects: ["effects"], everything: ["effects", "points"] };
 const GOALS = [
-  ["everything", "N'importe quel objet", "environ 1 partie sur 3"],
+  ["everything", "N'importe quel objet", "environ 1 partie sur 2"],
   ["effects", "Un objet à effet", "environ 1 partie sur 4"],
 ];
 /** Some of the objects of coefficient 5 or 6 that the player can find. */
@@ -47,8 +47,8 @@ const levels = Object.fromEntries(Object.entries(catalogue.levels).map(([number,
 const everyObject = new Map([...catalogue.effects, ...catalogue.points].map((object) => [object.id, object]));
 const element = (id) => document.getElementById(id);
 
-/** `missingQuests` is null until the player tells them. */
-const DEFAULT_CHOICES = { kinds: "everything", missingQuests: null, livesToLose: 3, asksForPlaces: true };
+/** `missingQuests` is null until the player tells them, and `livesToLose` until they want to keep some lives. */
+const DEFAULT_CHOICES = { kinds: "everything", missingQuests: null, livesToLose: null, asksForPlaces: true };
 
 /** What the player told. Each answer is a group of events, so that one click on « Retour » takes it back. */
 let game;
@@ -65,6 +65,11 @@ function stock() {
 /** The page only shows them once the player told them: nobody can start before. */
 function missingQuests() {
   return game.missingQuests ?? [];
+}
+
+/** By default, all the lives that the quests give: no game goes far enough to miss them. */
+function livesToLose() {
+  return game.livesToLose ?? livesAtTheStart(missingQuests());
 }
 
 /* The search runs while the player goes on */
@@ -124,7 +129,7 @@ function startWorker() {
 }
 
 function rules() {
-  return { levels, stock: stock(), wanted: { kinds: KINDS[game.kinds], rarities: RARITIES }, missingQuests: missingQuests(), livesToLose: game.livesToLose, asksForPlaces: game.asksForPlaces };
+  return { levels, stock: stock(), wanted: { kinds: KINDS[game.kinds], rarities: RARITIES }, missingQuests: missingQuests(), livesToLose: game.keepsTheirLives ? 0 : livesToLose(), asksForPlaces: game.asksForPlaces };
 }
 
 /* What the player answers */
@@ -222,7 +227,7 @@ const CARDS = {
     ),
     questsOfThePlayer(),
     choiceOfTheObject(),
-    choiceOfTheLives(),
+    ...(game.missingQuests === null ? [] : [choiceOfTheLives()]),
     choiceOfThePlaces(),
     ...wayToStart(),
   ],
@@ -270,7 +275,7 @@ const CARDS = {
   kill: ({ enemies, isHurried, isAfterTheStars, isExact }, situation) => {
     const isBackFromADeath = situation.lastDeath.seconds > 0;
     const bombs = stepper(isBackFromADeath ? "Toutes tes bombes depuis ta mort" : "Toutes tes bombes dans ce niveau", "bomb");
-    const landings = stepper("Retombées de l'ennemi gelé sur une plateforme", "frozen-cherry", enemies);
+    const landings = stepper("Fois où l'ennemi gelé s'est reposé sur une plateforme", "frozen-cherry");
     const letters = stepper(isAfterTheStars ? "Autres lettres, après celle de 20 secondes" : "Lettres tombées pendant le combat", bubbleOf("C", SMALL));
     const fight = (deaths) => ({ bombs: bombs.count, landings: isExact ? landings.count : null, letters: letters.count, deaths });
     const secondLetter = isAfterTheStars ? afterALetter(LETTER_TO_WAIT_FOR, null, situation) : [];
@@ -282,7 +287,7 @@ const CARDS = {
       title(whenToKill({ isHurried, isAfterTheStars }, orderToKill(enemies))),
       hint(`${isHurried ? "Finis avant 8 secondes si tu peux, puis mets en pause." : "Quand c'est fini, mets en pause et reste dans le niveau."} Compte chaque bombe depuis ${isBackFromADeath ? "ta mort" : "ton entrée"}, celles qui touchent l'ennemi aussi.`),
       bombs.node,
-      ...(isExact ? [landings.node] : []),
+      ...(isExact ? [landings.node, hint("Parti droit dans le vide : 0. S'il se pose, même un instant avant de glisser, compte 1 à chaque fois.")] : []),
       ...(isHurried ? [] : [letters.node]),
       done,
       ...(isAfterTheStars ? [quiet("Tout est mort avant la lettre de 20 secondes", () => answer("mort avant la lettre de 20 s", { type: "clearedEarly" }))] : []),
@@ -290,13 +295,13 @@ const CARDS = {
     ];
   },
 
-  die: ({ bombs, enemies }, { livesLost }) => [
+  die: ({ bombs, enemies }) => [
     bombs > 0 ? titleWithANumber(orderToDie(bombs), bombs) : title(orderToDie(bombs)),
     hint(`${bombs > 0 ? "À quelques bombes près, ça va : la lettre d'après me recale. " : ""}Quand Igor meurt, la boule de feu te laisse une minute de plus dans le niveau. ${enemies === 1 ? "Garde l'ennemi en vie, et pose tes bombes loin de lui." : "Garde les ennemis en vie, et pose tes bombes loin d'eux."}`),
     ...(bombs > BOMBS_OF_A_SERIES ? [seriesOf(bombs, "attends la boule de feu")] : []),
     ...waysToTellTheBombs(bombs, "C'est fait, la boule de feu m'a tué", (count) => answer(`${countOfBombs(count)} à peu près, une vie en moins`, ...afterADeath({ bombs: count })), "J'en ai fait exploser bien plus ou bien moins"),
     quiet(enemies === 1 ? "J'ai tué l'ennemi" : "J'ai tué les ennemis", () => answer("ennemis morts trop tôt", { type: "aboutBombs", count: bombs }, ...afterAFight({ bombs: 0, letters: 0, deaths: enemies }))),
-    quiet("Je ne veux plus perdre de vie", () => { game.livesToLose = livesLost; show(); }),
+    quiet("Je ne veux plus perdre de vie", () => { game.keepsTheirLives = true; show(); }),
   ],
 
   leave: ({ bombs, route }, { level }) => {
@@ -405,10 +410,11 @@ function choiceOfTheObject() {
 }
 
 function choiceOfTheLives() {
-  const lives = stepper("Vies que tu veux bien perdre", drawingOf("igor-falls", { height: SMALL }), game.livesToLose);
+  const most = livesAtTheStart(missingQuests());
+  const lives = stepper("Vies que tu veux bien perdre", drawingOf("igor-falls", { height: SMALL }), livesToLose(), most);
   lives.whenChanged = () => { game.livesToLose = lives.count; save(); };
   const choice = make("div", { className: "lives" });
-  choice.append(lives.node, hint("Mourir te donne une minute de bombes en plus dans le même niveau. Je te le demande seulement quand un objet est à portée. Sans vie à perdre, tu as au moins trois fois moins de chances."));
+  choice.append(lives.node, hint(`D'après tes quêtes, tu commences avec ${livesInWords(most)}. Mourir te donne une minute de bombes en plus dans le même niveau. Je te le demande seulement quand un objet est à portée. Sans vie à perdre, tu as au moins trois fois moins de chances.`));
   return choice;
 }
 
@@ -463,6 +469,8 @@ function questBox({ id, title: name }) {
   input.addEventListener("change", () => {
     const others = game.missingQuests.filter((missing) => missing !== id);
     game.missingQuests = input.checked ? others : [...others, id];
+    game.livesToLose = null;
+    document.querySelector(".lives").replaceWith(choiceOfTheLives());
     save();
   });
   return labelled(input, name);
@@ -470,6 +478,7 @@ function questBox({ id, title: name }) {
 
 function remember(missing, trouble = null) {
   game.missingQuests = missing;
+  game.livesToLose = null;
   troubleWithTheProfile = trouble;
   show();
 }
@@ -558,13 +567,13 @@ function seriesOf(bombs, whatIsNext) {
 }
 
 /** With the drawing of what it counts. */
-function stepper(label, drawing, count = 0) {
+function stepper(label, drawing, count = 0, most = Infinity) {
   const node = make("div", { className: "stepper", role: "group", ariaLabel: label });
   const output = make("output", { textContent: count });
   const keys = make("div", { className: "keys" });
   const counter = { node, count, whenChanged: () => {} };
   const add = (change) => {
-    counter.count = Math.max(0, counter.count + change);
+    counter.count = Math.min(most, Math.max(0, counter.count + change));
     output.textContent = counter.count;
     counter.whenChanged();
   };

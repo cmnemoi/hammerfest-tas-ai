@@ -14,7 +14,8 @@ We checked levels 2 to 5 in Flash Player 32 too. It has the same dice. The entri
 | The points object | 0 |
 | A white bomb explodes | 1 |
 | A blue bomb explodes, after the blue ray of level 6 | 0 |
-| A frozen enemy lands on a platform | 1 |
+| A bomb lifts an enemy that it freezes | 0 |
+| A frozen enemy lands on a platform, even the one it stood on | 1 |
 | A frozen enemy kills another one | 1 |
 | An enemy dies at the bottom of the level | 50, even without shaking |
 | Igor stands still for 8 seconds | 1 |
@@ -28,6 +29,13 @@ We checked levels 2 to 5 in Flash Player 32 too. It has the same dice. The entri
 Once a level is clear, no letter falls any more. Only bombs roll the dice then.
 
 With two bombs at once, 30 of them explode in 25 seconds. The quest "Les constellations" gives the second bomb. Without it, a bomb takes about 1.6 seconds, from its fuse of 1.4 seconds. The tool counts on 1 and 1.7 seconds, because a person is a little slower than a robot.
+
+## What a frozen enemy rolls
+
+A bomb lifts the enemy that it freezes by 8 pixels, for 9 frames. What happens next makes the difference. We counted the rolls frame by frame in level 2:
+
+- The enemy comes back on its platform, slides, then falls out of the level: 1 for the bomb, 1 for the platform and 50 for the death, so 52.
+- The enemy flies over the edge before it comes back: 1 and 50, so 51. A bomb close to it can throw it 7 tiles away in these 9 frames.
 
 ## What a death changes
 

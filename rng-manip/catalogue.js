@@ -2121,7 +2121,9 @@ export default {
   {
    "id": 2,
    "title": "Premiers pas",
-   "gives": [],
+   "gives": [
+    102
+   ],
    "takes": [
     7
    ],
@@ -2133,6 +2135,7 @@ export default {
    "id": 3,
    "title": "L'aventure commence",
    "gives": [
+    103,
     9
    ],
    "takes": [
@@ -2145,12 +2148,25 @@ export default {
   {
    "id": 4,
    "title": "Une destinée épique",
-   "gives": [],
+   "gives": [
+    104
+   ],
    "takes": [
     9
    ],
    "needs": {
     "105": 1
+   }
+  },
+  {
+   "id": 5,
+   "title": "Persévérance",
+   "gives": [
+    105
+   ],
+   "takes": [],
+   "needs": {
+    "36": 5
    }
   },
   {
@@ -2557,6 +2573,17 @@ export default {
    ],
    "needs": {
     "10": 5
+   }
+  },
+  {
+   "id": 43,
+   "title": "Roi de Hammerfest",
+   "gives": [
+    108
+   ],
+   "takes": [],
+   "needs": {
+    "102": 1
    }
   },
   {

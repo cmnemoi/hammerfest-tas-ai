@@ -7,9 +7,10 @@ import { hasASecondBomb } from "./quests.js";
  */
 export const COSTS = {
   bomb: always(1),
+  /** To lift a frozen enemy rolls nothing: only its return on a platform does, even for an instant. */
   landing: always(1),
-  /** Nobody asked how many times the frozen enemy landed. */
-  someLandings: { rolls: 1, chances: Chances.among([[0, 15], [1, 45], [2, 25], [3, 10], [4, 5]]) },
+  /** Nobody asked how many times the frozen enemy landed. A good hit sends it straight into the void. */
+  someLandings: { rolls: 0, chances: Chances.among([[0, 45], [1, 35], [2, 12], [3, 5], [4, 3]]) },
   /** The screen shakes for 13 frames. When the computer is slow, it can be one frame less or more. */
   death: { rolls: 50, chances: Chances.among([[46, 4], [50, 92], [54, 4]]) },
   boredom: always(1),
@@ -28,8 +29,8 @@ export const SLIPS = Chances.among([
   [0, 0.72], [1, 0.08], [-1, 0.05], [2, 0.04], [-2, 0.02], [3, 0.02], [-3, 0.01], [4, 0.01], [5, 0.01], [6, 0.01],
 ]);
 
-/** To kill an enemy: a bomb freezes it, it lands on a platform, then it dies at the bottom of the level. */
-export const ROLLS_TO_KILL = COSTS.bomb.rolls + COSTS.landing.rolls + COSTS.death.rolls;
+/** To kill an enemy: a bomb freezes it, then it dies at the bottom of the level. */
+export const ROLLS_TO_KILL = COSTS.bomb.rolls + COSTS.death.rolls;
 
 /**
  * The fuse of a bomb burns for 1.4 seconds. A robot needs 1.6 seconds per bomb, or 0.85 with two bombs at once, and a

@@ -25,6 +25,8 @@ FAMILIES_OF_A_NEW_ACCOUNT = frozenset({0, 7, 13, 15, 18, 1000, 1028})
 """Of objects. Eternalfest gives them before any quest."""
 SECOND_BOMB = 100
 """Not a family of objects: Igor then throws two bombs at once."""
+EXTRA_LIVES = frozenset({102, 103, 104, 105, 108})
+"""The same for each of these: one more life at the start of a game."""
 
 
 def read_catalogue() -> dict:
@@ -62,12 +64,14 @@ def _read_ray(tiles: str) -> list[list[int]]:
 
 
 def _read_quests() -> list[dict]:
-    """Those that change what the game draws, or how many bombs Igor throws."""
+    """Those that change what the game draws, how many bombs Igor throws, or his lives at the start."""
     titles = {
         quest.get("id"): quest.get("title")
         for quest in ElementTree.parse(GAME / "locales/fr-FR/quests.xml").iter("quest")
     }
-    drawn = {item["family"] for kind in ("special", "score") for item in _read_objects(kind)} | {SECOND_BOMB}
+    drawn = (
+        {item["family"] for kind in ("special", "score") for item in _read_objects(kind)} | {SECOND_BOMB} | EXTRA_LIVES
+    )
     quests = [
         {
             "id": int(quest.get("id", "")),
