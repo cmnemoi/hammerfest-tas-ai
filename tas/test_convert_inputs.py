@@ -45,9 +45,17 @@ class Portal(Corridor):
         return Moment(moment.picture | dict(zip(("dimension", "level"), place, strict=True)), orders=None)
 
 
-def run_of(*levels, first_level=10):
+class Umbrella(Corridor):
+    """It leads from level 10 to level 13."""
+
+    def _moment(self, past):
+        moment = super()._moment(past)
+        return Moment(moment.picture | {"level": {10: 10, 11: 13}[moment.picture["level"]]}, orders=None)
+
+
+def run_of(*levels, first_level=10, options=("noeffect",)):
     routes = [LevelRoute(number, "", tuple(holds), wait=99) for number, holds in enumerate(levels, start=first_level)]
-    return Run((), 0, tuple(routes))
+    return Run(options, 0, tuple(routes))
 
 
 def describe(entrance):
@@ -65,6 +73,18 @@ def test_the_last_level_leads_to_the_next_one_when_igor_leaves_it():
     run = measured(run_of([Hold("R", 3)], [Hold("R", 3)]), Corridor(), describe)
 
     assert [route.wait for route in run.levels] == [3, 3]
+
+
+def test_an_umbrella_leads_further():
+    run = measured(run_of([Hold("R", 3)], options=()), Umbrella(), describe)
+
+    assert run.levels[0].wait == 3
+
+
+def test_an_order_leads_nowhere():
+    run = measured(run_of([Hold("R", 2)], first_level=26, options=()), Corridor(first_level=26), describe)
+
+    assert run.levels[0].wait == 99
 
 
 def test_a_portal_is_slower_than_a_fall():
