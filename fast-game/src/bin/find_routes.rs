@@ -1,6 +1,6 @@
 //! Looks for quick ways out of a level, from the entrances given in the standard input.
 //!
-//! Usage: `find_routes LEVEL_FILE ROUNDS ROUTES_WANTED`
+//! Usage: `find_routes LEVEL_FILE ROUNDS ROUTES_WANTED [SEED]`
 //!
 //! It writes one route per line: the place of the entrance in the input, how many frames it
 //! takes, then the keys: `0 12 L*3 RU*8 -*1`.
@@ -18,8 +18,9 @@ const LONGEST_ROUTE_AGAINST_TUBERCULOZ: usize = 4000;
 
 fn main() -> Result<(), Box<dyn Error>> {
     let arguments: Vec<String> = std::env::args().skip(1).collect();
-    let [level, rounds, routes_wanted] = &arguments[..] else {
-        return Err("usage: find_routes LEVEL_FILE ROUNDS ROUTES_WANTED".into());
+    let (required, seed) = arguments.split_at(arguments.len().min(3));
+    let ([level, rounds, routes_wanted], [] | [_]) = (required, seed) else {
+        return Err("usage: find_routes LEVEL_FILE ROUNDS ROUTES_WANTED [SEED]".into());
     };
     let level = Level::load(Path::new(level))?;
     let mut effort = Effort {
@@ -30,7 +31,7 @@ fn main() -> Result<(), Box<dyn Error>> {
         improvements_tried: IMPROVEMENTS_TRIED,
         routes_wanted: routes_wanted.parse()?,
         heuristics: Heuristics::PROVEN,
-        seed: 0,
+        seed: seed.first().map_or(Ok(0), |seed| seed.parse())?,
     };
     for (place, line) in std::io::stdin().lines().enumerate() {
         let entrance: Entrance = line?.parse()?;

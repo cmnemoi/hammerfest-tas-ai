@@ -210,11 +210,17 @@ def _read_hold(word: str) -> Hold:
     return Hold(keys.replace("-", ""), int(frames))
 
 
-def find_routes_with_the_fast_game(rounds: int, *, program: Path = FIND_ROUTES) -> RouteFinder:
-    def find_routes(level: Level, entrance: str) -> list[Route]:
-        command = [str(program), str(level_file(level)), str(rounds), "24"]
+def find_routes_with_the_fast_game(rounds: int, *, searches: int = 1, program: Path = FIND_ROUTES) -> RouteFinder:
+    """Each search soon keeps to its first idea: another one, with another seed, may have a better idea."""
+
+    def search_once(level: Level, entrance: str, seed: int) -> list[Route]:
+        command = [str(program), str(level_file(level)), str(rounds), "24", str(seed)]
         found = subprocess.run(command, input=entrance, capture_output=True, text=True, check=True)
         return list(read_routes(found.stdout))
+
+    def find_routes(level: Level, entrance: str) -> list[Route]:
+        routes = [route for seed in range(searches) for route in search_once(level, entrance, seed)]
+        return sorted(routes, key=frames_of)
 
     return find_routes
 
@@ -242,7 +248,13 @@ def arrive_after(game: PlaysFromTheBeginning, known: Sequence[LevelRoute], optio
 
 
 def main(
-    first_level: Level, last_level: Level, rounds: int, arrivals_kept: int, route_file: Path, other_entrances: int
+    first_level: Level,
+    last_level: Level,
+    rounds: int,
+    arrivals_kept: int,
+    route_file: Path,
+    other_entrances: int,
+    searches: int,
 ) -> None:
     run = read_run(route_file)
     known = [route for route in run.levels if route.level in levels_before(first_level)]
@@ -257,7 +269,7 @@ def main(
     ) as game:
         chain = Chain(
             game,
-            find_routes_with_the_fast_game(rounds),
+            find_routes_with_the_fast_game(rounds, searches=searches),
             options=run.options,
             arrivals_kept=arrivals_kept,
             finish_otherwise=finish_otherwise_with_the_fast_game(other_entrances),
@@ -278,4 +290,5 @@ if __name__ == "__main__":
         default=0,
         help="how many other ends of a level to try, so that Igor enters the next one elsewhere",
     )
+    parser.add_argument("--searches", type=int, default=1, help="how many times to search from each entrance")
     main(**vars(parser.parse_args()))
