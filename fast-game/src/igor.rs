@@ -7,7 +7,7 @@ use crate::body::{Body, Traveller, advance};
 use crate::bomb::{Bomb, BombKind};
 use crate::clock::Friction;
 use crate::enemy;
-use crate::entrance::Entrance;
+use crate::entrance::{Entrance, LockedKeys};
 use crate::geometry::{Cell, Position, Size, Velocity};
 use crate::glasses;
 use crate::keys::{Direction, Keys};
@@ -212,6 +212,18 @@ impl Igor {
             bomb: self.is_bomb_key_released && (has_a_bomb_to_kick || can_drop_one),
             down: self.is_down_key_released && has_a_bomb_to_kick,
         })
+    }
+
+    pub fn facing(&self) -> Direction {
+        self.facing
+    }
+
+    pub fn is_shielded(&self) -> bool {
+        self.shield_left > 0.0
+    }
+
+    pub fn locked_keys(&self) -> LockedKeys {
+        LockedKeys { bomb: !self.is_bomb_key_released, down: !self.is_down_key_released }
     }
 
     pub fn die(&mut self) {

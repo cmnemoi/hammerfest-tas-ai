@@ -1,7 +1,7 @@
 use crate::dice::Dice;
 
 /// The screen shakes for some cycles after a blast. It rolls dice at each frame.
-#[derive(Clone, Copy, Debug, Default)]
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Shaking {
     pub left: f64,
     pub power: f64,

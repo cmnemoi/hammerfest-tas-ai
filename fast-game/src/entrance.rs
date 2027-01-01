@@ -2,9 +2,11 @@ use std::{fmt, str::FromStr};
 
 use crate::bat;
 use crate::bomb::BombKind;
+use crate::dice::Dice;
 use crate::geometry::{Position, Velocity};
 use crate::igor::MOST_BOMBS_AT_FIRST;
 use crate::keys::Direction;
+use crate::letters;
 use crate::options::{Options, RefusedOptions};
 use crate::portal::WayOut;
 use crate::shaking::Shaking;
@@ -49,10 +51,19 @@ pub struct Entrance {
 }
 
 /// Keys that Igor was still holding when he left the previous level: they do nothing until he releases them.
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct LockedKeys {
     pub bomb: bool,
     pub down: bool,
+}
+
+impl Entrance {
+    /// The level draws its letters first, and two draws may take as many rolls for different letters.
+    pub fn dice_after_the_letters(&self) -> u32 {
+        let mut dice = Dice::with_state(self.dice);
+        letters::draw(self.letters_to_draw, &mut dice);
+        dice.state()
+    }
 }
 
 /// The first line of the recordings:

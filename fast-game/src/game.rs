@@ -13,6 +13,7 @@ use crate::glasses::Glasses;
 use crate::glint::Glint;
 use crate::hurry_up::{self, HurryUps};
 use crate::igor::{Igor, UsefulKeys};
+use crate::inheritance::Inheritance;
 use crate::keys::Keys;
 use crate::level::Level;
 use crate::particle::Particles;
@@ -164,6 +165,21 @@ impl<'level> Game<'level> {
 
     pub fn outcome(&self) -> Outcome {
         self.outcome
+    }
+
+    /// What the next level receives, if Igor leaves this one now.
+    pub fn inheritance(&self) -> Inheritance {
+        let igor = &self.stage.igor;
+        Inheritance {
+            x: igor.body.position.x,
+            facing: igor.facing(),
+            falling_from: igor.body.fall_start,
+            is_shielded: igor.is_shielded(),
+            locked_keys: igor.locked_keys(),
+            dice: self.dice(),
+            letters: self.letters_of_the_next_level(),
+            shaking: self.stage.shaking,
+        }
     }
 
     pub fn level(&self) -> &Level {

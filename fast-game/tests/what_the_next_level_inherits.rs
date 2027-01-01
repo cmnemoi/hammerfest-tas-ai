@@ -4,6 +4,7 @@
 #[path = "support/speedrun.rs"]
 mod speedrun;
 
+use fast_game::{Entrance, Inheritance};
 use speedrun::{PlayedLevel, level, played_levels, played_levels_of};
 
 /// The run goes through another dimension there.
@@ -77,4 +78,35 @@ fn levels_and_their_next_ones() -> impl Iterator<Item = (PlayedLevel, PlayedLeve
 fn read<Number: std::str::FromStr>(played: &PlayedLevel, name: &str) -> Number {
     let number = played.entrance.split_whitespace().skip_while(|&word| word != name).nth(1).unwrap();
     number.parse().ok().unwrap()
+}
+
+#[test]
+fn igor_enters_the_next_level_as_he_left_the_one_before() {
+    let mut compared = 0;
+    for (played, next) in levels_and_their_next_ones() {
+        let entrance: Entrance = next.entrance.parse().unwrap();
+        let inheritance = played.play_again(&level(&played.name)).inheritance();
+        if inheritance.keeps_igor_in_his_column(&entrance) {
+            assert_eq!(inheritance.facing, entrance.facing, "after level {}", played.name);
+            assert_eq!(inheritance.locked_keys, entrance.locked_keys, "after level {}", played.name);
+            assert_eq!(inheritance.is_shielded, entrance.shield_left > 0.0, "after level {}", played.name);
+            compared += 1;
+        }
+    }
+    assert!(compared > 85, "only {compared} levels");
+}
+
+#[test]
+fn another_inheritance_only_changes_what_is_different() {
+    let (played, next) = levels_and_their_next_ones().next().unwrap();
+    let recorded: Entrance = next.entrance.parse().unwrap();
+    let usual = played.play_again(&level(&played.name)).inheritance();
+    let other = Inheritance { dice: usual.dice + 1, x: usual.x - 20.0, ..usual };
+
+    let entrance = other.entrance_instead_of(usual, recorded);
+
+    assert_eq!(entrance.dice, recorded.dice + 1);
+    assert!((entrance.position.x - (recorded.position.x - 20.0)).abs() < 1e-6);
+    assert_eq!(entrance.shaking, recorded.shaking);
+    assert!((entrance.shield_left - recorded.shield_left).abs() < f64::EPSILON);
 }
