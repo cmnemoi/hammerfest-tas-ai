@@ -32,7 +32,7 @@ In level 6, do not go through the blue ray at the bottom left. Igor then throws 
 
 ## When the fireball comes before the end
 
-The tool prefers the routes that end before the fireball. About one game in four has none: the tool then warns you. Dodge the fireball while you throw the last bombs. It comes even when the level is clear, and it rolls the dice at least 155 times if Igor dies.
+The tool prefers the routes that end before the fireball. About one game in three has none: the tool then warns you. You can also go on to the next level, where a better route often appears. Dodge the fireball while you throw the last bombs. It comes even when the level is clear, and it rolls the dice at least 155 times if Igor dies.
 
 ## If the dice are lost
 
