@@ -13,6 +13,7 @@ from levels import (
     place_in_front_of_the_portal,
 )
 from real_game import Picture, Value
+from scene import describe_the_letters
 
 ROLLS_FOR_THE_ITEMS = 4
 ROLLS_FOR_THE_WARP = 1
@@ -114,6 +115,7 @@ def describe_arrival(entrance: Entrance, options: Sequence[str], *, level: str, 
         f" rolls {rolls}"
         f" shake {' '.join(str(_or_zero(before[f'shake_{part}'])) for part in ('left', 'power', 'total'))}"
         f"{describe_the_locked_keys(before)}"
+        f"{' '.join(['', *describe_the_letters(before)])}"
     )
 
 
@@ -124,7 +126,7 @@ def describe_the_locked_keys(picture: Picture) -> str:
 
 
 def letters_to_draw(entrance: Entrance) -> int:
-    """The letters of CRYSTAL that the level may give: more of them after many enemies died of the same bomb."""
+    """The letters of CRISTAL that the level may give: more of them after many enemies died of the same bomb."""
     if not gives_items(entrance.level):
         return 0
     return max(1, int(_or_zero(entrance.just_before_the_level["best_combo"])))

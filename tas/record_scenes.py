@@ -3,6 +3,7 @@
 Usage: record_scenes.py LEVEL GAMES OUTPUT_FOLDER [--bombs classic|black|blue|green|red] [--options nightmare,boost,noeffect]
                         [--superplay grotte_des_heros]
                         [--routes-of FIND_ROUTES] [--rest FRAMES] [--frames FRAMES] [--shield CYCLES]
+                        [--letters CRISTA]
 
 Igor has these bombs from the beginning, as if a ray had given them. He plays at random, or
 along the quickest route that a build of find_routes knows: much more happens then.
@@ -23,7 +24,7 @@ from game_files import HAMMERFEST_DELUXE, prepare
 from levels import Level, is_in_another_dimension, place_in_the_game, read_level
 from real_game import Continuation, Hold, Moment, RealGame
 from run import ROUTE, keys_of, read_run
-from scene import GAME, IGOR, WATCHED, describe
+from scene import GAME, IGOR, LETTERS, WATCHED, describe
 from superplay import Superplay
 from superplays import SUPERPLAYS
 
@@ -117,6 +118,15 @@ def give_a_shield(game: RealGame, start: Moment, entrance: str, cycles: float) -
     return game.call(start, f"{IGOR}::shield", cycles), re.sub(r"shield \S+", f"shield {cycles}", entrance)
 
 
+def give_letters(game: RealGame, start: Moment, entrance: str, letters: str) -> tuple[Moment, str]:
+    """As if Igor had collected them in the levels before."""
+    if not letters:
+        return start, entrance
+    for letter in letters:
+        start = game.call(start, f"{IGOR}::getExtend", LETTERS.index(letter))
+    return start, f"{entrance} collected {letters}"
+
+
 def record(
     level: Level,
     games: int,
@@ -128,6 +138,7 @@ def record(
     frames_at_random: int,
     cycles_of_shield: float,
     superplay: Superplay | None,
+    letters: str,
 ) -> None:
     folder.mkdir(parents=True, exist_ok=True)
     contree = superplay.contree if superplay else HAMMERFEST_DELUXE
@@ -142,6 +153,7 @@ def record(
             else:
                 moment, entrance = enter_another_level(game, level_0, level, dice, describe_arrival)
             moment, entrance = give_a_shield(game, moment, entrance, cycles_of_shield)
+            moment, entrance = give_letters(game, moment, entrance, letters)
             starts.append((give_bombs(game, moment, bombs), f"{entrance} bombs {bombs}"))
             scripts.append(list(random_holds(dice, frames_of_rest, frames_at_random)))
         if find_routes:
@@ -156,6 +168,7 @@ def record(
             )
             shield = ["shielded"] if cycles_of_shield else []
             player = ["skilled"] if find_routes else [f"rest{frames_of_rest}"] if frames_of_rest else []
+            collected = [letters] if letters else []
             name = "_".join(
                 [
                     superplay.route.stem if superplay else "level",
@@ -164,6 +177,7 @@ def record(
                     *options,
                     *shield,
                     *player,
+                    *collected,
                     f"{number:02}",
                 ]
             )
@@ -181,6 +195,7 @@ def main() -> None:
     parser.add_argument("--rest", type=int, default=0, metavar="FRAMES", help="almost do nothing first")
     parser.add_argument("--frames", type=int, default=FRAMES_IN_A_SCENE, help="how long he then plays at random")
     parser.add_argument("--shield", type=float, default=0.0, metavar="CYCLES")
+    parser.add_argument("--letters", default="", help="of the word CRISTAL, in its order")
     parser.add_argument("--routes-of", type=Path, metavar="FIND_ROUTES")
     chosen = parser.parse_args()
     options = [option for option in chosen.options.split(",") if option]
@@ -195,6 +210,7 @@ def main() -> None:
         frames_at_random=chosen.frames,
         cycles_of_shield=chosen.shield,
         superplay=SUPERPLAYS.get(chosen.superplay),
+        letters=chosen.letters,
     )
 
 
