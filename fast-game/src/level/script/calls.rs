@@ -67,7 +67,11 @@ impl Call<'_> {
     }
 
     pub fn cell(&self) -> Result<Cell, LevelError> {
-        Ok(Cell { column: self.number("x")? as i32, row: self.number("y")? as i32 })
+        self.cell_at("x", "y")
+    }
+
+    pub fn cell_at(&self, column: &'static str, row: &'static str) -> Result<Cell, LevelError> {
+        Ok(Cell { column: self.number(column)? as i32, row: self.number(row)? as i32 })
     }
 }
 

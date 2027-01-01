@@ -3,6 +3,7 @@
 use super::script::Script;
 use super::{EnemyKind, EnemySpawn, LevelError, Ray, Tile};
 use crate::bomb::BombKind;
+use crate::contrees::Contree;
 use crate::geometry::{COLUMNS, Cell, Position, ROWS};
 
 /// The levels of the official game name their fruits `bad_cerise`, and the players name them `fruit_cerise`.
@@ -56,9 +57,9 @@ fn read_tile(symbol: char, rays: &[Option<Ray>]) -> Result<Tile, LevelError> {
     }
 }
 
-pub fn read_script(text: &str) -> Result<Script, LevelError> {
+pub fn read_script(text: &str, contree: &Contree) -> Result<Script, LevelError> {
     if let Some(script) = between(text, "<script type=\"new\">", "</script>") {
-        return Script::read_from_the_recent_editor(script);
+        return Script::read_from_the_recent_editor(script, contree);
     }
     let script = between(text, "<![CDATA[", "]]>").unwrap_or_default();
     Script::read(script)

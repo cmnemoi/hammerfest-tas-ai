@@ -14,6 +14,16 @@ The real game is a Flash program. We run it in [Ruffle](https://ruffle.rs), patc
 
 So we wrote the rules again in Rust, in `fast-game/`. This copy plays thousands of games per second, but we can get a rule wrong. The tests compare it with recordings of the real game, frame by frame: the places, the speeds, and the state of the dice. When the copy meets a rule that we have not written, it stops there, and the search drops that game.
 
+### The rules of each contrée
+
+A contrée can have rules that the official game does not have. They are apart from the others, in `fast-game/src/contrees/`: one file per contrée. It says:
+
+- which bugs of the official game the contrée corrects: each one has its own list, in its file `BugFix.json`;
+- which actions of its scripts are only there to be seen;
+- which actions change how Igor plays, and are not written yet.
+
+The fast game refuses a level whose script does something that it does not know. So a new contrée needs a new file and a line in `fast-game/src/contrees.rs`. The rules of the other contrées do not move.
+
 The real game has the last word. A route is kept if the real game leaves the level at the frame that the search announced.
 
 ## Why the dice matter

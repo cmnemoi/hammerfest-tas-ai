@@ -55,6 +55,7 @@ const OVERHEATING: f64 = 32.0;
 const ROLLS_WHEN_OVERHEATING: usize = 2;
 const EXPLOSION_RADIUS: f64 = 100.0;
 const EXPLOSION_POWER: f64 = 30.0;
+const LONGEST_WALK_IN_A_CELL: f64 = 2.0 * CELL_SIZE;
 const HIGHEST_LEAP_OF_A_KNOCKED_LYCHEE: f64 = 11.4;
 const MOST_DRIFT_OF_THE_PEEL: i32 = 20;
 const REACH_OF_A_KIWI: f64 = 22.0;
@@ -113,11 +114,19 @@ pub struct Enemy {
     cycles_before_next_crack: f64,
     /// After a blue bomb, the enemy falls through platforms down to this height.
     lands_only_below: Option<f64>,
+    last_look_around: Option<LookAround>,
     /// The bomb to blame for its state.
     culprit: Option<Birth>,
     /// Tuberculoz counts the dead among its oranges, which rolls a die.
     belongs_to_tuberculoz: bool,
     pub is_gone: bool,
+}
+
+/// An enemy looks around when it enters a cell.
+#[derive(Clone, Copy, Debug)]
+struct LookAround {
+    cell: Cell,
+    distance_walked_since: f64,
 }
 
 pub fn update(index: usize, stage: &mut Stage) {
@@ -205,6 +214,7 @@ impl Enemy {
             cycles_before_shooting: habits.shooting.map_or(0.0, |shooting| shooting.truce),
             cycles_before_next_crack: 0.0,
             lands_only_below: None,
+            last_look_around: None,
             culprit: None,
             belongs_to_tuberculoz: false,
             is_gone: false,
@@ -319,6 +329,7 @@ impl Enemy {
         if self.child.is_some() {
             return;
         }
+        stage.breaks_an_unknown_rule |= stage.level.fixes().lychees_that_lose_their_turn;
         let number = stage.enemies.len();
         self.child = Some(number);
         self.is_gone = true;
@@ -374,6 +385,9 @@ impl Enemy {
         if self.crawl.is_some() {
             return self.update_the_crawler(cycles, stage);
         }
+        if stage.level.fixes().fruits_stuck_in_a_column {
+            self.look_around_again_when_stuck(stage);
+        }
         if self.habits.crawls {
             stage.choose_igor();
         }
@@ -413,6 +427,20 @@ impl Enemy {
         self.face_the_way();
         self.look_like_falling();
         self.get_ready_to_throw(cycles, stage);
+    }
+
+    /// It walks to and fro in a hole of one cell.
+    fn look_around_again_when_stuck(&mut self, stage: &mut Stage) {
+        let (cell, is_ready) = (self.body.position.cell(), self.is_ready());
+        let Some(look_around) = self.last_look_around.as_mut().filter(|last| is_ready && last.cell == cell)
+        else {
+            return;
+        };
+        if look_around.distance_walked_since > LONGEST_WALK_IN_A_CELL {
+            self.enter_a_cell(stage);
+        } else {
+            look_around.distance_walked_since += self.body.velocity.x.abs();
+        }
     }
 
     fn land_again_once_low_enough(&mut self) {
@@ -913,7 +941,9 @@ impl Traveller for Enemy {
     }
 
     fn enter_a_cell(&mut self, stage: &mut Stage) {
-        let spot = stage.level.spot(self.body.position.cell());
+        let cell = self.body.position.cell();
+        self.last_look_around = Some(LookAround { cell, distance_walked_since: 0.0 });
+        let spot = stage.level.spot(cell);
         if self.body.is_stable && spot.is_next_to_an_edge && !self.habits.flies && !self.habits.crawls {
             self.reach_an_edge(stage);
             self.body.ends_its_travel = true;

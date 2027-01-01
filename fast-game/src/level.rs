@@ -4,6 +4,7 @@ mod teleporter;
 mod terrain;
 
 use crate::bomb::BombKind;
+use crate::contrees::{Contree, Fixes, OFFICIAL_GAME};
 use crate::dice::Dice;
 use crate::geometry::{COLUMNS, Cell, Position, ROWS};
 use crate::portal::FloatingPortal;
@@ -79,6 +80,7 @@ pub struct EnemySpawn {
 
 #[derive(Clone, Debug)]
 pub struct Level {
+    contree: &'static Contree,
     tiles: Tiles,
     terrain: Terrain,
     enemies: Vec<EnemySpawn>,
@@ -98,14 +100,20 @@ impl Level {
     pub fn load(path: &Path) -> Result<Level, LevelError> {
         let text = std::fs::read_to_string(path)
             .map_err(|error| LevelError::Unreadable(format!("{}: {error}", path.display())))?;
-        Level::parse(&text)
+        Level::parse_in(Contree::of(path), &text)
     }
 
+    /// A level of the official game.
     pub fn parse(text: &str) -> Result<Level, LevelError> {
+        Level::parse_in(&OFFICIAL_GAME, text)
+    }
+
+    fn parse_in(contree: &'static Contree, text: &str) -> Result<Level, LevelError> {
         let mut tiles = file::read_tiles(text)?;
         turn_covered_platforms_into_walls(&mut tiles);
         let tiles = Tiles(tiles);
         let mut level = Level {
+            contree,
             terrain: Terrain::of(&tiles),
             teleporters: teleporter::find_all(&tiles),
             portals: tiles.count_portals(),
@@ -113,7 +121,7 @@ impl Level {
             enemies: file::read_enemies(text)?,
             spears: Vec::new(),
             places_for_the_treasure: file::read_places_for_the_treasure(text)?,
-            script: file::read_script(text)?,
+            script: file::read_script(text, contree)?,
             after_each_passage: Vec::new(),
             once_cleared: None,
         };
@@ -297,6 +305,11 @@ impl Level {
 
     pub fn objects_of_the_script(&self) -> &[ScriptedObject] {
         &self.script.objects
+    }
+
+    /// The bugs of the official game that its contrée corrects.
+    pub fn fixes(&self) -> Fixes {
+        self.contree.fixes
     }
 
     pub fn objects_at_the_start(&self) -> &[ScriptedObject] {

@@ -522,6 +522,12 @@ fn a_crawler_on_the_first_row_goes_straight_on_when_its_platform_ends() {
     replay_of("a_crawler_that_goes_straight_on_at_the_top").is_exactly_like_the_real_game();
 }
 
+/// Only some contrées correct this bug of the official game.
+#[test]
+fn a_fruit_stuck_in_a_column_looks_around_again_in_the_grotte() {
+    replay_of("a_fruit_stuck_in_a_column").is_exactly_like_the_real_game();
+}
+
 #[test]
 fn igor_breaks_nothing_when_a_blast_throws_him_into_a_corner() {
     replay_of("igor_thrown_into_a_corner").is_exactly_like_the_real_game();

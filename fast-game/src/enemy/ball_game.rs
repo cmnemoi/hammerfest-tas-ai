@@ -5,6 +5,7 @@ use crate::shot::{self, LONGEST_FLIGHT_OF_A_BALL};
 use crate::stage::Stage;
 
 const CYCLES_WITH_THE_BALL: f64 = 48.0;
+const SHORTEST_THROW: f64 = 5.0;
 const CYCLES_OF_THOUGHT_AFTER_THE_FLIGHT: f64 = 5.0;
 
 #[derive(Clone, Copy, Debug)]
@@ -105,8 +106,16 @@ impl Enemy {
         player.has_the_ball = false;
         if let Target::Player(number) = target {
             stage.enemies[number].wait_for_the_ball();
+            stage.breaks_an_unknown_rule |= stage.level.fixes().strawberries_that_miss
+                && self.is_close_enough_to_miss(&stage.enemies[number]);
         }
         shot::throw_the_ball(self.body.position, target, stage);
+    }
+
+    /// The ball goes past somebody that close.
+    fn is_close_enough_to_miss(&self, other: &Enemy) -> bool {
+        let (own, other) = (self.body.position, other.body.position);
+        (own.y - other.y).abs() < f64::EPSILON && (own.x - other.x).abs() < SHORTEST_THROW
     }
 
     fn wait_for_the_ball(&mut self) {
