@@ -1,5 +1,5 @@
 //! The luck of a level comes from the one before it: its dice, and its best combo. Enemies that die because
-//! of the same bomb make a combo, and the next level then draws more letters of CRYSTAL.
+//! of the same bomb make a combo, and the next level then draws more letters of CRISTAL.
 
 #[path = "support/speedrun.rs"]
 mod speedrun;

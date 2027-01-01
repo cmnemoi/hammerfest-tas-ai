@@ -9,6 +9,7 @@ use crate::body::{Body, Traveller, advance};
 use crate::dice::Dice;
 use crate::geometry::{Position, Size};
 use crate::igor::Igor;
+use crate::letters::Letter;
 use crate::stage::{Birth, Stage};
 
 use pictures::PICTURES;
@@ -22,6 +23,8 @@ const ABOVE_THE_SCREEN: f64 = -31.0;
 
 pub const LAMP: u32 = 4;
 pub const GREAT_LAMP: u32 = 5;
+/// All the letters have this number and this size.
+const LETTER: u32 = 0;
 const RED_UMBRELLA: u32 = 11;
 const SILVER_TRINKET: u32 = 28;
 pub const IGOR_DOLL: u32 = 36;
@@ -57,6 +60,8 @@ pub enum Effect {
     SkipsLevels(u32),
     /// Igor can then have this many bombs at the same time.
     GivesBombs(usize),
+    /// It does not shine.
+    GivesALetter(Letter),
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -91,6 +96,10 @@ impl ObjectKind {
 
     pub fn with_an_unknown_effect(number: u32) -> ObjectKind {
         ObjectKind { picture: Picture::numbered(number), effect: Effect::Unknown }
+    }
+
+    pub fn letter(letter: Letter) -> ObjectKind {
+        ObjectKind { picture: Picture::numbered(LETTER), effect: Effect::GivesALetter(letter) }
     }
 
     pub fn without_effect(number: u32) -> ObjectKind {
@@ -133,12 +142,21 @@ impl SpecialObject {
         self.kind.effect == Effect::KnocksEveryEnemy
     }
 
+    pub fn letter(&self) -> Option<Letter> {
+        match self.kind.effect {
+            Effect::GivesALetter(letter) => Some(letter),
+            _ => None,
+        }
+    }
+
     pub fn position(&self) -> Position {
         self.body.position
     }
 
     fn update(&mut self, stage: &mut Stage) {
-        sparkle(&mut stage.dice);
+        if self.letter().is_none() {
+            sparkle(&mut stage.dice);
+        }
         self.age_in_frames += 1;
         advance(self, stage);
         if self.body.is_below_the_screen() {
@@ -162,6 +180,7 @@ impl SpecialObject {
             Effect::KnocksEveryEnemy => knock_every_enemy(stage),
             Effect::SkipsLevels(levels) => stage.levels_skipped = Some(levels),
             Effect::GivesBombs(bombs) => stage.most_bombs_of_igor = stage.most_bombs_of_igor.max(bombs),
+            Effect::GivesALetter(letter) => stage.collect(letter),
         }
     }
 }

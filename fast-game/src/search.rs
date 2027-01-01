@@ -116,6 +116,9 @@ impl Route {
 /// The quickest routes found, from the quickest one. The same effort always finds the same ones.
 pub fn find_routes(level: &Level, entrance: Entrance, effort: Effort) -> Vec<Route> {
     let start = Game::start(level, entrance);
+    if start.igor_lacks_a_letter() && start.cycles_before_a_new_letter().is_none() {
+        return Vec::new();
+    }
     let paths = all_paths(level, entrance);
     let mut search = Search::starting(&paths, effort);
     for _ in 0..effort.rounds {

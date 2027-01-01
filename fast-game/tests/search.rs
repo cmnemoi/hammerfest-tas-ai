@@ -6,6 +6,9 @@ use fast_game::{Effort, Entrance, Game, Heuristics, Level, Outcome, Route, find_
 
 const LEVEL_10: &str = "../hammerfest-tas/games/hammerfest-deluxe/src/levels/adventure/level010.lvl";
 const RECORDING_OF_LEVEL_10: &str = include_str!("recordings/killing_three_enemies_with_ice.txt");
+const LEVEL_96: &str = "../hammerfest-tas/games/hammerfest-deluxe/src/levels/adventure/level096.lvl";
+const FRAMES_BEFORE_THE_FIRST_LETTER: usize = 400;
+const RECORDING_OF_THE_LAST_LETTER: &str = include_str!("recordings/the_last_letter_picked_up.txt");
 const LITTLE_EFFORT: Effort = Effort {
     tasks_in_a_round: 16,
     rounds: 4,
@@ -82,4 +85,29 @@ fn a_level_that_needs_more_time_than_allowed_has_no_route() {
     let too_short = Effort { longest_route: 30, ..LITTLE_EFFORT };
 
     assert_eq!(find_routes(&level, entrance(), too_short), []);
+}
+
+#[test]
+fn with_the_last_letter_nobody_has_to_kill_the_enemies() {
+    let level = Level::load(Path::new(LEVEL_96)).unwrap();
+    let effort = Effort { longest_route: 600, rounds: 1, ..LITTLE_EFFORT };
+
+    let routes = find_routes(&level, entrance_with_all_the_letters_but_one(), effort);
+
+    assert_ne!(routes, []);
+    assert!((FRAMES_BEFORE_THE_FIRST_LETTER..550).contains(&routes[0].frames()), "{}", routes[0].frames());
+}
+
+#[test]
+fn nobody_can_fetch_a_letter_that_the_level_does_not_have() {
+    let level = Level::load(Path::new(LEVEL_96)).unwrap();
+    let with_the_only_letter_of_the_level =
+        Entrance { letters_collected: "L".parse().unwrap(), ..entrance_with_all_the_letters_but_one() };
+
+    assert_eq!(find_routes(&level, with_the_only_letter_of_the_level, LITTLE_EFFORT), []);
+}
+
+fn entrance_with_all_the_letters_but_one() -> Entrance {
+    let entrance = RECORDING_OF_THE_LAST_LETTER.lines().next().unwrap().parse().unwrap();
+    Entrance { fetches_a_letter: true, ..entrance }
 }

@@ -14,6 +14,7 @@ use crate::glasses::{self, Glasses};
 use crate::glint::Glint;
 use crate::hurry_up::{self, HurryUps};
 use crate::igor::Igor;
+use crate::letters::{Letter, Letters};
 use crate::level::Level;
 use crate::ninjutsu::{self, Ninjutsu};
 use crate::options::Options;
@@ -86,6 +87,10 @@ pub struct Stage<'level> {
     pub ball_of_fire: Option<BallOfFire>,
     /// Some levels have none.
     pub gifts: Option<Gifts>,
+    /// Those that Igor has.
+    pub letters: Letters,
+    /// Until Igor has the letter that he came for.
+    pub lacks_a_letter: bool,
     pub glint: Option<Glint>,
     pub torches: Vec<Torch>,
     pub gateway: Gateway,
@@ -273,6 +278,27 @@ impl<'level> Stage<'level> {
     pub fn take_note_of_the_dead(&mut self) {
         trophies::count_the_dead(self);
         ninjutsu::react_to_the_dead(self);
+    }
+
+    pub fn collect(&mut self, letter: Letter) {
+        self.lacks_a_letter &= self.letters.has(letter);
+        self.letters.add(letter);
+        if self.letters.are_complete() {
+            self.letters = Letters::default();
+            self.make_the_enemies_disappear();
+        }
+    }
+
+    /// Tuberculoz and the bat stay. Nobody has recorded what the saws and the spears do.
+    /// The enemies do not die: the level gives no big crystal for them.
+    fn make_the_enemies_disappear(&mut self) {
+        if !self.is_clear() {
+            self.crystal = Crystal::Lost;
+        }
+        self.breaks_an_unknown_rule |= !self.saws.is_empty() || !self.level.spears().is_empty();
+        self.enemies.iter_mut().for_each(|enemy| enemy.is_gone = true);
+        self.bombs.retain(Bomb::is_from_igor);
+        self.shots.clear();
     }
 
     pub fn is_clear(&self) -> bool {

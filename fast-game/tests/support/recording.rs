@@ -1,7 +1,7 @@
 //! Recordings of the real game: how the level begins, then one line per frame with the keys, the
 //! state of the dice, and who is where.
 
-use fast_game::{Entrance, Keys, Outcome, Position};
+use fast_game::{Entrance, Keys, Letters, Outcome, Position};
 use std::str::{FromStr, SplitWhitespace};
 
 pub struct Recording {
@@ -21,6 +21,7 @@ pub struct Frame {
     /// At most one.
     pub boss: Vec<Sighting>,
     pub bombs: Vec<Sighting>,
+    pub letters: Letters,
 }
 
 /// Someone, with a place unless it has left the screen, and a state like `frozen`.
@@ -58,6 +59,7 @@ impl Recording {
                 "enemy" => frame.enemies.push(read_sighting(&mut words)),
                 "boss" => frame.boss.push(read_sighting(&mut words)),
                 "bomb" => frame.bombs.push(read_sighting(&mut words)),
+                "collected" => frame.letters = read(&mut words),
                 unknown => panic!("unknown word in the recording: {unknown}"),
             }
         }

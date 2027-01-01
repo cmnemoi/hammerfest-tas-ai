@@ -16,17 +16,19 @@ use crate::hurry_up::HurryUps;
 use crate::igor::{Igor, UsefulKeys};
 use crate::inheritance::Inheritance;
 use crate::keys::Keys;
+use crate::letters::{Bag, Letter, Letters};
 use crate::level::Level;
 use crate::ninjutsu::Ninjutsu;
 use crate::particle::Particles;
 use crate::portal::{self, Gateway, WayOut};
 use crate::scripted_objects::{self, ScriptedObjects};
+use crate::special_object::SpecialObject;
 use crate::stage::{Arrival, Birth, Stage};
 use crate::torch::Torch;
 use crate::treasure::{self, Treasure};
 use crate::tuberculoz::Tuberculoz;
 use crate::tuberculoz::trophies::Trophies;
-use crate::{bomb, letters, tuberculoz};
+use crate::{bomb, tuberculoz};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Outcome {
@@ -34,6 +36,8 @@ pub enum Outcome {
     /// Igor fell out of the level after its last enemy, or took its door or an umbrella.
     Left,
     Died,
+    /// Igor left without the letter that he came for.
+    LeftEmptyHanded,
     /// The real game goes on, but this one does not know the rules of what has just happened.
     Unknown,
 }
@@ -49,7 +53,7 @@ impl<'level> Game<'level> {
         let clock =
             Clock::entering_a_level(entrance.cycles_per_frame, entrance.cycles_per_frame_before_transition);
         let mut dice = Dice::with_state(entrance.dice);
-        letters::draw(entrance.letters_to_draw, &mut dice);
+        let letters = Bag::draw(entrance.letters_to_draw, &mut dice);
         let gives_items = entrance.rolls_for_the_items > 0;
         let treasure = gives_items.then(|| Treasure::draw(level, &mut dice)).flatten();
         dice.skip(entrance.rolls_for_the_items - treasure.map_or(0, |_| treasure::ROLLS));
@@ -90,7 +94,9 @@ impl<'level> Game<'level> {
             shots: Vec::new(),
             pieces: Vec::new(),
             ball_of_fire: None,
-            gifts: (entrance.rolls_for_the_items > 0).then(|| Gifts::hiding(treasure)),
+            gifts: (entrance.rolls_for_the_items > 0).then(|| Gifts::hiding(treasure, letters)),
+            letters: entrance.letters_collected,
+            lacks_a_letter: entrance.fetches_a_letter,
             glint: level.has_a_glint().then_some(Glint::ToHang),
             gateway: Gateway::default(),
             most_bombs_of_igor: entrance.most_bombs,
@@ -168,7 +174,10 @@ impl<'level> Game<'level> {
     }
 
     pub fn outcome(&self) -> Outcome {
-        self.outcome
+        match self.outcome {
+            Outcome::Left if self.stage.lacks_a_letter => Outcome::LeftEmptyHanded,
+            outcome => outcome,
+        }
     }
 
     /// What the next level receives, if Igor leaves this one now.
@@ -281,9 +290,33 @@ impl<'level> Game<'level> {
         self.stage.bombs_for_nothing
     }
 
-    /// How many different letters of CRYSTAL the next level draws, if it has a place for its objects.
+    /// How many different letters of CRISTAL the next level draws, if it has a place for its objects.
     pub fn letters_of_the_next_level(&self) -> usize {
         self.stage.combos.best().max(1)
+    }
+
+    /// The letters that Igor has. He has none again once he has had them all.
+    pub fn letters_collected(&self) -> Letters {
+        self.stage.letters
+    }
+
+    /// Until he has the one that he came for.
+    pub fn igor_lacks_a_letter(&self) -> bool {
+        self.stage.lacks_a_letter
+    }
+
+    /// Those that the level has given, and that Igor does not have.
+    pub fn places_of_the_new_letters(&self) -> impl Iterator<Item = Position> {
+        let is_new =
+            |object: &&SpecialObject| object.letter().is_some_and(|letter| !self.stage.letters.has(letter));
+        self.stage.special_objects.iter().filter(is_new).map(SpecialObject::position)
+    }
+
+    /// Nothing if the level can no longer give a letter that Igor does not have.
+    pub fn cycles_before_a_new_letter(&self) -> Option<f64> {
+        let is_new = |letter: &Letter| !self.stage.letters.has(*letter);
+        let gifts = self.stage.gifts.filter(|gifts| gifts.letters().letters().iter().any(is_new))?;
+        self.stage.can_have_objects().then(|| gifts.cycles_before_the_next_letter())
     }
 
     pub fn bombs(&self) -> &[bomb::Bomb] {
