@@ -808,6 +808,7 @@ impl Enemy {
             let _only_boss = dice.roll(1);
         }
         self.put_itself_together();
+        self.body.slides &= !self.is_frozen();
         self.condition = Condition::Dying;
         self.is_about_to_stomp = false;
         self.body.velocity = Velocity { x: drift, y: -LEAP_OF_THE_DEAD };

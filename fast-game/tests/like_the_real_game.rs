@@ -376,6 +376,11 @@ fn a_killed_strawberry_keeps_its_ball_until_it_leaves_the_screen() {
 }
 
 #[test]
+fn a_block_of_ice_does_not_slide_any_more_once_dead() {
+    replay_of("a_block_of_ice_dying_as_it_lands").is_exactly_like_the_real_game();
+}
+
+#[test]
 fn a_kiwi_gets_wider_and_narrower_while_it_spins_in_the_air() {
     replay_of("ice_sliding_into_a_spinning_kiwi").is_exactly_like_the_real_game();
 }
