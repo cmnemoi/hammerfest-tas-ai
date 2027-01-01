@@ -278,6 +278,12 @@ def test_a_glow_that_the_film_lacks_for_a_moment_is_not_a_run_that_went_wrong():
     check_that_the_run_went_well([(25, BLACK, BLACK), (50, BLACK, WHITE), (75, BLACK, BLACK)])
 
 
+def test_a_dark_level_where_the_film_always_lacks_the_soft_glow_around_igor_is_kept():
+    soft_glow = picture((70, 70, 70))
+
+    check_that_the_run_went_well([(25, BLACK, soft_glow), (50, BLACK, soft_glow), (75, BLACK, soft_glow)])
+
+
 @pytest.mark.parametrize(
     "pictures",
     [

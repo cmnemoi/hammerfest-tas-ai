@@ -61,10 +61,12 @@ MILLISECONDS_FOR_AN_ANSWER = 50
 ONE_PICTURE_PER_FRAME = 0
 """How libTAS writes that a frame is one picture of the film, however long it lasts."""
 COMPARED_PICTURES = 12
-SHADES_LOST_BY_THE_COMPRESSION = 40
+SHADES_LOST_BY_THE_FILM = 80
+"""The compression loses some of them. In a dark level, Ruffle also lacks the soft glow around Igor: with 40 shades, the
+good speedrun was refused."""
 MOST_DIFFERENT_POINTS = 0.01
-"""In 550 pictures of good runs, Ruffle never has more than 0.9 % of lighter points than Flash Player. With one key
-forgotten in the order 15.11.1, it has 8 to 13 % of them, or stays darker."""
+"""In 550 pictures of good runs, Ruffle never has more than 0.4 % of them, except under a beam of light. With one key
+forgotten in the order 15.11.1, it has 3 to 9 % of lighter points, or stays darker."""
 
 type ComparedPicture = tuple[int, Image.Image, Image.Image]
 """A frame of the run, in the film and in the real game."""
@@ -371,7 +373,7 @@ def difference_between(filmed: Image.Image, played: Image.Image) -> Difference:
 
 
 def _difference_of_light(film: np.ndarray, game: np.ndarray) -> Difference:
-    lighter, darker = film - game > SHADES_LOST_BY_THE_COMPRESSION, game - film > SHADES_LOST_BY_THE_COMPRESSION
+    lighter, darker = film - game > SHADES_LOST_BY_THE_FILM, game - film > SHADES_LOST_BY_THE_FILM
     return Difference(float(lighter.mean()), float(darker.mean()))
 
 
