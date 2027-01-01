@@ -118,10 +118,9 @@ impl BombKind {
     /// How long the picture of the blast stays: measured in the real game.
     fn cycles_of_the_blast(self) -> f64 {
         match self {
-            BombKind::Classic => 16.5,
+            BombKind::Classic | BombKind::Green => 16.5,
             BombKind::Black | BombKind::Red => 18.8,
             BombKind::Blue => 30.8,
-            BombKind::Green => 17.2,
         }
     }
 
@@ -225,20 +224,30 @@ impl Bomb {
         }
     }
 
-    pub fn be_pushed_by_a_saw(&mut self, velocity: Velocity, stage: &mut Stage) {
+    pub fn be_pushed_by_a_saw(&mut self, velocity: Velocity) {
         if self.is_exploding() {
-            stage.breaks_an_unknown_rule = true;
+            self.cycles_before_it_explodes_again = Some(FUSE_AFTER_A_SAW);
             return;
         }
         self.body.velocity = velocity;
         self.fuse_left = FUSE_AFTER_A_SAW;
     }
 
-    /// The bomb has yet to move during this frame, which does not count in the length of its blast.
-    pub fn be_blown_up_by_the_boss(&mut self, stage: &mut Stage) {
-        let _only_boss = stage.dice.roll(1);
+    pub fn feel_a_touch(&mut self, stage: &mut Stage) {
+        if self.explodes_at_the_slightest_touch() {
+            self.explode_before_its_next_picture(stage);
+        }
+    }
+
+    /// The pictures of the blast only start when the bomb acts, unless its fuse has just burnt out.
+    fn explode_before_its_next_picture(&mut self, stage: &mut Stage) {
         self.explode(stage);
         self.blast_left += stage.clock.cycles_per_frame();
+    }
+
+    pub fn be_blown_up_by_the_boss(&mut self, stage: &mut Stage) {
+        let _only_boss = stage.dice.roll(1);
+        self.explode_before_its_next_picture(stage);
     }
 
     fn appearing_at(position: Position, explosive: Explosive, birth: Birth) -> Bomb {
@@ -371,8 +380,7 @@ impl Bomb {
 
     fn be_set_off_by_fire(&mut self, stage: &mut Stage) {
         self.cycles_before_it_explodes_again = Some(self.fuse_left);
-        self.explode(stage);
-        self.blast_left += stage.clock.cycles_per_frame();
+        self.explode_before_its_next_picture(stage);
     }
 
     fn explode_again_once_the_fuse_has_burnt_out(&mut self, stage: &mut Stage) {
@@ -625,8 +633,8 @@ impl Traveller for Bomb {
             self.body.ignores_next_gravity = true;
         }
         self.body.settle_on_the_ground(stage);
-        if self.bounces && self.explodes_at_the_slightest_touch() {
-            self.explode(stage);
+        if self.bounces {
+            self.feel_a_touch(stage);
         }
     }
 
@@ -638,8 +646,8 @@ impl Traveller for Bomb {
     fn enter_a_cell(&mut self, stage: &mut Stage) {
         let cell = self.body.position.cell();
         let touches = |enemy: &Enemy| enemy.occupies(cell) && self.touches(enemy);
-        if self.explodes_at_the_slightest_touch() && stage.enemies.iter().any(touches) {
-            self.explode(stage);
+        if stage.enemies.iter().any(touches) || saw::touches(self, stage) {
+            self.feel_a_touch(stage);
         }
         saw::meet_bomb(self, stage);
         if fireball::puts_out(self, stage) {
@@ -676,8 +684,8 @@ pub fn meet_enemy(number: usize, stage: &mut Stage) {
         let mut bomb = stage.bombs[index];
         let enemy = &stage.enemies[number];
         let is_met = bomb.occupies(enemy.body.position.cell()) && bomb.touches(enemy);
-        if bomb.explodes_at_the_slightest_touch() && is_met {
-            bomb.explode(stage);
+        if is_met {
+            bomb.feel_a_touch(stage);
             stage.bombs[index] = bomb;
         }
     }

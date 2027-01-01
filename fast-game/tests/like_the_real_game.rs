@@ -495,7 +495,7 @@ fn igor_climbs_an_empty_shaft_with_bombs_only() {
     replay_of("the_room_of_the_teleporters").is_exactly_like_the_real_game();
 }
 
-/// In the contrée « La Grotte des Héros », as the seven next ones.
+/// In the contrée « La Grotte des Héros », as the eight next ones.
 #[test]
 fn igor_comes_one_frame_after_the_enemies_when_the_game_starts() {
     replay_of("the_first_frames_of_a_game").is_exactly_like_the_real_game();
@@ -535,6 +535,11 @@ fn a_leaning_bomb_is_taller_for_the_ball_of_fire() {
 #[test]
 fn a_crawler_hit_by_a_blue_bomb_only_falls_through_one_platform() {
     replay_of("a_crawler_hit_by_a_blue_bomb").is_exactly_like_the_real_game();
+}
+
+#[test]
+fn a_green_bomb_explodes_as_soon_as_a_saw_touches_it() {
+    replay_of("a_saw_touches_a_green_bomb").is_exactly_like_the_real_game();
 }
 
 #[test]

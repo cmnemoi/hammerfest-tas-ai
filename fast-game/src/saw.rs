@@ -29,6 +29,7 @@ const ROLLS_FOR_THE_SHAKING_PICTURE: usize = 4;
 /// Goes round the platforms and kills Igor. The level can end without it.
 #[derive(Clone, Copy, Debug)]
 pub struct Saw {
+    number: usize,
     /// It acts just after them.
     enemies_before_it: usize,
     pub position: Position,
@@ -97,7 +98,13 @@ impl Way {
 
 impl Saw {
     /// Nothing when there is no platform to go round.
-    pub fn appear(cell: Cell, enemies_before_it: usize, level: &Level, dice: &mut Dice) -> Option<Saw> {
+    pub fn appear(
+        cell: Cell,
+        number: usize,
+        enemies_before_it: usize,
+        level: &Level,
+        dice: &mut Dice,
+    ) -> Option<Saw> {
         let is_possible = |(way, support): &(Way, Way)| {
             !level.is_solid(way.from(cell)) && level.is_solid(support.from(cell))
         };
@@ -106,6 +113,7 @@ impl Saw {
         let position = cell.standing_position();
         let course = Course { way, support };
         Some(Saw {
+            number,
             enemies_before_it,
             position,
             course,
@@ -210,11 +218,16 @@ impl Saw {
         }
     }
 
-    fn meet_bombs(&self, cell: Cell, are_met_now: impl Fn(&Bomb) -> bool, stage: &mut Stage) {
+    fn meet_bombs(&mut self, cell: Cell, are_met_now: impl Fn(&Bomb) -> bool, stage: &mut Stage) {
         for index in 0..stage.bombs.len() {
             let mut bomb = stage.bombs[index];
             if bomb.occupies(cell) && are_met_now(&bomb) {
                 self.meet_bomb(&mut bomb, stage);
+                stage.saws[self.number] = *self;
+                if bomb.contact_with(self.position, self.size()) == Contact::Certain {
+                    bomb.feel_a_touch(stage);
+                }
+                *self = stage.saws[self.number];
                 stage.bombs[index] = bomb;
             }
         }
@@ -242,7 +255,7 @@ impl Saw {
         match bomb.contact_with(self.position, self.size()) {
             Contact::Certain => {
                 let push = self.push();
-                bomb.be_pushed_by_a_saw(push, stage);
+                bomb.be_pushed_by_a_saw(push);
                 let side = if push.x < 0.0 { Direction::Left } else { Direction::Right };
                 scatter_towards(
                     Some(side),
@@ -350,6 +363,14 @@ fn change_those(are_chosen: impl Fn(&Saw) -> bool, stage: &mut Stage, change: im
             stage.saws[index] = saw;
         }
     }
+}
+
+pub fn touches(bomb: &Bomb, stage: &Stage) -> bool {
+    let cell = bomb.position().cell();
+    stage
+        .saws
+        .iter()
+        .any(|saw| saw.occupies(cell) && bomb.contact_with(saw.position, saw.size()) == Contact::Certain)
 }
 
 pub fn meet_bomb(bomb: &mut Bomb, stage: &mut Stage) {

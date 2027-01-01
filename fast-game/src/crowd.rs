@@ -27,7 +27,10 @@ pub fn appear(level: &Level, anger: u32, dice: &mut Dice) -> Crowd {
             EnemyKind::Spear => {
                 crowd.spears_that_have_not_looked_for_igor.push(LoneLook { enemies_before_it });
             }
-            EnemyKind::Saw => crowd.saws.extend(Saw::appear(spawn.cell, enemies_before_it, level, dice)),
+            EnemyKind::Saw => {
+                let number = crowd.saws.len();
+                crowd.saws.extend(Saw::appear(spawn.cell, number, enemies_before_it, level, dice));
+            }
             EnemyKind::Crawler => {
                 crowd.enemies.extend(crawler::appear(enemies_before_it, spawn, anger, level, dice));
             }
