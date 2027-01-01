@@ -297,6 +297,12 @@ fn a_treasure_without_ground_falls_through_the_level_again_and_again() {
     replay_of("a_treasure_falling_on_igor").is_exactly_like_the_real_game();
 }
 
+/// Only the spears are left, so the level is already clear.
+#[test]
+fn a_cleared_level_gives_no_treasure() {
+    replay_of("a_level_with_only_spears").is_exactly_like_the_real_game();
+}
+
 #[test]
 fn igor_gains_a_life_from_the_object_of_level_84() {
     replay_of("igor_gains_a_life").is_exactly_like_the_real_game();

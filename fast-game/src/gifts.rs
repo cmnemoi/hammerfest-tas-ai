@@ -43,6 +43,7 @@ impl Gifts {
         self.age_of_the_level += stage.clock.cycles_per_frame();
         if self.age_of_the_level >= CYCLES_BEFORE_THE_TREASURE
             && let Some(Treasure { kind, place }) = self.treasure.take()
+            && stage.can_have_objects()
         {
             SpecialObject::put(kind, place, LIFE_OF_THE_TREASURE, stage);
         }
