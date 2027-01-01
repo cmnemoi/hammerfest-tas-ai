@@ -30,8 +30,8 @@ const SMALL = 32;
 const RARITIES = [5, 6];
 const KINDS = { effects: ["effects"], everything: ["effects", "points"] };
 const GOALS = [
-  ["everything", "N'importe quel objet", "environ 1 partie sur 4"],
-  ["effects", "Un objet à effet", "environ 1 partie sur 5"],
+  ["everything", "N'importe quel objet", "environ 1 partie sur 3"],
+  ["effects", "Un objet à effet", "environ 1 partie sur 4"],
 ];
 /** Some of the objects of coefficient 5 or 6 that the player can find. */
 const EXAMPLES = { everything: [1076, 17, 1002, 112], effects: [112, 34, 97, 106] };
@@ -292,7 +292,8 @@ const CARDS = {
 
   die: ({ bombs, enemies }, { livesLost }) => [
     bombs > 0 ? titleWithANumber(orderToDie(bombs), bombs) : title(orderToDie(bombs)),
-    hint(`${bombs > 0 ? "Pas besoin du compte exact : la lettre d'après me recale. " : ""}Quand Igor meurt, la boule de feu te laisse une minute de plus dans le niveau. ${enemies === 1 ? "Garde l'ennemi en vie, et pose tes bombes loin de lui." : "Garde les ennemis en vie, et pose tes bombes loin d'eux."}`),
+    hint(`${bombs > 0 ? "À quelques bombes près, ça va : la lettre d'après me recale. " : ""}Quand Igor meurt, la boule de feu te laisse une minute de plus dans le niveau. ${enemies === 1 ? "Garde l'ennemi en vie, et pose tes bombes loin de lui." : "Garde les ennemis en vie, et pose tes bombes loin d'eux."}`),
+    ...(bombs > BOMBS_OF_A_SERIES ? [seriesOf(bombs, "attends la boule de feu")] : []),
     ...waysToTellTheBombs(bombs, "C'est fait, la boule de feu m'a tué", (count) => answer(`${countOfBombs(count)} à peu près, une vie en moins`, ...afterADeath({ bombs: count })), "J'en ai fait exploser bien plus ou bien moins"),
     quiet(enemies === 1 ? "J'ai tué l'ennemi" : "J'ai tué les ennemis", () => answer("ennemis morts trop tôt", { type: "aboutBombs", count: bombs }, ...afterAFight({ bombs: 0, letters: 0, deaths: enemies }))),
     quiet("Je ne veux plus perdre de vie", () => { game.livesToLose = livesLost; show(); }),
@@ -303,7 +304,7 @@ const CARDS = {
     return [
       bombs > 0 ? titleWithANumber(orderToLeave(bombs), bombs) : title(orderToLeave(bombs)),
       hint(bombs > 0 ? "Pas une de plus, pas une de moins. Bouge entre les bombes." : "Sans poser de bombe."),
-      ...(bombs > BOMBS_OF_A_SERIES ? [seriesOf(bombs)] : []),
+      ...(bombs > BOMBS_OF_A_SERIES ? [seriesOf(bombs, "sors du niveau")] : []),
       ...(bombs > 0 && level === LEVEL_OF_THE_RAY ? [warning("Ne traverse pas le rayon bleu, en bas à gauche : les bombes bleues ne comptent pas.")] : []),
       ...(route && !route.isCalm ? [warning("La boule de feu arrivera avant la fin. Esquive-la : si Igor meurt, le compte est faux.")] : []),
       ...waysToTellTheBombs(bombs, `C'est fait, je suis au niveau ${level + 1}`, leave),
@@ -534,7 +535,7 @@ function waysToTellTheBombs(bombs, label, tell, differs = "J'en ai fait exploser
 }
 
 /** The player ticks each series once it has exploded, so as not to count a long one in their head. */
-function seriesOf(bombs) {
+function seriesOf(bombs, whatIsNext) {
   const node = make("div", { className: "series", role: "group", ariaLabel: "Séries de bombes" });
   const left = make("p", { className: "hint", role: "status" });
   const whole = Array(Math.floor(bombs / BOMBS_OF_A_SERIES)).fill(BOMBS_OF_A_SERIES);
@@ -546,7 +547,7 @@ function seriesOf(bombs) {
     return { input, label, count };
   });
   const tellWhatIsLeft = () => {
-    left.textContent = leftInWords(boxes.filter(({ input }) => !input.checked).reduce((sum, { count }) => sum + count, 0));
+    left.textContent = leftInWords(boxes.filter(({ input }) => !input.checked).reduce((sum, { count }) => sum + count, 0), whatIsNext);
   };
   for (const { input } of boxes) input.addEventListener("change", tellWhatIsLeft);
   tellWhatIsLeft();

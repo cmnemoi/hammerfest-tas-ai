@@ -62,15 +62,15 @@ test("showing the letter that fell just before the death rarely loses the dice",
   assert.ok(players.filter(findsTheDiceAgain).length >= players.length * 0.9);
 });
 
-test("nobody has to explode more bombs before a death than a person can", () => {
+test("the bombs before a death fill the time until the fireball, and no more", () => {
   const withoutTheSecondBomb = [0];
-  const mostBombs = { "two bombs at once": [[], 23], "one bomb at once": [withoutTheSecondBomb, 14] };
+  const mostBombs = { "two bombs at once": [[], 38], "one bomb at once": [withoutTheSecondBomb, 22] };
   for (const [missingQuests, most] of Object.values(mostBombs)) {
     const game = { levels, stock: Stock.without(missingQuests), wanted: { kinds: ["effects", "points"], rarities: [5, 6] }, missingQuests };
     const falls = [null, null];
     const deaths = starts.flatMap((state) => planRoutes({ state, level: 2, enemies: 1, falls, secondsInTheLevel: 20, livesToLose: 3 }, game)).filter((route) => route.deaths > 0);
     assert.ok(deaths.length > 0);
-    for (const { stages } of deaths) assert.ok(stages[0].bombs <= most);
+    assert.equal(Math.max(...deaths.map(({ stages }) => stages[0].bombs)), most);
   }
 });
 

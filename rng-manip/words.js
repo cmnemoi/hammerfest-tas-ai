@@ -33,8 +33,8 @@ export function countOfBombs(count) {
 }
 
 /** Beside the series of bombs that the player ticks. */
-export function leftInWords(bombs) {
-  return bombs === 0 ? "C'est le compte : sors du niveau." : `Après chaque série, mets en pause et coche-la : tu n'as jamais à compter plus loin. Encore ${countOfBombs(bombs)}.`;
+export function leftInWords(bombs, whatIsNext) {
+  return bombs === 0 ? `C'est le compte : ${whatIsNext}.` : `Après chaque série, mets en pause et coche-la : tu n'as jamais à compter plus loin. Encore ${countOfBombs(bombs)}.`;
 }
 
 export function missingInWords(quests) {

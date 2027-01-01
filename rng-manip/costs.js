@@ -32,11 +32,11 @@ export const SLIPS = Chances.among([
 export const ROLLS_TO_KILL = COSTS.bomb.rolls + COSTS.landing.rolls + COSTS.death.rolls;
 
 /**
- * The fuse of a bomb burns for 1.4 seconds. A robot needs 1.6 seconds per bomb, or 0.85 with two bombs at once: a person,
- * who also has to dodge the enemies, is slower.
+ * The fuse of a bomb burns for 1.4 seconds. A robot needs 1.6 seconds per bomb, or 0.85 with two bombs at once, and a
+ * person a little more.
  */
 export function secondsPerBomb(missingQuests) {
-  return hasASecondBomb(missingQuests) ? 1.25 : 2.2;
+  return hasASecondBomb(missingQuests) ? 1 : 1.7;
 }
 
 const SLIPS_PER_BOMB = 0.12;

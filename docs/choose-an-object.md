@@ -9,7 +9,7 @@ The tool gives one order or asks one question at a time. Do what the card says, 
 1. In the options of the game, turn off the details and the shaking.
 2. Check that the game runs at 40 frames per second. The key F shows it.
 3. Open the tool with `mise run rng-manip`, on <http://localhost:8000>.
-4. Choose what you look for. In games that we simulated, with the small mistakes of a player, about one game out of four gave an object of coefficient 5 or 6.
+4. Choose what you look for. In games that we simulated, with the small mistakes of a player, about one game out of three gave an object of coefficient 5 or 6.
 5. Give your profile: the tool does not start without it. On your profile page of Eternalfest, press Ctrl + A, then Ctrl + C. Come back to the tool and press Ctrl + V. You can also choose the page that you saved with Ctrl + S.
 
 On <http://localhost:8000>, the link of the profile is enough. Elsewhere it is not: a browser does not let a page read another site.
@@ -42,7 +42,7 @@ In level 6, do not go through the blue ray at the bottom left. Igor then throws 
 
 The fireball ends a series of bombs after about a minute. When Igor dies, it goes away for another minute, and you stay in the same level. So the card sometimes asks you to let it kill you. It does so only when an object is within reach that way.
 
-1. Keep the enemy alive, and explode about as many bombs as the card says, far from the enemy. You do not need the exact count, because the next letter corrects it. Without an enemy, no letter falls.
+1. Keep the enemy alive, and explode about as many bombs as the card says, far from the enemy. The groups of ten help you. A few bombs more or less do not matter, because the next letter corrects the count. Without an enemy, no letter falls.
 2. Let the fireball kill Igor. Click "C'est fait, la boule de feu m'a tué".
 3. If a letter is already there when Igor comes back, ignore it. It disappears, and a new one appears 2 seconds later. Show where this one lands, and the next one if the card asks for it. The tool then knows the dice again.
 4. Kill the enemy, and explode the last bombs.

@@ -279,7 +279,7 @@ class Robot:
         self._adviser.tell(*[{"type": "bomb"}] * exploded, {"type": "departure"})
 
     def _die_with_the_fireball(self, step: dict) -> None:
-        exploded = self._explode(step["bombs"])
+        exploded = self._explode(min(step["bombs"], self._bombs_before_the_fireball()))
         lives = self._now.picture["lives"]
         while self._now.picture["lives"] == lives:
             self._stay_in_a_safe_place()
@@ -294,8 +294,7 @@ class Robot:
             self._letters_told = self._adviser.answer["step"]["number"] - 1
 
     def _explode(self, count: int) -> int:
-        frames_left = max(self._arrival, self._last_death) + FRAMES_BEFORE_THE_FIREBALL - self._now.picture["frame"]
-        if count * FRAMES_PER_BOMB > frames_left:
+        if count > self._bombs_before_the_fireball():
             raise TheFireballIsComing
         exploded = 0
         while exploded < count:
@@ -306,6 +305,10 @@ class Robot:
             pictures = self._play(ONE_MORE_BOMB if left > 0 else WAIT_FOR_A_BOMB)
             exploded += _count_what_happens([before, *pictures])["bomb"]
         return exploded
+
+    def _bombs_before_the_fireball(self) -> int:
+        frames_left = max(self._arrival, self._last_death) + FRAMES_BEFORE_THE_FIREBALL - self._now.picture["frame"]
+        return max(0, int(frames_left // FRAMES_PER_BOMB))
 
     def _leave(self) -> None:
         self._now = self._game.call(self._now, f"{IGOR}::moveTo", *EXIT)

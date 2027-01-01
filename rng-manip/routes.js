@@ -40,6 +40,9 @@ const SPARE_AFTER_A_DEATH = 12;
 /** It takes 60 seconds with 3 lives, and 52 with 6. Nobody plays exactly as quickly as we think. */
 const SECONDS_BEFORE_THE_FIREBALL = 49;
 
+/** Igor does not survive the fireball here: he can throw bombs until it reaches him. */
+const SECONDS_BEFORE_A_DEATH = 58;
+
 /** Farther, it would take a quarter of an hour. */
 const FARTHEST_ROLL = 6000;
 
@@ -118,8 +121,8 @@ function routesFrom(clearing, game) {
  */
 function routesThroughDeaths({ level, enemies, falls = [], secondsOfThisLife, livesToLose = 0 }, game) {
   if (enemies === 0) return [];
-  const bombsNow = bombsBeforeTheFireball(secondsOfThisLife, game);
-  const bombsOfALife = bombsBeforeTheFireball(SECONDS_TO_FIND_THE_DICE_AGAIN, game);
+  const bombsNow = bombsUntil(SECONDS_BEFORE_A_DEATH, secondsOfThisLife, game);
+  const bombsOfALife = bombsUntil(SECONDS_BEFORE_A_DEATH, SECONDS_TO_FIND_THE_DICE_AGAIN, game);
   const lastBombs = Math.min(MOST_BOMBS_TO_COUNT, bombsBeforeTheFireball(SECONDS_TO_FIND_THE_DICE_AGAIN + enemies * SECONDS_TO_KILL, game));
   return Array.from({ length: Math.max(0, livesToLose) }, (_, index) => index + 1).flatMap((deaths) => {
     const letters = Math.max(0, LETTERS_IN_A_LIFE - falls.length % LETTERS_IN_A_LIFE) + (deaths - 1) * LETTERS_IN_A_LIFE + LETTERS_TO_FIND_THE_DICE_AGAIN;
@@ -207,8 +210,12 @@ function clearingsOf({ level, enemies }, afterTheEntry, exit, game) {
   });
 }
 
-function bombsBeforeTheFireball(secondsInTheLevel, { secondsPerBomb }) {
-  return Math.max(0, Math.floor((SECONDS_BEFORE_THE_FIREBALL - secondsInTheLevel) / secondsPerBomb));
+function bombsBeforeTheFireball(secondsInTheLevel, game) {
+  return bombsUntil(SECONDS_BEFORE_THE_FIREBALL, secondsInTheLevel, game);
+}
+
+function bombsUntil(secondsAtTheEnd, secondsInTheLevel, { secondsPerBomb }) {
+  return Math.max(0, Math.floor((secondsAtTheEnd - secondsInTheLevel) / secondsPerBomb));
 }
 
 function stateAfterTheWait(afterTheEntry, pace) {
