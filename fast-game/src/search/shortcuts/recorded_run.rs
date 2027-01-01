@@ -22,6 +22,7 @@ pub struct KnownLevel<'level> {
     /// Until its goal.
     pub keys: Vec<Keys>,
     pub inheritance: Inheritance,
+    goal: Goal,
     recorded: RecordedLevel<'level>,
 }
 
@@ -29,11 +30,15 @@ impl<'level> KnownLevel<'level> {
     fn of(recorded: RecordedLevel<'level>, goal: Goal) -> Option<KnownLevel<'level>> {
         let start = Pursuit::starting(Game::start(recorded.level, recorded.entrance), goal);
         let (keys, end) = start.follow(&recorded.keys, usize::MAX)?;
-        Some(KnownLevel { start, keys, inheritance: end.game().inheritance(), recorded })
+        Some(KnownLevel { start, keys, inheritance: end.game().inheritance(), goal, recorded })
     }
 
     pub fn entrance(&self) -> Entrance {
         self.recorded.entrance
+    }
+
+    fn played_again(&self, entrance: Entrance, keys: Vec<Keys>) -> Option<KnownLevel<'level>> {
+        KnownLevel::of(RecordedLevel { level: self.recorded.level, entrance, keys }, self.goal)
     }
 
     /// Nothing if the recorded keys no longer lead out of the level on their last frame.
@@ -74,6 +79,24 @@ impl<'level> RecordedRun<'level> {
             }
             inheritance = next.inheritance_from(entrance)?;
             left = place;
+        }
+    }
+
+    /// Changes the keys of a level, and the entrances of the next ones until the run is as it was recorded again.
+    pub fn take(&mut self, place: usize, keys: Vec<Keys>) {
+        let Some(left) = &self.levels[place] else { return };
+        let (mut place, mut usual) = (place, left.inheritance);
+        self.levels[place] = left.played_again(left.entrance(), keys);
+        while let Some(Some(left)) = self.levels.get(place)
+            && let Some(Some(next)) = self.levels.get(place + 1)
+        {
+            let entrance = left.inheritance.entrance_instead_of(usual, next.entrance());
+            if are_alike(&entrance, &next.entrance()) {
+                return;
+            }
+            usual = next.inheritance;
+            self.levels[place + 1] = next.played_again(entrance, next.keys.clone());
+            place += 1;
         }
     }
 }

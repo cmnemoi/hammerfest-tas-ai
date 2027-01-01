@@ -6,7 +6,7 @@ The fast game looks for shortcuts: quicker ways through a level that change neit
 afterwards, so that the keys of the next levels still work. The real game then plays the whole run from the menu. The
 route is written, with its libTAS movie and its text, only if it reaches its goal sooner.
 
-Usage: shorten.py RUN [--passes 1] [--searches 4] [--changes 10000] [--seed 0]
+Usage: shorten.py RUN [--passes 2] [--searches 4] [--changes 10000] [--seed 0]
 """
 
 import argparse
@@ -57,6 +57,8 @@ class Shortcut:
 
 @dataclass(frozen=True)
 class Effort:
+    passes: int
+    """Each one starts from the run that the one before has shortened."""
     searches: int
     """In each level."""
     changes_in_a_search: int
@@ -76,7 +78,7 @@ def find_shortcuts(kept: KeptRun, run: Run, effort: Effort) -> list[Shortcut]:
     described = described_to_the_fast_game(run, kept.level_file)
     if not described.strip():
         raise NothingToShorten("the fast game can play no level of this run")
-    numbers = (effort.searches, effort.changes_in_a_search, effort.seed)
+    numbers = (effort.passes, effort.searches, effort.changes_in_a_search, effort.seed)
     command = [str(FIND_SHORTCUTS), *map(str, numbers), *(["crystal"] if kept.ends_with_a_crystal else [])]
     return read_shortcuts(
         subprocess.run(command, input=described, stdout=subprocess.PIPE, text=True, check=True).stdout
@@ -117,19 +119,34 @@ def with_shortcuts(run: Run, shortcuts: Sequence[Shortcut]) -> Run:
 def keep_what_works(
     run: Run, shortcuts: Sequence[Shortcut], confirm: Callable[[Run], ConfirmedRun]
 ) -> ConfirmedRun | None:
-    """All the shortcuts at once if possible. Otherwise each half is tried on its own, until the bad ones are alone."""
+    """All the shortcuts at once if possible. Otherwise it gives up as few of them as it can.
+
+    Playing a long run is slow. When the real game tells where the run breaks, the last shortcut before that place is the
+    bad one. When it does not, each half is tried on its own, until the bad ones are alone.
+    """
     if not shortcuts:
         return None
     try:
         return confirm(with_shortcuts(run, shortcuts))
+    except BrokenRun as refusal:
+        _tell_refusal(refusal, shortcuts)
+        before = [shortcut for shortcut in shortcuts if shortcut.place <= refusal.place]
+        if not before:
+            raise
+        bad = max(before, key=lambda shortcut: shortcut.place)
+        return keep_what_works(run, [shortcut for shortcut in shortcuts if shortcut is not bad], confirm)
     except REFUSALS as refusal:
-        print(f"refused by the real game with {len(shortcuts)} shortcuts: {refusal}", flush=True)
+        _tell_refusal(refusal, shortcuts)
     if len(shortcuts) == 1:
         return None
     half = len(shortcuts) // 2
     first = keep_what_works(run, shortcuts[:half], confirm)
     both = keep_what_works(first.run if first else run, shortcuts[half:], confirm)
     return both or first
+
+
+def _tell_refusal(refusal: Exception, shortcuts: Sequence[Shortcut]) -> None:
+    print(f"refused by the real game with {len(shortcuts)} shortcuts: {refusal}", flush=True)
 
 
 def frames_to_beat(kept: KeptRun, run: Run) -> int:
@@ -151,12 +168,13 @@ def with_its_entrances(run: Run, pictures: Sequence[Picture], describe_entrance:
     """A shortcut may change the entrance of the levels that come before the one where nothing changes any more."""
     levels = [run.levels[0]]
     start = 0
-    for route, following in pairwise(run.levels):
+    for place, (route, following) in enumerate(pairwise(run.levels)):
         frames = route.frames + route.wait
         entrance = find_entrance(pictures[start : start + frames + 1], level=following.level)
         if entrance.frames_before_the_level != frames:
             raise BrokenRun(
-                f"level {following.level} starts after {entrance.frames_before_the_level} frames, not {frames}"
+                f"level {following.level} starts after {entrance.frames_before_the_level} frames, not {frames}",
+                place=place,
             )
         levels.append(replace(following, entrance=describe_entrance(entrance)))
         start += frames
@@ -214,17 +232,18 @@ def shorten(kept: KeptRun, effort: Effort) -> None:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("run", choices=RUNS)
-    parser.add_argument("--passes", type=int, default=1, help="how many times to start again from the shorter run")
+    parser.add_argument(
+        "--passes", type=int, default=2, help="how many times the fast game starts again from the shorter run"
+    )
     parser.add_argument("--searches", type=int, default=4, help="in each level, for each pass")
     parser.add_argument("--changes", type=int, default=10_000, help="how many changes of the keys a search tries")
     parser.add_argument("--seed", type=int, default=0, help="another one finds other shortcuts")
     arguments = parser.parse_args()
-    for number in range(arguments.passes):
-        effort = Effort(arguments.searches, arguments.changes, arguments.seed + number)
-        try:
-            shorten(RUNS[arguments.run], effort)
-        except NothingToShorten as reason:
-            raise SystemExit(f"{arguments.run} stays as it was: {reason}")
+    effort = Effort(arguments.passes, arguments.searches, arguments.changes, arguments.seed)
+    try:
+        shorten(RUNS[arguments.run], effort)
+    except NothingToShorten as reason:
+        raise SystemExit(f"{arguments.run} stays as it was: {reason}")
 
 
 if __name__ == "__main__":

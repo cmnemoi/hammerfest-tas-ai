@@ -11,6 +11,8 @@ mod pursuit;
 mod recorded_run;
 mod target;
 
+use std::collections::BTreeMap;
+
 use super::polish::{Checkpoints, change};
 use super::{FIRST_DICE, LARGEST_DICE, Route, in_parallel};
 use crate::dice::Dice;
@@ -36,6 +38,8 @@ const PRECISION_OF_LUCK: i32 = 10_000;
 
 #[derive(Clone, Copy, Debug)]
 pub struct ShortcutEffort {
+    /// Each one starts from the run that the one before has shortened.
+    pub passes: usize,
     /// In each level. They know nothing of each other.
     pub searches: usize,
     pub changes_in_a_search: usize,
@@ -49,12 +53,10 @@ pub struct Shortcut {
     /// The number of the level in the run, from 0.
     pub place: usize,
     pub route: Route,
-    pub frames_saved: usize,
-    /// From this level on, the run is exactly as it was recorded.
-    joins_at: usize,
 }
 
-/// The best shortcuts that can all be taken in the same run. The same effort always finds the same ones.
+/// Shortcuts that can all be taken in the same run, one per level at most. The same effort always finds the
+/// same ones.
 ///
 /// The levels that the fast game does not know are `None`.
 pub fn find_shortcuts(
@@ -62,38 +64,59 @@ pub fn find_shortcuts(
     goal: Goal,
     effort: ShortcutEffort,
 ) -> Vec<Shortcut> {
-    let run = RecordedRun::of(levels, goal);
+    let mut run = RecordedRun::of(levels, goal);
     let mut dice = Dice::with_state(FIRST_DICE + effort.seed);
+    let mut quickest: BTreeMap<usize, Vec<Keys>> = BTreeMap::new();
+    for _ in 0..effort.passes {
+        for Detour { place, keys, .. } in find_detours(&run, effort, &mut dice) {
+            run.take(place, keys.clone());
+            quickest.insert(place, keys);
+        }
+    }
+    let shortcut = |(place, keys)| Shortcut { place, route: Route { keys, bombs_for_nothing: 0 } };
+    quickest.into_iter().map(shortcut).collect()
+}
+
+/// A shortcut, and the levels that it needs.
+#[derive(Clone, Debug, PartialEq, Eq)]
+struct Detour {
+    place: usize,
+    keys: Vec<Keys>,
+    frames_saved: usize,
+    /// From this level on, the run is exactly as it was recorded.
+    joins_at: usize,
+}
+
+fn find_detours(run: &RecordedRun, effort: ShortcutEffort, dice: &mut Dice) -> Vec<Detour> {
     let searches: Vec<(usize, Dice)> = (0..run.levels.len())
         .flat_map(|place| std::iter::repeat_n(place, effort.searches))
         .map(|place| (place, Dice::with_state(dice.roll(LARGEST_DICE) as u32 + 1)))
         .collect();
-    let shortcuts = in_parallel(&searches, |&(place, dice)| {
-        let known = run.levels[place].as_ref()?;
+    let detours = in_parallel(&searches, |&(place, dice)| {
         let search = Search {
-            run: &run,
+            run,
             place,
-            known,
-            target: Target::after(place, &run),
+            known: run.levels[place].as_ref()?,
+            target: Target::after(place, run),
             dice,
             changes_left: effort.changes_in_a_search,
             quick_routes: Vec::new(),
         };
-        search.quickest_shortcut()
+        search.quickest_detour()
     });
-    without_overlaps(shortcuts)
+    without_overlaps(detours)
 }
 
-/// Between its level and the one where it joins the recorded run, a shortcut needs the recorded keys.
-fn without_overlaps(mut shortcuts: Vec<Shortcut>) -> Vec<Shortcut> {
-    shortcuts.sort_by_key(|shortcut| (usize::MAX - shortcut.frames_saved, shortcut.place));
-    let mut kept: Vec<Shortcut> = Vec::new();
-    for shortcut in shortcuts {
-        if kept.iter().all(|other| shortcut.joins_at <= other.place || other.joins_at <= shortcut.place) {
-            kept.push(shortcut);
+/// Between its level and the one where it joins the recorded run, a detour needs the recorded keys.
+fn without_overlaps(mut detours: Vec<Detour>) -> Vec<Detour> {
+    detours.sort_by_key(|detour| (usize::MAX - detour.frames_saved, detour.place));
+    let mut kept: Vec<Detour> = Vec::new();
+    for detour in detours {
+        if kept.iter().all(|other| detour.joins_at <= other.place || other.joins_at <= detour.place) {
+            kept.push(detour);
         }
     }
-    kept.sort_by_key(|shortcut| shortcut.place);
+    kept.sort_by_key(|detour| detour.place);
     kept
 }
 
@@ -124,18 +147,18 @@ enum Distance {
 }
 
 impl Search<'_, '_> {
-    fn quickest_shortcut(mut self) -> Option<Shortcut> {
-        let mut quickest: Option<Shortcut> = None;
+    fn quickest_detour(mut self) -> Option<Detour> {
+        let mut quickest: Option<Detour> = None;
         while self.changes_left > 0 {
-            let frames_to_beat =
-                quickest.as_ref().map_or(self.known.keys.len(), |known| known.route.frames());
+            let frames_to_beat = quickest.as_ref().map_or(self.known.keys.len(), |known| known.keys.len());
             quickest = self.walk(frames_to_beat).or(quickest);
         }
         quickest
     }
 
-    /// Changes keys at random, as long as it comes closer from time to time. It stops at the first shortcut.
-    fn walk(&mut self, frames_to_beat: usize) -> Option<Shortcut> {
+    /// Changes keys at random, as long as it comes closer from time to time. It stops at the first detour that joins
+    /// the recorded run.
+    fn walk(&mut self, frames_to_beat: usize) -> Option<Detour> {
         let mut checkpoints = Checkpoints::of(&self.known.start);
         let mut keys = self.first_keys_of_a_walk();
         let mut distance = Distance::TooManyFrames(usize::MAX);
@@ -157,8 +180,8 @@ impl Search<'_, '_> {
                 continue;
             };
             let exit = self.exit([&changed[..frame], &end_of_the_keys].concat(), &end, frames_to_beat);
-            if let Some(shortcut) = self.shortcut_through(&exit) {
-                return Some(shortcut);
+            if let Some(detour) = self.detour_through(&exit) {
+                return Some(detour);
             }
             if exit.distance < closest {
                 changes_for_nothing = 0;
@@ -203,17 +226,17 @@ impl Search<'_, '_> {
         Exit { keys, inheritance, distance }
     }
 
-    fn shortcut_through(&self, exit: &Exit) -> Option<Shortcut> {
+    fn detour_through(&self, exit: &Exit) -> Option<Detour> {
         let has_the_right_dice =
             self.target.as_ref().is_none_or(|target| target.has_the_dice_of(exit.inheritance));
         if matches!(exit.distance, Distance::TooManyFrames(_)) || !has_the_right_dice {
             return None;
         }
-        Some(Shortcut {
+        Some(Detour {
             place: self.place,
             joins_at: self.run.level_that_joins(self.place, exit.inheritance)?,
             frames_saved: self.known.keys.len() - exit.keys.len(),
-            route: Route { keys: exit.keys.clone(), bombs_for_nothing: 0 },
+            keys: exit.keys.clone(),
         })
     }
 
@@ -245,28 +268,28 @@ impl Search<'_, '_> {
 mod tests {
     use super::*;
 
-    fn shortcut(place: usize, joins_at: usize, frames_saved: usize) -> Shortcut {
-        Shortcut { place, joins_at, frames_saved, route: Route { keys: Vec::new(), bombs_for_nothing: 0 } }
+    fn detour(place: usize, joins_at: usize, frames_saved: usize) -> Detour {
+        Detour { place, joins_at, frames_saved, keys: Vec::new() }
     }
 
     #[test]
     fn the_shortcut_that_saves_the_most_frames_keeps_the_levels_that_it_needs() {
-        let long = shortcut(3, 6, 10);
-        let on_its_way = shortcut(5, 6, 4);
+        let long = detour(3, 6, 10);
+        let on_its_way = detour(5, 6, 4);
 
         assert_eq!(without_overlaps(vec![on_its_way, long.clone()]), [long]);
     }
 
     #[test]
     fn two_shortcuts_can_follow_each_other() {
-        let (one, other) = (shortcut(3, 4, 1), shortcut(4, 7, 5));
+        let (one, other) = (detour(3, 4, 1), detour(4, 7, 5));
 
         assert_eq!(without_overlaps(vec![other.clone(), one.clone()]), [one, other]);
     }
 
     #[test]
-    fn two_searches_in_the_same_level_give_one_shortcut() {
-        let (slow, quick) = (shortcut(3, 4, 1), shortcut(3, 4, 2));
+    fn two_searches_in_the_same_level_give_one_detour() {
+        let (slow, quick) = (detour(3, 4, 1), detour(3, 4, 2));
 
         assert_eq!(without_overlaps(vec![slow, quick.clone()]), [quick]);
     }

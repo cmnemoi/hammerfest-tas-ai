@@ -1,6 +1,6 @@
 //! Looks for quicker ways through the levels of a recorded run, after which the rest of the run stays the same.
 //!
-//! Usage: `find_shortcuts SEARCHES CHANGES_IN_A_SEARCH SEED [crystal]`, with three lines per level in the standard input:
+//! Usage: `find_shortcuts PASSES SEARCHES CHANGES_IN_A_SEARCH SEED [crystal]`, with three lines per level in the standard input:
 //! its file, its entrance, then its keys. They are empty for a level that the fast game does not know. With
 //! `crystal`, the run ends when Igor takes the big crystal of an order.
 //!
@@ -13,18 +13,19 @@ use std::path::Path;
 
 use fast_game::{Goal, Level, RecordedLevel, ShortcutEffort, find_shortcuts, read_holds};
 
-const USAGE: &str = "usage: find_shortcuts SEARCHES CHANGES_IN_A_SEARCH SEED [crystal]";
+const USAGE: &str = "usage: find_shortcuts PASSES SEARCHES CHANGES_IN_A_SEARCH SEED [crystal]";
 
 fn main() -> Result<(), Box<dyn Error>> {
     let arguments: Vec<String> = std::env::args().skip(1).collect();
-    let (searches, changes, seed, goal) = match &arguments[..] {
-        [searches, changes, seed] => (searches, changes, seed, Goal::LeaveTheLastLevel),
-        [searches, changes, seed, goal] if goal == "crystal" => {
-            (searches, changes, seed, Goal::TakeTheCrystal)
+    let (passes, searches, changes, seed, goal) = match &arguments[..] {
+        [passes, searches, changes, seed] => (passes, searches, changes, seed, Goal::LeaveTheLastLevel),
+        [passes, searches, changes, seed, goal] if goal == "crystal" => {
+            (passes, searches, changes, seed, Goal::TakeTheCrystal)
         }
         _ => return Err(USAGE.into()),
     };
     let effort = ShortcutEffort {
+        passes: passes.parse()?,
         searches: searches.parse()?,
         changes_in_a_search: changes.parse()?,
         seed: seed.parse()?,

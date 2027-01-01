@@ -7,7 +7,7 @@ use fast_game::{
 
 const ENTRANCE: &str = "level 10 options nightmare,boost,noeffect igor 200.0 -201.0 speed 0.0 0.0 facing 1.0 \
     falling_from 380.0 shield 0.0 cycles 0.8 friction 0.8 dice 1662076203 letters 0 rolls 0 shake 0 0 0";
-const EFFORT: ShortcutEffort = ShortcutEffort { searches: 2, changes_in_a_search: 2000, seed: 0 };
+const EFFORT: ShortcutEffort = ShortcutEffort { passes: 1, searches: 2, changes_in_a_search: 2000, seed: 0 };
 /// Igor waits on the floor, for nothing, before he walks to the hole. He then falls against the border.
 const SLOW: &str = "-*90 R*200";
 const FASTER: &str = "-*60 R*200";
@@ -20,11 +20,26 @@ fn a_shortcut_leads_to_the_same_place_with_the_same_dice() {
     let shortcuts = find_shortcuts(vec![Some(slow.clone()), Some(next)], Goal::LeaveTheLastLevel, EFFORT);
 
     let of_the_first_level = shortcuts.iter().find(|shortcut| shortcut.place == 0).unwrap();
-    assert_eq!(of_the_first_level.frames_saved, slow.keys.len() - of_the_first_level.route.frames());
-    assert!(of_the_first_level.frames_saved > 0);
+    assert!(of_the_first_level.route.frames() < slow.keys.len());
     let usual = leave(&level, slow.entrance, &slow.keys).inheritance();
     let quicker = leave(&level, slow.entrance, &of_the_first_level.route.keys).inheritance();
     assert_eq!(quicker.dice, usual.dice);
+}
+
+#[test]
+fn another_pass_starts_from_the_shorter_run() {
+    let level = a_floor_with_a_hole_on_the_right();
+    let frames_after = |passes| -> usize {
+        let (slow, next) = two_levels(&level, SLOW);
+        let hurried = ShortcutEffort { passes, searches: 1, changes_in_a_search: 20, seed: 0 };
+        let mut frames = [slow.keys.len(), next.keys.len()];
+        for shortcut in find_shortcuts(vec![Some(slow), Some(next)], Goal::LeaveTheLastLevel, hurried) {
+            frames[shortcut.place] = shortcut.route.frames();
+        }
+        frames.iter().sum()
+    };
+
+    assert!(frames_after(10) < frames_after(1));
 }
 
 #[test]

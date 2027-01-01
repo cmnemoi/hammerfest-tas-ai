@@ -3,6 +3,7 @@ from pathlib import Path
 
 import pytest
 from entrance import NeverEntered
+from order import OrderMissed
 from real_game import Hold
 from run import BrokenRun, LevelRoute, Run
 from shorten import (
@@ -32,7 +33,7 @@ def the_real_game_that_refuses(*places):
 
     def confirm(run):
         if any(run.levels[place].frames < RUN.levels[place].frames for place in places):
-            raise BrokenRun
+            raise OrderMissed
         return ConfirmedRun(run, frames_until_the_goal=0, text="")
 
     return confirm
@@ -60,6 +61,22 @@ def test_a_refused_shortcut_does_not_prevent_the_others(refused):
     confirmed = keep_what_works(RUN, [shortcut(place) for place in range(4)], the_real_game_that_refuses(refused))
 
     assert levels_changed(confirmed.run) == [place for place in range(4) if place != refused]
+
+
+@pytest.mark.parametrize("bad", range(3))
+def test_the_last_shortcut_before_the_place_where_the_run_breaks_is_given_up(bad):
+    runs_played = []
+
+    def confirm(run):
+        runs_played.append(run)
+        if bad in levels_changed(run):
+            raise BrokenRun("it goes wrong a little later", place=bad + 1 if bad == 2 else bad)
+        return ConfirmedRun(run, frames_until_the_goal=0, text="")
+
+    confirmed = keep_what_works(RUN, [shortcut(place) for place in range(3)], confirm)
+
+    assert levels_changed(confirmed.run) == [place for place in range(3) if place != bad]
+    assert len(runs_played) == 2
 
 
 def test_the_run_stays_as_it_was_when_the_real_game_refuses_everything():

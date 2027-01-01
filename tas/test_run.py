@@ -66,6 +66,13 @@ def test_arriving_in_another_level_breaks_the_run():
         check_run(LEVELS, pictures)
 
 
+def test_a_broken_run_tells_the_first_level_that_goes_wrong():
+    with pytest.raises(BrokenRun) as broken:
+        check_run(LEVELS, [*GOOD_PICTURES[:5], *[igor_in(10)] * 3])
+
+    assert broken.value.place == 1
+
+
 def test_entering_a_level_elsewhere_than_where_igor_left_breaks_the_run():
     pictures = [*GOOD_PICTURES[:6], igor_in(11, x=20.0), igor_in(11, x=70.0)]
 
