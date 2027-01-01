@@ -135,7 +135,6 @@ ENGLISH_NAMES = {
     "framboise": "raspberry",
     "baleine": "whale",
     "ananas": "pineapple",
-    "litchi": "lychee",
     "scie": "saw",
     "bombino": "walking bomb",
     "bondissante": "whale",
