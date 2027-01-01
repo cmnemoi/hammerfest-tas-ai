@@ -3,21 +3,20 @@
 <head>
 <meta charset="utf-8">
 <title>Coeff 5 à la demande</title>
-<meta name="claude:search" content="Outil pour Hammerfest : il guide le joueur étape par étape, retrouve l'état du hasard (RNG) à partir des lettres et des objets des niveaux 2 et 3, puis dit combien de bombes faire exploser pour qu'un objet de coeff 5 ou 6 apparaisse.">
+<meta name="claude:search" content="Outil pour Hammerfest : il guide le joueur étape par étape, retrouve l'état du hasard (RNG) à partir des lettres et des objets des niveaux 2 et 3, puis dit combien de bombes faire exploser pour qu'un objet de coeff 5 ou 6 apparaisse. Ciel de nuit violet, papier rose, neige et dessins du jeu.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preload" href="fonts/grandstander.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<header class="top">
-  <h1>Coeff 5 à la demande</h1>
-  <button type="button" id="new-game" class="quiet">Nouvelle partie</button>
-</header>
+<h1>Coeff 5 à la demande</h1>
 
 <main>
+  <div class="ledge"><img id="igor" alt=""></div>
   <div id="progress-line" class="progress-line"></div>
   <section id="card" class="card" aria-live="polite"></section>
   <div id="below-card" class="below-card">
-    <button type="button" id="back" class="quiet">◀ Retour</button>
+    <button type="button" id="back" class="quiet">Retour</button>
     <p id="noted" class="noted" role="status"></p>
   </div>
   <details id="surprises">
@@ -28,6 +27,7 @@
 </main>
 
 <footer>
+  <button type="button" id="new-game" class="quiet">Nouvelle partie</button>
   <details>
     <summary>Comment ça marche</summary>
     <p>Le jeu tire tout au sort avec une seule suite de nombres. Les objets et les lettres que tu vois disent où il en est dans cette suite. Ensuite, chaque bombe la fait avancer d'un cran : il suffit d'en faire exploser le bon nombre avant d'entrer dans un niveau.</p>
@@ -44,6 +44,7 @@
       <li><strong>Coeff 6 :</strong> par chance seulement. Un niveau sur 15 000 environ en donne un.</li>
     </ul>
   </details>
+  <p>Dessins du jeu : Motion Twin. Couleurs inspirées d'Eternalfest.</p>
 </footer>
 <script type="module" src="page.js"></script>
 </body>

@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { COSTS } from "../costs.js";
-import { SURPRISES, fightInWords, orderToKill, orderToLeave } from "../words.js";
+import catalogue from "../catalogue.js";
+import { SURPRISES, fightInWords, letterOnTheBubble, orderToKill, orderToLeave } from "../words.js";
 
 test("an order is short and says how many", () => {
   assert.equal(orderToKill(1), "Tue l'ennemi");
@@ -19,4 +20,8 @@ test("a fight is repeated to the player without what did not happen", () => {
 
 test("the tool knows the cost of each surprise, or gives up", () => {
   for (const { event } of SURPRISES) assert.ok(event.type in COSTS || event.type === "givenUp", event.type);
+});
+
+test("a letter has the name that the game shows, which is not English", () => {
+  assert.equal(catalogue.letters.map(({ name }) => letterOnTheBubble(name)).join(""), "CRISTAL");
 });

@@ -1,48 +1,91 @@
-"""Writes objects.webp: the picture of each object that the tool can name, one cell each, in the order of catalogue.js.
+"""Writes the drawings of the game that the page shows, in pictures/.
 
-python rng-manip/write_pictures.py EFFECTS POINTS
+python rng-manip/write_pictures.py SPRITES
 
-EFFECTS and POINTS are folders of PNG, one per frame of the sprites `hammer_item_special` and `hammer_item_score` of
-game.swf. ffdec writes them: java -jar ffdec-cli.jar -selectid 2575,3465 -zoom 2 -format sprite:png -export sprite OUT game.swf
+SPRITES is a folder where ffdec wrote the sprites of game.swf, one folder each, with one PNG per frame:
+java -jar ffdec-cli.jar -selectid 1123,1680,2380,2497,2575,3465,3735 -zoom 5 -format sprite:png -export sprite SPRITES game.swf
 """
 
 import sys
+from collections.abc import Sequence
+from itertools import batched
 from pathlib import Path
 
 from PIL import Image
 from record_levels import FIRST_ID_OF_POINTS
-from write_catalogue import read_catalogue
+from write_catalogue import LETTERS, read_catalogue
 
-PICTURES = Path(__file__).resolve().parent / "objects.webp"
+PICTURES = Path(__file__).resolve().parent / "pictures"
 CELL = 72
 MARGIN = 2
 CELLS_IN_A_ROW = 16
-"""page.js reads the sheet with the same number."""
+"""pictures.js reads the sheets with the same number."""
+
+IGOR, BOMB, BUBBLE, SPARKLE, EFFECT, POINTS, CHERRY = (1123, 1680, 2380, 2497, 2575, 3465, 3735)
+"""The numbers of the sprites in game.swf."""
+
+ZOOM_OF_THE_EXPORT = 5
+ZOOM = 4
+DRAWINGS = {
+    "igor-walks": (IGOR, 2),
+    "igor-stands": (IGOR, 9),
+    "igor-is-ready": (IGOR, 10),
+    "igor-falls": (IGOR, 14),
+    "igor-throws": (IGOR, 18),
+    "igor-laughs": (IGOR, 20),
+    "igor-wins": (IGOR, 21),
+    "igor-hides": (IGOR, 22),
+    "bomb": (BOMB, 2),
+    "sparkle": (SPARKLE, 3),
+    "cherry": (CHERRY, 1),
+    "frozen-cherry": (CHERRY, 3),
+}
 
 
-def draw_sheet(effects: Path, points: Path) -> Image.Image:
+class Sprites:
+    def __init__(self, folder: Path) -> None:
+        self._folder = folder
+
+    def draw(self, sprite: int, frame: int) -> Image.Image:
+        [folder] = [*self._folder.glob(f"DefineSprite_{sprite}"), *self._folder.glob(f"DefineSprite_{sprite}_*")]
+        picture = Image.open(folder / f"{frame}.png").convert("RGBA")
+        return picture.crop(picture.getbbox())
+
+
+def draw_objects(sprites: Sprites) -> Image.Image:
     catalogue = read_catalogue()
-    frames = [effects / _frame_of(drawn["id"]) for drawn in catalogue["effects"]]
-    frames += [points / _frame_of(drawn["id"] - FIRST_ID_OF_POINTS) for drawn in catalogue["points"]]
-    rows = -(-len(frames) // CELLS_IN_A_ROW)
-    sheet = Image.new("RGBA", (CELLS_IN_A_ROW * CELL, rows * CELL))
-    for index, frame in enumerate(frames):
-        row, column = divmod(index, CELLS_IN_A_ROW)
-        picture = _fitted(Image.open(frame).convert("RGBA"))
-        corner = (column * CELL + (CELL - picture.width) // 2, row * CELL + (CELL - picture.height) // 2)
-        sheet.paste(picture, corner)
+    effects = [sprites.draw(EFFECT, drawn["id"] + 1) for drawn in catalogue["effects"]]
+    points = [sprites.draw(POINTS, drawn["id"] - FIRST_ID_OF_POINTS + 1) for drawn in catalogue["points"]]
+    return _sheet_of([*effects, *points])
+
+
+def draw_letters(sprites: Sprites) -> Image.Image:
+    return _sheet_of([sprites.draw(BUBBLE, number + 1) for number in range(len(LETTERS))])
+
+
+def _sheet_of(pictures: Sequence[Image.Image]) -> Image.Image:
+    rows = list(batched(pictures, CELLS_IN_A_ROW))
+    sheet = Image.new("RGBA", (min(len(pictures), CELLS_IN_A_ROW) * CELL, len(rows) * CELL))
+    for row, pictures_of_the_row in enumerate(rows):
+        for column, picture in enumerate(pictures_of_the_row):
+            fitted = _resized(picture, (CELL - 2 * MARGIN) / max(picture.size))
+            corner = (column * CELL + (CELL - fitted.width) // 2, row * CELL + (CELL - fitted.height) // 2)
+            sheet.paste(fitted, corner)
     return sheet
 
 
-def _frame_of(number: int) -> str:
-    return f"{number + 1}.png"
+def _resized(picture: Image.Image, scale: float) -> Image.Image:
+    return picture.resize((max(1, round(picture.width * scale)), max(1, round(picture.height * scale))))
 
 
-def _fitted(picture: Image.Image) -> Image.Image:
-    cropped = picture.crop(picture.getbbox())
-    scale = (CELL - 2 * MARGIN) / max(cropped.size)
-    return cropped.resize((max(1, round(cropped.width * scale)), max(1, round(cropped.height * scale))))
+def _save(picture: Image.Image, name: str) -> None:
+    picture.save(PICTURES / f"{name}.webp", quality=75, method=6)
 
 
 if __name__ == "__main__":
-    draw_sheet(*map(Path, sys.argv[1:3])).save(PICTURES, quality=75, method=6)
+    sprites = Sprites(Path(sys.argv[1]))
+    PICTURES.mkdir(exist_ok=True)
+    _save(draw_objects(sprites), "objects")
+    _save(draw_letters(sprites), "letters")
+    for name, (sprite, frame) in DRAWINGS.items():
+        _save(_resized(sprites.draw(sprite, frame), ZOOM / ZOOM_OF_THE_EXPORT), name)

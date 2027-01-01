@@ -23,6 +23,11 @@ export const CATALOGUE = [
   { what: "Une bombe, avec les détails", rolls: "20 ou plus" },
 ];
 
+/** The bubbles spell CRISTAL in the French game, and CRYSTAL in the catalogue. */
+export function letterOnTheBubble(name) {
+  return name === "Y" ? "I" : name;
+}
+
 export function countOfBombs(count) {
   return `${count} ${count === 1 ? "bombe" : "bombes"}`;
 }

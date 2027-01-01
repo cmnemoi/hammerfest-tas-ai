@@ -3,23 +3,32 @@ import catalogue from "./catalogue.js";
 import { afterAFight, cluesAmong, isWorthASearch, nextStep } from "./coach.js";
 import { Journey } from "./journey.js";
 import { Level } from "./level.js";
-import { pictureOf } from "./pictures.js";
+import { bubbleOf, pictureOf } from "./pictures.js";
 import { searchEverywhere } from "./pool.js";
 import { requestFor } from "./scan.js";
+import { drawingOf, loadEveryPose, poseIgor } from "./scenery.js";
 import { Stock } from "./stock.js";
-import { CATALOGUE, SURPRISES, countOfBombs, fightInWords, orderToKill, orderToLeave } from "./words.js";
+import { CATALOGUE, SURPRISES, countOfBombs, fightInWords, letterOnTheBubble, orderToKill, orderToLeave } from "./words.js";
 
 const FIRST_LEVEL = 2;
 const LAST_LEVEL = 6;
 const LEVEL_OF_THE_RAY = 6;
 const MOST_WORKERS = 8;
 const SAVED_GAME = "coeff-5-coach";
-const LARGE = 112;
+const LARGE = 104;
 const MEDIUM = 56;
 const SMALL = 32;
 const RARITIES = [5, 6];
 const KINDS = { effects: ["effects"], everything: ["effects", "points"] };
-const LETTERS = ["C", "R", "Y", "S", "T", "A", "L"];
+const GOALS = [
+  ["everything", "N'importe quel objet", "environ 3 parties sur 4"],
+  ["effects", "Un objet à effet", "environ 1 partie sur 2"],
+];
+/** Some of the objects of coefficient 5 or 6 that the player can find. */
+const EXAMPLES = { everything: [1076, 17, 1002, 112], effects: [112, 34, 97, 106] };
+const SPARKLES = 5;
+/** The player reads the keys at a glance. */
+const NAME_OF_A_KEY = /(?<=touche )([A-Z])\b/;
 /** Before, a surprise spoils the search: the player can only start again. */
 const STEPS_WITH_SURPRISES = ["kill", "leave"];
 
@@ -107,6 +116,11 @@ function answer(noted, ...events) {
   show();
 }
 
+function win(object) {
+  game.answers = [...game.answers, { noted: `${nameOf(object)} est là`, events: [{ type: "won" }], prize: object.id }];
+  show();
+}
+
 function goBack() {
   if (game.answers.length > 0) game.answers = game.answers.slice(0, -1);
   else game = newGame({ kinds: game.kinds, missingFamilies: game.missingFamilies });
@@ -135,6 +149,7 @@ function show() {
   const step = game.hasStarted ? nextStep(situation, rules()) : { kind: "start" };
   const content = CARDS[step.kind](step, situation);
   element("card").replaceChildren(...content);
+  poseIgor(element("igor"), step.kind);
   showAroundTheCard(step, situation);
   element("surprises").hidden = !STEPS_WITH_SURPRISES.includes(step.kind);
   element("surprises").open = false;
@@ -147,7 +162,8 @@ function show() {
 
 function showAroundTheCard(step, situation) {
   element("progress-line").replaceChildren(...progressOf(step, situation));
-  element("below-card").hidden = element("new-game").hidden = !game.hasStarted;
+  element("below-card").hidden = !game.hasStarted;
+  element("new-game").hidden = !game.hasStarted || ["won", "over"].includes(step.kind);
   const noted = game.answers.at(-1)?.noted;
   element("noted").textContent = noted ? `Noté : ${noted}` : "";
   save();
@@ -194,13 +210,13 @@ const CARDS = {
     title(number === 1 ? "Où se pose la lettre ?" : "Où se pose la lettre suivante ?"),
     hint(`Elle tombe à ${number * 10} secondes. Clique à l'endroit où elle se pose. ${number === 1 ? "Ne prends pas l'objet, ne pose aucune bombe." : "Toujours aucune bombe."}`),
     ...(number === 1 && phase === "arrived" && expected && !hesitates ? [whatMustAppear(expected)] : []),
-    boardOf(levels[level], (cell) => answer(`lettre de ${number * 10} s`, { type: "fall", cell })),
+    boardOf(level, levels[level], (cell) => answer(`lettre de ${number * 10} s`, { type: "fall", cell })),
     quiet("Je ne l'ai pas vue", () => answer("lettre pas vue", { type: "fall", cell: null })),
   ],
 
   letterName: () => {
     const letters = make("div", { className: "letters" });
-    letters.append(...LETTERS.map((letter) => act(letter, () => answer(`lettre ${letter}`, { type: "sighting", sighting: { letter } }))));
+    letters.append(...catalogue.letters.map(({ name }) => letterButton(name)));
     return [
       title("C'était quelle lettre ?"),
       letters,
@@ -215,9 +231,9 @@ const CARDS = {
   ],
 
   kill: ({ enemies, isHurried }) => {
-    const bombs = stepper("Bombes explosées");
-    const landings = stepper("Fois où un ennemi gelé est retombé sur une plateforme");
-    const letters = stepper("Lettres tombées pendant le combat");
+    const bombs = stepper("Bombes explosées", "bomb");
+    const landings = stepper("Ennemi gelé retombé sur une plateforme", "frozen-cherry");
+    const letters = stepper("Lettres tombées pendant le combat", bubbleOf("C", SMALL));
     const fight = (deaths) => ({ bombs: bombs.count, landings: landings.count, letters: letters.count, deaths });
     const done = main("C'est fait", () => answer(fightInWords(fight(enemies)), ...afterAFight(fight(enemies))));
     bombs.whenChanged = () => { done.disabled = bombs.count === 0; };
@@ -237,7 +253,7 @@ const CARDS = {
   leave: ({ bombs, route }, { level }) => {
     const leave = (count) => answer(`${countOfBombs(count)}, niveau ${level + 1}`, ...Array(count).fill({ type: "bomb" }), { type: "departure" });
     const another = make("div", { className: "stack", hidden: true });
-    const exploded = stepper("Bombes explosées en tout", bombs);
+    const exploded = stepper("Bombes explosées en tout", "bomb", bombs);
     another.append(exploded.node, main(`Je suis au niveau ${level + 1}`, () => leave(exploded.count)));
     const done = main(`C'est fait, je suis au niveau ${level + 1}`, () => leave(bombs));
     const change = quiet(bombs > 0 ? "J'en ai fait exploser un autre nombre" : "J'ai quand même fait exploser des bombes", () => {
@@ -259,14 +275,16 @@ const CARDS = {
     title("Regarde : ton objet arrive"),
     prize(object),
     hint(`Il doit apparaître ici, à ${catalogue.effects.includes(everyObject.get(object.id)) ? 8 : 12} secondes.`),
-    main("C'est lui !", () => answer(`${nameOf(object)} est là`, { type: "won" })),
+    main("C'est lui !", () => win(object)),
     quiet("Non, c'est un autre objet", () => answer("un autre objet est apparu", { type: "denied" })),
   ],
 
   won: (_, { level }) => [
     title("Et voilà, coeff 5 ou plus !"),
-    ...(level <= LAST_LEVEL ? [main("Viser le suivant", () => answer("on continue", { type: "onward" }))] : []),
-    quiet("Nouvelle partie", startAgain),
+    prize(everyObject.get(game.answers.at(-1).prize), { isFree: true }),
+    ...(level <= LAST_LEVEL
+      ? [main("Viser le suivant", () => answer("on continue", { type: "onward" })), quiet("Nouvelle partie", startAgain)]
+      : [main("Nouvelle partie", startAgain)]),
   ],
 
   wait: () => [title("Je cherche encore"), hint("Reste en pause quelques secondes.")],
@@ -298,7 +316,7 @@ function progressOf({ kind, route }, { level, hesitates, phase }) {
     parts.push("Je me repère grâce à tes réponses");
   } else if (route) {
     const aim = make("span", { className: "aim" });
-    aim.append("Objectif :", pictureOf(route.object, SMALL), `${nameOf(route.object)}, niveau ${route.stages.at(-1).level + 1}`);
+    aim.append(make("span", { className: "label", textContent: "Objectif :" }), pictureOf(route.object, SMALL), `${nameOf(route.object)}, niveau ${route.stages.at(-1).level + 1}`);
     parts.push(aim);
   } else if (["letter", "kill", "leave"].includes(kind)) {
     parts.push("On cherche un objet à portée");
@@ -337,11 +355,18 @@ function objectPicker(kind, clue) {
 
 function choiceOfTheObject() {
   const choice = make("fieldset");
-  choice.append(make("legend", { textContent: "Je cherche" }));
-  for (const [kinds, label] of [["everything", "n'importe quel objet, coeff 5 ou 6 : environ 3 parties sur 4"], ["effects", "un objet à effet, coeff 5 ou 6 : environ 1 partie sur 2"]]) {
+  choice.append(make("legend", { textContent: "Je cherche un coeff 5 ou 6" }));
+  for (const [kinds, label, chance] of GOALS) {
     const input = make("input", { type: "radio", name: "kinds", id: `kinds-${kinds}`, checked: game.kinds === kinds });
     input.addEventListener("change", () => { game.kinds = kinds; save(); });
-    choice.append(labelled(input, label));
+    const text = make("span", { textContent: label });
+    text.append(make("small", { textContent: chance }));
+    const examples = make("span", { className: "examples" });
+    examples.append(...EXAMPLES[kinds].map((id) => pictureOf({ id }, MEDIUM)));
+    const goal = labelled(input, text);
+    goal.classList.add("goal");
+    goal.append(examples);
+    choice.append(goal);
   }
   return choice;
 }
@@ -371,7 +396,16 @@ function labelled(input, text) {
   return label;
 }
 
-function stepper(label, count = 0) {
+function letterButton(name) {
+  const letter = letterOnTheBubble(name);
+  const button = act("", () => answer(`lettre ${letter}`, { type: "sighting", sighting: { letter: name } }));
+  button.setAttribute("aria-label", letter);
+  button.append(bubbleOf(name, MEDIUM));
+  return button;
+}
+
+/** With the drawing of what it counts. */
+function stepper(label, drawing, count = 0) {
   const node = make("div", { className: "stepper", role: "group", ariaLabel: label });
   const output = make("output", { textContent: count });
   const keys = make("div", { className: "keys" });
@@ -381,18 +415,23 @@ function stepper(label, count = 0) {
     output.textContent = counter.count;
     counter.whenChanged();
   };
-  const less = act("−", () => add(-1));
-  const more = act("+", () => add(1));
+  const less = act("", () => add(-1), "less");
+  const more = act("", () => add(1), "more");
   less.setAttribute("aria-label", `Un de moins : ${label}`);
   more.setAttribute("aria-label", `Un de plus : ${label}`);
   keys.append(less, output, more);
-  node.append(make("span", { textContent: label }), keys);
+  const counted = typeof drawing === "string" ? drawingOf(drawing, { height: SMALL }) : drawing;
+  node.append(counted, make("span", { textContent: label }), keys);
   return counter;
 }
 
-function prize(object) {
-  const node = make("div", { className: "prize" });
-  node.append(pictureOf(object, LARGE), `${nameOf(object)}, coeff ${object.rarity}`);
+/** The object waits in the ice, which breaks when the player finds it. */
+function prize(object, { isFree = false } = {}) {
+  const node = make("div", { className: isFree ? "prize free" : "prize" });
+  const ice = make("div", { className: "ice" });
+  ice.append(pictureOf(object, LARGE), make("span", { className: "shard" }), make("span", { className: "shard" }));
+  if (isFree) ice.append(...Array.from({ length: SPARKLES }, () => Object.assign(drawingOf("sparkle"), { className: "sparkle" })));
+  node.append(ice, make("p", { textContent: `${nameOf(object)}, coeff ${object.rarity}` }));
   return node;
 }
 
@@ -413,7 +452,13 @@ const title = (textContent) => make("h2", { textContent });
 function titleWithANumber(text, number) {
   const [before, after] = text.split(` ${number} `);
   const node = title("");
-  node.append(before, " ", make("span", { className: "number", textContent: number }), " ", after);
+  node.append(before, " ", numberOfBombs(number), " ", after);
+  return node;
+}
+
+function numberOfBombs(number) {
+  const node = make("span", { className: "number", textContent: number });
+  node.append(drawingOf("bomb"));
   return node;
 }
 
@@ -424,7 +469,14 @@ const quiet = (label, action) => act(label, action, "quiet");
 
 function list(...lines) {
   const node = make("ol");
-  node.append(...lines.map((textContent) => make("li", { textContent })));
+  node.append(
+    ...lines.map((line) => {
+      const item = make("li");
+      const [before, key, after] = line.split(NAME_OF_A_KEY);
+      item.append(before, ...(key ? [make("kbd", { textContent: key }), after] : []));
+      return item;
+    }),
+  );
   return node;
 }
 
@@ -471,6 +523,7 @@ function begin(kept) {
 }
 
 drawWhatNeverChanges();
+loadEveryPose();
 const hot = window.claude?.hot;
 hot?.snapshot?.(() => game);
 if (hot?.ready) hot.ready(begin);
