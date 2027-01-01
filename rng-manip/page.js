@@ -1,28 +1,35 @@
 import { boardOf } from "./board.js";
 import catalogue from "./catalogue.js";
-import { afterAFight, cluesAmong, isWorthASearch, nextStep } from "./coach.js";
-import { Journey } from "./journey.js";
+import { Chances } from "./chances.js";
+import { afterAFight, afterALetter, isSearching, nextStep } from "./coach.js";
+import { Journey, isBlind } from "./journey.js";
 import { Level } from "./level.js";
 import { bubbleOf, pictureOf } from "./pictures.js";
 import { searchEverywhere } from "./pool.js";
-import { requestFor } from "./scan.js";
+import { keyOf } from "./scan.js";
 import { drawingOf, loadEveryPose, poseIgor } from "./scenery.js";
 import { Stock } from "./stock.js";
-import { CATALOGUE, SURPRISES, countOfBombs, fightInWords, letterOnTheBubble, orderToKill, orderToLeave } from "./words.js";
+import { CATALOGUE, SURPRISES, countOfBombs, fightInWords, letterOnTheBubble, orderToKill, orderToLeave, whenToKill } from "./words.js";
 
 const FIRST_LEVEL = 2;
 const LAST_LEVEL = 6;
 const LEVEL_OF_THE_RAY = 6;
+const LEVEL_OF_THE_TRAP = 3;
+const TRAP = "Ne reste pas là où tu arrives, en haut au milieu : l'objet de 12 secondes apparaît dessus et tu le prendrais.";
 const MOST_WORKERS = 8;
+/** The stars of the effect object are over when it falls. */
+const LETTER_TO_WAIT_FOR = 2;
 const SAVED_GAME = "coeff-5-coach";
+/** A game saved by an older page tells its events in another way. */
+const VERSION = 3;
 const LARGE = 104;
 const MEDIUM = 56;
 const SMALL = 32;
 const RARITIES = [5, 6];
 const KINDS = { effects: ["effects"], everything: ["effects", "points"] };
 const GOALS = [
-  ["everything", "N'importe quel objet", "environ 3 parties sur 4"],
-  ["effects", "Un objet à effet", "environ 1 partie sur 2"],
+  ["everything", "N'importe quel objet", "environ 1 partie sur 5"],
+  ["effects", "Un objet à effet", "environ 1 partie sur 6"],
 ];
 /** Some of the objects of coefficient 5 or 6 that the player can find. */
 const EXAMPLES = { everything: [1076, 17, 1002, 112], effects: [112, 34, 97, 106] };
@@ -36,12 +43,14 @@ const levels = Object.fromEntries(Object.entries(catalogue.levels).map(([number,
 const everyObject = new Map([...catalogue.effects, ...catalogue.points].map((object) => [object.id, object]));
 const element = (id) => document.getElementById(id);
 
+const DEFAULT_CHOICES = { kinds: "everything", missingFamilies: [], asksForPlaces: false };
+
 /** What the player told. Each answer is a group of events, so that one click on « Retour » takes it back. */
 let game;
 let search = null;
 
 function newGame(kept = {}) {
-  return { hasStarted: false, firstLevel: FIRST_LEVEL, answers: [], kinds: "everything", missingFamilies: [], ...kept };
+  return { version: VERSION, hasStarted: false, answers: [], ...DEFAULT_CHOICES, ...kept };
 }
 
 function stock() {
@@ -50,39 +59,44 @@ function stock() {
 
 /* The search runs while the player goes on */
 
+/** What the searches found, by the key of their request. */
+const findings = new Map();
+let told = null;
+
+/** Goes on from the last journey, unless the player took an answer back. */
 function journeyNow() {
   const events = game.answers.flatMap(({ events }) => events);
-  const journey = new Journey(game.firstLevel, events, { levels, stock: stock() });
-  if (!search?.states?.length) return journey;
-  return journey.answered(new Journey(game.firstLevel, cluesAmong(events), { levels, stock: stock() }), search.states);
+  const isTheSameStart = told !== null && told.events.length <= events.length && told.events.every((event, index) => event === events[index]);
+  const start = isTheSameStart ? told : Journey.at(FIRST_LEVEL, { levels, stock: stock(), missingFamilies: game.missingFamilies, findings, asksForPlaces: game.asksForPlaces });
+  told = events.slice(start.events.length).reduce((journey, event) => journey.with(event), start);
+  return told;
 }
 
-function searchIfTheCluesChanged() {
-  const clues = new Journey(game.firstLevel, cluesAmong(game.answers.flatMap(({ events }) => events)), { levels, stock: stock() });
-  const key = JSON.stringify([game.firstLevel, clues.events, game.missingFamilies]);
-  if (search?.key === key) return;
-  search = null;
-  const isComplete = nextStep(clues.situation, rules()).kind === "kill";
-  if (isComplete && isWorthASearch(clues.situation, stock())) searchForTheDice(key, clues.situation);
+function searchIfThereAreNewClues() {
+  const { situation } = journeyNow();
+  if (!isSearching(situation)) {
+    search = null;
+    return;
+  }
+  const key = keyOf(situation.request);
+  if (search?.key !== key) searchForTheDice(key, situation.request);
 }
 
-async function searchForTheDice(key, situation) {
-  const mine = { key, progress: 0, states: null };
+async function searchForTheDice(key, request) {
+  const mine = { key, progress: 0 };
   search = mine;
-  const lookFor = (request) =>
-    searchEverywhere(request, {
-      startWorker,
-      workers: Math.min(MOST_WORKERS, navigator.hardwareConcurrency || 2),
-      tellProgress: (progress) => {
-        mine.progress = progress;
-        if (search === mine) element("search-progress")?.setAttribute("value", progress);
-      },
-    });
-  const request = requestFor(situation, game.missingFamilies);
-  let states = await lookFor(request);
-  if (states.length === 0 && request.by === "letters") states = await lookFor({ ...request, mayBeBored: true });
+  const found = await searchEverywhere(request, {
+    startWorker,
+    workers: Math.min(MOST_WORKERS, navigator.hardwareConcurrency || 2),
+    tellProgress: (progress) => {
+      mine.progress = progress;
+      if (search === mine) element("search-progress")?.setAttribute("value", progress);
+    },
+  });
+  findings.set(key, Chances.among(found));
   if (search !== mine) return;
-  mine.states = states;
+  search = null;
+  told = null;
   showWithoutLosingWhatIsTyped();
 }
 
@@ -100,13 +114,7 @@ function startWorker() {
 }
 
 function rules() {
-  return {
-    levels,
-    stock: stock(),
-    wanted: { kinds: KINDS[game.kinds], rarities: RARITIES },
-    isSearching: search !== null && search.states === null,
-    hasFailed: search?.states?.length === 0,
-  };
+  return { levels, stock: stock(), wanted: { kinds: KINDS[game.kinds], rarities: RARITIES }, asksForPlaces: game.asksForPlaces };
 }
 
 /* What the player answers */
@@ -123,19 +131,26 @@ function win(object) {
 
 function goBack() {
   if (game.answers.length > 0) game.answers = game.answers.slice(0, -1);
-  else game = newGame({ kinds: game.kinds, missingFamilies: game.missingFamilies });
+  else game = newGame(choices());
   show();
 }
 
 function startAgain() {
   search = null;
-  game = newGame({ kinds: game.kinds, missingFamilies: game.missingFamilies });
+  told = null;
+  game = newGame(choices());
   show();
 }
 
-function startFrom(level) {
-  search = null;
-  game = { ...game, hasStarted: true, firstLevel: level, answers: [] };
+/** What the player chose before the game stays for the next one. */
+function choices() {
+  const { kinds, missingFamilies, asksForPlaces } = game;
+  return { kinds, missingFamilies, asksForPlaces };
+}
+
+function start() {
+  told = null;
+  game = { ...game, hasStarted: true, answers: [] };
   show();
 }
 
@@ -144,7 +159,7 @@ function startFrom(level) {
 let shownKind = null;
 
 function show() {
-  if (game.hasStarted) searchIfTheCluesChanged();
+  if (game.hasStarted) searchIfThereAreNewClues();
   const { situation } = journeyNow();
   const step = game.hasStarted ? nextStep(situation, rules()) : { kind: "start" };
   const content = CARDS[step.kind](step, situation);
@@ -181,8 +196,8 @@ function isBeingTyped() {
   return [...element("card").querySelectorAll("input, .stepper")].some((field) => field.offsetParent !== null);
 }
 
-function tellASurprise({ label, event }) {
-  game.answers = [...game.answers, { noted: label, events: [event] }];
+function tellASurprise({ label, type }) {
+  game.answers = [...game.answers, { noted: label, events: [{ type }] }];
   element("surprises").open = false;
   showWithoutLosingWhatIsTyped();
 }
@@ -196,56 +211,66 @@ const CARDS = {
       "Pour me répondre, mets le jeu en pause avec la touche P. Rien ne presse.",
     ),
     choiceOfTheObject(),
+    choiceOfThePlaces(),
     questions("Je n'ai pas fini toutes les quêtes", "Décoche celles qui te manquent : leurs objets ne peuvent pas apparaître.", ...questBoxes()),
-    main(`J'entre au niveau ${FIRST_LEVEL}`, () => startFrom(FIRST_LEVEL)),
+    main(`J'entre au niveau ${FIRST_LEVEL}`, start),
   ],
 
-  effect: () => [
+  effect: (_, { level }) => [
     title("Quel objet apparaît à 8 secondes ?"),
     hint("Bouge, ne pose aucune bombe et ne prends pas l'objet. Dès que tu le vois, mets en pause et touche son image."),
+    ...(level === LEVEL_OF_THE_TRAP ? [warning(TRAP)] : []),
     ...objectPicker("effects", "effect"),
   ],
 
-  letter: ({ number }, { level, expected, hesitates, phase }) => [
-    title(number === 1 ? "Où se pose la lettre ?" : "Où se pose la lettre suivante ?"),
-    hint(`Elle tombe à ${number * 10} secondes. Clique à l'endroit où elle se pose. ${number === 1 ? "Ne prends pas l'objet, ne pose aucune bombe." : "Toujours aucune bombe."}`),
-    ...(number === 1 && phase === "arrived" && expected && !hesitates ? [whatMustAppear(expected)] : []),
-    boardOf(level, levels[level], (cell) => answer(`lettre de ${number * 10} s`, { type: "fall", cell })),
-    quiet("Je ne l'ai pas vue", () => answer("lettre pas vue", { type: "fall", cell: null })),
-  ],
+  letter: ({ number }, situation) => {
+    const { level, expected, isSure, phase } = situation;
+    const tell = (noted, cell) => answer(noted, ...afterALetter(number, cell, situation));
+    return [
+      title(number > 1 && situation.falls.length === number - 1 ? "Où se pose la lettre suivante ?" : "Où se pose la lettre ?"),
+      hint(`Celle de ${number * 10} secondes. ${isBlind(situation) && game.asksForPlaces ? "Clique sur la bonne case, ou juste à côté." : "Clique à peu près au bon endroit, ça suffit."} Bouge en attendant, sans poser de bombe ni prendre d'objet.`),
+      ...(phase === "arrived" && isSure && expected && situation.promise === "open" ? [whatMustAppear(expected)] : []),
+      boardOf(level, levels[level], (cell) => tell(`lettre de ${number * 10} s`, cell)),
+      quiet("Je ne l'ai pas vue", () => tell("lettre pas vue", null)),
+      quiet("L'ennemi est déjà mort", () => answer("ennemi mort avant la lettre", { type: "clearedEarly" })),
+    ];
+  },
 
   letterName: () => {
     const letters = make("div", { className: "letters" });
     letters.append(...catalogue.letters.map(({ name }) => letterButton(name)));
     return [
-      title("C'était quelle lettre ?"),
+      title("Quelle est la lettre de 10 secondes ?"),
       letters,
       quiet("Je ne sais pas", () => answer("lettre inconnue", { type: "sighting", sighting: { letter: null } })),
     ];
   },
 
-  points: () => [
+  points: (_, { level }) => [
     title("Quel objet apparaît à 12 secondes ?"),
     hint("C'est l'objet à points, l'autre objet du niveau. Ne pose toujours aucune bombe."),
+    ...(level === LEVEL_OF_THE_TRAP ? [warning(TRAP)] : []),
     ...objectPicker("points", "points"),
   ],
 
-  kill: ({ enemies, isHurried }) => {
-    const bombs = stepper("Bombes explosées", "bomb");
-    const landings = stepper("Ennemi gelé retombé sur une plateforme", "frozen-cherry");
-    const letters = stepper("Lettres tombées pendant le combat", bubbleOf("C", SMALL));
-    const fight = (deaths) => ({ bombs: bombs.count, landings: landings.count, letters: letters.count, deaths });
-    const done = main("C'est fait", () => answer(fightInWords(fight(enemies)), ...afterAFight(fight(enemies))));
+  kill: ({ enemies, isHurried, isAfterTheStars, isExact }, situation) => {
+    const bombs = stepper("Toutes tes bombes dans ce niveau", "bomb");
+    const landings = stepper("Retombées de l'ennemi gelé sur une plateforme", "frozen-cherry", enemies);
+    const letters = stepper(isAfterTheStars ? "Autres lettres, après celle de 20 secondes" : "Lettres tombées pendant le combat", bubbleOf("C", SMALL));
+    const fight = (deaths) => ({ bombs: bombs.count, landings: isExact ? landings.count : null, letters: letters.count, deaths });
+    const secondLetter = isAfterTheStars ? afterALetter(LETTER_TO_WAIT_FOR, null, situation) : [];
+    const done = main("C'est fait", () => answer(fightInWords(fight(enemies)), ...secondLetter, ...afterAFight(fight(enemies))));
     bombs.whenChanged = () => { done.disabled = bombs.count === 0; };
     bombs.whenChanged();
-    const tooLate = () => answer("trop tard pour finir avant les étoiles", ...afterAFight(fight(0)), { type: "late" });
+    const tooLate = () => answer("trop tard pour finir avant 8 secondes", ...afterAFight({ ...fight(0), landings: 0 }), { type: "late" });
     return [
-      title(isHurried ? `Vite : ${orderToKill(enemies).toLowerCase()}` : orderToKill(enemies)),
-      hint(isHurried ? "Finis avant 8 secondes, puis mets en pause. Compte tes bombes." : "Compte tes bombes. Quand c'est fini, mets en pause et reste dans le niveau."),
+      title(whenToKill({ isHurried, isAfterTheStars }, orderToKill(enemies))),
+      hint(`${isHurried ? "Finis avant 8 secondes si tu peux, puis mets en pause." : "Quand c'est fini, mets en pause et reste dans le niveau."} Compte chaque bombe depuis ton entrée, celles qui touchent l'ennemi aussi.`),
       bombs.node,
-      landings.node,
+      ...(isExact ? [landings.node] : []),
       ...(isHurried ? [] : [letters.node]),
       done,
+      ...(isAfterTheStars ? [quiet("Tout est mort avant la lettre de 20 secondes", () => answer("mort avant la lettre de 20 s", { type: "clearedEarly" }))] : []),
       ...(isHurried ? [quiet("Il est plus de 8 secondes et je n'ai pas fini", tooLate)] : []),
     ];
   },
@@ -289,15 +314,6 @@ const CARDS = {
 
   wait: () => [title("Je cherche encore"), hint("Reste en pause quelques secondes.")],
 
-  lost: (_, { level }) => [
-    title("Je ne sais plus où on en est"),
-    hint("Tes réponses ne vont pas ensemble. Une lettre est peut-être mal placée, ou une bombe oubliée."),
-    main("Corriger ma dernière réponse", goBack),
-    ...(level < LAST_LEVEL
-      ? [act(`Repartir de zéro au niveau ${level + 1}`, () => startFrom(level + 1)), hint("Finis ce niveau, puis clique en entrant dans le suivant.")]
-      : [act("Nouvelle partie", startAgain)]),
-  ],
-
   over: () => [
     title("On ne peut plus viser à partir d'ici"),
     hint("Les pommes du niveau 7 font avancer le hasard sans arrêt."),
@@ -305,14 +321,16 @@ const CARDS = {
   ],
 };
 
-function progressOf({ kind, route }, { level, hesitates, phase }) {
+function progressOf({ kind, route }, { level, isSure, phase }) {
   if (kind === "start") return [];
   const parts = [make("strong", { textContent: `Niveau ${level}` })];
-  if (search && search.states === null) {
+  if (search) {
     parts.push("Je calcule, continue", make("progress", { id: "search-progress", max: 1, value: search.progress }));
-  } else if (["promise", "won", "lost", "over"].includes(kind)) {
+  } else if (["promise", "won", "over"].includes(kind)) {
     return parts;
-  } else if (phase === "searching" || hesitates) {
+  } else if (phase === "lost") {
+    parts.push("Je me recale au prochain niveau");
+  } else if (!isSure) {
     parts.push("Je me repère grâce à tes réponses");
   } else if (route) {
     const aim = make("span", { className: "aim" });
@@ -369,6 +387,14 @@ function choiceOfTheObject() {
     choice.append(goal);
   }
   return choice;
+}
+
+function choiceOfThePlaces() {
+  const input = make("input", { type: "checkbox", id: "asks-for-places", checked: game.asksForPlaces });
+  input.addEventListener("change", () => { game.asksForPlaces = input.checked; save(); });
+  const text = make("span", { textContent: "Montrer aussi où tombent les premières lettres" });
+  text.append(make("small", { textContent: "un peu plus de chances, mais à une case près" }));
+  return labelled(input, text);
 }
 
 function questBoxes() {
@@ -518,7 +544,7 @@ function savedGame() {
 }
 
 function begin(kept) {
-  game = newGame(kept?.answers ? kept : savedGame());
+  game = newGame([kept, savedGame()].find((saved) => saved?.version === VERSION));
   show();
 }
 

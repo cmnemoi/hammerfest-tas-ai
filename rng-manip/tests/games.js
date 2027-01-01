@@ -29,3 +29,8 @@ export function gameAt(number) {
     afterEachFall: recording.falls.map(({ dice }) => dice),
   };
 }
+
+/** Where a player who is not precise clicks. */
+export function beside(cell, level) {
+  return [cell + 1, cell - 1].find((next) => level.places.includes(next));
+}

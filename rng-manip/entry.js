@@ -1,3 +1,5 @@
+import { Dice, advance, faceShown } from "./dice.js";
+
 /** Each silent level has one place for the effect object and one for the points object, but the game rolls for it. */
 const PLACES_FOR_AN_OBJECT = 1;
 const DIRECTIONS = 2;
@@ -20,4 +22,35 @@ export function enterLevel(dice, level, stock) {
 /** A clue that is null is unknown. */
 export function agrees(seen, drawn) {
   return ["letter", "effect", "points"].every((clue) => seen[clue] === null || seen[clue] === drawn[clue]);
+}
+
+/** Tells which states give this letter and this effect object. Much quicker than to enter the level. */
+export function glanceAt({ letter, effect }, { letters, effects }) {
+  const placesOfTheLetter = placesOf(letter, letters);
+  const placesOfTheEffect = placesOf(effect, effects);
+  return (state) => {
+    const afterTheLetter = advance(state);
+    return (
+      isWithin(placesOfTheLetter, faceShown(afterTheLetter, letters.total)) &&
+      isWithin(placesOfTheEffect, faceShown(advance(advance(afterTheLetter)), effects.total))
+    );
+  };
+}
+
+/** Gives the state after an entry, or null when the entry does not give what was seen. */
+export function entryThatFits({ sighting, level }, stock) {
+  const glance = glanceAt(sighting, stock);
+  return (state) => {
+    if (!glance(state)) return null;
+    const dice = new Dice(state);
+    return agrees(sighting, enterLevel(dice, level, stock)) ? dice.state : null;
+  };
+}
+
+function placesOf(id, draw) {
+  return id === null ? { start: 0, end: draw.total } : draw.placesOf(id);
+}
+
+function isWithin({ start, end }, place) {
+  return start <= place && place < end;
 }

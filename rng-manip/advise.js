@@ -5,18 +5,19 @@ import { createInterface } from "node:readline";
 import { Worker, isMainThread, parentPort } from "node:worker_threads";
 
 import catalogue from "./catalogue.js";
-import { isWorthASearch, nextStep } from "./coach.js";
+import { Chances } from "./chances.js";
+import { isSearching, nextStep } from "./coach.js";
 import { Journey } from "./journey.js";
 import { Level } from "./level.js";
 import { searchEverywhere } from "./pool.js";
-import { requestFor, scan } from "./scan.js";
+import { keyOf, scan } from "./scan.js";
 import { Stock } from "./stock.js";
 
 const FIRST_LEVEL = 2;
 const WANTED = { kinds: ["effects", "points"], rarities: [5, 6] };
 
 const levels = Object.fromEntries(Object.entries(catalogue.levels).map(([number, level]) => [number, new Level(level)]));
-const game = { levels, stock: Stock.ofEveryQuest(catalogue) };
+const game = { levels, stock: Stock.ofEveryQuest(catalogue), findings: new Map() };
 const rules = { ...game, wanted: WANTED };
 
 function startWorker() {
@@ -32,24 +33,25 @@ function startWorker() {
 }
 
 /** The page searches while the player goes on. Here, everybody waits. */
-async function searched(journey) {
-  const { situation } = journey;
-  const hasItsClues = situation.phase === "searching" && nextStep(situation, rules).kind === "kill";
-  if (!hasItsClues || !isWorthASearch(situation, game.stock)) return journey;
-  const states = await searchEverywhere(requestFor(situation), { startWorker, workers: availableParallelism() });
-  return journey.with({ type: "found", states });
+async function told(events) {
+  const journey = events.reduce((before, event) => before.with(event), Journey.at(FIRST_LEVEL, game));
+  if (!isSearching(journey.situation)) return journey;
+  const { request } = journey.situation;
+  const found = await searchEverywhere(request, { startWorker, workers: availableParallelism() });
+  game.findings.set(keyOf(request), Chances.among(found));
+  return told(events);
 }
 
 function advice({ situation }) {
-  const { level, candidates, state } = situation;
-  return { step: nextStep(situation, rules), level, state, candidates: candidates.length };
+  const { level, certainty, state } = situation;
+  return { step: nextStep(situation, rules), level, state, certainty };
 }
 
 if (isMainThread) {
-  let journey = Journey.at(FIRST_LEVEL, game);
+  const events = [];
   for await (const line of createInterface({ input: process.stdin })) {
-    journey = await searched(JSON.parse(line).reduce((told, event) => told.with(event), journey));
-    console.log(JSON.stringify(advice(journey)));
+    events.push(...JSON.parse(line));
+    console.log(JSON.stringify(advice(await told(events))));
   }
 } else {
   parentPort.on("message", ({ request, range }) => parentPort.postMessage(scan(request, range)));

@@ -1,73 +1,81 @@
-import { Dice, NUMBER_OF_STATES, advance, advanceBy, faceShown } from "./dice.js";
-import { enterLevel } from "./entry.js";
+import { Chances } from "./chances.js";
+import { chanceOfAClick, isAMistake, usualChanceOfAClick } from "./clicks.js";
+import { NUMBER_OF_STATES, advance, advanceBy } from "./dice.js";
+import { entryThatFits } from "./entry.js";
 import { ROLLS_OF_A_FALL } from "./level.js";
-import { couldReceive, statesAfterTheStars, waysThroughTheStars } from "./stars.js";
+import { rollsUntilTheEndOfTheStars, statesAfterTheStars } from "./stars.js";
 
 /**
- * Looks for the dice with letters only, once the stars are over. The answers are the states after the last letter.
- * `falls` are the cells of letters that follow each other.
+ * Looks for the dice with what appears in the level: its letter, its objects, then where the letters land.
+ * The answers are the states after the last letter, each with its weight.
  */
-export function searchByLetters({ falls, level, mayBeBored = false }, { from, to }) {
-  const firstSeen = falls.findIndex((cell) => cell !== null);
-  const [firstCell, ...nextCells] = falls.slice(firstSeen);
-  const found = new Set();
-  for (let state = from; state < to; state++) {
-    if (!level.receives(firstCell, state)) continue;
-    follow(advanceBy(state, ROLLS_OF_A_FALL), nextCells, level, mayBeBored, found);
-  }
-  return [...found];
+export function search({ sighting, falls, level, stock }, range) {
+  const found = [];
+  for (const afterTheEntry of entriesThatFit({ sighting, level }, stock, range)) found.push(...afterTheLetters(afterTheEntry, falls, level));
+  return found;
 }
 
-/** Looks for the dice with what appears in the level: its letter, its objects, then where the letters land. */
-export function searchByObjects({ sighting, falls, level, stock }, { from, to }) {
-  const letter = placesOrEverything(stock.letters, sighting.letter);
-  const effect = placesOrEverything(stock.effects, sighting.effect);
-  const found = new Set();
+function* entriesThatFit(clues, stock, { from, to }) {
+  const enter = entryThatFits(clues, stock);
   for (let state = from; state < to; state++) {
-    const afterTheLetter = advance(state);
-    if (!isWithin(letter, faceShown(afterTheLetter, stock.letters.total))) continue;
-    if (!isWithin(effect, faceShown(advance(advance(afterTheLetter)), stock.effects.total))) continue;
-    const dice = new Dice(state);
-    const { points } = enterLevel(dice, level, stock);
-    if (sighting.points !== null && points !== sighting.points) continue;
-    for (const settled of statesAfterTheStars(dice.state, falls, level)) found.add(settled);
+    const afterTheEntry = enter(state);
+    if (afterTheEntry !== null) yield afterTheEntry;
   }
-  return [...found];
 }
 
-/** How many wrong states fit the clues, on average. Well under one, a state that fits is the right one. */
-export function strangersExpected({ sighting = null, falls, level, stock = null }) {
-  const chanceOfTheFalls = falls.reduce((chance, cell) => chance * (cell === null ? 1 : level.chanceOf(cell)), 1);
-  if (sighting === null) return NUMBER_OF_STATES * chanceOfTheFalls;
+/**
+ * Looks for the dice with the objects and the letters of two levels in a row, without any place. `passage` tells what
+ * rolled the dice in the first one. The answers are the states after the entry of the second one.
+ */
+export function searchThroughTwoLevels({ first, passage, second, stock }, range) {
+  const rollsOfTheFight = passage.rolls.toSorted(([one], [other]) => one - other);
+  const enterTheSecond = entryThatFits(second, stock);
+  const found = [];
+  for (const afterTheEntry of entriesThatFit(first, stock, range)) {
+    const rolls = passage.hasStars ? rollsUntilTheEndOfTheStars(afterTheEntry) : Chances.certain(0);
+    found.push(...arrivalsAfter(afterTheEntry, rolls, rollsOfTheFight, enterTheSecond));
+  }
+  return found;
+}
+
+function arrivalsAfter(start, rolls, rollsOfTheFight, enter) {
+  const counts = [...rolls].map(([count]) => count);
+  const first = Math.min(...counts) + rollsOfTheFight[0][0];
+  const last = Math.max(...counts) + rollsOfTheFight.at(-1)[0];
+  const arrivals = [];
+  let state = advanceBy(start, first);
+  for (let count = first; count <= last; count++, state = advance(state)) {
+    const afterTheEntry = enter(state);
+    if (afterTheEntry === null) continue;
+    const chance = rollsOfTheFight.reduce((sum, [fight, chanceOfTheFight]) => sum + chanceOfTheFight * rolls.chanceOf(count - fight), 0);
+    if (chance > 0) arrivals.push([afterTheEntry, chance]);
+  }
+  return arrivals;
+}
+
+/** How many wrong states look as good as the right one, on average. */
+export function strangersExpected({ sighting, falls = [], level, stock }) {
   const chanceOfTheEntry =
     chanceIn(stock.letters, sighting.letter) *
     chanceIn(stock.effects, sighting.effect) *
     chanceIn(stock.points, sighting.points);
-  return NUMBER_OF_STATES * chanceOfTheEntry * waysThroughTheStars * chanceOfTheFalls;
+  return falls.reduce((strangers, cell) => strangers * usualChanceOfAClick(cell, level), NUMBER_OF_STATES * chanceOfTheEntry);
 }
 
-function follow(state, cells, level, mayBeBored, found) {
-  if (cells.length === 0) {
-    found.add(state);
-    return;
-  }
-  const [cell, ...nextCells] = cells;
-  for (const boredom of mayBeBored ? [0, 1] : [0]) {
-    const before = advanceBy(state, boredom);
-    if (!couldReceive(level, cell, before)) continue;
-    follow(advanceBy(before, ROLLS_OF_A_FALL), nextCells, level, mayBeBored && boredom === 0, found);
-  }
-}
-
-function placesOrEverything(draw, id) {
-  return id === null ? { start: 0, end: draw.total } : draw.placesOf(id);
-}
-
-function isWithin({ start, end }, place) {
-  return start <= place && place < end;
+function afterTheLetters(afterTheEntry, [firstCell, ...nextCells], level) {
+  const afterTheStars = statesAfterTheStars(afterTheEntry, firstCell, level, { isStrict: true });
+  return nextCells.reduce(
+    (weighted, cell) =>
+      weighted
+        .map(([state, weight]) => ({ state, weight, chance: chanceOfAClick(cell, level, state) }))
+        .filter(({ chance }) => !isAMistake(chance))
+        .map(({ state, weight, chance }) => [advanceBy(state, ROLLS_OF_A_FALL), weight * chance]),
+    afterTheStars,
+  );
 }
 
 function chanceIn(draw, id) {
-  const { start, end } = placesOrEverything(draw, id);
+  if (id === null) return 1;
+  const { start, end } = draw.placesOf(id);
   return (end - start) / draw.total;
 }

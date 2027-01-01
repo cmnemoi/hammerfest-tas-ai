@@ -86,39 +86,29 @@ test("a route keeps rolls to spare for what nobody can count exactly", () => {
 });
 
 test("when we arrive in a level, its stars are still to come", () => {
-  const routes = plan({ hasJustArrived: true });
+  const routes = plan({ hasJustArrived: true, canHurry: true });
   assert.ok(routes.length > 0);
   assert.ok(routes.every(({ stages }) => ["fast", "stars"].includes(stages[0].pace)));
 });
 
 test("an enemy that died before the stars is not killed again", () => {
-  const withTwo = plan({ level: 4, enemies: 2, hasJustArrived: true }).find(({ stages }) => stages.length === 1);
-  const withOne = plan({ level: 4, enemies: 1, hasJustArrived: true }).find(({ stages }) => stages.length === 1);
+  const withTwo = plan({ level: 4, enemies: 2, hasJustArrived: true, canHurry: true }).find(({ stages }) => stages.length === 1);
+  const withOne = plan({ level: 4, enemies: 1, hasJustArrived: true, canHurry: true }).find(({ stages }) => stages.length === 1);
   const rollsUntil = (route, enemies) => enemies * ROLLS_TO_KILL + lastStageOf(route).bombs;
   assert.equal(enteredAfter(rollsUntil(withTwo, 2)).effect, withTwo.object.id);
   assert.equal(enteredAfter(rollsUntil(withOne, 1)).effect, withOne.object.id);
 });
 
-test("when several states still fit, the object waits for the letters after some stars", () => {
-  const routes = plan({ hesitates: true });
-  assert.ok(routes.length > 0);
-  for (const { stages } of routes) assert.ok(stages.some(({ pace }) => pace === "stars"));
-});
-
 test("too late to kill before the stars, the route goes through them", () => {
-  const routes = plan({ hasJustArrived: true, level: 3, isLate: true });
+  const routes = plan({ hasJustArrived: true, level: 3 });
   assert.ok(routes.length > 0);
   for (const { stages } of routes) assert.equal(stages[0].pace, "stars");
 });
 
-test("two levels in a row without any letter are never the last ones", () => {
-  for (const { stages } of plan({ hasJustArrived: true, level: 3 })) {
-    assert.ok(!(stages.at(-1).pace === "fast" && stages.at(-2)?.pace === "fast"));
+test("nobody hurries in two levels in a row", () => {
+  for (const { stages } of plan({ hasJustArrived: true, canHurry: true, level: 3 })) {
+    assert.ok(!stages.some(({ pace }, index) => pace === "fast" && stages[index + 1]?.pace === "fast"));
   }
-});
-
-test("in a level 6 that is clear, a guess is better than nothing", () => {
-  assert.ok(plan({ level: 6, enemies: 0, hesitates: true }).length > 0);
 });
 
 test("nothing wanted gives no route", () => {

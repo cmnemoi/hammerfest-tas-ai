@@ -34,7 +34,6 @@ DRAWINGS = {
     "igor-throws": (IGOR, 18),
     "igor-laughs": (IGOR, 20),
     "igor-wins": (IGOR, 21),
-    "igor-hides": (IGOR, 22),
     "bomb": (BOMB, 2),
     "sparkle": (SPARKLE, 3),
     "frozen-cherry": (CHERRY, 3),

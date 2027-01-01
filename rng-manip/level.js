@@ -40,12 +40,11 @@ export class Level {
     return landing === NOWHERE ? null : landing;
   }
 
-  /** Tells if the letter that falls when the dice have this state lands in this cell. */
-  receives(cell, state) {
+  /** Where the letter that falls when the dice have this state lands. Null when it has no ground. */
+  landingFrom(state) {
     const afterTheRow = advance(state);
     const column = faceShown(advance(afterTheRow), COLUMNS);
-    if (column !== cell % COLUMNS) return false;
-    return this.#landings[faceShown(afterTheRow, ROWS) * COLUMNS + column] === cell;
+    return this.landingOf(column, faceShown(afterTheRow, ROWS));
   }
 
   chanceOf(cell) {

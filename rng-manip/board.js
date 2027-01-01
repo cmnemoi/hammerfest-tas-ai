@@ -12,8 +12,20 @@ export function boardOf(number, level, choose) {
   board.style.backgroundImage = `url("${levelAt(number)}")`;
   board.style.gridTemplate = `repeat(${ROWS_SHOWN}, 1fr) / repeat(${COLUMNS}, 1fr)`;
   board.style.aspectRatio = `${COLUMNS} / ${ROWS_SHOWN}`;
+  board.addEventListener("click", ({ target, clientX, clientY }) => {
+    if (target === board) choose(nearestPlace(board, level, { clientX, clientY }));
+  });
   for (const cell of level.places) board.append(placeAt(cell, level, choose));
   return board;
+}
+
+/** A click between the platforms counts for the nearest one. */
+function nearestPlace(board, level, { clientX, clientY }) {
+  const { left, top, width, height } = board.getBoundingClientRect();
+  const column = ((clientX - left) / width) * COLUMNS - 0.5;
+  const row = ((clientY - top) / height) * ROWS_SHOWN - 0.5;
+  const distanceTo = (cell) => Math.hypot(Level.columnOf(cell) - column, Level.rowOf(cell) - row);
+  return level.places.reduce((nearest, cell) => (distanceTo(cell) < distanceTo(nearest) ? cell : nearest));
 }
 
 function placeAt(cell, level, choose) {

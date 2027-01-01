@@ -81,7 +81,7 @@ legend { padding: 0 0 8px; font: 800 1.1rem/1.4 var(--title); }
 fieldset { gap: 10px; }
 .goal { padding: 10px 14px; border: 2px solid var(--line); border-radius: 10px; background: var(--sheet); cursor: pointer; line-height: 1.3; transition: border-color 150ms; }
 .goal:hover, .goal:has(:checked) { border-color: var(--red); }
-.goal small { display: block; color: var(--soft); font-size: 0.95rem; }
+.choice small { display: block; color: var(--soft); font-size: 0.95rem; }
 .goal .examples { display: flex; gap: 6px; margin-left: auto; }
 .warning { padding: 10px 14px; border: 2px solid var(--red); border-radius: 10px; background: #fbd9dc; font-weight: 600; }
 .stack { display: grid; gap: 10px; }

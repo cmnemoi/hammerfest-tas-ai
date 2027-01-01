@@ -11,7 +11,6 @@ export const POSES = {
   promise: "igor-laughs",
   won: "igor-wins",
   wait: "igor-stands",
-  lost: "igor-hides",
   over: "igor-falls",
 };
 

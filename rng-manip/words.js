@@ -1,11 +1,11 @@
 /** What the page says about what the player did, and about what rolls the dice. */
 
 export const SURPRISES = [
-  { label: "Igor est resté immobile 8 secondes", event: { type: "boredom" } },
-  { label: "Igor est tombé dans le vide", event: { type: "igorFell" } },
-  { label: "Igor est mort avec la boule de feu à l'écran", event: { type: "deathWithTheFireball" } },
-  { label: "J'ai tué deux ennemis d'un coup", event: { type: "givenUp" } },
-  { label: "J'ai perdu le compte", event: { type: "givenUp" } },
+  { label: "Igor est resté immobile 8 secondes", type: "boredom" },
+  { label: "Igor est tombé dans le vide", type: "igorFell" },
+  { label: "Igor est mort avec la boule de feu à l'écran", type: "deathWithTheFireball" },
+  { label: "J'ai tué deux ennemis d'un coup", type: "doubleKill" },
+  { label: "J'ai perdu le compte", type: "lostCount" },
 ];
 
 export const CATALOGUE = [
@@ -34,6 +34,12 @@ export function countOfBombs(count) {
 
 export function orderToKill(enemies) {
   return enemies === 1 ? "Tue l'ennemi" : `Tue les ${enemies} ennemis, un par un`;
+}
+
+export function whenToKill({ isHurried, isAfterTheStars }, order) {
+  const lowered = order.charAt(0).toLowerCase() + order.slice(1);
+  if (isHurried) return `Vite : ${lowered}`;
+  return isAfterTheStars ? `Attends la lettre de 20 secondes, puis ${lowered}` : order;
 }
 
 export function orderToLeave(bombs) {

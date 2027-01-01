@@ -1,129 +1,144 @@
-import { COSTS, SECONDS_PER_BOMB, SECONDS_TO_KILL } from "./costs.js";
+import { Chances } from "./chances.js";
+import { chanceOfARoughClick } from "./clicks.js";
+import { COSTS, SECONDS_PER_BOMB, SECONDS_TO_KILL, SLIPS } from "./costs.js";
 import { Dice, advanceBy } from "./dice.js";
-import { agrees, enterLevel } from "./entry.js";
+import { agrees, enterLevel, glanceAt } from "./entry.js";
 import { ROLLS_OF_A_FALL } from "./level.js";
-import { couldReceive, statesAfterTheStars } from "./stars.js";
+import { keyOf, requestFor, requestThroughTwoLevels } from "./scan.js";
+import { statesAfterTheStars } from "./stars.js";
 
-/** How many bombs a player can forget, or count twice, between two letters. */
-const MISCOUNT = 2;
-/** Igor rolls the dice when nobody moves him for 8 seconds. */
-const BOREDOM = 1;
+/** From there, we act as if the likeliest state was the right one. */
+const SURE = 0.75;
+const SURE_OF_A_COUNT = 0.5;
+
 /** A letter falls among the stars, and the next one after them. */
 const FALLS_TO_PASS_THE_STARS = 2;
-/** At most: the stars roll about 640 times. */
-const ROLLS_OF_THE_STARS = 900;
+const MOST_DEPARTURES_WITHOUT_A_CLUE = 40;
+/** Compared with the likeliest one. */
+const NEGLIGIBLE = 1e-7;
 
 const SECONDS_BETWEEN_LETTERS = 10;
 const SECONDS_TAKEN = { bomb: SECONDS_PER_BOMB, death: SECONDS_TO_KILL };
 
 const NOTHING_SEEN = { letter: null, effect: null, points: null };
+const NO_ROLL = Chances.certain(0);
+/** Igor rolls the dice when nobody moves him for 8 seconds. */
+const BOREDOM_BETWEEN_LETTERS = Chances.among([[0, 9], [1, 1]]);
 
 /**
  * Everything that the player told since the first level, in order. The situation comes from these events only,
- * so that any of them can be undone.
+ * so that any of them can be undone. A player makes mistakes: each event makes some states of the dice more or less
+ * likely, and never loses all of them.
  *
- * Events: `fall` with the cell of a letter, or null when nobody saw it. `found` with the states of a search.
- * `sighting` of what appears in a level. `departure` to the next level. `late` when the stars begin before the
- * enemies are dead: anything that the player saw in the level says it too. `won` when the promised object came, then
- * `onward`, or `denied` when another one came.
- * `givenUp` when the player does not know any more what happened.
- * And each of COSTS, for what rolls the dice.
+ * Events: `fall` with the cell of a letter, or null when nobody saw it. `sighting` of what appears in a level.
+ * `departure` to the next level. `won` when the promised object came, then `onward`, or `denied` when another one came.
+ * `late` when the stars begin before the enemies are dead: anything that the player saw in the level says it too.
+ * `clearedEarly` when the enemies died before the letters. And each of COSTS, for what rolls the dice.
+ *
+ * `doubleKill` when one bomb killed two enemies: the next level then has two different letters, and other draws.
+ *
+ * `game.findings` has the chances that the searches found, by the key of their request. `game.asksForPlaces` when the
+ * player accepted to show where the first letters land.
  */
 export class Journey {
   #game;
 
-  constructor(firstLevel, events, game) {
-    this.firstLevel = firstLevel;
+  constructor(events, situation, game) {
     this.events = events;
+    this.situation = situation;
     this.#game = game;
-    this.situation = events.reduce((situation, event) => after(situation, event, game), {
-      ...startAt(firstLevel, game),
-      firstLevel,
-    });
   }
 
   static at(firstLevel, game) {
-    return new Journey(firstLevel, [], game);
+    return new Journey([], startAt(firstLevel, game), game);
   }
 
   with(event) {
-    return new Journey(this.firstLevel, [...this.events, event], this.#game);
-  }
-
-  /** The player can go on during a search: its answer is about the moment when it started. */
-  answered(whenTheSearchStarted, states) {
-    const before = whenTheSearchStarted.events.length;
-    const events = [...this.events.slice(0, before), { type: "found", states }, ...this.events.slice(before)];
-    return new Journey(this.firstLevel, events, this.#game);
+    return new Journey([...this.events, event], searched(after(this.situation, event, this.#game), this.#game), this.#game);
   }
 }
 
 function startAt(level, { levels }) {
   return {
     level,
-    phase: "searching",
     enemies: levels[level].enemies,
     falls: [],
+    isLate: false,
     sighting: NOTHING_SEEN,
     asked: [],
     promise: "open",
-    isLate: false,
-    hasGivenUp: false,
-    countedBeforeTheStars: 0,
     secondsInTheLevel: 0,
+    /** What we saw in the level before, and what rolled the dice there. */
+    before: null,
     ...nothingKnown,
   };
 }
 
 const nothingKnown = {
-  anchors: [],
-  counted: 0,
-  doubt: 0,
-  candidates: [],
+  phase: "searching",
+  /** What the tool looks for. The player can go on meanwhile. */
+  request: null,
+  dice: null,
+  /** Since we knew the dice. */
+  rolled: NO_ROLL,
+  arrivals: [],
+  expected: null,
   state: null,
-  /** Nothing confirmed the count since a level where no letter fell, or several states are left. */
-  hesitates: false,
-  /** Only when several states are left. */
-  isAGuess: false,
-  starsAreToCome: false,
-  isBlurred: false,
+  certainty: 0,
+  /** When we can act, without more clues. */
+  isSure: false,
+  /** When no letter fell in the level before: a fight that was not counted well could still change everything. */
+  isUnverified: false,
 };
+
+/** The situation with the answer of the search, as soon as there are enough clues for one. */
+function searched(situation, { stock, missingFamilies, findings, asksForPlaces }) {
+  if (situation.phase !== "searching" || situation.request) return situation;
+  const request = (asksForPlaces ? requestFor : requestThroughTwoLevels)(situation, stock, missingFamilies);
+  if (request === null) return situation;
+  const found = findings?.get(keyOf(request));
+  if (!found) return { ...situation, request };
+  if (found.isImpossible) return { ...situation, phase: "lost" };
+  return asksForPlaces ? following({ ...situation, rolled: NO_ROLL }, found) : locatedAtTheEntry(situation, found);
+}
+
+function locatedAtTheEntry(situation, found) {
+  const arrivals = withoutTheNegligible([...found].map(([state, chance]) => ({ state, chance, drawn: situation.sighting })));
+  return located({ ...situation, phase: "arrived", hasSeenAClue: true, arrivals, rolled: NO_ROLL, isSure: certaintyOf(arrivals) >= SURE });
+}
 
 function after(situation, event, game) {
   switch (event.type) {
     case "fall":
       return afterAFall(situation, event.cell, game);
-    case "found":
-      return locatedAt({ ...situation, phase: "following", counted: 0, doubt: 0 }, event.states);
     case "sighting":
-      return afterASighting(situation, event.sighting);
+      return afterASighting(situation, event.sighting, game);
     case "departure":
       return afterADeparture(situation, game);
-    case "givenUp":
-      return { ...situation, hasGivenUp: true };
     case "late":
       return { ...situation, isLate: true };
     case "won":
-      return { ...situation, isLate: true, promise: "kept" };
+      return { ...situation, promise: "kept" };
     case "onward":
       return { ...situation, promise: "celebrated" };
     case "denied":
-      return { ...situation, isLate: true, promise: "broken", hesitates: true };
+      return { ...situation, promise: "broken", isSure: false };
+    case "doubleKill":
+      return { ...situation, isNextLevelStrange: true };
+    case "clearedEarly":
+      return { ...afterRolls(situation, event.type), enemies: 0 };
     default:
       return afterRolls(situation, event.type);
   }
 }
 
 function afterRolls(situation, type) {
-  const { rolls, doubt } = COSTS[type];
-  const counted = {
+  return located({
     ...situation,
     enemies: type === "death" ? Math.max(0, situation.enemies - 1) : situation.enemies,
-    counted: situation.counted + rolls,
-    doubt: situation.doubt + doubt,
+    rolled: situation.rolled.plus(COSTS[type].chances),
     secondsInTheLevel: situation.secondsInTheLevel + (SECONDS_TAKEN[type] ?? 0),
-  };
-  return situation.phase === "arrived" ? showArrival(counted) : locatedAt(counted, situation.anchors);
+  });
 }
 
 function afterAFall(situation, cell, game) {
@@ -135,112 +150,141 @@ function afterAFall(situation, cell, game) {
     secondsInTheLevel: (situation.falls.length + 1) * SECONDS_BETWEEN_LETTERS,
   };
   if (situation.phase === "following") return followed(seen, cell, level);
-  if (["searching", "lost"].includes(situation.phase)) return seen;
+  if (situation.phase !== "arrived") return seen;
   if (seen.falls.length === FALLS_TO_PASS_THE_STARS) return throughTheStars(seen, level);
-  return showArrival({ ...seen, countedBeforeTheStars: situation.counted, counted: 0, doubt: 0 });
+  return { ...seen, arrivals: afterTheFight(situation), rolled: NO_ROLL };
+}
+
+/** The stars hide the small mistakes of a count. */
+function afterTheFight({ arrivals, rolled }) {
+  return arrivals.map((arrival) => ({ ...arrival, state: advanceBy(arrival.state, rolled.likeliest) }));
 }
 
 /** The letter tells which of the possible numbers of rolls is the right one. */
 function followed(situation, cell, level) {
-  if (cell === null) {
-    return locatedAt({ ...situation, counted: situation.counted + ROLLS_OF_A_FALL }, situation.anchors);
-  }
-  const reached = waitsBefore(situation).flatMap((wait) =>
-    situation.anchors
-      .map((anchor) => advanceBy(anchor, wait))
-      .filter((state) => couldReceive(level, cell, state))
-      .map((state) => advanceBy(state, ROLLS_OF_A_FALL)),
-  );
-  const settled = { ...situation, counted: 0, doubt: 0 };
-  return locatedAt(reached.length > 0 ? settled : { ...settled, phase: "lost" }, reached);
-}
-
-/** The most likely first. */
-function waitsBefore({ counted, doubt }) {
-  const miscount = counted > 0 ? MISCOUNT + doubt : 0;
-  return between(counted - miscount, counted + miscount + BOREDOM)
-    .filter((wait) => wait >= 0)
-    .sort((one, other) => Math.abs(one - counted) - Math.abs(other - counted));
+  if (cell === null) return located({ ...situation, rolled: situation.rolled.plus(Chances.certain(ROLLS_OF_A_FALL)) });
+  const slips = situation.rolled === NO_ROLL ? BOREDOM_BETWEEN_LETTERS : SLIPS;
+  const dice = rolledBy(situation.dice, situation.rolled.plus(slips))
+    .given((state) => chanceOfARoughClick(cell, level, state))
+    .then((state) => [[advanceBy(state, ROLLS_OF_A_FALL), 1]]);
+  return following({ ...situation, rolled: NO_ROLL }, dice);
 }
 
 function throughTheStars(situation, level) {
-  const { arrivals, countedBeforeTheStars, falls } = situation;
-  const [firstCell, nextCell] = falls;
-  const slips = countedBeforeTheStars > 0 ? [0, 1, -1] : [0];
-  const afterTheStars = arrivals.flatMap(({ state }) =>
-    slips.flatMap((slip) => statesAfterTheStars(advanceBy(state, countedBeforeTheStars + slip), [firstCell], level)),
-  );
-  return followed({ ...situation, phase: "following", starsAreToCome: false, anchors: [...new Set(afterTheStars)] }, nextCell, level);
+  const [firstCell, nextCell] = situation.falls;
+  const dice = chancesAfter(situation.arrivals).then((state) => statesAfterTheStars(state, firstCell, level));
+  return followed({ ...situation, dice, expected: null }, nextCell, level);
 }
 
 function afterADeparture(situation, game) {
   const level = situation.level + 1;
-  const departures = situation.phase === "arrived" ? situation.arrivals.map(({ state }) => state) : situation.anchors;
-  const offsets = offsetsOfADeparture(situation).sort((one, other) => Math.abs(one) - Math.abs(other));
-  const arrivals = offsets.flatMap((offset) =>
-    departures.map((departure) => {
-      const dice = new Dice(advanceBy(departure, situation.counted + offset));
-      const drawn = enterLevel(dice, game.levels[level], game.stock);
-      return { offset, drawn, state: dice.state };
-    }),
+  if (situation.isNextLevelStrange) return withNothingToSee(startAt(level, game));
+  if (situation.request && situation.phase === "searching") return { ...startAt(level, game), request: situation.request };
+  if (isBlind(situation)) return { ...startAt(level, game), before: memoryOf(situation) };
+  const { phase, arrivals, dice, rolled, isSure } = situation;
+  return arrived(
+    {
+      ...startAt(level, game),
+      phase: "arrived",
+      hasSeenAClue: false,
+      departures: phase === "arrived" ? chancesAfter(arrivals) : dice,
+      rollsToArrive: rolled.plus(SLIPS),
+      isSure: isSure && rolled.certainty >= SURE_OF_A_COUNT,
+      isUnverified: phase === "arrived",
+    },
+    game,
   );
-  const isUnchecked = situation.phase === "arrived";
-  const isAGuess = isUnchecked ? situation.isAGuess : situation.hesitates;
-  const hesitates = isUnchecked || situation.hesitates;
-  return showArrival({
-    ...startAt(level, game),
-    firstLevel: situation.firstLevel,
-    phase: "arrived",
-    hesitates,
-    isAGuess,
-    arrivals,
-    everyArrival: arrivals,
-  });
 }
 
-function offsetsOfADeparture({ phase, falls, counted, doubt }) {
-  const leavesAmongTheStars = phase === "arrived" && falls.length > 0;
-  if (leavesAmongTheStars) return between(0, ROLLS_OF_THE_STARS);
-  const before = Math.min(counted, MISCOUNT + doubt);
-  return between(-before, MISCOUNT + doubt);
+function withNothingToSee(situation) {
+  return { ...situation, asked: Object.keys(NOTHING_SEEN) };
+}
+
+function memoryOf({ level, sighting, falls, rolled }) {
+  if (sighting.effect === null) return null;
+  const rolls = [...rolled.plus(SLIPS)];
+  return { level, sighting, passage: { hasStars: falls.length >= FALLS_TO_PASS_THE_STARS, rolls } };
 }
 
 /** Tells only what the player just saw. A clue that is null was asked, but nobody saw it. */
-function afterASighting(before, clues) {
+function afterASighting(before, clues, game) {
   const sighting = { ...before.sighting, ...clues };
   const situation = { ...before, isLate: true, sighting, asked: [...before.asked, ...Object.keys(clues)] };
-  if (situation.phase !== "arrived") return situation;
-  const arrivals = situation.everyArrival.filter(({ drawn }) => agrees(sighting, drawn));
-  const isUnsure = arrivals.length > 1;
-  return showArrival({
-    ...situation,
-    hesitates: situation.hesitates && isUnsure,
-    isAGuess: situation.isAGuess && isUnsure,
-    arrivals,
+  return situation.phase === "arrived" ? arrived(situation, game) : situation;
+}
+
+/** When nothing fits what the player sees, we search again from this level. */
+function arrived(situation, game) {
+  const { sighting, hasSeenAClue } = situation;
+  const hasAClue = Object.values(sighting).some((clue) => clue !== null);
+  const arrivals = hasSeenAClue
+    ? situation.arrivals.filter(({ drawn }) => agrees(sighting, drawn))
+    : arrivalsThatFit(hasAClue ? situation : withTheLikeliestDepartures(situation), game);
+  if (arrivals.length === 0) return { ...situation, ...nothingKnown };
+  const isSure = hasAClue ? certaintyOf(arrivals) >= SURE : situation.isSure;
+  return located({ ...situation, arrivals, hasSeenAClue: hasAClue, isSure, isUnverified: situation.isUnverified && !(hasAClue && isSure) });
+}
+
+/** Without a clue, each of them gives many arrivals. */
+function withTheLikeliestDepartures(situation) {
+  return { ...situation, departures: situation.departures.narrowedTo(MOST_DEPARTURES_WITHOUT_A_CLUE) };
+}
+
+function arrivalsThatFit({ level, departures, rollsToArrive, sighting }, { levels, stock }) {
+  const rolls = [...rollsToArrive].sort(([one], [other]) => one - other);
+  const seemsRight = glanceAt(sighting, stock);
+  const arrivals = [];
+  for (const [departure, chanceOfTheDeparture] of departures) {
+    let state = departure;
+    let rolled = 0;
+    for (const [count, chance] of rolls) {
+      state = advanceBy(state, count - rolled);
+      rolled = count;
+      if (!seemsRight(state)) continue;
+      const dice = new Dice(state);
+      const drawn = enterLevel(dice, levels[level], stock);
+      if (agrees(sighting, drawn)) arrivals.push({ state: dice.state, drawn, chance: chanceOfTheDeparture * chance });
+    }
+  }
+  return withoutTheNegligible(arrivals);
+}
+
+/** The likeliest first. */
+function withoutTheNegligible(arrivals) {
+  const sorted = arrivals.sort((one, other) => other.chance - one.chance);
+  return sorted.filter(({ chance }) => chance > sorted[0].chance * NEGLIGIBLE);
+}
+
+function certaintyOf(arrivals) {
+  return arrivals[0].chance / arrivals.reduce((sum, { chance }) => sum + chance, 0);
+}
+
+function chancesAfter(arrivals) {
+  return Chances.among(arrivals.map(({ state, chance }) => [state, chance]));
+}
+
+function following(situation, dice) {
+  return located({ ...situation, phase: "following", dice, isUnverified: false });
+}
+
+/** Where the dice most likely are now. */
+function located(situation) {
+  const { phase, dice, arrivals, rolled } = situation;
+  if (isBlind(situation)) return situation;
+  if (phase === "following") {
+    const isSure = dice.certainty >= SURE && rolled.certainty >= SURE_OF_A_COUNT;
+    return { ...situation, isSure, certainty: dice.certainty, state: advanceBy(dice.likeliest, rolled.likeliest) };
+  }
+  const [{ state, drawn }] = arrivals;
+  return { ...situation, certainty: certaintyOf(arrivals), state: advanceBy(state, rolled.likeliest), expected: drawn };
+}
+
+export function isBlind({ phase }) {
+  return phase === "searching" || phase === "lost";
+}
+
+function rolledBy(dice, rolls) {
+  return dice.then(function* (state) {
+    for (const [count, chance] of rolls) yield [advanceBy(state, count), chance];
   });
-}
-
-/** What the most likely arrival promises. */
-function showArrival(situation) {
-  const [likeliest] = situation.arrivals;
-  const candidates = situation.arrivals.map(({ state }) => advanceBy(state, situation.counted));
-  return {
-    ...situation,
-    candidates,
-    state: candidates[0] ?? null,
-    arrivalState: likeliest?.state ?? null,
-    expected: likeliest?.drawn ?? null,
-    offset: likeliest?.offset ?? null,
-    starsAreToCome: situation.enemies > 0,
-    isBlurred: situation.enemies === 0 && situation.falls.length > 0,
-  };
-}
-
-function locatedAt(situation, anchors) {
-  const candidates = [...new Set(anchors)].map((anchor) => advanceBy(anchor, situation.counted));
-  return { ...situation, anchors: [...new Set(anchors)], candidates, hesitates: candidates.length > 1, state: candidates[0] ?? null };
-}
-
-function between(first, last) {
-  return Array.from({ length: last - first + 1 }, (_, index) => first + index);
 }

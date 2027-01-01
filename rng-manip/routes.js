@@ -13,7 +13,7 @@ const LAST_LEVEL = 6;
 export const PACES = {
   /** In the level where we are, once its stars are over. */
   now: { seconds: 0, falls: 0, spare: 0 },
-  /** Before the stars and before any letter. */
+  /** Before the stars and before any letter: it leaves the most time for the bombs. */
   fast: { seconds: 0, falls: 0, spare: 0 },
   /** Until the second letter: the stars roll the dice for us, then the letter tells where they are. */
   stars: { seconds: 20, falls: 2, spare: 10 },
@@ -57,15 +57,14 @@ export function findRareEntries(state, farthest, stock, { kinds, rarities }) {
  * those that have to dodge it for the shortest time.
  *
  * `state` is the one after the entry when we have just arrived. Otherwise the stars are already over.
- * When the tool `hesitates` between several states, only the letters after some stars can choose.
  */
 export function planRoutes(situation, { levels, stock, wanted }) {
-  const { state, level, enemies, secondsInTheLevel = 0, hasJustArrived = false, hesitates = false, isLate = false } = situation;
+  const { state, level, enemies, secondsInTheLevel = 0, hasJustArrived = false, canHurry = false } = situation;
   if (level > LAST_LEVEL) return [];
   const game = { levels, stock, entries: findRareEntries(state, FARTHEST_ROLL, stock, wanted) };
-  const start = { state, rolls: 0, seconds: 0, isCalm: true, isSure: !hesitates, stages: [] };
+  const start = { state, rolls: 0, seconds: 0, isCalm: true, isVerified: canHurry, stages: [] };
   const clearings = hasJustArrived
-    ? clearingsOf({ level, enemies }, state, start).filter(({ stage }) => stage.pace === "stars" || !isLate)
+    ? clearingsOf({ level, enemies }, state, start)
     : [
         {
           state: advanceBy(state, enemies * ROLLS_TO_KILL),
@@ -73,8 +72,7 @@ export function planRoutes(situation, { levels, stock, wanted }) {
           spare: enemies * SPARE_PER_ENEMY,
           seconds: enemies * SECONDS_TO_KILL,
           isCalm: true,
-          isSure: !hesitates,
-          canBeTheLast: !hesitates || (level === LAST_LEVEL && enemies === 0),
+          isVerified: true,
           stages: [],
           stage: { level, pace: "now" },
           calmBombs: bombsBeforeTheFireball(secondsInTheLevel + enemies * SECONDS_TO_KILL),
@@ -90,9 +88,9 @@ function routesFrom(clearing, game) {
   return [...routesThatEndIn(clearing, game), ...routesThroughTheNextLevel(clearing, game)];
 }
 
-function routesThatEndIn({ stage, stages, rolls, spare, seconds, isCalm, calmBombs, canBeTheLast }, { entries }) {
+function routesThatEndIn({ stage, stages, rolls, spare, seconds, isCalm, calmBombs }, { entries }) {
   const target = entries.find((entry) => entry.rolls >= rolls + spare);
-  if (!target || !canBeTheLast) return [];
+  if (!target) return [];
   const bombs = target.rolls - rolls;
   return [
     {
@@ -114,10 +112,11 @@ function routesThroughTheNextLevel(clearing, game) {
       rolls: clearing.rolls + bombs,
       seconds: clearing.seconds + bombs * SECONDS_PER_BOMB + SECONDS_BETWEEN_LEVELS,
       isCalm: clearing.isCalm,
-      isSure: clearing.isSure,
+      isVerified: clearing.isVerified,
       stages: [...clearing.stages, { ...clearing.stage, bombs }],
     };
-    return clearingsOf({ level, enemies: game.levels[level].enemies }, enter(level, exit.state, game), exit).flatMap((next) => routesFrom(next, game));
+    const clearings = clearingsOf({ level, enemies: game.levels[level].enemies }, enter(level, exit.state, game), exit);
+    return clearings.flatMap((next) => routesFrom(next, game));
   });
 }
 
@@ -133,9 +132,13 @@ function enter(level, state, { levels, stock }) {
   return dice.state;
 }
 
-/** Where the dice are when the enemies of a level are dead, for each pace. */
+/**
+ * Where the dice are when the enemies of a level are dead. Nobody hurries twice in a row: no letter would have verified
+ * the count of two fights.
+ */
 function clearingsOf({ level, enemies }, afterTheEntry, exit) {
-  return ["fast", "stars"].map((pace) => {
+  const paces = exit.isVerified ? ["fast", "stars"] : ["stars"];
+  return paces.map((pace) => {
     const seconds = PACES[pace].seconds + enemies * SECONDS_TO_KILL;
     const state = advanceBy(stateAfterTheWait(afterTheEntry, pace), enemies * ROLLS_TO_KILL);
     return {
@@ -144,8 +147,7 @@ function clearingsOf({ level, enemies }, afterTheEntry, exit) {
       rolls: exit.rolls + rollsBetween(exit.state, state),
       spare: PACES[pace].spare + enemies * SPARE_PER_ENEMY,
       seconds: exit.seconds + seconds,
-      isSure: pace === "stars",
-      canBeTheLast: pace === "stars" || exit.isSure,
+      isVerified: pace === "stars",
       stage: { level, pace },
       calmBombs: bombsBeforeTheFireball(seconds),
     };
@@ -158,8 +160,7 @@ function bombsBeforeTheFireball(secondsInTheLevel) {
 
 function stateAfterTheWait(afterTheEntry, pace) {
   if (pace === "fast") return afterTheEntry;
-  const nextFalls = (PACES[pace].falls - 1) * ROLLS_OF_A_FALL;
-  return advanceBy(usualStateAfterTheStars(afterTheEntry), nextFalls);
+  return advanceBy(usualStateAfterTheStars(afterTheEntry), (PACES[pace].falls - 1) * ROLLS_OF_A_FALL);
 }
 
 function rollsBetween(start, end) {

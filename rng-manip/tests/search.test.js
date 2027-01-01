@@ -1,65 +1,59 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { advanceBy } from "../dice.js";
-import { ROLLS_OF_A_FALL } from "../level.js";
-import { searchByLetters, searchByObjects, strangersExpected } from "../search.js";
-import { SILENT_LEVELS, completeStock, gameAt } from "./games.js";
+import { Chances } from "../chances.js";
+import { Dice, advanceBy } from "../dice.js";
+import { enterLevel } from "../entry.js";
+import { search, searchThroughTwoLevels, strangersExpected } from "../search.js";
+import { usualStateAfterTheStars } from "../stars.js";
+import { SILENT_LEVELS, beside, completeStock, gameAt, levels } from "./games.js";
 
 const MARGIN = 200_000;
 const around = (state) => ({ from: Math.max(1, state - MARGIN), to: state + MARGIN });
-
-/** The rolls of the stars are over at the second letter. */
-const CLEAN = 1;
-const beforeTheLetters = (game) => advanceBy(game.afterEachFall[CLEAN], -ROLLS_OF_A_FALL);
+const cluesOf = ({ sighting, falls, level }) => ({ sighting, falls, level, stock: completeStock });
+const searchAround = (game, clues = {}) => Chances.among(search({ ...cluesOf(game), ...clues }, around(game.beforeTheEntry)));
 
 for (const number of SILENT_LEVELS) {
-  test(`four letters of level ${number} find the dice`, () => {
-    const game = gameAt(number);
-    const found = searchByLetters({ falls: game.falls.slice(CLEAN), level: game.level }, around(beforeTheLetters(game)));
-    assert.ok(found.includes(game.afterEachFall.at(-1)));
-  });
-
   test(`the objects and the letters of level ${number} find the dice`, () => {
     const game = gameAt(number);
-    const clues = { sighting: game.sighting, falls: game.falls, level: game.level, stock: completeStock };
-    assert.ok(searchByObjects(clues, around(game.beforeTheEntry)).includes(game.afterEachFall.at(-1)));
+    assert.equal(searchAround(game).likeliest, game.afterEachFall.at(-1));
   });
 }
 
-test("a letter that nobody saw does not stop the search", () => {
+test("two letters are enough, even with a click beside each of them", () => {
   const game = gameAt(2);
-  const falls = [game.falls[1], null, game.falls[3], game.falls[4]];
-  const found = searchByLetters({ falls, level: game.level }, around(beforeTheLetters(game)));
-  assert.ok(found.includes(game.afterEachFall.at(-1)));
+  const falls = game.falls.slice(0, 2).map((cell) => beside(cell, game.level));
+  assert.ok(searchAround(game, { falls }).chanceOf(game.afterEachFall[1]) > 0);
 });
 
-test("Igor may roll the dice once when he is bored", () => {
+test("a letter that nobody saw does not stop the search", () => {
   const game = gameAt(2);
-  const last = game.afterEachFall.at(-1);
-  const bored = advanceBy(last, 1);
-  const falls = [...game.falls.slice(CLEAN), landingAfter(bored, game)];
-  const range = around(beforeTheLetters(game));
-  assert.ok(searchByLetters({ falls, level: game.level, mayBeBored: true }, range).includes(advanceBy(bored, ROLLS_OF_A_FALL)));
+  const falls = [game.falls[0], null, ...game.falls.slice(2)];
+  assert.equal(searchAround(game, { falls }).likeliest, game.afterEachFall.at(-1));
 });
 
 test("letters that do not fit find nothing near the dice", () => {
   const game = gameAt(2);
-  const wrong = [game.falls[1], game.falls[1], game.falls[1], game.falls[1], game.falls[1]];
-  assert.deepEqual(searchByLetters({ falls: wrong, level: game.level }, { from: 1, to: MARGIN }), []);
+  const far = game.level.places.filter((place) => game.falls.every((cell) => Math.abs(place - cell) > 2));
+  assert.ok(searchAround(game, { falls: [far[0], far[0], far[0], far[0], far[0]] }).isImpossible);
 });
 
 test("each letter leaves fewer strangers", () => {
   const game = gameAt(2);
-  const four = strangersExpected({ falls: game.falls.slice(CLEAN), level: game.level });
-  const three = strangersExpected({ falls: game.falls.slice(CLEAN, 4), level: game.level });
-  assert.ok(four < three / 10);
-  assert.ok(four > 1);
+  const [two, three] = [2, 3].map((count) => strangersExpected({ ...cluesOf(game), falls: game.falls.slice(0, count) }));
+  assert.ok(three < two / 10);
 });
 
-function landingAfter(state, game) {
-  for (const cell of game.level.places) {
-    if (game.level.receives(cell, state)) return cell;
-  }
-  throw new Error("The letter falls nowhere");
-}
+test("the objects of two levels find the dice without any place", () => {
+  const game = gameAt(2);
+  const ROLLS_OF_THE_FIGHT = 54;
+  const dice = new Dice(advanceBy(usualStateAfterTheStars(game.afterTheEntry), ROLLS_OF_THE_FIGHT));
+  const sighting = enterLevel(dice, levels[3], completeStock);
+  const clues = {
+    first: { sighting: game.sighting, level: game.level },
+    passage: { hasStars: true, rolls: [[ROLLS_OF_THE_FIGHT - 1, 0.3], [ROLLS_OF_THE_FIGHT, 0.7]] },
+    second: { sighting, level: levels[3] },
+    stock: completeStock,
+  };
+  assert.equal(Chances.among(searchThroughTwoLevels(clues, around(game.beforeTheEntry))).likeliest, dice.state);
+});

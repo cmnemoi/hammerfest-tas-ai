@@ -3,17 +3,18 @@ import { NUMBER_OF_STATES } from "./dice.js";
 const SLICES = 64;
 
 /**
- * Shares the search between workers. `startWorker` gives one that answers `ask({ request, range })` with states.
+ * Shares the search between workers. `startWorker` gives one that answers `ask({ request, range })` with pairs of a state
+ * and its weight.
  */
 export async function searchEverywhere(request, { startWorker, workers, tellProgress = () => {} }) {
   const crew = Array.from({ length: workers }, startWorker);
   const size = NUMBER_OF_STATES / SLICES;
   const ranges = Array.from({ length: SLICES }, (_, slice) => ({ from: Math.max(1, slice * size), to: (slice + 1) * size }));
-  const found = new Set();
+  const found = [];
   let finished = 0;
   const work = async (worker) => {
     while (ranges.length > 0) {
-      for (const state of await worker.ask({ request, range: ranges.shift() })) found.add(state);
+      found.push(...(await worker.ask({ request, range: ranges.shift() })));
       finished++;
       tellProgress(finished / SLICES);
     }
@@ -23,5 +24,5 @@ export async function searchEverywhere(request, { startWorker, workers, tellProg
   } finally {
     for (const worker of crew) worker.stop();
   }
-  return [...found];
+  return found;
 }

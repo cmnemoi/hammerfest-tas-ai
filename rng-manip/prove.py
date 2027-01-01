@@ -62,9 +62,9 @@ FRAMES_TO_SEE_THE_EFFECT = 380
 FRAMES_TO_SEE_THE_POINTS = 520
 FRAMES_BEFORE_THE_FIREBALL = 52 * 40
 FRAMES_PER_BOMB = 34
-LEVEL_WITH_A_RAY = 6
-FAR_FROM_THE_RAY = (330, 395)
-"""Igor throws blue bombs once he has gone through the ray, and a blue bomb never rolls the dice."""
+SAFE_PLACES = {3: (60, 175), 6: (330, 395)}
+"""In level 3, the points object appears where Igor arrives. In level 6, Igor throws blue bombs once he has gone through
+the ray, and a blue bomb never rolls the dice."""
 FARTHEST_STEP = 40
 FRAMES_TO_LEAVE = 200
 FRAMES_OF_A_BOMB = 80
@@ -101,6 +101,9 @@ def an_adviser() -> Iterator[Adviser]:
     with subprocess.Popen(ADVISER, stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True) as process:
         yield Adviser(process)
         process.stdin.close()
+
+
+LAST_LETTER_OF_THE_STARS = 2
 
 
 class Robot:
@@ -146,6 +149,7 @@ class Robot:
         self._adviser.tell(_sighting("points", points))
 
     def _tell_the_name_of_the_letter(self, _step: dict) -> None:
+        self._wait_until(FRAMES_BETWEEN_LETTERS + FRAMES_TO_LAND)
         names = [list(LETTERS)[int(seen["subId"])] for seen in self._shown_here("special") if seen["id"] == LETTER]
         self._adviser.tell(_sighting("letter", names))
 
@@ -153,14 +157,19 @@ class Robot:
         """Nobody sees a letter that falls on Igor: he takes it at once."""
         self._wait_until(step["number"] * FRAMES_BETWEEN_LETTERS + FRAMES_TO_LAND)
         letters = letters_shown(self._now.picture)
-        self._adviser.tell({"type": "fall", "cell": _cell_of(letters[0]) if letters else None})
+        self._tell_the_letters_until(step["number"], _cell_of(letters[0]) if letters else None)
+
+    def _tell_the_letters_until(self, number: int, last_cell: int | None) -> None:
+        cells = [None] * (number - self._letters_told - 1) + [last_cell]
+        self._letters_told = number
+        self._adviser.tell(*[{"type": "fall", "cell": cell} for cell in cells])
 
     def _shown_here(self, kind: str) -> list[Picture]:
         return [seen for picture in self._pictures_here for seen in objects_shown(picture, kind)]
 
     def _wait_until(self, frame_of_the_level: int) -> None:
         while (left := int(self._arrival + frame_of_the_level - self._now.picture["frame"]) // 2) > 0:
-            self._stay_away_from_the_ray()
+            self._stay_in_a_safe_place()
             self._play(STEPS_ON_THE_SPOT * min(left, FARTHEST_STEP))
 
     def _arrive(self) -> None:
@@ -170,14 +179,18 @@ class Robot:
             self._play(STEPS_ON_THE_SPOT)
         self._arrival = self._now.picture["frame"]
         self._pictures_here = []
+        self._letters_told = 0
 
-    def _stay_away_from_the_ray(self) -> None:
-        place, _ = FAR_FROM_THE_RAY
+    def _stay_in_a_safe_place(self) -> None:
         igor = self._now.picture
-        if igor["level"] == LEVEL_WITH_A_RAY and abs(igor["igor_x"] - place) > FARTHEST_STEP:
-            self._now = self._game.call(self._now, f"{IGOR}::moveTo", *FAR_FROM_THE_RAY)
+        place = SAFE_PLACES.get(igor["level"])
+        if place and abs(igor["igor_x"] - place[0]) > FARTHEST_STEP:
+            self._now = self._game.call(self._now, f"{IGOR}::moveTo", *place)
 
-    def _kill_everyone(self, _step: dict) -> None:
+    def _kill_everyone(self, step: dict) -> None:
+        if step["isAfterTheStars"]:
+            self._wait_until(LAST_LETTER_OF_THE_STARS * FRAMES_BETWEEN_LETTERS + FRAMES_TO_LAND)
+            self._tell_the_letters_until(LAST_LETTER_OF_THE_STARS, None)
         if self._now.picture["level"] == FIRST_LEVEL:
             self._kill_with_bombs()
             return
@@ -245,7 +258,7 @@ class Robot:
             raise TheFireballIsComing
         exploded = 0
         while exploded < count:
-            self._stay_away_from_the_ray()
+            self._stay_in_a_safe_place()
             left = count - exploded - len(_bombs_shown(self._now.picture))
             before = self._now.picture
             pictures = self._play(ONE_MORE_BOMB if left > 0 else WAIT_FOR_A_BOMB)

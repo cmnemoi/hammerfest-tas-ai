@@ -1,16 +1,31 @@
+import { Chances } from "./chances.js";
+
 /**
  * What rolls the dice in low detail without shaking, and how many times. All of it was measured in the real game.
- * `doubt` tells how far from the usual number of rolls the game can go, for reasons that nobody sees.
+ * `rolls` is the usual number, and `chances` tells the other ones.
  */
 export const COSTS = {
-  bomb: { rolls: 1, doubt: 0 },
-  landing: { rolls: 1, doubt: 0 },
-  death: { rolls: 50, doubt: 4 },
-  boredom: { rolls: 1, doubt: 0 },
-  igorFell: { rolls: 1, doubt: 0 },
+  bomb: always(1),
+  landing: always(1),
+  /** Nobody asked how many times the frozen enemy landed. */
+  someLandings: { rolls: 1, chances: Chances.among([[0, 15], [1, 45], [2, 25], [3, 10], [4, 5]]) },
+  /** The screen shakes for 13 frames. When the computer is slow, it can be one frame less or more. */
+  death: { rolls: 50, chances: Chances.among([[46, 4], [50, 92], [54, 4]]) },
+  boredom: always(1),
+  igorFell: always(1),
   /** The fireball only rolls the dice when Igor dies: it explodes. */
-  deathWithTheFireball: { rolls: 155, doubt: 12 },
+  deathWithTheFireball: { rolls: 155, chances: Chances.uniform(143, 167) },
+  /** The player does not know any more what happened. */
+  lostCount: { rolls: 0, chances: Chances.uniform(0, 160) },
+  /** The enemies died at any time before the end of the stars, which roll about 640 times. */
+  clearedEarly: { rolls: 0, chances: Chances.uniform(0, 900) },
 };
+
+/** What a player can forget or count twice. A forgotten fight or letter goes far, and is rare. */
+export const SLIPS = Chances.among([
+  ...Array.from({ length: 61 }, (_, index) => [index - 10, 0.0005]),
+  [0, 0.72], [1, 0.08], [-1, 0.05], [2, 0.04], [-2, 0.02], [3, 0.02], [-3, 0.01], [4, 0.01], [5, 0.01], [6, 0.01],
+]);
 
 /** To kill an enemy: a bomb freezes it, it lands on a platform, then it dies at the bottom of the level. */
 export const ROLLS_TO_KILL = COSTS.bomb.rolls + COSTS.landing.rolls + COSTS.death.rolls;
@@ -20,3 +35,7 @@ export const SECONDS_PER_BOMB = 0.85;
 
 /** To freeze an enemy, and to push it out of the level. */
 export const SECONDS_TO_KILL = 5;
+
+function always(rolls) {
+  return { rolls, chances: Chances.certain(rolls) };
+}
