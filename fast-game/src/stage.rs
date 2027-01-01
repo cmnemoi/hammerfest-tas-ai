@@ -113,16 +113,22 @@ impl<'level> Stage<'level> {
         let mut has_the_fire_burnt = false;
         let (mut next_enemy, mut next_bomb, mut next_shot, mut next_object) = (0, 0, 0, 0);
         loop {
-            let fire = if has_the_fire_burnt { None } else { fireball::birth(self) };
-            let candidates = [
-                (self.enemies.get(next_enemy).map(|enemy| enemy.birth), Turn::Enemy),
-                (self.bombs.get(next_bomb).map(|bomb| bomb.birth), Turn::Bomb),
-                (self.shots.get(next_shot).map(|shot| shot.birth), Turn::Shot),
-                (self.special_objects.get(next_object).map(|object| object.birth), Turn::SpecialObject),
-                (fire, Turn::Fire),
-            ];
-            let births = candidates.into_iter().filter_map(|(birth, turn)| Some((birth?, turn)));
-            let Some((_, turn)) = births.min_by_key(|(birth, _)| *birth) else { break };
+            let mut eldest: Option<(Birth, Turn)> = None;
+            let mut consider = |candidate: Option<Birth>, turn: Turn| {
+                if let Some(birth) = candidate
+                    && eldest.is_none_or(|(oldest_so_far, _)| birth < oldest_so_far)
+                {
+                    eldest = Some((birth, turn));
+                }
+            };
+            consider(self.enemies.get(next_enemy).map(|enemy| enemy.birth), Turn::Enemy);
+            consider(self.bombs.get(next_bomb).map(|bomb| bomb.birth), Turn::Bomb);
+            consider(self.shots.get(next_shot).map(|shot| shot.birth), Turn::Shot);
+            consider(self.special_objects.get(next_object).map(|object| object.birth), Turn::SpecialObject);
+            if !has_the_fire_burnt {
+                consider(fireball::birth(self), Turn::Fire);
+            }
+            let Some((_, turn)) = eldest else { break };
             match turn {
                 Turn::Enemy => {
                     enemy::update(next_enemy, self);
