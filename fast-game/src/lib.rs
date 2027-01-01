@@ -55,9 +55,9 @@ pub use level::{EnemyKind, EnemySpawn, Level, LevelError, Ray, Tile};
 pub use options::{Options, RefusedOptions};
 pub use portal::WayOut;
 pub use search::{
-    Effort, Heuristics, KnownOrder, LuckEffort, OrderEffort, Route, UmbrellaEffort, UnknownOrder, Wish,
-    find_order_routes, find_routes, find_routes_within, find_umbrella_routes, finish_otherwise,
-    make_a_wish_come_true,
+    Effort, FightEffort, Heuristics, KnownOrder, LuckEffort, OrderEffort, Route, UmbrellaEffort,
+    UnknownOrder, Wish, find_fights, find_order_routes, find_routes, find_routes_within,
+    find_umbrella_routes, finish_otherwise, make_a_wish_come_true,
 };
 pub use shaking::Shaking;
 pub use treasure::{ODDS, Treasure, treasure_of};
