@@ -120,13 +120,20 @@ def through_the_portal_of_level_97(**seen):
 
 
 def test_a_portal_drops_igor_at_the_place_of_the_player_and_knocks_him():
-    entrance = find_entrance(through_the_portal_of_level_97(igor_x=355.0, igor_y=97.0), level="97.0")
+    entrance = find_entrance(through_the_portal_of_level_97(igor_x=355.0, igor_y=97.0, igor_speed_y=0.0), level="97.0")
 
     description = describe_entrance(entrance, ["noeffect"])
 
     assert description.startswith("level 97.0 options noeffect igor 210.0 159.0 speed 0.0 0.0 ")
     assert " falling_from - shield 0.0 cycles 0.8004 friction 0.8007 " in description
     assert description.endswith(" knocked 19.2 leaves_by portal")
+
+
+def test_igor_only_keeps_his_vertical_speed_through_a_portal():
+    glide = {"igor_speed_x": -0.46, "igor_speed_y": -0.71}
+    entrance = find_entrance(through_the_portal_of_level_97(**glide), level="97.0")
+
+    assert " speed 0.0 -0.71 " in describe_entrance(entrance, ["noeffect"])
 
 
 def test_the_game_forgets_the_portal_before_it_locks_igor():

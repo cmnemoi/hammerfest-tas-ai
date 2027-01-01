@@ -81,7 +81,7 @@ def describe_entrance(entrance: Entrance, options: Sequence[str]) -> str:
 def _in_front_of_the_portal(entrance: Entrance) -> Entrance:
     """The game only moves Igor there during the first frame of the level."""
     x, y = place_in_front_of_the_portal(entrance.level)
-    moved = {"igor_x": x, "igor_y": y, "igor_speed_x": 0.0, "igor_speed_y": 0.0, "igor_fall_start": None}
+    moved = {"igor_x": x, "igor_y": y, "igor_speed_x": 0.0, "igor_fall_start": None}
     before = entrance.just_before_the_level | moved | {"igor_shield": 0.0}
     return replace(entrance, just_before_the_level=before)
 
