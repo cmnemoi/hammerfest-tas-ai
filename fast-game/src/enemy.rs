@@ -241,14 +241,7 @@ impl Enemy {
     }
 
     pub fn be_shaken_by_the_boss(&mut self) {
-        if self.is_dying() {
-            self.body.fall_factor = FALL_FACTOR_WHEN_KNOCKED;
-            return;
-        }
-        if self.is_frozen() {
-            self.melt();
-        }
-        self.knock(KNOCK);
+        self.knock_for(KNOCK);
     }
 
     pub fn hurry_up(&mut self) {
@@ -782,6 +775,8 @@ impl Enemy {
 
     pub fn knock_for(&mut self, cycles: f64) {
         if self.is_dying() {
+            self.body.fall_factor = FALL_FACTOR_WHEN_KNOCKED;
+            self.weigh_more();
             return;
         }
         if self.is_frozen() {

@@ -380,6 +380,11 @@ fn blue_bombs_drop_enemies_through_their_platform() {
 }
 
 #[test]
+fn a_blue_bomb_makes_the_dead_fall_more_slowly() {
+    replay_of("a_blue_bomb_knocking_a_dead_enemy").is_exactly_like_the_real_game();
+}
+
+#[test]
 fn black_bombs_kill_enemies() {
     replay_of("black_bombs_kill").is_exactly_like_the_real_game();
 }
