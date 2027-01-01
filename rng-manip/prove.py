@@ -89,6 +89,10 @@ class TheFireballIsComing(Exception):
     """Before the end of the bombs."""
 
 
+class IgorHasNoLifeLeft(Exception):
+    """The robot does not fight: the enemies can kill him while he waits."""
+
+
 class IgorDidNotLeave(Exception):
     """Something killed him on his way out."""
 
@@ -326,6 +330,8 @@ class Robot:
         self._now = played.end
         self._game.forget(previous)
         self._pictures_here += played.pictures
+        if self._now.picture["lives"] is None:
+            raise IgorHasNoLifeLeft
         return played.pictures
 
 
@@ -378,6 +384,9 @@ def prove(number: int) -> bool | None:
             return Robot(game, adviser, arrival, random.Random(SEED + number)).follow_the_advice()
         except TheFireballIsComing:
             print("  the robot cannot dodge the fireball")
+            return None
+        except IgorHasNoLifeLeft:
+            print("  the robot has no life left")
             return None
 
 
