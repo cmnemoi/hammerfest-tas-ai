@@ -13,27 +13,24 @@ level 58, then 81 frames without keys
   133    3.33    54  -
   187    4.67    30  Left
 
-# 1906 frames, 47.6 s
+# 1905 frames, 47.6 s
 level 59, then 80 frames without keys
 # at  second   for  keys
-    0    0.00     4  Right+Jump
-    4    0.10     5  Left+Bomb
+    0    0.00     5  Right+Jump
+    5    0.12     4  Left+Bomb
     9    0.23     1  Right+Bomb
    10    0.25     4  -
-   14    0.35     2  Left+Down
-   16    0.40     2  Down
-   18    0.45     3  Right+Jump+Bomb
-   21    0.53     1  -
+   14    0.35     8  Left+Down
    22    0.55     1  Right+Jump+Bomb
-   23    0.57     3  Right+Bomb
-   26    0.65     1  Down
-   27    0.68     4  Jump
+   23    0.57     1  Right+Bomb
+   24    0.60     6  Right+Down
+   30    0.75     1  Jump
    31    0.78     2  Left+Bomb
    33    0.82     1  Right+Jump+Bomb
    34    0.85     1  Right
-   35    0.88     5  Left+Bomb
-   40    1.00     3  Left+Down
-   43    1.07    11  Left
+   35    0.88     2  Left+Bomb
+   37    0.93     8  Jump
+   45    1.12     9  Left
    54    1.35     4  Jump
    58    1.45     1  Right
    59    1.48     7  Left
@@ -221,8 +218,8 @@ level 59, then 80 frames without keys
   638   15.95     2  Left+Down
   640   16.00     1  -                 # a bomb explodes; frozen: another enemy
   641   16.02     1  Right+Jump+Bomb   # throws a bomb from (11, 3)
-  642   16.05     3  Left+Jump
-  645   16.12     7  Left
+  642   16.05     8  Left+Jump
+  650   16.25     2  Left
   652   16.30     1  Left+Jump
   653   16.32    20  -
   673   16.82     4  Right+Down
@@ -233,8 +230,7 @@ level 59, then 80 frames without keys
                                        # 690: a bomb explodes; frozen: another enemy
   693   17.32    20  Left+Bomb
                                        # 697: a bomb explodes
-  713   17.82     3  -
-  716   17.90     1  Left+Down
+  713   17.82     4  -
   717   17.93     1  Left
   718   17.95     5  Left+Down
   723   18.07     7  Right+Bomb        # drops a bomb at (11, 9)
@@ -292,9 +288,7 @@ level 59, then 80 frames without keys
   857   21.43     1  Right+Jump+Bomb
   858   21.45     4  Right+Jump
                                        # 860: a bomb explodes; frozen: another enemy
-  862   21.55     1  -
-  863   21.57     2  Left+Jump
-  865   21.62     2  Right+Jump
+  862   21.55     5  -
   867   21.68     1  Right
   868   21.70     6  Left+Jump+Bomb    # throws a bomb from (14, 6)
   874   21.85     5  -
@@ -309,8 +303,8 @@ level 59, then 80 frames without keys
   893   22.32     6  Right
   899   22.48     7  Right+Jump
   906   22.65     2  Down
-  908   22.70     2  Right+Jump
-  910   22.75     7  -
+  908   22.70     1  Right+Jump
+  909   22.73     8  -
   917   22.93     3  Left+Jump+Bomb    # drops a bomb at (16, 6)
   920   23.00     5  Left
                                        # 924: a bomb explodes
@@ -320,7 +314,9 @@ level 59, then 80 frames without keys
   929   23.23     1  Down
   930   23.25     5  -
   935   23.38     1  Left
-  936   23.40    19  -                 # knocked: another enemy
+  936   23.40     8  -                 # knocked: another enemy
+  944   23.60    10  Down
+  954   23.85     1  -
   955   23.88     4  Right+Jump
   959   23.98     4  Left+Jump
   963   24.07     3  Left+Down
@@ -403,8 +399,8 @@ level 59, then 80 frames without keys
  1235   30.88     7  Down
  1242   31.05    26  -
                                        # 1255: a bomb explodes; frozen: another enemy
- 1268   31.70     2  Right+Jump
- 1270   31.75     5  -
+ 1268   31.70     4  Right+Jump
+ 1272   31.80     3  -
  1275   31.88     3  Right+Jump
  1278   31.95    11  Left+Jump
  1289   32.23     1  Left
@@ -454,15 +450,14 @@ level 59, then 80 frames without keys
  1431   35.77     1  Left+Jump
  1432   35.80     1  -
  1433   35.83     4  Left+Jump
- 1437   35.92     3  Left+Bomb         # throws a bomb from (12, 2)
- 1440   36.00     3  Left+Jump
+ 1437   35.92     6  Left+Bomb         # throws a bomb from (12, 2)
  1443   36.08     3  -
  1446   36.15     3  Left+Jump
  1449   36.23     3  Right+Jump
  1452   36.30     2  -
- 1454   36.35    17  Bomb
+ 1454   36.35    26  Bomb
                                        # 1455: thawed: another enemy
- 1471   36.77    24  -
+ 1480   37.00    15  -
                                        # 1484: a bomb explodes
                                        # 1493: a bomb explodes; frozen: raspberry
  1495   37.38     1  Left+Bomb         # throws a bomb from (11, 6)
@@ -490,8 +485,8 @@ level 59, then 80 frames without keys
  1570   39.25     4  -                 # dead: raspberry
  1574   39.35     2  Left+Down         # kicks a bomb up
  1576   39.40     5  Right+Down
- 1581   39.52     1  Right+Bomb        # drops a bomb at (12, 9)
- 1582   39.55     3  Right+Down        # kicks a bomb up
+ 1581   39.52     3  Right+Bomb        # drops a bomb at (12, 9)
+ 1584   39.60     1  Right+Down        # kicks a bomb up
  1585   39.62     2  -
  1587   39.67     2  Left+Jump
  1589   39.73    19  -                 # a bomb explodes; dead: another enemy
@@ -528,67 +523,63 @@ level 59, then 80 frames without keys
  1716   42.90     3  Left+Jump+Bomb    # throws a bomb from (12, 6)
                                        # 1718: dead: another enemy
  1719   42.98     7  Right
- 1726   43.15     3  Left+Jump+Bomb    # kicks a bomb
- 1729   43.23     2  Right+Jump+Bomb
- 1731   43.27     1  Left+Jump+Bomb
- 1732   43.30     3  -
- 1735   43.38     4  Left+Jump+Bomb
- 1739   43.48    17  Down
+ 1726   43.15     2  Left+Jump+Bomb    # kicks a bomb
+ 1728   43.20     1  Right+Jump+Bomb
+ 1729   43.23    10  Left+Bomb
+ 1739   43.48     3  Left+Jump+Bomb
                                        # 1740: a bomb explodes
+ 1742   43.55    13  Down
                                        # 1751: thawed: another enemy
- 1756   43.90     2  -
- 1758   43.95     1  Left+Down
- 1759   43.98     1  Left+Jump
- 1760   44.00     2  Right+Down
- 1762   44.05     2  -
- 1764   44.10     3  Left+Jump
- 1767   44.17     7  Right+Down        # kicks a bomb up
+ 1755   43.88     2  -
+ 1757   43.92     1  Left+Down
+ 1758   43.95     1  Left+Jump
+ 1759   43.98     2  Right+Down
+ 1761   44.02     2  -
+ 1763   44.08     3  Left+Jump
+ 1766   44.15     7  Right+Down        # kicks a bomb up
                                        # 1772: a bomb explodes; frozen: another enemy
- 1774   44.35     1  -                 # dead: another enemy
- 1775   44.38    14  Right
- 1789   44.73     4  -
- 1793   44.83     7  Right
- 1800   45.00     3  Down
- 1803   45.08     1  Right
- 1804   45.10     2  Right+Jump+Bomb   # throws a bomb from (17, 12)
- 1806   45.15     4  Right
- 1810   45.25     1  Right+Jump+Bomb
- 1811   45.27     2  -
- 1813   45.33     1  Right
- 1814   45.35     5  Right+Jump+Bomb
- 1819   45.48     3  -
- 1822   45.55    19  Left+Bomb
-                                       # 1829: dead: another enemy
- 1841   46.02     2  -
- 1843   46.08     5  Left+Jump+Bomb    # drops a bomb at (14, 15)
- 1848   46.20     2  -
- 1850   46.25     1  Bomb
- 1851   46.27     2  Left
- 1853   46.33     1  Right
- 1854   46.35     3  Right+Bomb
- 1857   46.42     2  Right+Jump+Bomb
- 1859   46.48     1  Down
- 1860   46.50     1  Left+Bomb         # a bomb explodes; frozen: another enemy
- 1861   46.52     1  Right
- 1862   46.55     1  Left+Jump+Bomb    # drops a bomb at (15, 12)
- 1863   46.58     2  Down              # kicks a bomb up
- 1865   46.62     4  Right
- 1869   46.73     1  Bomb
- 1870   46.75     2  Right
- 1872   46.80     2  -
- 1874   46.85     5  Left
- 1879   46.98     3  Left+Jump+Bomb    # kicks a bomb
- 1882   47.05     2  -
- 1884   47.10     5  Left+Bomb
- 1889   47.23     5  -
-                                       # 1893: dead: another enemy, another enemy
- 1894   47.35     2  Right
- 1896   47.40     2  Left+Jump+Bomb
- 1898   47.45     2  Left+Down
-                                       # 1899: a bomb explodes
- 1900   47.50     2  -
- 1902   47.55     1  Left+Down
- 1903   47.58     3  Left+Bomb         # throws a bomb from (11, 3)
-                                       # 1906: earns 250,000 points
-                                       # 1918: a bomb explodes
-                                       # 1959: a bomb explodes
+ 1773   44.33     1  -
+ 1774   44.35    14  Right             # dead: another enemy
+ 1788   44.70     4  -
+ 1792   44.80     7  Right
+ 1799   44.98     3  Down
+ 1802   45.05     1  Right
+ 1803   45.08     2  Right+Jump+Bomb   # throws a bomb from (17, 12)
+ 1805   45.12     4  Right
+ 1809   45.23     1  Right+Jump+Bomb
+ 1810   45.25     2  -
+ 1812   45.30     1  Right
+ 1813   45.33     4  Right+Jump+Bomb
+ 1817   45.42     5  Right+Down
+ 1822   45.55    18  Left+Bomb
+                                       # 1833: dead: another enemy
+ 1840   46.00     2  -
+ 1842   46.05     5  Left+Jump+Bomb    # drops a bomb at (15, 15)
+ 1847   46.17     2  -
+ 1849   46.23     1  Bomb
+ 1850   46.25     2  Left
+ 1852   46.30     3  Right+Bomb
+ 1855   46.38     2  Right+Jump+Bomb
+ 1857   46.42     1  Down
+ 1858   46.45     1  Left+Bomb
+ 1859   46.48     1  Right             # a bomb explodes; frozen: another enemy
+ 1860   46.50     1  Left+Jump+Bomb    # drops a bomb at (15, 12)
+ 1861   46.52     2  Down              # kicks a bomb up
+ 1863   46.58     4  Right
+ 1867   46.67     1  Bomb
+ 1868   46.70     2  Right
+ 1870   46.75     2  -
+ 1872   46.80     5  Left
+ 1877   46.92     3  Left+Jump+Bomb    # kicks a bomb
+ 1880   47.00     2  -
+ 1882   47.05     5  Left+Bomb
+ 1887   47.17     5  -
+ 1892   47.30     2  Right             # dead: another enemy, another enemy
+ 1894   47.35     2  Left+Jump+Bomb
+ 1896   47.40     2  Left+Down
+ 1898   47.45     2  -                 # a bomb explodes
+ 1900   47.50     1  Left+Down
+ 1901   47.52     4  Left+Bomb         # throws a bomb from (11, 3)
+                                       # 1905: earns 250,000 points
+                                       # 1916: a bomb explodes
+                                       # 1957: a bomb explodes

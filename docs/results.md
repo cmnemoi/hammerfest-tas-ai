@@ -174,8 +174,8 @@ Igor loses no life. [How the order is done](order-54.6.md) tells the rest.
 
 | | Frames | Seconds |
 |---|---|---|
-| Last enemy dead | 1893 | 47.3 |
-| Crystal taken | 1906 | 47.7 |
+| Last enemy dead | 1892 | 47.3 |
+| Crystal taken | 1905 | 47.6 |
 
 Igor loses no life. [How the order is done](order-54.12.1G.8.md) tells the rest.
 
