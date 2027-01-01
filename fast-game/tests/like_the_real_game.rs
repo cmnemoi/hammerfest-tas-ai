@@ -522,6 +522,18 @@ fn a_green_bomb_explodes_as_soon_as_ice_grazes_it() {
     replay_of("a_green_bomb_grazed_by_ice").is_exactly_like_the_real_game();
 }
 
+/// It burns nobody yet.
+#[test]
+fn the_ball_of_fire_sets_off_a_green_bomb_while_it_still_rises() {
+    replay_of("a_green_bomb_near_the_rising_ball_of_fire").is_exactly_like_the_real_game();
+}
+
+/// The other bombs explode again when a saw touches their blast.
+#[test]
+fn a_green_bomb_only_explodes_once() {
+    replay_of("a_saw_touches_the_blast_of_a_green_bomb").is_exactly_like_the_real_game();
+}
+
 /// It walks above a platform of the second row, and does not see that it ends.
 #[test]
 fn a_crawler_on_the_first_row_goes_straight_on_when_its_platform_ends() {

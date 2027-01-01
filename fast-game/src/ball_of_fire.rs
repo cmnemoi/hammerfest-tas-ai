@@ -114,6 +114,9 @@ pub fn update(stage: &mut Stage) {
         }
         bomb::set_off(stage, |bomb| bomb.contact_with_the_ball_of_fire(entered, ball.position, size));
     }
+    if entered != left {
+        bomb::graze(stage, |bomb| bomb.contact_with_the_ball_of_fire(entered, ball.position, size));
+    }
     ball.age_in_frames += 1;
     stage.ball_of_fire = Some(ball);
 }
@@ -137,6 +140,16 @@ pub fn contact_with(bomb: &Bomb, stage: &Stage) -> Contact {
         }
         _ => Contact::Impossible,
     }
+}
+
+/// Even before it burns.
+pub fn touches(bomb: &Bomb, stage: &Stage) -> bool {
+    let cell = bomb.position().cell();
+    let is_touching = |ball: BallOfFire| {
+        ball.occupies(cell)
+            && bomb.contact_with_the_ball_of_fire(cell, ball.position, ball.size()) == Contact::Certain
+    };
+    stage.ball_of_fire.is_some_and(is_touching)
 }
 
 #[cfg(test)]

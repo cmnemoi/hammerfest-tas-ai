@@ -176,7 +176,7 @@ pub struct Bomb {
     pub body: Body,
     fuse_left: f64,
     blast_left: f64,
-    /// Fire does not put the fuse out: once it has burnt out, the bomb explodes again.
+    /// Fire does not put the fuse out: once it has burnt out, the bomb explodes again, unless it is green.
     cycles_before_it_explodes_again: Option<f64>,
     bounces: bool,
     /// Igor kicks a flying bomb only once.
@@ -385,7 +385,9 @@ impl Bomb {
         *cycles -= stage.clock.cycles_per_frame();
         if *cycles <= 0.0 {
             self.cycles_before_it_explodes_again = None;
-            self.explode(stage);
+            if self.explosive != Explosive::OfIgor(BombKind::Green) {
+                self.explode(stage);
+            }
         }
     }
 
@@ -540,6 +542,10 @@ impl Bomb {
 
     fn smallest_and_largest_sizes(&self) -> (Size, Size) {
         match self.explosive {
+            Explosive::OfIgor(kind) if self.is_exploding() => {
+                let size = self.size_of_the_blast(kind);
+                (size, size)
+            }
             Explosive::OfIgor(BombKind::Classic) => self.sizes_among(&bomb_pictures::CLASSIC),
             Explosive::OfIgor(BombKind::Black) => self.sizes_among(&bomb_pictures::BLACK),
             Explosive::OfIgor(BombKind::Blue) => self.sizes_among(&bomb_pictures::BLUE),
@@ -565,6 +571,20 @@ impl Bomb {
             height: height + (highest - height) * progress + error,
         };
         (size_with(-error), size_with(error))
+    }
+
+    fn size_of_the_blast(&self, kind: BombKind) -> Size {
+        let pictures = match kind {
+            BombKind::Classic => bomb_pictures::BLAST_OF_A_CLASSIC_BOMB,
+            BombKind::Black => bomb_pictures::BLAST_OF_A_BLACK_BOMB,
+            BombKind::Blue => bomb_pictures::BLAST_OF_A_BLUE_BOMB,
+            BombKind::Green => bomb_pictures::BLAST_OF_A_GREEN_BOMB,
+            BombKind::Red => bomb_pictures::BLAST_OF_A_RED_BOMB,
+        };
+        let age = self.explosive.cycles_of_the_blast() - self.blast_left;
+        let (width, height) =
+            pictures.get((age / CYCLES_PER_PICTURE).round() as usize).copied().unwrap_or_default();
+        Size { width, height }
     }
 
     fn size_of_a_green_one(&self) -> Size {
@@ -651,7 +671,10 @@ impl Traveller for Bomb {
     fn enter_a_cell(&mut self, stage: &mut Stage) {
         let cell = self.body.position.cell();
         let touches = |enemy: &Enemy| enemy.occupies(cell) && self.touches(enemy);
-        if stage.enemies.iter().any(touches) || saw::touches(self, stage) {
+        if stage.enemies.iter().any(touches)
+            || saw::touches(self, stage)
+            || ball_of_fire::touches(self, stage)
+        {
             self.feel_a_touch(stage);
         }
         saw::meet_bomb(self, stage);
@@ -709,6 +732,17 @@ pub fn set_off(stage: &mut Stage, contact_with: impl Fn(&Bomb) -> Contact) {
         let mut bomb = stage.bombs[index];
         bomb.be_set_off_on(contact_with(&bomb), stage);
         stage.bombs[index] = bomb;
+    }
+}
+
+/// Sets off the unstable bombs that something touches without burning them.
+pub fn graze(stage: &mut Stage, contact_with: impl Fn(&Bomb) -> Contact) {
+    for index in 0..stage.bombs.len() {
+        let mut bomb = stage.bombs[index];
+        if contact_with(&bomb) == Contact::Certain {
+            bomb.feel_a_touch(stage);
+            stage.bombs[index] = bomb;
+        }
     }
 }
 
