@@ -4,6 +4,7 @@ You need `mise run setup`, and these programs:
 
 - [libTAS 1.4.8](https://github.com/clementgallet/libTAS/releases/tag/v1.4.8)
 - `ffmpeg` and `Xvfb`
+- the font DejaVu Sans, for the order 82.3
 - a Vulkan driver. On Debian and Ubuntu, `mesa-vulkan-drivers` works without a graphics card.
 
 Then film one or several runs:

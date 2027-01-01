@@ -52,7 +52,7 @@ libTAS advances the clock when the game draws a frame. Ruffle sometimes waits fo
 
 Some frames of the order 82.1 last 500 ms. Each frame of its movie then says how long it lasts. Ruffle plays a frame of the game each time that 25 ms have passed, so it plays several of them after a long one, and five at most. The clock of the game stands still between these frames.
 
-Two frames of the order 82.3 last days. libTAS usually repeats the picture of a long frame for as long as it lasts, which would fill the disk. For this run, it records one picture per frame.
+Two frames of the order 82.3 last days. libTAS usually repeats the picture of a long frame for as long as it lasts, which would fill the disk. For this run, it records one picture per frame. We then hold the picture of the wait for 5 seconds, and draw a counter on it.
 
 The box in the settings of libTAS writes 100 instead of 2000. That is too few. On a busy computer, Ruffle can ask for the time more than 100 times in one frame while it waits. The clock then advances by 1 ms at random frames, and the same movie does not always play the same.
 

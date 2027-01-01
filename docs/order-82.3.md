@@ -47,7 +47,7 @@ The map does the rest. Opened with C, it stops the level but not the measure of 
 
 One wait of 49 days and 17 hours is enough for the game. The movie needs two frames because of libTAS: it prepares the sound of each frame, and its count overflows for most frames of this length. It survives these two.
 
-The film shows each of these two frames for 25 ms.
+The film does not hide the wait, but makes it shorter. The picture stands still for 5 seconds, while a counter goes up to 49 days and 19 hours, with the words "attente accélérée". The movie is the proof: `tas/order_82.3.ltm` holds the exact length of each frame, and anyone can [play it again](play-in-libtas.md).
 
 ## Is it fair?
 

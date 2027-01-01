@@ -27,6 +27,7 @@ from functools import partial
 from pathlib import Path
 
 import numpy as np
+from accelerated_wait import Wait, filters_that_show, is_a_wait_of_days, waits_of
 from convert_inputs import write_inputs
 from film_run import FilmingFailed
 from game_files import RUN_ID, Contree, prepare
@@ -56,8 +57,6 @@ END_OF_THE_MOVIE = "end-of-the-movie"
 MOST_SECONDS_PER_SECOND_OF_THE_RUN = 4
 FRAMES_OF_THE_ANSWERS = 40
 MILLISECONDS_FOR_AN_ANSWER = 50
-LONGEST_FRAME_FILMED = 60_000
-"""In milliseconds. A run that waits for days would fill the disk with the same picture."""
 ONE_PICTURE_PER_FRAME = 0
 """How libTAS writes that a frame is one picture of the film, however long it lasts."""
 COMPARED_PICTURES = 12
@@ -119,7 +118,7 @@ def record(run: Run, movie: Path, contree: Contree, folder: Path) -> Path:
             command,
             environment_of_libtas(folder, display),
             log=folder / "log",
-            seconds=longest_recording(seconds_of_the_film(run)),
+            seconds=longest_recording(seconds_recorded(run)),
             end_of_the_movie=folder / END_OF_THE_MOVIE,
         )
     return longest_part(folder)
@@ -286,16 +285,22 @@ def mp4_without_the_menu(recorded: Path, run: Run, video: Path) -> list[str]:
     """The recording ends with the run, so its start is counted from the end."""
     picture = ["-c:v", "libx264", "-crf", "18", "-pix_fmt", "yuv420p"]
     sound = ["-c:a", "aac", "-b:a", "192k"]
-    reads = ["-sseof", str(-seconds_of_the_film(run)), "-i", str(recorded)]
+    reads = [
+        "-sseof",
+        str(-seconds_recorded(run)),
+        "-i",
+        str(recorded),
+        *filters_that_show(waits_of_the_run(run), recorded.parent),
+    ]
     return ["ffmpeg", "-v", "error", "-y", *reads, *picture, *sound, "-movflags", "+faststart", str(video)]
 
 
-def seconds_of_the_film(run: Run) -> float:
-    return sum(milliseconds_filmed(run)) / MILLISECONDS_PER_SECOND
+def seconds_recorded(run: Run) -> float:
+    return sum(milliseconds_recorded(run)) / MILLISECONDS_PER_SECOND
 
 
-def milliseconds_filmed(run: Run) -> list[int]:
-    """How long the film shows each frame of the movie."""
+def milliseconds_recorded(run: Run) -> list[int]:
+    """How long the recording of libTAS shows each frame of the movie."""
     lengths = [tick.milliseconds for tick in ticks_of_the_keys(run)]
     if not waits_for_days(run):
         return lengths
@@ -306,11 +311,11 @@ def milliseconds_filmed(run: Run) -> list[int]:
 
 
 def waits_for_days(run: Run) -> bool:
-    return any(is_a_wait_of_days(tick.milliseconds) for tick in ticks_of_the_keys(run))
+    return bool(waits_of_the_run(run))
 
 
-def is_a_wait_of_days(milliseconds: int) -> bool:
-    return milliseconds > LONGEST_FRAME_FILMED
+def waits_of_the_run(run: Run) -> list[Wait]:
+    return waits_of([tick.milliseconds for tick in ticks_of_the_keys(run)])
 
 
 def pictures_of_the_film(run: Run) -> dict[int, int]:
@@ -318,12 +323,14 @@ def pictures_of_the_film(run: Run) -> dict[int, int]:
 
     The film starts one frame before the run, and the recording sometimes misses its last picture. The film never shows the frames that Ruffle plays at once with the next one.
     """
-    shown, frame, milliseconds = {}, 0, 0
-    filmed = zip(ticks_of_the_keys(run), milliseconds_filmed(run), strict=True)
-    for tick, length in list(filmed)[:-2]:
+    shown, frame, milliseconds, added_pictures = {}, 0, 0, 0
+    added_at = {wait.picture: wait.added_pictures for wait in waits_of_the_run(run)}
+    recorded = zip(ticks_of_the_keys(run), milliseconds_recorded(run), strict=True)
+    for number, (tick, length) in enumerate(list(recorded)[:-2]):
         frame += tick.frames_of_the_game
         milliseconds += length
-        shown[frame] = milliseconds * FRAMES_PER_SECOND // MILLISECONDS_PER_SECOND
+        added_pictures += added_at.get(number, 0)
+        shown[frame] = milliseconds * FRAMES_PER_SECOND // MILLISECONDS_PER_SECOND + added_pictures
     return shown
 
 

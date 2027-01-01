@@ -19,7 +19,7 @@ from film_with_sound import (
     play_to_the_end,
     record_despite_a_crash,
     script_of_the_pace,
-    seconds_of_the_film,
+    seconds_recorded,
     served,
     settings_of_libtas,
 )
@@ -233,11 +233,19 @@ def waiting_for(*long_frames):
     return replace(RUN, levels=(LevelRoute(level=0, entrance="", holds=holds, wait=0),))
 
 
-def test_a_wait_of_many_days_is_one_picture():
+def test_a_wait_of_many_days_is_one_picture_for_libtas_and_five_seconds_of_the_film():
     run = waiting_for(FIFTY_DAYS)
 
-    assert pictures_of_the_film(run) == {1: 1, 6: 2, 7: 3}
-    assert seconds_of_the_film(run) == 5 * 0.025
+    assert seconds_recorded(run) == 5 * 0.025
+    assert pictures_of_the_film(run) == {1: 1, 6: 201, 7: 202}
+
+
+def test_the_film_says_how_long_the_run_waits(tmp_path):
+    usual = mp4_without_the_menu(tmp_path / "part.mkv", RUN, tmp_path / "film.mp4")
+    waiting = mp4_without_the_menu(tmp_path / "part.mkv", waiting_for(FIFTY_DAYS), tmp_path / "film.mp4")
+
+    assert "-filter_complex" not in usual
+    assert "-filter_complex" in waiting
 
 
 def test_libtas_records_one_picture_per_frame_when_the_run_waits_for_days(tmp_path):
@@ -248,7 +256,7 @@ def test_libtas_records_one_picture_per_frame_when_the_run_waits_for_days(tmp_pa
 
 def test_the_film_of_a_wait_of_many_days_cannot_show_how_long_the_other_frames_last():
     with pytest.raises(FilmingFailed, match="500 ms"):
-        seconds_of_the_film(waiting_for(FIFTY_DAYS, 500))
+        seconds_recorded(waiting_for(FIFTY_DAYS, 500))
 
 
 def test_the_compression_of_the_film_is_not_a_difference():

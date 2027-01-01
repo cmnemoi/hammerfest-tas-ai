@@ -4,7 +4,7 @@ Push a route and its libTAS movie to `main`. GitHub does the rest: it plays each
 
 A release needs two things:
 
-- The commit changes a movie of `tas/`, or `video/film_with_sound.py`. A change of the search alone releases nothing.
+- The commit changes a movie of `tas/`, `video/film_with_sound.py` or `video/accelerated_wait.py`. A change of the search alone releases nothing.
 - Its message starts with one of these words, as in [Conventional Commits](https://www.conventionalcommits.org):
 
 | Message | Example | Next version after 0.1.0 |
