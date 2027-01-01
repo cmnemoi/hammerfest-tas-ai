@@ -89,7 +89,7 @@ Règle retenue : faire d'abord ce qui accélère la recherche, avec un effort fa
 | 2 | Checkpoints dans `polish` | Faible | Élevé | Fait : 22 à 30 % de temps en moins |
 | 3 | Historique des inputs par parents | Faible | Élevé | Fait avec l'expérience 9 |
 | 4 | Protocole Ruffle par route entière | Moyen | Très élevé | Fait, avec trois autres gains côté Ruffle : ×18 sur la validation |
-| 5 | Optimisation conjointe des niveaux 12 et 13 | Moyen | Très élevé | Intégré à la chaîne pour tous les niveaux (`--other-entrances`). 4 entrées gagnent 113 frames sur les niveaux 60 à 67, et en perdent 31 sur 20 à 29. Toute la route a ensuite été cherchée ainsi : elle gagne 3463 frames, de 40273 à 36810 |
+| 5 | Optimisation conjointe des niveaux 12 et 13 | Moyen | Très élevé | Intégré à la chaîne pour tous les niveaux (`--other-entrances`). 4 entrées gagnent 113 frames sur les niveaux 60 à 67, et en perdent 31 sur 20 à 29. Toute la route a ensuite été cherchée ainsi : elle gagne 3463 frames, de 40273 à 36810. Chercher encore les niveaux 92 à 103, avec 40 arrivées regardées vite avant chaque niveau, gagne 440 frames de plus : 36370 |
 | 6 | Recherche guidée par les TOML | Moyen | Très élevé | Refusé par le bench : aucun gain, et le niveau 13 perdu en suivant le plan de près |
 | 7 | Actions dépendantes de l'état | Moyen | Élevé | Touches inutiles sautées : gardé, 24 % de calcul en moins et de meilleures routes au bench. Choix jusqu'à un événement : refusés |
 | 8 | MAP-Elites / Go-Explore | Moyen | Très élevé | Archive gardée contre les échecs, sans gain sur les routes ; variété refusée |
