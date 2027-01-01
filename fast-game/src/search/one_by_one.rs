@@ -4,11 +4,13 @@
 //! the last fruits are hard to reach. This one keeps the best beginnings up to each death, and goes on from
 //! them, more often from the beginnings that led to the quickest next deaths.
 
+mod ambush;
 mod errand;
 mod footsteps;
 mod leap;
 mod scouting;
 
+use std::cmp::Reverse;
 use std::collections::{HashMap, HashSet};
 
 use scouting::{Purpose, Scouting};
@@ -20,7 +22,7 @@ use super::taste::{Resemblance, Taste, resemblance};
 use super::{FIRST_DICE, Heuristics, Route, in_parallel, keep_the_quickest, without_needless_bombs};
 use crate::bomb::BombKind;
 use crate::dice::Dice;
-use crate::enemy::{Condition, Enemy};
+use crate::enemy::Condition;
 use crate::entrance::Entrance;
 use crate::game::Game;
 use crate::geometry::Position;
@@ -36,6 +38,7 @@ const PASSES_BETWEEN_TWO_NEW_STARTS: usize = 6;
 const LAST_STEPS: usize = 2;
 const MOST_ATTEMPTS_AT_A_STEP: usize = 4;
 const ERRANDS_FROM_A_STEP: usize = 8;
+const PASSES_BEFORE_AN_AMBUSH: usize = 2;
 
 #[derive(Clone, Copy, Debug)]
 pub struct HuntEffort {
@@ -59,10 +62,12 @@ pub struct HuntEffort {
 #[derive(Clone, Copy, Debug)]
 pub struct Tricks {
     pub leaps_to_far_ledges: bool,
+    /// Against the fruits that outlive the others.
+    pub ambushes: bool,
 }
 
 impl Tricks {
-    pub const NONE: Tricks = Tricks { leaps_to_far_ledges: false };
+    pub const NONE: Tricks = Tricks { leaps_to_far_ledges: false, ambushes: false };
 }
 
 /// The quickest ways found to kill every fruit and leave. The same effort always finds the same ones.
@@ -80,9 +85,13 @@ pub fn kill_one_by_one(
         let first_step = if begins_again { hunt.steps.len() - 1 } else { hunt.fewest_left() + LAST_STEPS };
         (1..hunt.steps.len()).rev().filter(|&left| left <= first_step).for_each(|left| hunt.insist_on(left));
         hunt.leave();
+        hunt.learn_who_resists();
         tell(&format!("pass {pass}: {}", hunt.describe()));
         if !hunt.routes.is_empty() {
             break;
+        }
+        if effort.tricks.ambushes && pass % PASSES_BEFORE_AN_AMBUSH == 0 {
+            tell(&hunt.ambush_the_stubborn());
         }
     }
     without_needless_bombs(hunt.routes, &start)
@@ -97,6 +106,7 @@ struct Beginning {
     is_disarmed: bool,
     looks_like: Resemblance,
     is_on_a_far_ledge: bool,
+    survivors: Vec<usize>,
     /// What Igor already went away for from there.
     errands: Vec<Purpose>,
     tries: usize,
@@ -112,6 +122,7 @@ impl Beginning {
             is_disarmed: game.igor_is_disarmed(),
             looks_like: resemblance(game),
             is_on_a_far_ledge: false,
+            survivors: survivors_of(game).map(|(rank, _)| rank).collect(),
             errands: Vec::new(),
             tries: 0,
             next_death: None,
@@ -131,8 +142,9 @@ impl Beginning {
     }
 
     /// Those of a kind only compete with each other.
-    fn kind(&self) -> (BombKind, bool) {
-        (self.bombs, self.is_on_a_far_ledge)
+    fn kind(&self, ambushed: &[usize]) -> Kind {
+        let has_killed_by_ambush = ambushed.iter().any(|prey| !self.survivors.contains(prey));
+        Kind { bombs: self.bombs, is_on_a_far_ledge: self.is_on_a_far_ledge, has_killed_by_ambush }
     }
 
     fn rank_of_what_follows(&self) -> usize {
@@ -144,6 +156,13 @@ impl Beginning {
     }
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+struct Kind {
+    bombs: BombKind,
+    is_on_a_far_ledge: bool,
+    has_killed_by_ambush: bool,
+}
+
 struct Hunt<'start, 'level> {
     start: &'start Game<'level>,
     scouting: &'start Scouting,
@@ -152,6 +171,9 @@ struct Hunt<'start, 'level> {
     /// The best beginnings for each number of fruits left.
     steps: Vec<Vec<Beginning>>,
     routes: Vec<Route>,
+    /// For each fruit, how many times it was among the last ones.
+    resistance: HashMap<usize, usize>,
+    ambushed: Vec<usize>,
 }
 
 impl<'start, 'level> Hunt<'start, 'level> {
@@ -169,7 +191,36 @@ impl<'start, 'level> Hunt<'start, 'level> {
             dice: Dice::with_state(FIRST_DICE + effort.seed),
             steps,
             routes: Vec::new(),
+            resistance: HashMap::new(),
+            ambushed: Vec::new(),
         }
+    }
+
+    fn learn_who_resists(&mut self) {
+        let last_step = self.steps.iter().find(|step| !step.is_empty());
+        for &rank in last_step.into_iter().flatten().flat_map(|beginning| &beginning.survivors) {
+            *self.resistance.entry(rank).or_default() += 1;
+        }
+    }
+
+    /// Tells what came out of it.
+    fn ambush_the_stubborn(&mut self) -> String {
+        let others = self.resistance.iter().filter(|(rank, _)| !self.ambushed.contains(rank));
+        let stubborn = others.max_by_key(|&(&rank, &times)| (times, Reverse(rank)));
+        let Some((&prey, _)) = stubborn else { return "nobody is left to be ambushed".to_owned() };
+        let deaths = ambush::lie_in_wait_for(prey, self.start, self.scouting, self.effort.seed);
+        let told = format!("ambush against the enemy {prey}: {} ways to kill it", deaths.len());
+        if !deaths.is_empty() {
+            self.ambushed.push(prey);
+        }
+        for (game, keys) in deaths {
+            let left = work_left(&game, &self.scouting.paths);
+            if let Some(step) = self.steps.get_mut(left) {
+                step.push(Beginning::leading_to(&game, keys));
+                keep_the_best(step, self.effort.beginnings_kept, &self.ambushed);
+            }
+        }
+        told
     }
 
     fn fewest_left(&self) -> usize {
@@ -206,7 +257,7 @@ impl<'start, 'level> Hunt<'start, 'level> {
             }
         }
         for step in &mut self.steps[..left] {
-            keep_the_best(step, self.effort.beginnings_kept);
+            keep_the_best(step, self.effort.beginnings_kept, &self.ambushed);
         }
     }
 
@@ -239,7 +290,7 @@ impl<'start, 'level> Hunt<'start, 'level> {
                 }
             }
             for step in &mut self.steps[..=left] {
-                keep_the_best(step, self.effort.beginnings_kept);
+                keep_the_best(step, self.effort.beginnings_kept, &self.ambushed);
             }
         }
     }
@@ -247,7 +298,7 @@ impl<'start, 'level> Hunt<'start, 'level> {
     fn choose_explorations(&mut self, left: usize) -> Vec<(usize, Exploration<'start>)> {
         (0..self.effort.explorations_from_a_step)
             .map(|_| {
-                let place = choose(&self.steps[left], &mut self.dice);
+                let place = choose(&self.steps[left], &self.ambushed, &mut self.dice);
                 (place, self.exploration_from(self.steps[left][place].keys.clone()))
             })
             .collect()
@@ -280,7 +331,7 @@ impl<'start, 'level> Hunt<'start, 'level> {
         }
         let mut deaths: Vec<(usize, Beginning)> = Vec::new();
         for (left_after, mut beginnings) in by_step {
-            keep_the_best(&mut beginnings, BEGINNINGS_KEPT_FROM_AN_EXPLORATION);
+            keep_the_best(&mut beginnings, BEGINNINGS_KEPT_FROM_AN_EXPLORATION, &self.ambushed);
             deaths.extend(beginnings.into_iter().map(|beginning| (left_after, beginning)));
         }
         deaths.sort_by_key(|(left_after, beginning)| (*left_after, beginning.keys.len(), beginning.dice));
@@ -315,8 +366,7 @@ impl<'start, 'level> Hunt<'start, 'level> {
         let Some(beginning) = last_step.and_then(|step| step.first()) else { return String::new() };
         let mut game = self.start.clone();
         beginning.keys.iter().for_each(|&keys| game.play(keys));
-        let alive = game.enemies().iter().filter(|enemy| enemy.condition() != Condition::Dying);
-        let cells = alive.filter_map(Enemy::position).map(Position::cell);
+        let cells = survivors_of(&game).map(|(_, place)| place.cell());
         let places: Vec<String> = cells.map(|cell| format!("{} {}", cell.column, cell.row)).collect();
         format!("; still alive at {}", places.join(", "))
     }
@@ -324,15 +374,16 @@ impl<'start, 'level> Hunt<'start, 'level> {
 
 /// Half of the time it was never tried. Otherwise, the quicker the death it led to, the more often. All the
 /// kinds have the same chances.
-fn choose(beginnings: &[Beginning], dice: &mut Dice) -> usize {
-    let kinds: Vec<(BombKind, bool)> = BombKind::ALL
-        .into_iter()
-        .flat_map(|bombs| [(bombs, false), (bombs, true)])
-        .filter(|&kind| beginnings.iter().any(|beginning| beginning.kind() == kind))
-        .collect();
+fn choose(beginnings: &[Beginning], ambushed: &[usize], dice: &mut Dice) -> usize {
+    let mut kinds: Vec<Kind> = Vec::new();
+    for kind in beginnings.iter().map(|beginning| beginning.kind(ambushed)) {
+        if !kinds.contains(&kind) {
+            kinds.push(kind);
+        }
+    }
     let kind = kinds[dice.roll(kinds.len() as i32) as usize];
     let (mut tried, untried): (Vec<usize>, Vec<usize>) = (0..beginnings.len())
-        .filter(|&place| beginnings[place].kind() == kind)
+        .filter(|&place| beginnings[place].kind(ambushed) == kind)
         .partition(|&place| beginnings[place].tries > 0);
     let prefers_a_new_one = dice.roll(2) == 0;
     if tried.is_empty() || !untried.is_empty() && prefers_a_new_one {
@@ -348,13 +399,13 @@ fn one_of_the_first(count: usize, rolls: usize, dice: &mut Dice) -> usize {
 }
 
 /// They must differ, or else a single good death would take all the places. Each kind has its own.
-fn keep_the_best(beginnings: &mut Vec<Beginning>, count: usize) {
+fn keep_the_best(beginnings: &mut Vec<Beginning>, count: usize, ambushed: &[usize]) {
     beginnings.sort_by_key(|beginning| beginning.keys.len());
     let mut dice_known = HashSet::new();
     let mut alike: HashMap<Resemblance, usize> = HashMap::new();
-    let mut with_each_kind: HashMap<(BombKind, bool), usize> = HashMap::new();
+    let mut with_each_kind: HashMap<Kind, usize> = HashMap::new();
     beginnings.retain(|beginning| {
-        let with_this_kind = with_each_kind.entry(beginning.kind()).or_default();
+        let with_this_kind = with_each_kind.entry(beginning.kind(ambushed)).or_default();
         *with_this_kind < count && dice_known.insert(beginning.dice) && {
             let alike = alike.entry(beginning.looks_like.clone()).or_default();
             *alike += 1;
@@ -374,8 +425,13 @@ fn resemblance_of_igor(game: &Game) -> Resemblance {
 /// A fruit that is dying only has to fall. The others count once, and once more for each platform that a blue
 /// bomb will drop them through.
 fn work_left(game: &Game, paths: &Paths) -> usize {
-    let alive = game.enemies().iter().filter(|enemy| enemy.condition() != Condition::Dying);
-    alive.filter_map(Enemy::position).map(|place| 1 + paths.floors_to_fall_through(place.cell())).sum()
+    survivors_of(game).map(|(_, place)| 1 + paths.floors_to_fall_through(place.cell())).sum()
+}
+
+/// Each with its rank among the enemies of the level.
+fn survivors_of(game: &Game) -> impl Iterator<Item = (usize, Position)> {
+    let alive = game.enemies().iter().enumerate().filter(|(_, enemy)| enemy.condition() != Condition::Dying);
+    alive.filter_map(|(rank, enemy)| Some((rank, enemy.position()?)))
 }
 
 #[cfg(test)]

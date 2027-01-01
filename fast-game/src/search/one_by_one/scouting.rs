@@ -249,7 +249,7 @@ mod tests {
         let level = Level::load(Path::new("../games/grotte-des-heros/src/levels/adv_puits/12.lvl")).unwrap();
         let entrance = "level 12 options - igor 322.8 -201.0 speed 0.0 0.0 facing 1.0 falling_from 100.0 shield 0.0 cycles 0.8 friction 0.8 dice 1 letters 0 rolls 0 shake 0.0 0.0 0.0 bombs_at_once 3";
         let entrance = entrance.parse().unwrap();
-        let scouting = Scouting::of(&level, entrance, Tricks { leaps_to_far_ledges: true });
+        let scouting = Scouting::of(&level, entrance, Tricks { leaps_to_far_ledges: true, ..Tricks::NONE });
 
         let ways = scouting.run(Purpose::FarLedge(0), Game::start(&level, entrance), &[]);
 
