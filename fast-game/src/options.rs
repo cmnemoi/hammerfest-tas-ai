@@ -17,6 +17,8 @@ pub struct Options {
     pub nightmare: bool,
     /// Tornade: Igor is faster.
     pub boost: bool,
+    /// Explosifs instables: the bombs of Igor throw him, and those of the enemies reach further.
+    pub unstable_explosives: bool,
     /// Without them, the special objects are only pictures.
     pub objects_have_effects: bool,
 }
@@ -61,6 +63,7 @@ impl FromStr for Options {
             match name {
                 "nightmare" => options.nightmare = true,
                 "boost" => options.boost = true,
+                "bombexpert" => options.unstable_explosives = true,
                 "noeffect" => options.objects_have_effects = false,
                 unknown => return Err(RefusedOptions::UnknownOption(unknown.to_owned())),
             }

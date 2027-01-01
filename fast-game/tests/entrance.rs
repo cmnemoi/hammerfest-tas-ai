@@ -7,7 +7,7 @@ const LINE: &str = "level 11 options nightmare,boost,noeffect igor 20.0 -201.0 s
 fn an_entrance_is_read_from_the_first_line_of_a_recording() {
     let entrance: Entrance = LINE.parse().unwrap();
 
-    assert_eq!(entrance.options, Options { nightmare: true, boost: true, objects_have_effects: false });
+    assert_eq!(entrance.options, Options { nightmare: true, boost: true, ..Options::default() });
     assert_eq!((entrance.position.x, entrance.position.y), (20.0, -201.0));
     assert_eq!((entrance.velocity.x, entrance.velocity.y), (6.5, 5.7));
     assert_eq!(entrance.facing, Direction::Right);

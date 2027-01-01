@@ -5,7 +5,9 @@ use crate::bomb_pictures::{self, Picture};
 use crate::dice::Dice;
 use crate::enemy::{Enemy, MOST_EXTRA_LEAP};
 use crate::geometry::{CELL_SIZE, Cell, Position, Size, Velocity};
+use crate::igor::Igor;
 use crate::keys::Direction;
+use crate::options::Options;
 use crate::particle::{Splinters, scatter};
 use crate::saw;
 use crate::stage::{Birth, Stage};
@@ -17,6 +19,7 @@ const BOUNCE_ON_WALLS_AFTER_A_BUMPER: f64 = 0.7;
 const LOWEST_BOUNCE: f64 = 2.0;
 const FUSE_AFTER_A_SAW: f64 = 19.2;
 const KICK: Velocity = Velocity { x: 3.5, y: -7.4 };
+const RUN_UP_WITH_UNSTABLE_EXPLOSIVES: f64 = 2.5;
 const UPWARD_KICK: f64 = 18.0;
 const LEAST_DRIFT: f64 = 1.5;
 const SMALL_DRIFT: f64 = 0.5;
@@ -32,6 +35,12 @@ const EXTRA_FUSE_OF_KICKED_ENEMY_BOMBS: f64 = 16.0;
 const REACH_OF_A_LIFT: f64 = 40.0;
 const LIFT: f64 = 32.0;
 const SPEED_THAT_SHAKES: f64 = 35.0;
+/// Of the strength of a blast, for an Igor whose own bombs are unstable.
+const SHARE_THAT_THROWS_IGOR: f64 = 0.7;
+const KNOCK_AT_THE_EDGE_OF_A_BLAST: f64 = 32.0;
+const EXTRA_KNOCK_AT_ITS_CENTER: f64 = 64.0;
+const LARGER_REACH_OF_THE_ENEMIES: f64 = 1.4;
+const EVEN_LARGER_REACH_OF_A_MINE: f64 = 1.3;
 const LIFT_SHAKING: (f64, f64) = (10.0, 3.0);
 /// One size per cycle since the bomb was dropped, the last one until the end: measured in the real game.
 const SIZES_OF_A_CLASSIC_BOMB: [(f64, f64); 14] = [
@@ -192,6 +201,15 @@ pub struct Bomb {
     is_gone: bool,
 }
 
+/// How Igor sends a bomb forward.
+#[derive(Clone, Copy, Debug)]
+pub struct Kick {
+    pub direction: Direction,
+    pub climbs_a_step: bool,
+    /// Unstable explosives fly further when Igor already goes their way.
+    pub has_an_unstable_run_up: bool,
+}
+
 impl Bomb {
     pub fn dropped_by_igor(position: Position, kind: BombKind, birth: Birth) -> Bomb {
         Bomb::appearing_at(position, Explosive::OfIgor(kind), birth)
@@ -286,14 +304,15 @@ impl Bomb {
         self.fuse_left <= 0.0
     }
 
-    pub fn kick(&mut self, direction: Direction, climbs_a_step: bool, dice: &mut Dice) {
+    pub fn kick(&mut self, kick: Kick, dice: &mut Dice) {
         if !self.can_be_kicked() {
             return;
         }
-        if climbs_a_step {
+        if kick.climbs_a_step {
             self.body.position.y -= CELL_SIZE / 2.0 + 1.0;
         }
-        self.body.velocity = Velocity { x: direction.sign() * KICK.x, y: KICK.y };
+        let run_up = if kick.has_an_unstable_run_up { RUN_UP_WITH_UNSTABLE_EXPLOSIVES } else { 1.0 };
+        self.body.velocity = Velocity { x: kick.direction.sign() * KICK.x * run_up, y: KICK.y };
         self.receive_a_kick(dice);
     }
 
@@ -424,7 +443,8 @@ impl Bomb {
         }
     }
 
-    fn hit_igor(&self, radius: f64, power: f64, stage: &mut Stage) {
+    fn hit_igor(&self, usual_radius: f64, power: f64, stage: &mut Stage) {
+        let radius = usual_radius * self.extra_reach(stage.options);
         let igor = &mut stage.igor;
         if igor.body.position.is_within(radius, self.body.position) {
             igor.die();
@@ -432,7 +452,33 @@ impl Bomb {
         }
     }
 
+    fn extra_reach(&self, options: Options) -> f64 {
+        match self.explosive {
+            _ if !options.unstable_explosives => 1.0,
+            Explosive::Mine => LARGER_REACH_OF_THE_ENEMIES * EVEN_LARGER_REACH_OF_A_MINE,
+            Explosive::OfAPear | Explosive::OfTuberculoz => LARGER_REACH_OF_THE_ENEMIES,
+            Explosive::OfIgor(_) => 1.0,
+        }
+    }
+
+    /// It hurts nobody, and does not even take him off the ground.
+    fn throw_igor(&self, kind: BombKind, igor: &mut Igor) {
+        let origin = self.body.position;
+        let place = igor.body.position;
+        if !place.is_within(BLAST_RADIUS, origin) {
+            return;
+        }
+        let closeness = 1.0 - place.distance_to(origin) / BLAST_RADIUS;
+        igor.knock(KNOCK_AT_THE_EDGE_OF_A_BLAST + EXTRA_KNOCK_AT_ITS_CENTER * closeness);
+        let speed = kind.power() * SHARE_THAT_THROWS_IGOR * closeness;
+        let angle = (place.y - origin.y).atan2(place.x - origin.x);
+        igor.body.velocity = Velocity { x: angle.cos() * speed, y: angle.sin() * speed };
+    }
+
     fn hit_enemies(&self, kind: BombKind, stage: &mut Stage) {
+        if stage.options.unstable_explosives {
+            self.throw_igor(kind, &mut stage.igor);
+        }
         if let Some((cycles, power)) = kind.shaking() {
             stage.shaking.start(cycles, power);
         }

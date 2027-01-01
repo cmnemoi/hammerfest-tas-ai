@@ -54,6 +54,7 @@ const ROLLS_PER_TRAIL_SPARK: usize = 5;
 const OVERHEATING: f64 = 32.0;
 const ROLLS_WHEN_OVERHEATING: usize = 2;
 const EXPLOSION_RADIUS: f64 = 100.0;
+const EXPLOSION_RADIUS_OF_UNSTABLE_EXPLOSIVES: f64 = 160.0;
 const EXPLOSION_POWER: f64 = 30.0;
 const LONGEST_WALK_IN_A_CELL: f64 = 2.0 * CELL_SIZE;
 const HIGHEST_LEAP_OF_A_KNOCKED_LYCHEE: f64 = 11.4;
@@ -368,9 +369,14 @@ impl Enemy {
 
     fn explode(&mut self, stage: &mut Stage) {
         let origin = self.body.position;
-        if stage.igor.body.position.is_within(EXPLOSION_RADIUS, origin) {
+        let radius = if stage.options.unstable_explosives {
+            EXPLOSION_RADIUS_OF_UNSTABLE_EXPLOSIVES
+        } else {
+            EXPLOSION_RADIUS
+        };
+        if stage.igor.body.position.is_within(radius, origin) {
             stage.igor.die();
-            stage.igor.body.undergo_a_blast(origin, EXPLOSION_RADIUS, EXPLOSION_POWER);
+            stage.igor.body.undergo_a_blast(origin, radius, EXPLOSION_POWER);
         }
         let metal = stage.dice.roll(4) as usize + 5;
         scatter(Splinters::Metal, origin, metal, stage);

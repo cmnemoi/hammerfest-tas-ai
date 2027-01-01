@@ -573,6 +573,32 @@ fn a_green_bomb_explodes_as_soon_as_a_saw_touches_it() {
     replay_of("a_saw_touches_a_green_bomb").is_exactly_like_the_real_game();
 }
 
+/// With the option « Explosifs instables », as the four next ones.
+#[test]
+fn igor_is_thrown_by_his_own_bombs() {
+    replay_of("an_unstable_bomb_throwing_igor").is_exactly_like_the_real_game();
+}
+
+#[test]
+fn an_unstable_mine_reaches_further() {
+    replay_of("an_unstable_mine_reaching_further").is_exactly_like_the_real_game();
+}
+
+#[test]
+fn the_unstable_bombs_of_a_pear_reach_further() {
+    replay_of("an_unstable_bomb_of_a_pear").is_exactly_like_the_real_game();
+}
+
+#[test]
+fn an_unstable_walking_bomb_reaches_further() {
+    replay_of("an_unstable_walking_bomb").is_exactly_like_the_real_game();
+}
+
+#[test]
+fn a_pineapple_shakes_further_when_the_explosives_are_unstable() {
+    replay_of("a_pineapple_among_unstable_explosives").is_exactly_like_the_real_game();
+}
+
 #[test]
 #[ignore = "needs the recordings made by tas/record_scenes.py in build/recordings"]
 fn random_games_are_all_the_same() {

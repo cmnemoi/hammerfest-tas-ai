@@ -4,7 +4,7 @@ mod sizes;
 use crate::ball_of_fire;
 use crate::bat::fireball;
 use crate::body::{Body, Traveller, advance};
-use crate::bomb::{Bomb, BombKind};
+use crate::bomb::{Bomb, BombKind, Kick};
 use crate::clock::Friction;
 use crate::enemy;
 use crate::entrance::{Entrance, LockedKeys};
@@ -297,14 +297,14 @@ impl Igor {
     }
 
     fn drop_or_kick_a_bomb(&mut self, stage: &mut Stage) {
-        let climbs_a_step = self.faces_a_step(stage);
+        let kick = self.next_kick(stage);
         let mut is_near_a_bomb = false;
         let mut has_kicked = false;
         let mut dice = stage.dice;
         for bomb in self.bombs_within_reach(stage) {
             is_near_a_bomb = true;
             has_kicked |= bomb.can_be_kicked();
-            bomb.kick(self.facing, climbs_a_step, &mut dice);
+            bomb.kick(kick, &mut dice);
         }
         stage.dice = dice;
         if has_kicked {
@@ -312,13 +312,22 @@ impl Igor {
         }
         if !is_near_a_bomb && !self.is_disarmed && can_have_one_more(&stage.bombs, stage.most_bombs_of_igor) {
             self.look.begin(if self.body.is_stable { Gesture::DroppingABomb } else { Gesture::Kicking });
-            let bomb = self.drop_a_bomb(climbs_a_step, stage);
+            let bomb = self.drop_a_bomb(kick, stage);
             stage.bombs.push(bomb);
         }
     }
 
+    fn next_kick(&self, stage: &Stage) -> Kick {
+        let goes_forward = self.body.velocity.x * self.facing.sign() > 0.0;
+        Kick {
+            direction: self.facing,
+            climbs_a_step: self.faces_a_step(stage),
+            has_an_unstable_run_up: stage.options.unstable_explosives && goes_forward,
+        }
+    }
+
     /// In the air, dropping a bomb lifts Igor and throws the bomb.
-    fn drop_a_bomb(&mut self, climbs_a_step: bool, stage: &mut Stage) -> Bomb {
+    fn drop_a_bomb(&mut self, kick: Kick, stage: &mut Stage) -> Bomb {
         let mut bomb = Bomb::dropped_by_igor(self.body.position, self.bombs, stage.next_birth());
         bomb.body.last_arrival_in_a_cell = stage.next_arrival();
         if !self.body.is_stable {
@@ -326,7 +335,7 @@ impl Igor {
             if vertical_speed > -LIFT_OF_A_DROPPED_BOMB {
                 self.body.velocity.y = -LIFT_OF_A_DROPPED_BOMB;
             }
-            bomb.kick(self.facing, climbs_a_step, &mut stage.dice);
+            bomb.kick(kick, &mut stage.dice);
         }
         bomb
     }

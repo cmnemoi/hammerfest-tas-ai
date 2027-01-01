@@ -9,6 +9,7 @@ const CHANCE_TO_LEAP_NEAR_IGOR: i32 = 12;
 const PREPARATION: f64 = 28.8;
 const LEAP: f64 = 10.0;
 const RADIUS: f64 = 100.0;
+const RADIUS_WITH_UNSTABLE_EXPLOSIVES: f64 = 200.0;
 const POWER: f64 = 30.0;
 const POWER_ON_IGOR: f64 = 60.0;
 const EXTRA_LIFT: f64 = 8.0;
@@ -66,14 +67,15 @@ impl Enemy {
         let (cycles, power) = SHAKING_OF_THE_STOMP;
         stage.shaking.start(cycles, power);
         let origin = self.body.position;
+        let radius = if stage.options.unstable_explosives { RADIUS_WITH_UNSTABLE_EXPLOSIVES } else { RADIUS };
         stage.igor.feel_the_ground_shake(KNOCK_ON_THE_GROUND);
-        for bomb in stage.bombs.iter_mut().filter(|bomb| bomb.position().is_within(RADIUS, origin)) {
-            bomb.body.undergo_a_blast(origin, RADIUS, POWER);
+        for bomb in stage.bombs.iter_mut().filter(|bomb| bomb.position().is_within(radius, origin)) {
+            bomb.body.undergo_a_blast(origin, radius, POWER);
             bomb.body.velocity.y -= EXTRA_LIFT;
         }
         let igor = &mut stage.igor;
-        if igor.body.position.is_within(RADIUS, origin) {
-            igor.body.undergo_a_blast(origin, RADIUS, POWER_ON_IGOR);
+        if igor.body.position.is_within(radius, origin) {
+            igor.body.undergo_a_blast(origin, radius, POWER_ON_IGOR);
             igor.body.velocity.y -= EXTRA_LIFT;
             igor.knock(KNOCK_NEARBY);
         }

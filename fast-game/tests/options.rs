@@ -32,6 +32,12 @@ fn the_objects_have_effects_unless_the_player_refuses_them() {
 }
 
 #[test]
+fn the_explosives_are_only_unstable_when_the_player_asks_for_it() {
+    assert!(options("nightmare,boost,bombexpert").unstable_explosives);
+    assert!(!options("nightmare,boost").unstable_explosives);
+}
+
+#[test]
 fn nightmare_leaves_less_time_before_the_enemies_get_angrier() {
     let cycles = |names| options(names).cycles_before_the_hurry_up(LIVES, 0).round();
 
