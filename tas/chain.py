@@ -8,8 +8,8 @@ which it arrives in the next level are then the start of the next search.
 import argparse
 import math
 import subprocess
-from collections.abc import Callable, Sequence
-from dataclasses import dataclass
+from collections.abc import Callable, Collection, Sequence
+from dataclasses import dataclass, replace
 from itertools import batched
 from pathlib import Path
 from typing import Protocol
@@ -98,6 +98,7 @@ class Chain:
         finish_otherwise: RouteFinisher = keep_its_end,
         itinerary: Itinerary = WITHOUT_OBJECTS,
         scouting: Scouting | None = None,
+        levels_with_a_letter: Collection[Level] = (),
     ) -> None:
         self._game = game
         self._find_routes = find_routes
@@ -106,6 +107,7 @@ class Chain:
         self._finish_otherwise = finish_otherwise
         self._itinerary = itinerary
         self._scouting = scouting
+        self._levels_with_a_letter = levels_with_a_letter
 
     def play_until(
         self, level: Level, arrivals: Sequence[Arrival], on_progress: Callable[[Arrival], None] = lambda arrival: None
@@ -124,7 +126,9 @@ class Chain:
             next_arrival
             for arrival in arrivals
             for next_arrival in self._confirm(
-                arrival, self._find_routes(arrival.level, arrival.entrance), enough=enough
+                arrival,
+                self._find_routes(arrival.level, self._with_its_errand(arrival.level, arrival.entrance)),
+                enough=enough,
             )
         ]
         if not reached:
@@ -139,6 +143,9 @@ class Chain:
             self._game.forget(dropped.moment)
         return sorted(kept, key=lambda arrival: arrival.frames)
 
+    def _with_its_errand(self, level: Level, entrance: str) -> str:
+        return f"{entrance} fetches letter" if level in self._levels_with_a_letter else entrance
+
     def _scouting_after(self, level: Level) -> Scouting | None:
         """Nobody leaves a level sooner than its umbrella comes, so luck does not matter there."""
         if level == LAST_LEVEL or self._itinerary.after(level) in self._itinerary.left_with_an_umbrella:
@@ -146,7 +153,9 @@ class Chain:
         return self._scouting
 
     def _luckiest_first(self, arrivals: Sequence[Arrival], scouting: Scouting) -> list[Arrival]:
-        expected = scouting.frames_expected(arrivals[0].level, [arrival.entrance for arrival in arrivals])
+        level = arrivals[0].level
+        entrances = [self._with_its_errand(level, arrival.entrance) for arrival in arrivals]
+        expected = scouting.frames_expected(level, entrances)
         ends = [arrival.frames + frames for arrival, frames in zip(arrivals, expected, strict=True)]
         return [arrivals[place] for place in sorted(range(len(arrivals)), key=ends.__getitem__)]
 
@@ -154,7 +163,8 @@ class Chain:
         """The same route, but with other ends: Igor enters the next level at other places or with other dice."""
         *routes_before, route = quickest.routes
         start = next(arrival for arrival in before_the_level if arrival.routes == tuple(routes_before))
-        return self._play_up_to_the_next_level(start, self._finish_otherwise(route))
+        errand = replace(route, entrance=self._with_its_errand(route.level, route.entrance))
+        return self._play_up_to_the_next_level(start, self._finish_otherwise(errand))
 
     def _confirm(self, arrival: Arrival, routes: Sequence[Route], *, enough: int) -> list[Arrival]:
         """The first routes that work in the real game. The next ones are slower, so they are not played."""
@@ -321,6 +331,7 @@ def main(
     other_entrances: int,
     searches: int,
     arrivals_scouted: int,
+    letters_from: Sequence[Level],
 ) -> None:
     run = read_run(route_file)
     itinerary = itinerary_of(run.options)
@@ -347,6 +358,7 @@ def main(
             finish_otherwise=finish_otherwise_with_the_fast_game(other_entrances),
             itinerary=itinerary,
             scouting=Scouting(scout_with_the_fast_game(), arrivals_scouted) if arrivals_scouted else None,
+            levels_with_a_letter=letters_from,
         )
         chain.play_until(itinerary.after(last_level), [arrive_after(game, known, run.options)], tell)
 
@@ -370,5 +382,12 @@ if __name__ == "__main__":
         type=int,
         default=0,
         help="from how many arrivals to have a quick look at the next level, to keep the luckiest ones",
+    )
+    parser.add_argument(
+        "--letters-from",
+        type=read_level,
+        nargs="*",
+        default=[],
+        help="the levels where Igor must take a letter of CRISTAL that he does not have yet",
     )
     main(**vars(parser.parse_args()))

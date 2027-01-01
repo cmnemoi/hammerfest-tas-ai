@@ -378,6 +378,49 @@ def test_the_arrivals_looked_at_are_shared_between_the_ways_to_enter_the_level()
     assert looked_at == [4]
 
 
+def test_igor_only_fetches_a_letter_in_the_levels_chosen_for_it():
+    asked = []
+
+    def find_routes(level, entrance):
+        asked.append((level, entrance.endswith(" fetches letter")))
+        return [[Hold("L", 5)]]
+
+    chain = Chain(FakeRealGame(), find_routes, options=OPTIONS, arrivals_kept=1, levels_with_a_letter={11})
+    start = Arrival(level=10, entrance="level 10", moment=FakeMoment(10), frames=0, routes=())
+
+    end = chain.play_until(13, [start])[0]
+
+    assert asked == [(10, False), (11, True), (12, False)]
+    assert not any("fetches" in route.entrance for route in end.routes)
+
+
+def test_the_quick_look_and_the_other_ends_also_fetch_the_letter():
+    asked = []
+
+    def scout(level, entrances):
+        asked.extend(entrances)
+        return [0 for _ in entrances]
+
+    def finish_otherwise(route):
+        asked.append(route.entrance)
+        return []
+
+    chain = Chain(
+        FakeRealGame(),
+        lambda level, entrance: [[Hold("L", 5)]],
+        options=OPTIONS,
+        arrivals_kept=1,
+        finish_otherwise=finish_otherwise,
+        scouting=Scouting(scout, arrivals=1),
+        levels_with_a_letter={10, 11},
+    )
+    start = Arrival(level=10, entrance="level 10", moment=FakeMoment(10), frames=0, routes=())
+
+    chain.play_until(11, [start])
+
+    assert [entrance.endswith(" fetches letter") for entrance in asked] == [True, True]
+
+
 class Umbrella(FakeRealGame):
     """It takes Igor three levels further."""
 

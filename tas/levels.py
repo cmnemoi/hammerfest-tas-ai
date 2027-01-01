@@ -31,7 +31,7 @@ def level_file(level: Level) -> Path:
 
 
 def gives_items(level: Level) -> bool:
-    """Levels 30, 40, 50… have no place for the letters of CRYSTAL and the other items."""
+    """Levels 30, 40, 50… have no place for the letters of CRISTAL and the other items."""
     return "<effet " in level_file(level).read_text(encoding="utf-8")
 
 

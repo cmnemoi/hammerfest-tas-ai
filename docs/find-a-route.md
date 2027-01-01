@@ -32,6 +32,12 @@ python tas/chain.py 92 100 14 3 tas/route.json --other-entrances 1 --searches 3 
 
 This left level 92 after 17 more frames, but level 93 then took 100 frames less. It is slow: count 20 to 30 minutes per level on 4 cores.
 
+To make Igor [take letters of CRISTAL](how-it-works.md#the-letters-of-cristal), name the levels where he must take one with `--letters-from`. Each one costs frames, and only the seventh one gives them back. Put it in the longest level:
+
+```console
+python tas/chain.py 35 100 14 3 tas/route.json --searches 3 --arrivals-scouted 40 --letters-from 36 52 62 73 81 83 96
+```
+
 The levels before 15 keep their route. The real game plays each new one, and the program replaces `tas/route.json` after each level. The levels after 17 are gone from the file: Igor arrives there with other dice, so their old routes are lost. Search them again, or go back with git.
 
 Level 101 has [its own search](how-it-works.md#how-igor-fights-tuberculoz), where a round is a pass over the whole fight. Each search finds another fight, a few frames quicker or slower. This takes about half an hour on 4 cores:
