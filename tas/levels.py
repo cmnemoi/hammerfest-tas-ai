@@ -135,6 +135,11 @@ ENGLISH_NAMES = {
     "framboise": "raspberry",
     "baleine": "whale",
     "ananas": "pineapple",
+    "litchi": "lychee",
+    "scie": "saw",
+    "bombino": "walking bomb",
+    "bondissante": "whale",
+    "blob": "crawler",
 }
 SPEARS = ("spear", "pic")
 """They never move and never die."""
