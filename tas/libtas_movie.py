@@ -3,6 +3,8 @@
 The clock of libTAS runs while Ruffle loads the game, and the dice take their seed from the clock at
 the first roll. So the clock has to start earlier than the seed, by the time that loading takes.
 
+When a run changes how long its frames last, each frame of the movie says it.
+
 Usage: libtas_movie.py
 """
 
@@ -13,7 +15,9 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 from play import RUNS
+from real_game import MILLISECONDS_PER_FRAME
 from run import Run, keys_of, read_run
+from ticks import Tick, lasts_as_usual, ticks_of
 
 ROUTES = tuple(kept.route for kept in RUNS.values())
 FRAMES_PER_SECOND = 40
@@ -22,7 +26,7 @@ MICROSECONDS_OF_LOADING = 100_000
 FRAMES_BEFORE_THE_CLICK = 600
 """The game downloads its files on other threads: they must have ended by then."""
 FRAMES_BEFORE_THE_KEYS = FRAMES_BEFORE_THE_CLICK + 2
-CODES = {"L": "ff51", "U": "ff52", "R": "ff53", "D": "ff54", "S": "20", "X": "78"}
+CODES = {"L": "ff51", "U": "ff52", "R": "ff53", "D": "ff54", "S": "20", "X": "78", "C": "63", "P": "70"}
 MOUSE_ON_PLAY = "|M210:260:A:.....:0|"
 CLICK_ON_PLAY = "|M210:260:A:1....:0|"
 CALLS_TO_THE_CLOCK_BEFORE_IT_ADVANCES = 2000
@@ -44,13 +48,23 @@ def frames_of(run: Run) -> list[str]:
     """What is held at each frame, as libTAS writes it."""
     menu = [MOUSE_ON_PLAY] * FRAMES_BEFORE_THE_KEYS
     menu[FRAMES_BEFORE_THE_CLICK] = CLICK_ON_PLAY
-    return menu + [_frame(hold.keys) for hold in keys_of(run.levels) for _ in range(hold.frames)]
+    keys = ticks_of_the_keys(run)
+    if lasts_as_usual(keys_of(run.levels)):
+        return menu + [_frame(tick.keys) for tick in keys]
+    return [_lasting(frame, MILLISECONDS_PER_FRAME) for frame in menu] + [
+        _lasting(_frame(tick.keys), tick.milliseconds) for tick in keys
+    ]
+
+
+def ticks_of_the_keys(run: Run) -> list[Tick]:
+    """The frames of the movie after the menu."""
+    return ticks_of(keys_of(run.levels))
 
 
 def write_movie(run: Run, movie: Path) -> None:
     frames = frames_of(run)
     contents = {
-        "config.ini": _settings(len(frames), clock_at_the_launch(run)),
+        "config.ini": _settings(len(frames), run),
         "inputs": "".join(f"{frame}\n" for frame in frames),
         "annotations.txt": "",
         "editor.ini": "",
@@ -69,8 +83,12 @@ def _frame(keys: str) -> str:
     return f"|K{codes}{MOUSE_ON_PLAY}" if codes else MOUSE_ON_PLAY
 
 
-def _settings(frame_count: int, clock: int) -> str:
-    seconds, microseconds = divmod(clock, 1_000_000)
+def _lasting(frame: str, milliseconds: int) -> str:
+    return f"{frame}T1000:{milliseconds}|"
+
+
+def _settings(frame_count: int, run: Run) -> str:
+    seconds, microseconds = divmod(clock_at_the_launch(run), 1_000_000)
     general = {
         "game_name": "ruffle",
         "frame_count": frame_count,
@@ -82,7 +100,7 @@ def _settings(frame_count: int, clock: int) -> str:
         "framerate_den": 1,
         "rerecord_count": 0,
         "auto_restart": "false",
-        "variable_framerate": "false",
+        "variable_framerate": "false" if lasts_as_usual(keys_of(run.levels)) else "true",
     }
     time_tracking = {"clock_gettime_monotonic": CALLS_TO_THE_CLOCK_BEFORE_IT_ADVANCES}
     return _section("General", general) + _section("mainthread_timetrack", time_tracking)

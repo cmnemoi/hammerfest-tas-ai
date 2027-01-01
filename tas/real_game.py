@@ -19,6 +19,8 @@ SIMULATOR = [str(BUILD / "tasprobe")]
 TIME_OF_THE_FIRST_ROLL = 1791142419001000
 """In microseconds since 1970. The clock of the simulator stands still, so that the seed of the dice is this time."""
 
+MILLISECONDS_PER_FRAME = 25
+MILLISECONDS_PER_SECOND = 1000
 FRAMES_BEFORE_THE_MENU = 100
 FRAMES_AFTER_THE_CLICK = 1
 CONTINUATIONS_AT_ONCE = 12
@@ -30,10 +32,17 @@ type Picture = dict[str, Value]
 
 @dataclass(frozen=True)
 class Hold:
-    """Holds keys, among L, R, U, D, S for the space bar and X, for some frames."""
+    """Holds keys, for some frames: L, R, U, D, S for the space bar, C for the map, P for the pause, and X."""
 
     keys: str
     frames: int
+    milliseconds: int | None = None
+    """How much the clock of the game advances at each frame. Nothing: 25, as usual. 0: Ruffle catches up."""
+
+    @property
+    def duration(self) -> int:
+        """In milliseconds."""
+        return self.frames * (MILLISECONDS_PER_FRAME if self.milliseconds is None else self.milliseconds)
 
 
 @dataclass(frozen=True, eq=False)
@@ -155,7 +164,12 @@ class RealGame:
 
 def _in_one_order(holds: Sequence[Hold]) -> str:
     """Copying the game at each change of keys would be slow."""
-    return ",".join(f"{hold.keys or '-'}*{hold.frames}" for hold in holds)
+    return ",".join(f"{_pressed_in(hold)}*{hold.frames}" for hold in holds)
+
+
+def _pressed_in(hold: Hold) -> str:
+    keys = hold.keys or "-"
+    return keys if hold.milliseconds is None else f"{keys}@{hold.milliseconds}"
 
 
 def _read_value(text: str) -> Value:

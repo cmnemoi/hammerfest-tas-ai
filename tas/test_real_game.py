@@ -53,6 +53,22 @@ def test_the_game_goes_on_from_where_a_continuation_ended(game):
     assert places(game.play(walked.end, [Hold("R", frames=1)]).pictures) == [115]
 
 
+def clocks(pictures):
+    return [picture["clock"] for picture in pictures]
+
+
+def test_the_clock_advances_as_the_game_asks():
+    with RealGame(Path(), simulator=FAKE_SIMULATOR, watched={"clock": "clock"}) as game:
+        assert clocks(game.play(game.beginning, [Hold("", 2)]).pictures) == [25, 50]
+
+
+def test_a_hold_can_change_how_long_its_frames_last():
+    with RealGame(Path(), simulator=FAKE_SIMULATOR, watched={"clock": "clock"}) as game:
+        played = game.play(game.beginning, [Hold("L", 1), Hold("", 2, milliseconds=0), Hold("R", 1, milliseconds=499)])
+
+    assert clocks(played.pictures) == [25, 25, 25, 524]
+
+
 def test_more_continuations_than_can_run_at_once_keep_their_order(game):
     played = game.play_all([Continuation(game.beginning, [Hold("R", frames=n)]) for n in range(1, 40)])
 

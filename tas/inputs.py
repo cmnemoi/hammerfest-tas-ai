@@ -2,23 +2,35 @@
 
 Each line is an action: when it starts, in frames and in seconds, how many frames it lasts, and the keys. What
 happens in the game stands behind a #. Only the length and the keys are read back: the rest is there to help.
+
+A run can change how long some frames last: "Jump@499ms".
 """
 
 import re
 from collections.abc import Iterator, Mapping, Sequence
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 
 from levels import read_level
-from real_game import Hold
+from real_game import MILLISECONDS_PER_SECOND, Hold
 from run import LevelRoute, Run
 
-FRAMES_PER_SECOND = 40
-WORDS = {"L": "Left", "R": "Right", "U": "Jump", "D": "Down", "S": "Bomb", "X": "Insight"}
+WORDS = {
+    "L": "Left",
+    "R": "Right",
+    "U": "Jump",
+    "D": "Down",
+    "S": "Bomb",
+    "X": "Insight",
+    "C": "Map",
+    "P": "Pause",
+}
 SYMBOLS = {word.lower(): symbol for symbol, word in WORDS.items()}
 NO_KEY = "-"
 EPOCH = datetime(1970, 1, 1, tzinfo=UTC)
 COLUMNS = "# at  second   for  keys"
 COLUMN_OF_THE_COMMENTS = 39
+MILLISECONDS = re.compile(r"(.+)@(\d+)ms")
 LEVEL = re.compile(r"level (\S+), then (\d+) frames without keys")
 OPTIONS, FIRST_ROLL = "options:", "first roll:"
 
@@ -35,19 +47,20 @@ def describe_inputs(run: Run, stories: Sequence[Story]) -> str:
     first_roll = EPOCH + timedelta(microseconds=run.time_of_the_first_roll)
     lines = [f"{OPTIONS} {' '.join(run.options)}".rstrip(), f"{FIRST_ROLL} {first_roll.isoformat()}"]
     for route, story in zip(run.levels, stories, strict=True):
-        lines += ["", f"# {route.frames} frames, {route.frames / FRAMES_PER_SECOND:.1f} s"]
+        lines += ["", f"# {route.frames} frames, {route.duration / MILLISECONDS_PER_SECOND:.1f} s"]
         lines += [f"level {route.level}, then {route.wait} frames without keys", COLUMNS]
         lines += _describe_level(route, story)
     return "\n".join(lines) + "\n"
 
 
 def _describe_level(route: LevelRoute, story: Story) -> Iterator[str]:
-    start = 0
+    start, milliseconds = 0, 0
     for hold in joined(route.holds):
-        action = f"{start:5} {start / FRAMES_PER_SECOND:7.2f} {hold.frames:5}  {_words_of(hold.keys)}"
+        action = f"{start:5} {milliseconds / MILLISECONDS_PER_SECOND:7.2f} {hold.frames:5}  {_words_of(hold)}"
         yield _with_comment(action, story.get(start, ()))
         yield from _comments_between(start + 1, start + hold.frames, story)
         start += hold.frames
+        milliseconds += hold.duration
     yield from _comments_between(start, start + route.wait, story)
 
 
@@ -62,19 +75,20 @@ def _with_comment(action: str, events: Sequence[str]) -> str:
 
 
 def joined(holds: Sequence[Hold]) -> list[Hold]:
-    """Without the empty holds, nor two holds of the same keys in a row."""
+    """Without the empty holds, nor two holds of the same keys and the same time in a row."""
     actions: list[Hold] = []
     for hold in holds:
         keys = "".join(symbol for symbol in WORDS if symbol in hold.keys)
-        if actions and actions[-1].keys == keys:
-            actions[-1] = Hold(keys, actions[-1].frames + hold.frames)
+        if actions and (actions[-1].keys, actions[-1].milliseconds) == (keys, hold.milliseconds):
+            actions[-1] = replace(actions[-1], frames=actions[-1].frames + hold.frames)
         elif hold.frames:
-            actions.append(Hold(keys, hold.frames))
+            actions.append(replace(hold, keys=keys))
     return actions
 
 
-def _words_of(keys: str) -> str:
-    return "+".join(WORDS[symbol] for symbol in keys) or NO_KEY
+def _words_of(hold: Hold) -> str:
+    words = "+".join(WORDS[symbol] for symbol in hold.keys) or NO_KEY
+    return words if hold.milliseconds is None else f"{words}@{hold.milliseconds}ms"
 
 
 def read_inputs(text: str) -> Run:
@@ -108,12 +122,14 @@ def _continued(levels: Sequence[LevelRoute], hold: Hold) -> LevelRoute:
 
 
 def _read_hold(content: str) -> Hold:
-    *_, frames, keys = ["", *content.split()]
+    *_, frames, pressed = ["", *content.split()]
     if not frames.isdecimal():
         raise ValueError(f"{content!r} does not end with a number of frames, then keys")
     if int(frames) == 0:
         raise ValueError("an action of 0 frames")
-    return Hold(_symbols_of(keys), int(frames))
+    if timed := MILLISECONDS.fullmatch(pressed):
+        return Hold(_symbols_of(timed[1]), int(frames), int(timed[2]))
+    return Hold(_symbols_of(pressed), int(frames))
 
 
 def _symbols_of(keys: str) -> str:

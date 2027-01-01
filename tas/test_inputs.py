@@ -48,6 +48,25 @@ def test_holding_the_same_keys_twice_is_one_action():
     assert "    0    0.00     5  Right+Jump" in described(Run((), 0, (route,)), [{}])
 
 
+RUN_WITH_LONG_FRAMES = Run(
+    options=(),
+    time_of_the_first_roll=0,
+    levels=(LevelRoute(0, "", (Hold("C", 1), Hold("", 1, milliseconds=499), Hold("", 4, milliseconds=0)), wait=1),),
+)
+
+
+def test_the_frames_that_last_another_time_tell_it():
+    assert [line for line in described(RUN_WITH_LONG_FRAMES, [{}]) if line.startswith("  ")] == [
+        "    0    0.00     1  Map",
+        "    1    0.03     1  -@499ms",
+        "    2    0.52     4  -@0ms",
+    ]
+
+
+def test_a_run_with_long_frames_is_the_same_once_read():
+    assert read_inputs(describe_inputs(RUN_WITH_LONG_FRAMES, [{}])) == RUN_WITH_LONG_FRAMES
+
+
 def test_what_happens_stands_beside_the_keys_at_its_own_frame():
     story = {8: ["drops a bomb at (3, 4)"], 13: ["a bomb explodes", "dead: kiwi"]}
 
