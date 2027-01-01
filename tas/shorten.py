@@ -1,5 +1,7 @@
 """Makes a recorded run shorter in a few minutes, without searching its levels again.
 
+An order that the fast game does not know is played by the real game only, which removes some of its last keys.
+
 The fast game looks for shortcuts: quicker ways through a level that change neither the luck nor the place of Igor
 afterwards, so that the keys of the next levels still work. The real game then plays the whole run from the menu. The
 route is written, with its libTAS movie and its text, only if it reaches its goal sooner.
@@ -18,14 +20,16 @@ from time import monotonic
 from cenotaph import CenotaphMissed
 from chain import read_routes
 from convert_inputs import inputs_of, stories_of
+from cuts import quickest_end
 from entrance import Entrance, NeverEntered, find_entrance
+from game_files import prepare
 from inputs import describe_inputs
 from levels import Level
 from libtas_movie import movie_of, write_movie
 from order import OrderMissed
 from play import RUNS, KeptRun
-from real_game import Hold, Picture
-from run import BrokenRun, LevelRoute, Run, read_run, write_run
+from real_game import Hold, Picture, RealGame
+from run import BrokenRun, LevelRoute, Run, keys_of, read_run, write_run
 from story import WATCHED_FOR_THE_STORY
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -159,10 +163,35 @@ def with_its_entrances(run: Run, pictures: Sequence[Picture], describe_entrance:
     return replace(run, levels=tuple(levels))
 
 
+def find_a_quicker_end(kept: KeptRun, run: Run) -> list[Shortcut]:
+    """In the real game."""
+    *before, last = run.levels
+    way = keys_of(before)
+    with RealGame(
+        prepare(run.options, kept.contree),
+        watched=kept.watched,
+        time_of_the_first_roll=run.time_of_the_first_roll,
+    ) as game:
+        start = game.play(game.beginning, way)
+        end = quickest_end(
+            game,
+            start.end,
+            last.holds,
+            lambda pictures: kept.frames_until_the_goal(run, [*start.pictures, *pictures]),
+            REFUSALS,
+        )
+    return [Shortcut(len(before), end)] if end else []
+
+
 def shorten(kept: KeptRun, effort: Effort) -> None:
     started = monotonic()
     run = read_run(kept.route)
-    shortcuts = find_shortcuts(kept, run, effort)
+    try:
+        shortcuts = find_shortcuts(kept, run, effort)
+    except NothingToShorten:
+        if not kept.ends_with_a_crystal:
+            raise
+        shortcuts = find_a_quicker_end(kept, run)
     for shortcut in shortcuts:
         current, frames = run.levels[shortcut.place], sum(hold.frames for hold in shortcut.holds)
         print(f"level {current.level}: {frames} frames instead of {current.frames}", flush=True)

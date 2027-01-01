@@ -66,6 +66,18 @@ The quickest way out of a level is not always the best for the run. Igor keeps h
 
 An order has another goal: the enemies must die in the order in which they appear, and Igor must then take the crystal. Each order has its own strategy: see how the orders [15.11.1](order-15.11.1.md), [82.1](order-82.1.md), [82.2](order-82.2.md), [82.3](order-82.3.md), [54.6](order-54.6.md) and [54.12.1G.8](order-54.12.1G.8.md) are done.
 
+## How a shortcut keeps the rest of the run
+
+A level left one frame sooner usually leaves other dice, and the rest of the run is lost. A new search of all the next levels takes hours.
+
+A shortcut is a quicker way through a level that leaves the same dice. Igor also leaves close enough to the same place for the recorded keys of the next levels to work. They bring him back to the recorded run one or two levels later, and nothing changes after that.
+
+Chance alone seldom gives the same dice. But each roll leads from one state of the dice to the next one, in an order that never changes. So the search counts how many rolls are missing. It changes the keys at random, a few frames at a time. It first looks for a quicker way out, then comes closer to the right number of rolls and to the right place. Most of its changes are near the end of the level, where the enemies are dead: a jump or a bomb there only adds some rolls.
+
+The fast game does all of this alone. It knows what a level gives to the next one, so it plays the next levels with their recorded keys to see whether they still work. The real game plays the whole run once, at the end. If it refuses it, each half of the shortcuts is tried on its own.
+
+An order, or the last level of a run, has nothing after it: any quicker way is then a good one.
+
 ## The settings of the libTAS movies
 
 libTAS advances the clock when the game draws a frame. Ruffle sometimes waits for the clock before it draws, and both would wait forever. The movies turn on the tracking of `clock_gettime() monotonic`: the clock then advances after 2000 calls.
