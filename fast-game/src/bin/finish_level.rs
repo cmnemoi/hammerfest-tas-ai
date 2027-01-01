@@ -1,19 +1,23 @@
 //! Looks for a way to finish a hard level, one fruit after the other.
 //!
-//! Usage: `finish_level LEVEL_FILE PASSES ROUTES_WANTED [SEED [EXPLORATIONS [GAMES_KEPT]]]`
+//! Usage: `finish_level [--leaps] LEVEL_FILE PASSES ROUTES_WANTED [SEED [EXPLORATIONS [GAMES_KEPT]]]`
+//!
+//! With `--leaps` at the start, it also learns to leap to the far ledges, which takes some time.
 //!
 //! It reads entrances and writes routes like `find_routes`.
 
 use std::error::Error;
 use std::path::Path;
 
-use fast_game::{HuntEffort, Level, kill_one_by_one};
+use fast_game::{HuntEffort, Level, Tricks, kill_one_by_one};
 
 fn main() -> Result<(), Box<dyn Error>> {
     let arguments: Vec<String> = std::env::args().skip(1).collect();
-    let [level, numbers @ ..] = &arguments[..] else {
+    let tricks =
+        Tricks { leaps_to_far_ledges: arguments.first().is_some_and(|argument| argument == "--leaps") };
+    let [level, numbers @ ..] = &arguments[usize::from(tricks.leaps_to_far_ledges)..] else {
         return Err(
-            "usage: finish_level LEVEL_FILE PASSES ROUTES_WANTED [SEED [EXPLORATIONS [GAMES_KEPT]]]".into()
+            "usage: finish_level [--leaps] LEVEL_FILE PASSES ROUTES_WANTED [SEED [EXPLORATIONS [GAMES_KEPT]]]".into()
         );
     };
     let numbers: Vec<usize> = numbers.iter().map(|number| number.parse()).collect::<Result<_, _>>()?;
@@ -27,6 +31,7 @@ fn main() -> Result<(), Box<dyn Error>> {
         beginnings_kept: number(5, 200),
         longest_step: number(6, 400),
         longest_route: number(7, 4000),
+        tricks,
     };
     let level = Level::load(Path::new(level))?;
     for (place, line) in std::io::stdin().lines().enumerate() {

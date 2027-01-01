@@ -1,16 +1,15 @@
-//! The way to other bombs, in a level full of enemies, when it asks for exact jumps and bombs kept for later.
+//! The way to a place, in a level full of enemies, when it asks for exact jumps and bombs kept for later.
 //!
 //! An exploration keeps the most promising games, and may forget the only one that gets there. Here every place
-//! is visited, from the closest to the bombs, as `Footsteps` does without the enemies.
+//! is visited, from the closest to the goal, as `Footsteps` does without the enemies.
 
 use std::cmp::Reverse;
 use std::collections::{BinaryHeap, HashMap, HashSet};
 
 use super::footsteps::{
-    FRAMES_PER_MOVE, MOVES, MOVES_IN_THE_AIR, lifts_from, once_his_bombs_have_exploded, place_of,
-    rounded_state,
+    FRAMES_PER_MOVE, MOVES, MOVES_IN_THE_AIR, has_all_his_bombs, lifts_from, once_his_bombs_have_exploded,
+    place_of, rounded_state,
 };
-use super::scouting::Scouting;
 use crate::bomb::BombKind;
 use crate::game::{Game, Outcome};
 use crate::keys::Keys;
@@ -19,9 +18,10 @@ use crate::search::history::History;
 const TRIES_IN_A_PLACE: usize = 200;
 const MOST_MOVES: usize = 400_000;
 
-pub struct Errand<'scouting> {
-    pub scouting: &'scouting Scouting,
-    pub bombs: BombKind,
+pub struct Errand<'errand> {
+    pub is_done: &'errand dyn Fn(&Game) -> bool,
+    /// About how long Igor still needs.
+    pub frames_left: &'errand dyn Fn(&Game) -> f64,
     pub longest: usize,
     pub ways_wanted: usize,
 }
@@ -42,7 +42,7 @@ impl Errand<'_> {
                 if is_over || !known.insert(rounded_state(&next)) {
                     continue;
                 }
-                if next.igor_bombs() == self.bombs && !next.igor_is_disarmed() {
+                if (self.is_done)(&next) {
                     found.push((next, history.to_keys()));
                     if found.len() == self.ways_wanted {
                         return found;
@@ -52,7 +52,7 @@ impl Errand<'_> {
                 let tries = tries.entry(place_of(&next)).or_default();
                 if *tries < TRIES_IN_A_PLACE && walks.len() < MOST_MOVES {
                     *tries += 1;
-                    let estimate = history.frames() + self.scouting.frames_to_get(self.bombs, &next) as usize;
+                    let estimate = history.frames() + (self.frames_left)(&next) as usize;
                     to_visit.push(Reverse((estimate, walks.len())));
                     walks.push(Some((next, history)));
                 }
@@ -74,10 +74,10 @@ fn strides<'level>(game: &Game<'level>, history: &History) -> Vec<(Game<'level>,
         })
         .collect();
     let mut waits = Vec::new();
-    if game.igor_stands() && !game.bombs().is_empty() {
+    if game.igor_stands() && game.bombs_of_igor().next().is_some() {
         waits.push(once_his_bombs_have_exploded(game));
     }
-    if game.igor_bombs() == BombKind::Red && game.igor_stands() && game.bombs().is_empty() {
+    if game.igor_bombs() == BombKind::Red && game.igor_stands() && has_all_his_bombs(game) {
         waits.extend(lifts_from(game));
     }
     strides.extend(waits.into_iter().map(|(next, keys)| {
@@ -89,6 +89,8 @@ fn strides<'level>(game: &Game<'level>, history: &History) -> Vec<(Game<'level>,
 
 #[cfg(test)]
 mod tests {
+    use super::super::Tricks;
+    use super::super::scouting::Scouting;
     use super::*;
     use crate::geometry::{COLUMNS, ROWS};
     use crate::level::Level;
@@ -113,8 +115,13 @@ mod tests {
 
     fn ways_to_the_black_bombs(level: &Level, longest: usize) -> Vec<(Game<'_>, Vec<Keys>)> {
         let entrance = ENTRANCE.parse().unwrap();
-        let scouting = Scouting::of(level, entrance);
-        let errand = Errand { scouting: &scouting, bombs: BombKind::Black, longest, ways_wanted: 2 };
+        let scouting = Scouting::of(level, entrance, Tricks::NONE);
+        let errand = Errand {
+            is_done: &|game| game.igor_bombs() == BombKind::Black,
+            frames_left: &|game| scouting.frames_to_get(BombKind::Black, game),
+            longest,
+            ways_wanted: 2,
+        };
         errand.run(Game::start(level, entrance), &[])
     }
 

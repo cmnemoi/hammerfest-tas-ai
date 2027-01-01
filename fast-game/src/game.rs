@@ -163,6 +163,20 @@ impl<'level> Game<'level> {
         }
     }
 
+    /// The same game if Igor were alone.
+    pub fn without_enemies(&self) -> Game<'level> {
+        let stage = Stage {
+            enemies: Vec::new(),
+            saws: Vec::new(),
+            spears_that_have_not_looked_for_igor: Vec::new(),
+            ball_of_fire: None,
+            shots: Vec::new(),
+            bombs: self.bombs_of_igor().copied().collect(),
+            ..self.stage.clone()
+        };
+        Game { stage, outcome: self.outcome }
+    }
+
     pub fn outcome(&self) -> Outcome {
         self.outcome
     }
@@ -268,6 +282,10 @@ impl<'level> Game<'level> {
 
     pub fn bombs(&self) -> &[bomb::Bomb] {
         &self.stage.bombs
+    }
+
+    pub fn bombs_of_igor(&self) -> impl Iterator<Item = &bomb::Bomb> {
+        self.stage.bombs.iter().filter(|bomb| bomb.is_from_igor())
     }
 }
 

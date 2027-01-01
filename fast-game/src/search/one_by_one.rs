@@ -6,12 +6,12 @@
 
 mod errand;
 mod footsteps;
+mod leap;
 mod scouting;
 
 use std::collections::{HashMap, HashSet};
 
-use errand::Errand;
-use scouting::Scouting;
+use scouting::{Purpose, Scouting};
 
 use super::deadline::Deadline;
 use super::exploration::Exploration;
@@ -35,9 +35,7 @@ const BEGINNINGS_ALIKE: usize = 2;
 const PASSES_BETWEEN_TWO_NEW_STARTS: usize = 6;
 const LAST_STEPS: usize = 2;
 const MOST_ATTEMPTS_AT_A_STEP: usize = 4;
-const LONGEST_ERRAND: usize = 900;
 const ERRANDS_FROM_A_STEP: usize = 8;
-const BEGINNINGS_KEPT_FROM_AN_ERRAND: usize = 3;
 
 #[derive(Clone, Copy, Debug)]
 pub struct HuntEffort {
@@ -54,6 +52,17 @@ pub struct HuntEffort {
     pub routes_wanted: usize,
     /// Another seed finds other ways.
     pub seed: u32,
+    pub tricks: Tricks,
+}
+
+/// What only some levels need, because it takes long to look for.
+#[derive(Clone, Copy, Debug)]
+pub struct Tricks {
+    pub leaps_to_far_ledges: bool,
+}
+
+impl Tricks {
+    pub const NONE: Tricks = Tricks { leaps_to_far_ledges: false };
 }
 
 /// The quickest ways found to kill every fruit and leave. The same effort always finds the same ones.
@@ -64,7 +73,7 @@ pub fn kill_one_by_one(
     mut tell: impl FnMut(&str),
 ) -> Vec<Route> {
     let start = Game::start(level, entrance);
-    let scouting = Scouting::of(level, entrance);
+    let scouting = Scouting::of(level, entrance, effort.tricks);
     let mut hunt = Hunt::starting(&start, &scouting, effort);
     for pass in 1..=effort.passes {
         let begins_again = pass % PASSES_BETWEEN_TWO_NEW_STARTS == 1;
@@ -87,8 +96,9 @@ struct Beginning {
     bombs: BombKind,
     is_disarmed: bool,
     looks_like: Resemblance,
-    /// The bombs that Igor already went and got from there.
-    errands: Vec<BombKind>,
+    is_on_a_far_ledge: bool,
+    /// What Igor already went away for from there.
+    errands: Vec<Purpose>,
     tries: usize,
     next_death: Option<usize>,
 }
@@ -101,10 +111,28 @@ impl Beginning {
             bombs: game.igor_bombs(),
             is_disarmed: game.igor_is_disarmed(),
             looks_like: resemblance(game),
+            is_on_a_far_ledge: false,
             errands: Vec::new(),
             tries: 0,
             next_death: None,
         }
+    }
+
+    fn sent_for(self, purpose: Purpose) -> Beginning {
+        Beginning { is_on_a_far_ledge: matches!(purpose, Purpose::FarLedge(_)), ..self }
+    }
+
+    fn needs(&self, purpose: Purpose) -> bool {
+        let is_useful = match purpose {
+            Purpose::OtherBombs(bombs) => self.is_disarmed || self.bombs != bombs,
+            Purpose::FarLedge(_) => !self.is_on_a_far_ledge,
+        };
+        is_useful && !self.errands.contains(&purpose)
+    }
+
+    /// Those of a kind only compete with each other.
+    fn kind(&self) -> (BombKind, bool) {
+        (self.bombs, self.is_on_a_far_ledge)
     }
 
     fn rank_of_what_follows(&self) -> usize {
@@ -162,7 +190,7 @@ impl<'start, 'level> Hunt<'start, 'level> {
         if self.steps[left].is_empty() {
             return;
         }
-        self.go_and_get_other_bombs(left);
+        self.run_errands(left);
         let chosen = self.choose_explorations(left);
         let found = in_parallel(&chosen, |(place, exploration)| {
             let place = *place;
@@ -182,36 +210,28 @@ impl<'start, 'level> Hunt<'start, 'level> {
         }
     }
 
-    /// A level may be impossible without them, and a hunt would not find them by chance.
-    fn go_and_get_other_bombs(&mut self, left: usize) {
-        let kinds: Vec<BombKind> = self.scouting.paths.bombs_to_go_and_get().collect();
-        for bombs in kinds {
+    /// A level may be impossible without them, and a hunt would not do them by chance.
+    fn run_errands(&mut self, left: usize) {
+        let purposes: Vec<Purpose> = self.scouting.errands().collect();
+        for purpose in purposes {
             let senders: Vec<usize> = (0..self.steps[left].len())
-                .filter(|&place| {
-                    let beginning = &self.steps[left][place];
-                    (beginning.is_disarmed || beginning.bombs != bombs) && !beginning.errands.contains(&bombs)
-                })
+                .filter(|&place| self.steps[left][place].needs(purpose))
                 .take(ERRANDS_FROM_A_STEP)
                 .collect();
-            let errand = Errand {
-                scouting: self.scouting,
-                bombs,
-                longest: LONGEST_ERRAND,
-                ways_wanted: BEGINNINGS_KEPT_FROM_AN_ERRAND,
-            };
             let found = in_parallel(&senders, |&place| {
                 let keys = &self.steps[left][place].keys;
                 let mut game = self.start.clone();
                 for &keys in keys {
                     game.play(keys);
                 }
-                let ways = errand.run(game, keys).into_iter();
+                let ways = self.scouting.run(purpose, game, keys).into_iter();
                 ways.map(|(game, keys)| {
-                    (work_left(&game, &self.scouting.paths), Beginning::leading_to(&game, keys))
+                    let beginning = Beginning::leading_to(&game, keys).sent_for(purpose);
+                    (work_left(&game, &self.scouting.paths), beginning)
                 })
             });
             for &place in &senders {
-                self.steps[left][place].errands.push(bombs);
+                self.steps[left][place].errands.push(purpose);
             }
             for (left_after, beginning) in found {
                 if left_after < self.steps.len() {
@@ -303,15 +323,16 @@ impl<'start, 'level> Hunt<'start, 'level> {
 }
 
 /// Half of the time it was never tried. Otherwise, the quicker the death it led to, the more often. All the
-/// kinds of bombs have the same chances.
+/// kinds have the same chances.
 fn choose(beginnings: &[Beginning], dice: &mut Dice) -> usize {
-    let kinds: Vec<BombKind> = BombKind::ALL
+    let kinds: Vec<(BombKind, bool)> = BombKind::ALL
         .into_iter()
-        .filter(|&kind| beginnings.iter().any(|beginning| beginning.bombs == kind))
+        .flat_map(|bombs| [(bombs, false), (bombs, true)])
+        .filter(|&kind| beginnings.iter().any(|beginning| beginning.kind() == kind))
         .collect();
     let kind = kinds[dice.roll(kinds.len() as i32) as usize];
     let (mut tried, untried): (Vec<usize>, Vec<usize>) = (0..beginnings.len())
-        .filter(|&place| beginnings[place].bombs == kind)
+        .filter(|&place| beginnings[place].kind() == kind)
         .partition(|&place| beginnings[place].tries > 0);
     let prefers_a_new_one = dice.roll(2) == 0;
     if tried.is_empty() || !untried.is_empty() && prefers_a_new_one {
@@ -326,14 +347,14 @@ fn one_of_the_first(count: usize, rolls: usize, dice: &mut Dice) -> usize {
     (0..rolls).map(|_| dice.roll(count as i32) as usize).min().unwrap_or_default()
 }
 
-/// They must differ, or else a single good death would take all the places. Each kind of bombs has its own.
+/// They must differ, or else a single good death would take all the places. Each kind has its own.
 fn keep_the_best(beginnings: &mut Vec<Beginning>, count: usize) {
     beginnings.sort_by_key(|beginning| beginning.keys.len());
     let mut dice_known = HashSet::new();
     let mut alike: HashMap<Resemblance, usize> = HashMap::new();
-    let mut with_each_kind = [0; BombKind::ALL.len()];
+    let mut with_each_kind: HashMap<(BombKind, bool), usize> = HashMap::new();
     beginnings.retain(|beginning| {
-        let with_this_kind = &mut with_each_kind[beginning.bombs as usize];
+        let with_this_kind = with_each_kind.entry(beginning.kind()).or_default();
         *with_this_kind < count && dice_known.insert(beginning.dice) && {
             let alike = alike.entry(beginning.looks_like.clone()).or_default();
             *alike += 1;
@@ -373,6 +394,7 @@ mod tests {
         longest_route: 900,
         routes_wanted: 2,
         seed: 0,
+        tricks: Tricks::NONE,
     };
 
     /// Two cherries walk in a corridor that ends above a shaft.
