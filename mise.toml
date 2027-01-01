@@ -49,6 +49,11 @@ description = "Play runs in the real game: mise run play speedrun order_15.11.1 
 dir = "{{config_root}}"
 run = "uv run --locked python tas/play.py"
 
+[tasks."play:flash"]
+description = "Check that runs are the same in the Flash Player of Adobe: mise run play:flash speedrun order_54.6 (needs setup)"
+dir = "{{config_root}}"
+run = "uv run --locked python video/play_in_flash.py"
+
 [tasks.inputs]
 description = "Write the keys of runs as a text for people: mise run inputs speedrun order_15.11.1 (needs setup)"
 dir = "{{config_root}}"

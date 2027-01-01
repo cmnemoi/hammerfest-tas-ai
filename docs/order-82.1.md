@@ -70,6 +70,7 @@ Ruffle plays the game at its own 40 frames per second, without any special optio
 
 ## What is not known
 
+- The Flash Player of Adobe [does not play this route](how-it-works.md#ruffle-and-the-flash-player-of-adobe): it does not catch up after a long frame. We do not know if the order can be done there.
 - The route was made to succeed, not to be quick. A quicker one must exist.
 - We do not know if the way through the wall can work without long frames.
 - The search for this route is not in the project. It needs a fast game where the map can open.

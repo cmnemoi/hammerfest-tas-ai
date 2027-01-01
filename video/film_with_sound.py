@@ -1,15 +1,14 @@
 """Films the runs of the project with their sound: libTAS plays the movie in Ruffle and records both.
 
 It writes the libTAS movie and the text of the keys next to the route, then puts the film and a copy of both in
-build/films. A run that the real game refuses, or a film that does not look like the real game, is an error: libTAS
-ends without any error when Igor dies on the way.
-It needs the simulator, libTAS, Xvfb, ffmpeg and a Vulkan driver: a software one works.
+build/films. A run that the real game refuses, or a film that does not look like the game in the Flash Player of Adobe,
+is an error: libTAS ends without any error when Igor dies on the way.
+It needs the simulator, libTAS, Xvfb, ffmpeg, the libraries GTK 2 and XTest, and a Vulkan driver: a software one works.
 
 Usage: film_with_sound.py RUN...
 """
 
 import argparse
-import http.server
 import json
 import os
 import shutil
@@ -17,11 +16,11 @@ import signal
 import subprocess
 import sys
 import tempfile
-import threading
 import time
 from collections.abc import Callable, Iterable, Iterator, Mapping
 from concurrent.futures import ThreadPoolExecutor
-from contextlib import contextmanager, suppress
+from contextlib import suppress
+from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from functools import partial
 from pathlib import Path
@@ -31,6 +30,7 @@ from accelerated_wait import Wait, filters_that_show, is_a_wait_of_days, waits_o
 from convert_inputs import write_inputs
 from film_run import FilmingFailed
 from game_files import RUN_ID, Contree, prepare
+from game_server import served
 from hftas.ruffle import Launch, libtas_command
 from libtas_movie import (
     FRAMES_BEFORE_THE_CLICK,
@@ -42,13 +42,14 @@ from libtas_movie import (
     write_movie,
 )
 from PIL import Image
-from play import RUNS
+from play import RUNS, KeptRun
+from play_in_flash import flash_plays_it_like_ruffle, play_in_flash
 from real_game import MILLISECONDS_PER_FRAME, MILLISECONDS_PER_SECOND
 from run import Run, read_run
 from setup import RUFFLE_WITH_A_WINDOW
+from virtual_screen import virtual_screen
 
 BUILD = Path(__file__).resolve().parents[1] / "build"
-SCREEN = "1024x768x24"
 LONGEST_ERROR = 3000
 SECONDS_TO_LAUNCH = 300
 SECONDS_BETWEEN_TWO_LOOKS = 0.1
@@ -60,9 +61,12 @@ MILLISECONDS_FOR_AN_ANSWER = 50
 ONE_PICTURE_PER_FRAME = 0
 """How libTAS writes that a frame is one picture of the film, however long it lasts."""
 COMPARED_PICTURES = 12
-SHADES_LOST_BY_THE_COMPRESSION = 40
-MOST_DIFFERENT_POINTS = 0.02
-"""A good film has 0.6 % of them at most. With a clock 100 ms late, the order ended with 12 %."""
+SHADES_LOST_BY_THE_FILM = 80
+"""The compression loses some of them. In a dark level, Ruffle also lacks the soft glow around Igor: with 40 shades, the
+good speedrun was refused."""
+MOST_DIFFERENT_POINTS = 0.01
+"""In 550 pictures of good runs, Ruffle never has more than 0.4 % of them, except under a beam of light. With one key
+forgotten in the order 15.11.1, it has 3 to 9 % of lighter points, or stays darker."""
 
 type ComparedPicture = tuple[int, Image.Image, Image.Image]
 """A frame of the run, in the film and in the real game."""
@@ -84,7 +88,7 @@ def make(name: str) -> Path:
         photographs = {frame: Path(folder) / f"{frame:05}.png" for frame in shown}
         prepare(run.options, kept.contree)  # Now, or the two games would both write the same files.
         with ThreadPoolExecutor() as beside_the_recording:
-            text = beside_the_recording.submit(write_inputs, kept, photographs)
+            text = beside_the_recording.submit(tell_and_photograph, run, kept, photographs)
             recorded = record_despite_a_crash(partial(record, run, movie, kept.contree), Path(folder))
             subprocess.run(mp4_without_the_menu(recorded, run, encoded), check=True)
         written = text.result()
@@ -93,6 +97,18 @@ def make(name: str) -> Path:
     for file in (movie, written):
         shutil.copy2(file, video.with_name(f"{name}{file.suffix}"))
     return video
+
+
+def tell_and_photograph(run: Run, kept: KeptRun, photographs: Mapping[int, Path]) -> Path:
+    """The text of the keys comes from Ruffle, and the photographs from the Flash Player of Adobe: the game is made for it.
+
+    Flash Player plays long frames otherwise than Ruffle, which then takes the photographs too.
+    """
+    if not flash_plays_it_like_ruffle(run):
+        return write_inputs(kept, photographs)
+    text = write_inputs(kept)
+    play_in_flash(run, kept.contree, photographs)
+    return text
 
 
 def record_despite_a_crash(record: Callable[[Path], Path], folder: Path) -> Path:
@@ -237,42 +253,6 @@ end)
     return script
 
 
-@contextmanager
-def served(folder: Path) -> Iterator[str]:
-    """Serves the files of the game as the Eternalfest server would."""
-
-    class Answers(http.server.SimpleHTTPRequestHandler):
-        def do_POST(self) -> None:
-            self.rfile.read(int(self.headers.get("Content-Length") or 0))
-            self.do_GET()
-
-        def log_message(self, *_: object) -> None:
-            pass
-
-    with http.server.ThreadingHTTPServer(("127.0.0.1", 0), partial(Answers, directory=str(folder))) as server:
-        threading.Thread(target=server.serve_forever, daemon=True).start()
-        try:
-            yield f"http://127.0.0.1:{server.server_address[1]}"
-        finally:
-            server.shutdown()
-
-
-@contextmanager
-def virtual_screen() -> Iterator[str]:
-    """A screen without a window manager, which would change the size of the game."""
-    reads, writes = os.pipe()
-    screen = subprocess.Popen(
-        ["Xvfb", "-displayfd", str(writes), "-screen", "0", SCREEN], pass_fds=[writes], stderr=subprocess.DEVNULL
-    )
-    os.close(writes)
-    try:
-        with os.fdopen(reads) as number:
-            yield f":{number.readline().strip()}"
-    finally:
-        screen.terminate()
-        screen.wait()
-
-
 def longest_part(folder: Path) -> Path:
     """libTAS starts another file when the window takes its size, a few frames after the launch."""
     parts = sorted(folder.glob("part*.mkv"), key=lambda part: part.stat().st_size)
@@ -354,15 +334,47 @@ def chosen_among(shown: Mapping[int, int], count: int) -> dict[int, int]:
 
 
 def check_that_the_run_went_well(pictures: Iterable[ComparedPicture]) -> None:
-    for frame, filmed, played in pictures:
-        if (share := different_points(filmed, played)) > MOST_DIFFERENT_POINTS:
-            raise FilmingFailed(f"at frame {frame}, {share:.0%} of the film is not like the real game")
+    """Ruffle does not draw the glow of a light like Flash Player, so the film can be darker for a moment.
+
+    But a run that went wrong shows something where the game shows nothing, or stays different.
+    """
+    differences = [(frame, difference_between(filmed, played)) for frame, filmed, played in pictures]
+    is_dark_at_the_next_one = [difference.is_darker for _, difference in differences[1:]] + [True]
+    for (frame, difference), stays_dark in zip(differences, is_dark_at_the_next_one, strict=True):
+        if difference.is_lighter or (difference.is_darker and stays_dark):
+            raise FilmingFailed(
+                f"at frame {frame}, the film is not like the real game:"
+                f" {difference.lighter:.1%} of it is lighter, and {difference.darker:.1%} darker"
+            )
 
 
-def different_points(filmed: Image.Image, played: Image.Image) -> float:
-    """The share of the points whose light is different."""
-    light = [np.asarray(picture.convert("L"), dtype=int) for picture in (filmed, played.resize(filmed.size))]
-    return float((np.abs(light[0] - light[1]) > SHADES_LOST_BY_THE_COMPRESSION).mean())
+@dataclass(frozen=True)
+class Difference:
+    """The share of the points of a film that are lighter or darker than in the real game."""
+
+    lighter: float
+    darker: float
+
+    @property
+    def is_lighter(self) -> bool:
+        return self.lighter > MOST_DIFFERENT_POINTS
+
+    @property
+    def is_darker(self) -> bool:
+        return self.darker > MOST_DIFFERENT_POINTS
+
+
+def difference_between(filmed: Image.Image, played: Image.Image) -> Difference:
+    """Ruffle and Flash Player do not round the place of a level that scrolls in the same way: one can be a point lower."""
+    film, game = (np.asarray(picture.convert("L"), dtype=int) for picture in (filmed, played.resize(filmed.size)))
+    same_place, film_lower, film_higher = (film, game), (film[1:], game[:-1]), (film[:-1], game[1:])
+    differences = [_difference_of_light(*rows) for rows in (same_place, film_lower, film_higher)]
+    return min(differences, key=lambda difference: difference.lighter + difference.darker)
+
+
+def _difference_of_light(film: np.ndarray, game: np.ndarray) -> Difference:
+    lighter, darker = film - game > SHADES_LOST_BY_THE_FILM, game - film > SHADES_LOST_BY_THE_FILM
+    return Difference(float(lighter.mean()), float(darker.mean()))
 
 
 def main() -> None:
