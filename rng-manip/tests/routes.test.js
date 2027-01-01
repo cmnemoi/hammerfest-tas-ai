@@ -39,14 +39,13 @@ test("objects that give points can be wanted too", () => {
   assert.equal(enteredAfter(first.rolls).points, first.object.id);
 });
 
-test("the quickest route comes first, among those that end before the fireball", () => {
-  for (const isCalm of [true, false]) {
-    const seconds = plan()
-      .filter((route) => route.isCalm === isCalm)
-      .map((route) => route.seconds);
-    assert.deepEqual(seconds, seconds.toSorted((one, other) => one - other));
-  }
-  assert.ok(plan()[0].isCalm);
+test("the quickest of the calm routes comes first, then those with the shortest fireball", () => {
+  const routes = plan();
+  const calm = routes.filter(({ isCalm }) => isCalm).map(({ seconds }) => seconds);
+  const dangers = routes.map(({ secondsWithTheFireball }) => secondsWithTheFireball);
+  assert.ok(routes[0].isCalm);
+  assert.deepEqual(calm, calm.toSorted((one, other) => one - other));
+  assert.deepEqual(dangers, dangers.toSorted((one, other) => one - other));
 });
 
 test("a calm route has no long series of bombs", () => {
@@ -104,6 +103,12 @@ test("when several states still fit, the object waits for the letters after some
   const routes = plan({ hesitates: true });
   assert.ok(routes.length > 0);
   for (const { stages } of routes) assert.ok(stages.some(({ pace }) => pace === "stars"));
+});
+
+test("too late to kill before the stars, the route goes through them", () => {
+  const routes = plan({ hasJustArrived: true, level: 3, isLate: true });
+  assert.ok(routes.length > 0);
+  for (const { stages } of routes) assert.equal(stages[0].pace, "stars");
 });
 
 test("two levels in a row without any letter are never the last ones", () => {

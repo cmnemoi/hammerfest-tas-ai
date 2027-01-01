@@ -1,59 +1,44 @@
-/** What the page says about the stages of a route. */
+/** What the page says about what the player did, and about what rolls the dice. */
 
-const WAYS_TO_PLAY = {
-  now: "tue les ennemis maintenant",
-  fast: "tue tout avant 8 s",
-  stars: "laisse passer les étoiles jusqu'à la lettre de 20 s, tue tout",
-};
-
-const SECONDS_IN_A_MINUTE = 60;
-
-export function stageInWords({ level, pace, bombs }, enemies, { hasARay = false } = {}) {
-  const isClear = pace === "now" && enemies === 0;
-  const play = isClear ? "" : `${WAYS_TO_PLAY[pace]}, puis `;
-  const leave = bombs === 0 ? "sors sans attendre" : `fais exploser ${bombs} ${bombsInWords(bombs)} et sors`;
-  const warning = hasARay && bombs > 0 ? " Ne traverse pas le rayon bleu." : "";
-  return `Niveau ${level} : ${play}${leave}.${warning}`;
-}
-
-export function bombsInWords(bombs) {
-  return bombs === 1 ? "bombe" : "bombes";
-}
-
-export function durationInWords(seconds) {
-  const rounded = Math.round(seconds);
-  const minutes = Math.floor(rounded / SECONDS_IN_A_MINUTE);
-  const rest = rounded % SECONDS_IN_A_MINUTE;
-  return minutes === 0 ? `${rest} s` : `${minutes} min ${String(rest).padStart(2, "0")}`;
-}
-
-export function countInWords(count) {
-  return Math.round(count).toLocaleString("fr-FR");
-}
-
-export const COUNTED = {
-  bomb: { label: "Bombe explosée", catalogue: "Une bombe explose", rolls: "1" },
-  landing: { label: "Ennemi gelé retombé", catalogue: "Un ennemi gelé retombe sur une plateforme", rolls: "1" },
-  death: { label: "Ennemi mort", catalogue: "Un ennemi meurt en bas du niveau", rolls: "50" },
-  boredom: { label: "Igor s'est ennuyé", catalogue: "Igor reste immobile 8 secondes", rolls: "1" },
-  fall: { label: "Igor est tombé", catalogue: "Igor tombe dans le vide", rolls: "1" },
-  deathWithTheFireball: {
-    label: "Mort avec la boule de feu",
-    catalogue: "Igor meurt quand la boule de feu est là",
-    rolls: "155 à 167",
-  },
-};
-
-/** What the player never counts: the tool does it alone. */
-export const COUNTED_ALONE = [
-  { catalogue: "Entrée dans un niveau", rolls: "5, plus 2 par ennemi" },
-  { catalogue: "Une lettre tombe, toutes les 10 s", rolls: "3" },
-  { catalogue: "Étoiles de l'objet à effet, de 8 à 16 s", rolls: "1 ou 5 par image, environ 640 en tout" },
+export const SURPRISES = [
+  { label: "Igor est resté immobile 8 secondes", event: { type: "boredom" } },
+  { label: "Igor est tombé dans le vide", event: { type: "igorFell" } },
+  { label: "Igor est mort avec la boule de feu à l'écran", event: { type: "deathWithTheFireball" } },
+  { label: "J'ai tué deux ennemis d'un coup", event: { type: "givenUp" } },
+  { label: "J'ai perdu le compte", event: { type: "givenUp" } },
 ];
 
-/** What a bomb rolls when the options of the game, or its colour, are not those of the tool. */
-export const OTHER_BOMBS = [
-  { catalogue: "Une bombe, avec les tremblements", rolls: "55" },
-  { catalogue: "Une bombe, avec les détails", rolls: "20 ou plus" },
-  { catalogue: "Une bombe bleue, après le rayon bleu du niveau 6", rolls: "0" },
+export const CATALOGUE = [
+  { what: "Une bombe explose", rolls: "1" },
+  { what: "Un ennemi gelé retombe sur une plateforme", rolls: "1" },
+  { what: "Un ennemi meurt en bas du niveau", rolls: "50" },
+  { what: "Igor reste immobile 8 secondes", rolls: "1" },
+  { what: "Igor tombe dans le vide", rolls: "1" },
+  { what: "Igor meurt quand la boule de feu est là", rolls: "155 à 167" },
+  { what: "Entrée dans un niveau", rolls: "5, plus 2 par ennemi" },
+  { what: "Une lettre tombe, toutes les 10 s", rolls: "3" },
+  { what: "Étoiles de l'objet à effet, de 8 à 16 s", rolls: "environ 640" },
+  { what: "Une bombe bleue, après le rayon bleu du niveau 6", rolls: "0" },
+  { what: "Une bombe, avec les tremblements", rolls: "55" },
+  { what: "Une bombe, avec les détails", rolls: "20 ou plus" },
 ];
+
+export function countOfBombs(count) {
+  return `${count} ${count === 1 ? "bombe" : "bombes"}`;
+}
+
+export function orderToKill(enemies) {
+  return enemies === 1 ? "Tue l'ennemi" : `Tue les ${enemies} ennemis, un par un`;
+}
+
+export function orderToLeave(bombs) {
+  return bombs === 0 ? "Sors du niveau" : `Fais exploser ${countOfBombs(bombs)}, puis sors`;
+}
+
+/** What was understood from a fight. */
+export function fightInWords({ bombs, landings, letters }) {
+  const parts = [countOfBombs(bombs)];
+  if (landings > 0) parts.push(`${landings} ${landings === 1 ? "retombée" : "retombées"}`);
+  if (letters > 0) parts.push(`${letters} ${letters === 1 ? "lettre" : "lettres"}`);
+  return parts.join(", ");
+}

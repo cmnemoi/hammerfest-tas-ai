@@ -7,7 +7,7 @@ export const COSTS = {
   landing: { rolls: 1, doubt: 0 },
   death: { rolls: 50, doubt: 4 },
   boredom: { rolls: 1, doubt: 0 },
-  fall: { rolls: 1, doubt: 0 },
+  igorFell: { rolls: 1, doubt: 0 },
   /** The fireball only rolls the dice when Igor dies: it explodes. */
   deathWithTheFireball: { rolls: 155, doubt: 12 },
 };

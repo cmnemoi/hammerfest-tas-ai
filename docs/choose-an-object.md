@@ -2,38 +2,35 @@
 
 This guide shows how to make an object of coefficient 5 appear before level 7, in a game that you play yourself. You need no mod: the tool only asks what you see.
 
+The tool gives one order or asks one question at a time. Do what the card says, then click its large button. Use "Il s'est passé autre chose" only when something else happened.
+
 ## Prepare the game
 
 1. In the options of the game, turn off the details and the shaking.
 2. Check that the game runs at 40 frames per second. The key F shows it.
 3. Open the tool with `mise run rng-manip`, on <http://localhost:8000>.
-4. Under "Tes quêtes", remove the quests that you have not done. Their objects are not in your draw.
+4. Choose what you look for. Any object of coefficient 5 or 6 comes in about three games out of four. An effect object comes in about one game out of two.
+5. If some quests are not done, remove them under "Je n'ai pas fini toutes les quêtes". Their objects are not in your draw.
 
-## Find the dice at level 2
+To answer, pause the game with the key P. The pause never rolls the dice.
 
-1. Keep moving, and throw no bomb. Do not take the effect object.
-2. Every 10 seconds a letter falls. Click where it lands. If you did not see it, click "Pas vue".
-3. Choose the two objects of the level if you know their names. You then need about 5 letters instead of 7.
-4. The tool tries each of the 2,147,483,647 states of the dice. It takes between 10 and 30 seconds.
+## Show what you see at levels 2 and 3
 
-Dodge the fireball. It comes after 52 seconds with 6 lives, and after 60 seconds with 3 lives or fewer.
+1. Keep moving, throw no bomb, and do not take the objects.
+2. Touch the picture of each object, and the place where each letter lands. Two letters are enough: the rest comes from level 3.
+3. Kill the enemy, and count your bombs. Count also each time that a frozen enemy lands on a platform.
+4. Go to level 3. The tool searches among the 2,147,483,647 states of the dice while you play.
 
-## Follow the route
+## Follow the orders
 
-1. The tool shows a route, and how many bombs to explode in each level. Kill the enemies one at a time: a combo changes the next entry.
-2. Click a button each time that something rolls the dice: a bomb, a frozen enemy that lands, an enemy that dies.
-3. Click each letter that falls. It corrects a mistake of one or two bombs. If the tool still hesitates between several states, wait for the next letter before you kill the last enemy.
-4. Once the level is clear, explode the bombs that are left. Their number is exact.
-5. Leave the level, then click "J'entre au niveau…". The tool tells which letter and which objects you must see. If you see others, choose them: the tool corrects itself.
-
-When a route passes through the stars of an effect object, explode no bomb between the 8th and the 16th second.
+1. Explode the number of bombs that the tool gives, then leave. This number is exact.
+2. If you exploded another number, say it with the link under the button. The tool finds another route.
+3. When the card says "Regarde : ton objet arrive", the object must appear in this level.
 
 In level 6, do not go through the blue ray at the bottom left. Igor then throws blue bombs, and they never roll the dice.
 
-## When the fireball comes before the end
+## If something goes wrong
 
-The tool prefers the routes that end before the fireball. About one game in three has none: the tool then warns you. You can also go on to the next level, where a better route often appears. Dodge the fireball while you throw the last bombs. It comes even when the level is clear, and it rolls the dice at least 155 times if Igor dies.
-
-## If the dice are lost
-
-Throw no more bombs, click "Repartir des prochaines lettres", and give the next 6 letters.
+- "Retour" takes back your last answer. Use it after a wrong click.
+- If you lost count, choose "J'ai perdu le compte". You can start again from the next level.
+- Kill the enemies one at a time. Two enemies with one bomb change the next level, and the tool loses count.

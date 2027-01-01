@@ -24,7 +24,7 @@ Programs, written with an AI agent, that look for tool-assisted runs of
   [improve it your way](docs/play-in-libtas.md): you do not need this project.
 
 - People can use a part of it without any mod: [a tool](docs/choose-an-object.md)
-  finds the dice of the game from the letters of level 2, then tells how to make a
+  finds the dice of the game from what you see at levels 2 and 3, then tells how to make a
   rare object appear.
 
 To run the project, you need Linux, git, a C compiler, the

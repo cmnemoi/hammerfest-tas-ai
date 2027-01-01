@@ -1,25 +1,22 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { durationInWords, stageInWords } from "../words.js";
+import { COSTS } from "../costs.js";
+import { SURPRISES, fightInWords, orderToKill, orderToLeave } from "../words.js";
 
-test("a stage says what to do with the enemies, then how many bombs to explode", () => {
-  const words = stageInWords({ level: 3, pace: "fast", bombs: 41 }, 1);
-  assert.equal(words, "Niveau 3 : tue tout avant 8 s, puis fais exploser 41 bombes et sors.");
+test("an order is short and says how many", () => {
+  assert.equal(orderToKill(1), "Tue l'ennemi");
+  assert.equal(orderToKill(2), "Tue les 2 ennemis, un par un");
+  assert.equal(orderToLeave(0), "Sors du niveau");
+  assert.equal(orderToLeave(1), "Fais exploser 1 bombe, puis sors");
+  assert.equal(orderToLeave(23), "Fais exploser 23 bombes, puis sors");
 });
 
-test("a clear level has nobody left to kill", () => {
-  assert.equal(stageInWords({ level: 2, pace: "now", bombs: 1 }, 0), "Niveau 2 : fais exploser 1 bombe et sors.");
-  assert.equal(stageInWords({ level: 2, pace: "now", bombs: 0 }, 0), "Niveau 2 : sors sans attendre.");
+test("a fight is repeated to the player without what did not happen", () => {
+  assert.equal(fightInWords({ bombs: 3, landings: 1, letters: 0 }), "3 bombes, 1 retombée");
+  assert.equal(fightInWords({ bombs: 1, landings: 0, letters: 2 }), "1 bombe, 2 lettres");
 });
 
-test("the bombs of a level with a ray need a warning", () => {
-  const words = stageInWords({ level: 6, pace: "fast", bombs: 41 }, 2, { hasARay: true });
-  assert.equal(words, "Niveau 6 : tue tout avant 8 s, puis fais exploser 41 bombes et sors. Ne traverse pas le rayon bleu.");
-});
-
-test("a duration is easy to read", () => {
-  assert.equal(durationInWords(42), "42 s");
-  assert.equal(durationInWords(125), "2 min 05");
-  assert.equal(durationInWords(119.8), "2 min 00");
+test("the tool knows the cost of each surprise, or gives up", () => {
+  for (const { event } of SURPRISES) assert.ok(event.type in COSTS || event.type === "givenUp", event.type);
 });

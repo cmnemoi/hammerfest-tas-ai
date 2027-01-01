@@ -23,7 +23,10 @@ const NOTHING_SEEN = { letter: null, effect: null, points: null };
  * so that any of them can be undone.
  *
  * Events: `fall` with the cell of a letter, or null when nobody saw it. `found` with the states of a search.
- * `sighting` of what appears in a level. `departure` to the next level. `restart` of the search.
+ * `sighting` of what appears in a level. `departure` to the next level. `late` when the stars begin before the
+ * enemies are dead: anything that the player saw in the level says it too. `won` when the promised object came, then
+ * `onward`, or `denied` when another one came.
+ * `givenUp` when the player does not know any more what happened.
  * And each of COSTS, for what rolls the dice.
  */
 export class Journey {
@@ -33,7 +36,10 @@ export class Journey {
     this.firstLevel = firstLevel;
     this.events = events;
     this.#game = game;
-    this.situation = events.reduce((situation, event) => after(situation, event, game), startAt(firstLevel, game));
+    this.situation = events.reduce((situation, event) => after(situation, event, game), {
+      ...startAt(firstLevel, game),
+      firstLevel,
+    });
   }
 
   static at(firstLevel, game) {
@@ -42,10 +48,6 @@ export class Journey {
 
   with(event) {
     return new Journey(this.firstLevel, [...this.events, event], this.#game);
-  }
-
-  undone() {
-    return new Journey(this.firstLevel, this.events.slice(0, -1), this.#game);
   }
 
   /** The player can go on during a search: its answer is about the moment when it started. */
@@ -62,8 +64,11 @@ function startAt(level, { levels }) {
     phase: "searching",
     enemies: levels[level].enemies,
     falls: [],
-    firstFallOfTheSearch: 1,
     sighting: NOTHING_SEEN,
+    asked: [],
+    promise: "open",
+    isLate: false,
+    hasGivenUp: false,
     countedBeforeTheStars: 0,
     secondsInTheLevel: 0,
     ...nothingKnown,
@@ -76,7 +81,10 @@ const nothingKnown = {
   doubt: 0,
   candidates: [],
   state: null,
+  /** Nothing confirmed the count since a level where no letter fell, or several states are left. */
   hesitates: false,
+  /** Only when several states are left. */
+  isAGuess: false,
   starsAreToCome: false,
   isBlurred: false,
 };
@@ -88,19 +96,22 @@ function after(situation, event, game) {
     case "found":
       return locatedAt({ ...situation, phase: "following", counted: 0, doubt: 0 }, event.states);
     case "sighting":
-      return situation.phase === "arrived" ? afterASighting(situation, event.sighting) : { ...situation, sighting: event.sighting };
+      return afterASighting(situation, event.sighting);
     case "departure":
       return afterADeparture(situation, game);
-    case "restart":
-      return { ...situation, ...nothingKnown, phase: "searching", falls: [], firstFallOfTheSearch: fallNumber(situation) };
+    case "givenUp":
+      return { ...situation, hasGivenUp: true };
+    case "late":
+      return { ...situation, isLate: true };
+    case "won":
+      return { ...situation, isLate: true, promise: "kept" };
+    case "onward":
+      return { ...situation, promise: "celebrated" };
+    case "denied":
+      return { ...situation, isLate: true, promise: "broken", hesitates: true };
     default:
       return afterRolls(situation, event.type);
   }
-}
-
-/** The number, in the level, of the letter that will fall next. */
-function fallNumber({ firstFallOfTheSearch, falls }) {
-  return firstFallOfTheSearch + falls.length;
 }
 
 function afterRolls(situation, type) {
@@ -119,8 +130,9 @@ function afterAFall(situation, cell, game) {
   const level = game.levels[situation.level];
   const seen = {
     ...situation,
+    isLate: true,
     falls: [...situation.falls, cell],
-    secondsInTheLevel: fallNumber(situation) * SECONDS_BETWEEN_LETTERS,
+    secondsInTheLevel: (situation.falls.length + 1) * SECONDS_BETWEEN_LETTERS,
   };
   if (situation.phase === "following") return followed(seen, cell, level);
   if (["searching", "lost"].includes(situation.phase)) return seen;
@@ -172,8 +184,18 @@ function afterADeparture(situation, game) {
       return { offset, drawn, state: dice.state };
     }),
   );
-  const hesitates = situation.phase === "arrived" || situation.hesitates;
-  return showArrival({ ...startAt(level, game), phase: "arrived", hesitates, arrivals, everyArrival: arrivals });
+  const isUnchecked = situation.phase === "arrived";
+  const isAGuess = isUnchecked ? situation.isAGuess : situation.hesitates;
+  const hesitates = isUnchecked || situation.hesitates;
+  return showArrival({
+    ...startAt(level, game),
+    firstLevel: situation.firstLevel,
+    phase: "arrived",
+    hesitates,
+    isAGuess,
+    arrivals,
+    everyArrival: arrivals,
+  });
 }
 
 function offsetsOfADeparture({ phase, falls, counted, doubt }) {
@@ -183,9 +205,19 @@ function offsetsOfADeparture({ phase, falls, counted, doubt }) {
   return between(-before, MISCOUNT + doubt);
 }
 
-function afterASighting(situation, sighting) {
+/** Tells only what the player just saw. A clue that is null was asked, but nobody saw it. */
+function afterASighting(before, clues) {
+  const sighting = { ...before.sighting, ...clues };
+  const situation = { ...before, isLate: true, sighting, asked: [...before.asked, ...Object.keys(clues)] };
+  if (situation.phase !== "arrived") return situation;
   const arrivals = situation.everyArrival.filter(({ drawn }) => agrees(sighting, drawn));
-  return showArrival({ ...situation, hesitates: situation.hesitates && arrivals.length > 1, sighting, arrivals });
+  const isUnsure = arrivals.length > 1;
+  return showArrival({
+    ...situation,
+    hesitates: situation.hesitates && isUnsure,
+    isAGuess: situation.isAGuess && isUnsure,
+    arrivals,
+  });
 }
 
 /** What the most likely arrival promises. */

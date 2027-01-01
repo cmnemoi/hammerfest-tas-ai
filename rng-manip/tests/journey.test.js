@@ -81,14 +81,13 @@ test("a letter finds the dice again after a death with the fireball, which never
   assert.ok(player.journey.situation.candidates.includes(player.state));
 });
 
-test("letters that cannot fit lose the dice, and a new search finds them", () => {
+test("letters that cannot fit lose the dice", () => {
   const { falls } = gameAt(2);
   const lost = [falls[0], falls[0], falls[0], falls[0]].reduce(
     (journey, cell) => journey.with({ type: "fall", cell }),
     Player.whoFoundTheDice().journey,
   );
   assert.equal(lost.situation.phase, "lost");
-  assert.equal(lost.with({ type: "restart" }).situation.phase, "searching");
 });
 
 test("when we leave a level, we know what appears in the next one", () => {
@@ -193,9 +192,27 @@ test("the tool hesitates after a level where no letter fell", () => {
   assert.ok(atLevel4.journey.situation.hesitates);
 });
 
-test("the last event can be undone", () => {
-  const player = Player.whoFoundTheDice();
-  assert.equal(player.counts("bomb").journey.undone().situation.state, player.state);
+test("clues can come one by one, and the tool remembers what it asked", () => {
+  const { situation } = Journey.at(2, game)
+    .with({ type: "sighting", sighting: { effect: 7 } })
+    .with({ type: "sighting", sighting: { letter: null } });
+  assert.deepEqual(situation.sighting, { letter: null, effect: 7, points: null });
+  assert.deepEqual(situation.asked, ["effect", "letter"]);
+});
+
+test("once something has appeared in a level, it is too late for a quick kill", () => {
+  const arrived = Player.whoFoundTheDice().leaves();
+  assert.ok(!arrived.journey.situation.isLate);
+  assert.ok(arrived.sees({ effect: null }).journey.situation.isLate);
+  assert.ok(arrived.seesALetter().journey.situation.isLate);
+  assert.ok(arrived.journey.with({ type: "won" }).situation.isLate);
+  assert.ok(!arrived.leaves().journey.situation.isLate);
+});
+
+test("a promise that is not kept needs new clues", () => {
+  const arrived = Player.whoFoundTheDice().leaves().journey;
+  assert.ok(!arrived.situation.hesitates);
+  assert.ok(arrived.with({ type: "denied" }).situation.hesitates);
 });
 
 test("the answer of a search takes its place after the letters that it used", () => {

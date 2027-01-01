@@ -53,18 +53,19 @@ export function findRareEntries(state, farthest, stock, { kinds, rarities }) {
 
 /**
  * The ways to a wanted object. Each has the stages in the levels: how long to stay, then how many bombs to explode
- * once the enemies are dead. The calm ones, where no bomb explodes after the fireball has come, are first.
+ * once the enemies are dead. The calm ones, where no bomb explodes after the fireball has come, are first. Then come
+ * those that have to dodge it for the shortest time.
  *
  * `state` is the one after the entry when we have just arrived. Otherwise the stars are already over.
  * When the tool `hesitates` between several states, only the letters after some stars can choose.
  */
 export function planRoutes(situation, { levels, stock, wanted }) {
-  const { state, level, enemies, secondsInTheLevel = 0, hasJustArrived = false, hesitates = false } = situation;
+  const { state, level, enemies, secondsInTheLevel = 0, hasJustArrived = false, hesitates = false, isLate = false } = situation;
   if (level > LAST_LEVEL) return [];
   const game = { levels, stock, entries: findRareEntries(state, FARTHEST_ROLL, stock, wanted) };
   const start = { state, rolls: 0, seconds: 0, isCalm: true, isSure: !hesitates, stages: [] };
   const clearings = hasJustArrived
-    ? clearingsOf({ level, enemies }, state, start)
+    ? clearingsOf({ level, enemies }, state, start).filter(({ stage }) => stage.pace === "stars" || !isLate)
     : [
         {
           state: advanceBy(state, enemies * ROLLS_TO_KILL),
@@ -81,7 +82,7 @@ export function planRoutes(situation, { levels, stock, wanted }) {
       ];
   return clearings
     .flatMap((clearing) => routesFrom(clearing, game))
-    .sort((one, other) => Number(other.isCalm) - Number(one.isCalm) || one.seconds - other.seconds);
+    .sort((one, other) => one.secondsWithTheFireball - other.secondsWithTheFireball || one.seconds - other.seconds);
 }
 
 /** From a level that is clear: we look for the object in the next one, or go on through it. */
@@ -99,6 +100,7 @@ function routesThatEndIn({ stage, stages, rolls, spare, seconds, isCalm, calmBom
       object: target.object,
       seconds: seconds + bombs * SECONDS_PER_BOMB,
       isCalm: isCalm && bombs <= calmBombs,
+      secondsWithTheFireball: Math.max(0, bombs - calmBombs) * SECONDS_PER_BOMB,
     },
   ];
 }
