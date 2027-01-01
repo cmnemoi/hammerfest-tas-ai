@@ -117,6 +117,14 @@ The search climbs the fight one wound after the other. It keeps the 200 best way
 
 Igor changes the dice each time he drops a bomb. So no luck is needed at the entrance, and every run of level 101 can use this search.
 
+## The letters of CRISTAL
+
+A level gives a letter of CRISTAL every 10 seconds, as long as it has enemies. When Igor has the seven different letters, all the enemies disappear at once. So the seventh letter ends a long level early. This does not work on Tuberculoz.
+
+The dice choose the letters that a level may give, when Igor enters it: one letter, or more after a combo. Then they choose the letter and its place when it falls. So Igor needs luck to get a letter that he does not have yet, close to him.
+
+Most levels of the speedrun end before the 10 seconds. Only about fifteen long levels can give a letter, and each of the first six letters costs frames. The seventh one must gain more than that. This is why a run can complete the word once, and not at every level.
+
 ## What the search minimises
 
 A level ends when Igor crosses the bottom of the screen, one frame after the last enemy at the earliest. For the speedrun, the search looks for the earliest exit.
