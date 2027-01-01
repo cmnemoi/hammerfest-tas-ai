@@ -2,7 +2,7 @@
 
 import json
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 from entrance import LEAVES_WITH_AN_UMBRELLA
@@ -32,6 +32,11 @@ class LevelRoute:
     def frames(self) -> int:
         return sum(hold.frames for hold in self.holds)
 
+    @property
+    def duration(self) -> int:
+        """In milliseconds."""
+        return sum(hold.duration for hold in self.holds)
+
 
 @dataclass(frozen=True)
 class Run:
@@ -57,7 +62,7 @@ def write_run(run: Run, file: Path) -> None:
             "level": route.level,
             "wait": route.wait,
             "entrance": route.entrance,
-            "holds": [[hold.keys, hold.frames] for hold in route.holds],
+            "holds": [_written(hold) for hold in route.holds],
         }
         for route in run.levels
     ]
@@ -69,6 +74,10 @@ def write_run(run: Run, file: Path) -> None:
     )
 
 
+def _written(hold: Hold) -> list[str | int]:
+    return [hold.keys, hold.frames] if hold.milliseconds is None else [hold.keys, hold.frames, hold.milliseconds]
+
+
 def keys_of(levels: Sequence[LevelRoute]) -> list[Hold]:
     return [hold for route in levels for hold in (*route.holds, Hold("", route.wait))]
 
@@ -77,7 +86,7 @@ def first_frames(holds: Sequence[Hold], frames: int) -> list[Hold]:
     first_ones = []
     for hold in holds:
         if frames > 0:
-            first_ones.append(Hold(hold.keys, min(hold.frames, frames)))
+            first_ones.append(replace(hold, frames=min(hold.frames, frames)))
             frames -= hold.frames
     return first_ones
 

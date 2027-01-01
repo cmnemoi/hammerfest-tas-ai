@@ -1,4 +1,4 @@
-"""Stands in for build/tasprobe in the tests: a game where Igor only walks, 5 pixels per frame.
+"""Stands in for build/tasprobe in the tests: a game where Igor only walks, 5 pixels per frame, and that has a clock.
 
 It speaks the same protocol: every moment of the game is a process that waits for orders.
 """
@@ -15,9 +15,12 @@ class WalkingGame:
         self.frame = 0
         self.level = 0
         self.x = 100
+        self.clock = 0.0
 
-    def advance(self, keys: str) -> None:
+    def advance(self, pressed: str) -> None:
+        keys, _, milliseconds = pressed.partition("@")
         self.frame += 1
+        self.clock += float(milliseconds) if milliseconds else 25.0
         self.x += 5 * (("R" in keys) - ("L" in keys))
 
     def call(self, method: str, numbers: str) -> None:
@@ -26,7 +29,7 @@ class WalkingGame:
         self.level = int(numbers)
 
     def picture(self, watched: list[str]) -> str:
-        values = {"level": float(self.level), "x": float(self.x), "is_dead": "false"}
+        values = {"level": float(self.level), "x": float(self.x), "clock": self.clock, "is_dead": "false"}
         dice = f"AvmRng {{ u_value: {1000 + self.frame} }}"
         return ",".join([str(self.frame), dice, *(str(values.get(path, "undefined")) for path in watched)])
 
@@ -53,9 +56,9 @@ def serve(address: str, watched: list[str]) -> None:
             pictures.append(game.picture(watched))
         else:
             for hold in order[2].split(","):
-                keys, frames = hold.split("*")
+                pressed, frames = hold.split("*")
                 for _ in range(int(frames)):
-                    game.advance(keys)
+                    game.advance(pressed)
                     pictures.append(game.picture(watched))
                     if photograph := photographs.get(str(len(pictures))):
                         Path(photograph).write_text(str(game.x))

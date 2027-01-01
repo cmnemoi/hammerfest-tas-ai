@@ -1,6 +1,6 @@
 # Results
 
-A second is 40 frames. We count from the moment the level becomes playable.
+A second is 40 frames, except while the map is open in the orders 82.1 and 82.3. We count from the moment the level becomes playable.
 
 ## The speedrun
 
@@ -134,6 +134,15 @@ He takes an umbrella after 320 frames in each of the levels 10, 13, 16, 19, 22, 
 
 Igor loses no life. [How the order is done](order-15.11.1.md) tells the rest.
 
+## The order 82.1
+
+| | Frames | Seconds |
+|---|---|---|
+| Last enemy dead | 1887 | 60.7 |
+| Crystal taken | 1948 | 62.2 |
+
+Igor loses no life. [How the order is done](order-82.1.md) tells the rest.
+
 ## The order 82.2
 
 | | Frames | Seconds |
@@ -142,6 +151,15 @@ Igor loses no life. [How the order is done](order-15.11.1.md) tells the rest.
 | Crystal taken | 1030 | 25.8 |
 
 Igor loses no life. [How the order is done](order-82.2.md) tells the rest.
+
+## The order 82.3
+
+| | Frames | Seconds of the film |
+|---|---|---|
+| Last enemy dead | 1195 | 34.6 |
+| Crystal taken | 1305 | 37.4 |
+
+The map stays open for 49 days and 19 hours. The film shows this wait in 5 seconds, with a counter. Igor loses no life. [How the order is done](order-82.3.md) tells the rest.
 
 ## The order 54.6
 

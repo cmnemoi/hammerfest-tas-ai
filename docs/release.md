@@ -4,7 +4,7 @@ Push a route and its libTAS movie to `main`. GitHub does the rest: it plays each
 
 A release needs two things:
 
-- The commit changes a movie of `tas/`, or `video/film_with_sound.py`. A change of the search alone releases nothing.
+- The commit changes a movie of `tas/`, or `video/look-of-the-films.txt`. A change of the search, of the simulator or of the filming script alone releases nothing.
 - Its message starts with one of these words, as in [Conventional Commits](https://www.conventionalcommits.org):
 
 | Message | Example | Next version after 0.1.0 |
@@ -18,9 +18,13 @@ The version is a tag of git. No commit is added to `main`.
 
 ## Look at the films before the release
 
-Each push on another branch makes the films too. Open its run in the [Actions tab](https://github.com/cmnemoi/hammerfest-tas-ai/actions) and download `film-speedrun`, `film-speedrun_rng`, `film-order_15.11.1`, `film-order_82.2`, `film-order_54.6` or `film-order_54.12.1G.8`.
+Each push on another branch makes the films too. Open its run in the [Actions tab](https://github.com/cmnemoi/hammerfest-tas-ai/actions) and download `film-speedrun`, `film-speedrun_rng`, `film-order_15.11.1`, `film-order_82.1`, `film-order_82.2`, `film-order_82.3`, `film-order_54.6` or `film-order_54.12.1G.8`.
 
-GitHub makes a film again when its route, the simulator or the filming script changes. Otherwise it takes the film from its cache, which forgets what nobody used for 7 days. A branch can read the cache of `main`, and `main` cannot read the one of a branch: the first push on `main` makes the new films once more.
+GitHub makes a film again only when one of the files of its run changes: the route, the libTAS movie or the text of the keys. A new version of libTAS makes them all again. Otherwise it takes the film from its cache, which forgets what nobody used for 7 days. A branch can read the cache of `main`, and `main` cannot read the one of a branch: the first push on `main` makes the new films once more.
+
+## Make all the films again
+
+A change of the filming script or of Ruffle can change the look of the films while the runs stay the same. GitHub does not see it. Add 1 to the number in `video/look-of-the-films.txt`, in the same commit: GitHub then makes each film again, and releases them from `main`.
 
 ## Add a run
 

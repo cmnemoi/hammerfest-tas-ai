@@ -65,6 +65,33 @@ def test_libtas_finds_every_frame_and_the_clock_in_the_movie(movie):
     assert settings["General"]["initial_time_sec"] == "1791142418"
     assert settings["General"]["initial_time_nsec"] == "901000000"
     assert settings["General"]["framerate_num"] == "40"
+    assert settings["General"]["variable_framerate"] == "false"
+
+
+RUN_WITH_A_LONG_FRAME = replace(
+    RUN,
+    levels=(LevelRoute(0, "", (Hold("C", 1), Hold("", 1, milliseconds=500), Hold("", 4, milliseconds=0)), wait=1),),
+)
+
+
+def test_each_frame_says_how_long_it_lasts_when_one_of_them_is_long():
+    menu = frames_of(RUN_WITH_A_LONG_FRAME)[:FRAMES_BEFORE_THE_KEYS]
+    keys = frames_of(RUN_WITH_A_LONG_FRAME)[FRAMES_BEFORE_THE_KEYS:]
+
+    assert {frame.split("T")[-1] for frame in menu} == {"1000:25|"}
+    assert keys == [
+        "|K63|M210:260:A:.....:0|T1000:25|",
+        "|M210:260:A:.....:0|T1000:500|",
+        "|M210:260:A:.....:0|T1000:25|",
+    ]
+
+
+def test_libtas_reads_the_time_of_each_frame_only_when_it_varies(tmp_path):
+    write_movie(RUN_WITH_A_LONG_FRAME, tmp_path / "long.ltm")
+    settings = configparser.ConfigParser()
+    settings.read_string(files_of(tmp_path / "long.ltm")["config.ini"])
+
+    assert settings["General"]["variable_framerate"] == "true"
 
 
 def test_the_clock_wakes_up_ruffle_but_never_advances_because_the_computer_is_busy(movie):
@@ -96,7 +123,9 @@ def test_each_run_has_its_movie():
         "route.ltm",
         "route_rng.ltm",
         "order_15.11.1.ltm",
+        "order_82.1.ltm",
         "order_82.2.ltm",
+        "order_82.3.ltm",
         "order_54.6.ltm",
         "order_54.12.1G.8.ltm",
     ]

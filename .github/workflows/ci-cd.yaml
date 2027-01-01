@@ -45,6 +45,11 @@ jobs:
           submodules: recursive # The tests read the levels of the game.
       - uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
       - run: uv sync --locked
+      - name: Install what the tests of the films need
+        if: matrix.part == 'python'
+        run: |
+          sudo apt-get update --quiet
+          sudo apt-get install --yes --no-install-recommends ffmpeg fonts-dejavu-core
       - run: mise run "test:$PART"
         env:
           PART: ${{ matrix.part }}
@@ -65,8 +70,12 @@ jobs:
             route: tas/route_rng
           - run: order_15.11.1
             route: tas/order_15.11.1
+          - run: order_82.1
+            route: tas/order_82.1
           - run: order_82.2
             route: tas/order_82.2
+          - run: order_82.3
+            route: tas/order_82.3
           - run: order_54.6
             route: tas/order_54.6
           - run: order_54.12.1G.8
@@ -85,7 +94,7 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: build/films
-          key: film-${{ matrix.run }}-libtas-${{ env.LIBTAS_VERSION }}-${{ hashFiles(format('{0}.json', matrix.route), format('{0}.ltm', matrix.route), format('{0}.txt', matrix.route), 'simulator/**', '!simulator/test_*.py', 'tas/libtas_movie.py', 'video/film_with_sound.py', 'hammerfest-tas/src/hftas/ruffle.py') }}
+          key: film-${{ matrix.run }}-libtas-${{ env.LIBTAS_VERSION }}-${{ hashFiles(format('{0}.json', matrix.route), format('{0}.ltm', matrix.route), format('{0}.txt', matrix.route), 'video/look-of-the-films.txt') }}
       - name: Look for the simulator
         id: simulator
         if: steps.film.outputs.cache-hit != 'true'
@@ -112,7 +121,7 @@ jobs:
           echo "$LIBTAS_DIGEST  $RUNNER_TEMP/libtas.deb" | sha256sum --check
           sudo apt-get update
           sudo apt-get install --yes --no-install-recommends \
-            "$RUNNER_TEMP/libtas.deb" ffmpeg libvulkan1 mesa-vulkan-drivers xvfb \
+            "$RUNNER_TEMP/libtas.deb" ffmpeg fonts-dejavu-core libvulkan1 mesa-vulkan-drivers xvfb \
             libegl1 libgl1 libxcursor1 libxi6 libxkbcommon-x11-0 libxrandr2 # Ruffle opens them once started.
       - name: Play the run in the real game, and film it
         if: steps.film.outputs.cache-hit != 'true'

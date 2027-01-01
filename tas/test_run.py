@@ -21,6 +21,17 @@ def test_a_run_is_the_same_once_written_and_read(tmp_path):
     assert read_run(tmp_path / "route.json") == RUN
 
 
+def test_a_run_that_changes_the_time_of_the_frames_is_the_same_once_written_and_read(tmp_path):
+    level = LevelRoute(
+        level=0, entrance="", holds=(Hold("U", 1, milliseconds=499), Hold("", 4, milliseconds=0)), wait=2
+    )
+    run = Run(options=(), time_of_the_first_roll=1, levels=(level,))
+
+    write_run(run, tmp_path / "route.json")
+
+    assert read_run(tmp_path / "route.json") == run
+
+
 def test_the_keys_of_include_the_waits_between_the_levels():
     assert keys_of(LEVELS) == [Hold("", 2), Hold("R", 1), Hold("", 2), Hold("LU", 2), Hold("", 1)]
 
@@ -66,6 +77,10 @@ def test_the_warp_to_level_10_moves_igor():
 )
 def test_the_first_frames_of_some_holds(frames, first_ones):
     assert first_frames([Hold("L", 2), Hold("R", 3)], frames) == first_ones
+
+
+def test_the_first_frames_last_as_long_as_the_others():
+    assert first_frames([Hold("L", 3, milliseconds=0)], 2) == [Hold("L", 2, milliseconds=0)]
 
 
 def test_the_run_goes_through_the_cave_of_nausea():

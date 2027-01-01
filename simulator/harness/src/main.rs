@@ -13,7 +13,15 @@ impl LogBackend for Log {
     fn avm_trace(&self, m: &str) { eprintln!("trace: {m}"); }
     fn avm_warning(&self, _: &str) {}
 }
-struct G { p: Arc<Mutex<Player>>, ex: NullExecutor, f: u32 }
+const MILLISECONDS_PER_FRAME: f64 = 25.0;
+struct G {
+    p: Arc<Mutex<Player>>,
+    ex: NullExecutor,
+    f: u32,
+    /// How much the clock of the game advances at each frame.
+    milliseconds_of_this_frame: f64,
+    clock: f64,
+}
 fn k(c: char) -> KeyDescriptor {
     let (l, p) = match c {
         'L' => (LogicalKey::Named(NamedKey::ArrowLeft), PhysicalKey::ArrowLeft),
@@ -21,6 +29,8 @@ fn k(c: char) -> KeyDescriptor {
         'U' => (LogicalKey::Named(NamedKey::ArrowUp), PhysicalKey::ArrowUp),
         'D' => (LogicalKey::Named(NamedKey::ArrowDown), PhysicalKey::ArrowDown),
         'X' => (LogicalKey::Character('x'), PhysicalKey::KeyX),
+        'C' => (LogicalKey::Character('c'), PhysicalKey::KeyC),
+        'P' => (LogicalKey::Character('p'), PhysicalKey::KeyP),
         _ => (LogicalKey::Character(' '), PhysicalKey::Space),
     };
     KeyDescriptor { physical_key: p, logical_key: l, key_location: KeyLocation::Standard }
@@ -48,12 +58,14 @@ impl G {
             .with_max_execution_duration(Duration::from_secs(300))
             .with_load_behavior(ruffle_core::LoadBehavior::Blocking)
             .with_external_interface(Box::new(nav::Ext)).with_movie(movie).with_autoplay(true).build();
-        G { p, ex, f: 0 }
+        G { p, ex, f: 0, milliseconds_of_this_frame: MILLISECONDS_PER_FRAME, clock: 0.0 }
     }
     fn step(&mut self) {
         self.f += 1;
-        TAS_CLOCK_MS.store(self.f * 25, Ordering::Relaxed);
-        self.p.lock().unwrap().tick(FloatDuration::from_millis(25.0));
+        self.clock += self.milliseconds_of_this_frame;
+        let clock_of_ruffle = self.clock as u64 as u32; // It goes back to 0 after 2^32 ms, which are 50 days.
+        TAS_CLOCK_MS.store(clock_of_ruffle, Ordering::Relaxed);
+        self.p.lock().unwrap().tick(FloatDuration::from_millis(MILLISECONDS_PER_FRAME));
         self.ex.run();
     }
     fn shot(&self, f: &str) {

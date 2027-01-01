@@ -5,7 +5,7 @@ from hypothesis import strategies as st
 from real_game import Hold
 from run import LevelRoute, Run, first_frames, keys_of, read_run, write_run
 
-KEYS = st.sets(st.sampled_from("LRUDSX")).map(lambda keys: "".join(sorted(keys)))
+KEYS = st.sets(st.sampled_from("LRUDSXCP")).map(lambda keys: "".join(sorted(keys)))
 HOLDS = st.lists(st.builds(Hold, keys=KEYS, frames=st.integers(1, 50)), max_size=20)
 ROUTES = st.builds(
     LevelRoute,
