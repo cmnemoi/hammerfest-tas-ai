@@ -38,6 +38,16 @@ The dice that Igor leaves in a level choose the object of the next one. He has 3
 
 No umbrella goes past a boss, and the levels of the bosses hide nothing. Igor plays them as in the other speedrun. There, luck decides the time: the level before a boss can be left with many different dice at the same frame. The chain has a quick look at the boss with 60 of them, and searches the best ones for longer.
 
+## How Igor fights Tuberculoz
+
+The boss of level 101 has ten lives for Igor. It loses one each time a frozen orange slides into it, then nothing can hurt it for 120 frames. So a perfect fight hurts it again every 120 frames.
+
+The oranges come out of the bombs of the boss. It throws two of them when the dice say so, where the dice say so, and only if fewer than three oranges are left. The quickest wound comes from a bomb that Igor leaves next to one of these: the orange is frozen and pushed as soon as it is born. A wound also stops the attack that the boss was preparing.
+
+The search climbs the fight one wound after the other. It keeps the 200 best ways to give each wound, and starts again from them to give the next one. Each pass does all of this again, and goes back more often to the ways that led to a quick next wound. At the same frame, a way that leaves oranges for later is better.
+
+Igor changes the dice each time he drops a bomb. So no luck is needed at the entrance, and every run of level 101 can use this search.
+
 ## What the search minimises
 
 A level ends when Igor crosses the bottom of the screen, one frame after the last enemy at the earliest. For the speedrun, the search looks for the earliest exit.

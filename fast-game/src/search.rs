@@ -8,6 +8,7 @@
 //! best routes are then improved frame by frame.
 
 mod archive;
+mod boss_fight;
 mod deadline;
 mod exploration;
 mod finishes;
@@ -34,6 +35,7 @@ use crate::game::Game;
 use crate::keys::Keys;
 use crate::level::Level;
 use archive::Archive;
+pub use boss_fight::{FightEffort, find_fights};
 use deadline::Deadline;
 use exploration::{Exploration, Findings};
 pub use finishes::finish_otherwise;

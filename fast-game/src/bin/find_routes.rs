@@ -12,15 +12,18 @@ use std::error::Error;
 use std::path::Path;
 
 use fast_game::{
-    Effort, Entrance, Heuristics, Level, LuckEffort, Route, UmbrellaEffort, WayOut, Wish, find_routes,
-    find_umbrella_routes, make_a_wish_come_true,
+    Effort, Entrance, FightEffort, Heuristics, Level, LuckEffort, Route, UmbrellaEffort, WayOut, Wish,
+    find_fights, find_routes, find_umbrella_routes, make_a_wish_come_true,
 };
 
 const GAMES_KEPT: usize = 200;
 const EXPLORATIONS_IN_A_ROUND: usize = 16;
 const IMPROVEMENTS_TRIED: usize = 5000;
 const LONGEST_ROUTE: usize = 1500;
-const LONGEST_ROUTE_AGAINST_TUBERCULOZ: usize = 4000;
+/// A fight against Tuberculoz has ten steps: they share the explorations of a round.
+const EXPLORATIONS_FROM_A_STEP: usize = 60;
+const GAMES_KEPT_IN_A_FIGHT: usize = 80;
+const BEGINNINGS_KEPT: usize = 200;
 const ROUTES_CHANGED_FOR_LUCK: usize = 24;
 const LUCK: LuckEffort = LuckEffort {
     changes_tried: 10_000,
@@ -66,6 +69,9 @@ impl Search<'_> {
         if entrance.way_out == WayOut::Umbrella {
             return self.umbrella_routes_from(entrance);
         }
+        if entrance.has_tuberculoz {
+            return self.fights_from(entrance);
+        }
         let mut effort = Effort {
             games_kept: GAMES_KEPT,
             explorations_in_a_round: EXPLORATIONS_IN_A_ROUND,
@@ -76,9 +82,6 @@ impl Search<'_> {
             heuristics: Heuristics::PROVEN,
             seed: 0,
         };
-        if entrance.has_tuberculoz {
-            effort.longest_route = LONGEST_ROUTE_AGAINST_TUBERCULOZ;
-        }
         let Some(wish) = &self.wish else {
             return find_routes(&self.level, entrance, effort);
         };
@@ -86,6 +89,18 @@ impl Search<'_> {
         let routes = find_routes(&self.level, entrance, effort);
         let luck = LuckEffort { routes_wanted: self.routes_wanted, ..LUCK };
         make_a_wish_come_true(&routes, &self.level, entrance, wish, luck)
+    }
+
+    fn fights_from(&self, entrance: Entrance) -> Vec<Route> {
+        let effort = FightEffort {
+            passes: self.rounds,
+            explorations_from_a_step: EXPLORATIONS_FROM_A_STEP,
+            games_kept: GAMES_KEPT_IN_A_FIGHT,
+            beginnings_kept: BEGINNINGS_KEPT,
+            routes_wanted: self.routes_wanted,
+            seed: 0,
+        };
+        find_fights(&self.level, entrance, effort)
     }
 
     fn umbrella_routes_from(&self, entrance: Entrance) -> Vec<Route> {
