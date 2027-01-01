@@ -1,6 +1,6 @@
 # Change the keys of a run by hand
 
-You need `mise run setup`. Each run has its keys in a text: `tas/order_15.11.1.txt`, `tas/order_82.2.txt`, `tas/order_54.6.txt`, `tas/order_54.12.1G.8.txt`, and `tas/route.txt` for the speedrun. [What each part means](commands-and-files.md#texts-of-the-keys).
+You need `mise run setup`. Each run has its keys in a text: `tas/order_15.11.1.txt`, `tas/order_82.1.txt`, `tas/order_82.2.txt`, `tas/order_54.6.txt`, `tas/order_54.12.1G.8.txt`, and `tas/route.txt` for the speedrun. [What each part means](commands-and-files.md#texts-of-the-keys).
 
 ## Change an order
 

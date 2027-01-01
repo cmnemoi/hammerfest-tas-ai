@@ -12,10 +12,10 @@ Programs, written with an AI agent, that look for tool-assisted runs of
 
 - A copy of the game in Rust tries thousands of routes per second. The real game
   then plays the best ones, and only those it confirms are kept.
-- Five runs are ready: a [speedrun](docs/results.md#the-speedrun) of levels 10 to
-  103, and four orders of Les derniers ordres: [15.11.1](docs/order-15.11.1.md), in
-  the picture above, [82.2](docs/order-82.2.md), [54.6](docs/order-54.6.md) and
-  [54.12.1G.8](docs/order-54.12.1G.8.md).
+- Six runs are ready: a [speedrun](docs/results.md#the-speedrun) of levels 10 to
+  103, and five orders of Les derniers ordres: [15.11.1](docs/order-15.11.1.md), in
+  the picture above, [82.1](docs/order-82.1.md), [82.2](docs/order-82.2.md),
+  [54.6](docs/order-54.6.md) and [54.12.1G.8](docs/order-54.12.1G.8.md).
 - Each [release](https://github.com/cmnemoi/hammerfest-tas-ai/releases) holds the
   films with their sound, and the movies for
   [libTAS](https://github.com/clementgallet/libTAS). Take a movie and
@@ -41,7 +41,9 @@ To make a TAS by hand, use [hammerfest-tas](https://github.com/cmnemoi/hammerfes
 - [Commands and files](docs/commands-and-files.md)
 - [How it works](docs/how-it-works.md), and why it needs two copies of the game
 - [How the order 15.11.1 is done](docs/order-15.11.1.md)
+- [How the order 82.1 is done](docs/order-82.1.md), which the contrée shows as impossible
 - [How the order 82.2 is done](docs/order-82.2.md)
+- [Why we think that the order 82.3 is impossible](docs/order-82.3.md)
 - [How the order 54.6 is done](docs/order-54.6.md)
 - [How the order 54.12.1G.8 is done](docs/order-54.12.1G.8.md)
 

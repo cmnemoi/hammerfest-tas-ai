@@ -1,6 +1,6 @@
 # Results
 
-A second is 40 frames. We count from the moment the level becomes playable.
+A second is 40 frames, except while the map is open in the order 82.1. We count from the moment the level becomes playable.
 
 ## The speedrun
 
@@ -111,6 +111,15 @@ The category is [any% no wrong warp, no RNG](https://www.speedrun.com/hammerfest
 | Crystal taken | 632 | 15.8 |
 
 Igor loses no life. [How the order is done](order-15.11.1.md) tells the rest.
+
+## The order 82.1
+
+| | Frames | Seconds |
+|---|---|---|
+| Last enemy dead | 1887 | 60.7 |
+| Crystal taken | 1948 | 62.2 |
+
+Igor loses no life. [How the order is done](order-82.1.md) tells the rest.
 
 ## The order 82.2
 
