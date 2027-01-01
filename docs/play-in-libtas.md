@@ -1,6 +1,6 @@
 # Play a run in libTAS, or improve it
 
-Take the movie of a run in the [last release](https://github.com/cmnemoi/hammerfest-tas-ai/releases/latest): `speedrun.ltm`, `speedrun_rng.ltm`, `order_15.11.1.ltm`, `order_82.1.ltm`, `order_82.2.ltm`, `order_54.6.ltm` or `order_54.12.1G.8.ltm`. You do not need to install this project.
+Take the movie of a run in the [last release](https://github.com/cmnemoi/hammerfest-tas-ai/releases/latest): `speedrun.ltm`, `speedrun_rng.ltm`, `order_15.11.1.ltm`, `order_82.1.ltm`, `order_82.2.ltm`, `order_82.3.ltm`, `order_54.6.ltm` or `order_54.12.1G.8.ltm`. You do not need to install this project.
 
 You need [libTAS 1.4.8](https://github.com/clementgallet/libTAS/releases/tag/v1.4.8) and [Ruffle 0.8.0](https://github.com/ruffle-rs/ruffle/releases/tag/v0.8.0). With Ruffle 0.6.0, the orders fail.
 
@@ -20,9 +20,9 @@ Write it in the preset that you launch. The clock written in the movie does not 
 |---|---|---|
 | `speedrun.ltm` | `hammerfest-deluxe` | `nightmare`, `boost`, `noeffect` |
 | `speedrun_rng.ltm` | `hammerfest-deluxe` | `nightmare`, `boost` |
-| `order_15.11.1.ltm`, `order_82.1.ltm`, `order_82.2.ltm`, `order_54.6.ltm`, `order_54.12.1G.8.ltm` | `derniers-ordres` | `boost`, `insight` |
+| `order_15.11.1.ltm`, `order_82.1.ltm`, `order_82.2.ltm`, `order_82.3.ltm`, `order_54.6.ltm`, `order_54.12.1G.8.ltm` | `derniers-ordres` | `boost`, `insight` |
 
-The presets `order-15.11.1` and `order-82.2` of `hammerfest-tas` have everything that these orders need. The orders 82.1, 54.6 and 54.12.1G.8 have no preset yet. They need the same clock and options, so launch `order-82.2`.
+The presets `order-15.11.1` and `order-82.2` of `hammerfest-tas` have everything that these orders need. The orders 82.1, 82.3, 54.6 and 54.12.1G.8 have no preset yet. They need the same clock and options, so launch `order-82.2`.
 
 ## 2. Launch the game
 
@@ -45,6 +45,8 @@ The option `insight` puts its number on each enemy. The run is the same without 
 Open the `.ltm` file in libTAS and start the game.
 
 Wait for Igor before you fast-forward. The movie clicks on Play at frame 600, and the game starts when the server answers. In fast-forward, the answer sometimes comes one frame late, and each key is then one frame early.
+
+For `order_82.3.ltm`, turn on the fast-forward once Igor is there, and keep it until the crystal. Otherwise libTAS waits for the real length of each frame, and two of them last 50 days together. Keep the sound at 44100 Hz, 16 bits, in stereo: with another format, libTAS may crash at these frames.
 
 ## 4. Improve it
 

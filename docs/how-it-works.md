@@ -44,13 +44,15 @@ A level ends when Igor crosses the bottom of the screen, one frame after the las
 
 The quickest way out of a level is not always the best for the run. Igor keeps his column from one level to the next, and a level can be longer from one column than from another. So the chain can also change the last 40 frames of a route, to make Igor leave elsewhere. The fast game tries these ends in a few milliseconds, the real game confirms some of them, and the next level is searched from each. The chain keeps the shortest total.
 
-An order has another goal: the enemies must die in the order in which they appear, and Igor must then take the crystal. Each order has its own strategy: see how the orders [15.11.1](order-15.11.1.md), [82.1](order-82.1.md), [82.2](order-82.2.md), [54.6](order-54.6.md) and [54.12.1G.8](order-54.12.1G.8.md) are done.
+An order has another goal: the enemies must die in the order in which they appear, and Igor must then take the crystal. Each order has its own strategy: see how the orders [15.11.1](order-15.11.1.md), [82.1](order-82.1.md), [82.2](order-82.2.md), [82.3](order-82.3.md), [54.6](order-54.6.md) and [54.12.1G.8](order-54.12.1G.8.md) are done.
 
 ## The settings of the libTAS movies
 
 libTAS advances the clock when the game draws a frame. Ruffle sometimes waits for the clock before it draws, and both would wait forever. The movies turn on the tracking of `clock_gettime() monotonic`: the clock then advances after 2000 calls.
 
 Some frames of the order 82.1 last 500 ms. Each frame of its movie then says how long it lasts. Ruffle plays a frame of the game each time that 25 ms have passed, so it plays several of them after a long one, and five at most. The clock of the game stands still between these frames.
+
+Two frames of the order 82.3 last days. libTAS usually repeats the picture of a long frame for as long as it lasts, which would fill the disk. For this run, it records one picture per frame.
 
 The box in the settings of libTAS writes 100 instead of 2000. That is too few. On a busy computer, Ruffle can ask for the time more than 100 times in one frame while it waits. The clock then advances by 1 ms at random frames, and the same movie does not always play the same.
 

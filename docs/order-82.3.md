@@ -1,32 +1,63 @@
-# Why we think that the order 82.3 is impossible
+# How the order 82.3 is done
 
-The level comes from [Les derniers ordres](https://gitlab.com/eternalfest/games/derniers-ordres). The order asks for seven deaths: two pears, two kiwis, a pear, then the litchis that start at (13, 22) and (5, 7).
+The level comes from [Les derniers ordres](https://gitlab.com/eternalfest/games/derniers-ordres). Inside the game, it is level 47 of the contrée. `mise run play order_82.3` plays it from the menu.
 
-We looked for a route and found none. The first five enemies can die in order. The litchis cannot.
+This order was thought impossible, and we thought so too. It can be done: the clock of the game goes back to zero after 50 days, and two litchis then fall through the floor.
 
-## What blocks the order
+## Goal
 
-1. The contrée puts the level back to its beginning when a litchi loses its shell. So each litchi must die with it.
-2. The only thing that kills a litchi with its shell is to fall out of the level. Bombs take the shell off, ice and spears only knock it.
-3. Nothing falls out of this level. A wall closes each side, from the top row to the last one. The floor of row 23 joins them, without a hole.
+Kill two pears, two kiwis, a pear, then the litchis that start at (13, 22) and (5, 7). The big crystal is then worth 122,500 points.
 
-The litchis can jump down through a floor, but only when another floor is below. Such a jump passes one floor and stops on the next one. The row 23 has nothing below, so no litchi starts this jump there.
+Places are in tiles, from the top left corner. The rules that put the level back to its beginning are those of [the order 15.11.1](order-15.11.1.md#goal).
 
-An enemy can also enter a wall from its side, as in [the order 82.1](order-82.1.md#how-an-apricot-passes-through-the-wall). That needs a top to climb. The walls of this level reach the top of the screen, and the game makes them infinite above it.
+## Why it looks impossible
 
-## How we checked
+- A litchi must die with its shell, so it must fall out of the level.
+- Nothing falls out of this level. A wall closes each side, up to the top of the screen and above. The floor of row 23 joins them, without a hole.
+- We tried billions of random moves of a litchi, at each speed that the game can have. None left the level.
 
-| Check | Result |
+All this stays true while the time of the game goes forward.
+
+## How a litchi goes through the floor
+
+The game measures the time between two frames, and moves everything further when it is slow. We call this measure the speed of the game: 0.8 as usual. The game keeps it under 2.8, but sets no lower limit.
+
+The clock that gives the time is a number of milliseconds on 32 bits. After 4,294,967,296 ms, which are 49 days and 17 hours, it starts again from 0. The time between two frames is then negative, and so is the speed of the game. It comes back to 0.8 little by little.
+
+When the speed is negative, everything moves backwards. A litchi that a bomb throws up goes down. The game looks for a floor only under what falls by its own speed, and this litchi has the speed of something that rises. So it goes through the floor, and dies with its shell.
+
+The map does the rest. Opened with C, it stops the level but not the measure of the time. Igor can wait there for 50 days while nobody moves.
+
+## The route
+
+`tas/order_82.3.json` holds the keys and the long frames, with the options `boost` and `insight`. Frames are counted from the moment the level becomes playable. The ones where the map is open count too.
+
+| Frame | What happens |
 |---|---|
-| We read the rules of the moves in the source of the game, twice and separately | No way out |
-| 24,000 random games in the fast game | No litchi leaves |
-| 50 million random places and speeds of a litchi near each kind of wall | No litchi leaves |
-| 1.2 billion frames where the litchi makes any move, with knocks and black bombs, at speeds of the game from 0.8 to 2.8 | No litchi leaves |
-| 2.5 billion such frames where the speed jumps between 0.05 and 2.8, as with the map of the order 82.1 | No litchi leaves |
-| The last check on the apricot of the order 82.1, to see if it can find a way | It finds the way through the wall |
+| 439 | The first pear dies. |
+| 672 | The second pear dies. |
+| 719 | One bomb kills both kiwis and the last pear. |
+| 1009 | Both litchis stand on the floor of row 23. A black bomb throws them up. |
+| 1010 | The map opens before they leave the floor. |
+| 1011 | A frame of 6 hours and 46 minutes. |
+| 1016 | A frame of 49 days and 13 hours. The clock goes back to 0 during this one. |
+| 1192 | The speed of the game is back to about -2. The map closes. |
+| 1195 | Both litchis have gone through the floor, and die in the right order. |
+| 1305 | Igor takes the crystal: 122,500 points. |
 
-The reading of the rules is the proof. The random games only look for a mistake in it.
+One wait of 49 days and 17 hours is enough for the game. The movie needs two frames because of libTAS: it prepares the sound of each frame, and its count overflows for most frames of this length. It survives these two.
 
-## What could prove us wrong
+The film shows each of these two frames for 25 ms.
 
-The checks do not cover a bug in the script of the level, nor a bug that would change the memory of the game. We looked for such a bug and found no start of one: the game only receives keys, and checks the kind of its values.
+## Is it fair?
+
+The keys alone open and close the map, and the game runs without any special option. But the page must stay open for 50 days.
+
+The moment does not need the precision of a TAS. We played a single wait, then the usual frames of 25 ms, and closed the map at 16 moments between 6.3 and 7.4 seconds after the clock went back to 0. The litchis died in order 14 times. So a player could do it, with a lot of patience. Each community has to decide.
+
+## What is not known
+
+- We played this in Ruffle only. Nobody waited for 50 real days: the clock jumps, in the simulator and in libTAS.
+- We did not try the Flash Player of Adobe. Its clock may not go back to 0 in the same way.
+- The route was made to succeed, not to be quick.
+- The search for this route is not in the project.
