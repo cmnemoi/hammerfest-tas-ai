@@ -1,6 +1,7 @@
 //! The special objects that the script of a level gives after some time.
 
 use crate::level::ScriptedObject;
+use crate::special_object::SpecialObject;
 use crate::stage::Stage;
 
 #[derive(Clone, Copy, Debug, Default)]
@@ -22,6 +23,5 @@ pub fn update(stage: &mut Stage) {
 }
 
 pub fn give(object: ScriptedObject, stage: &mut Stage) {
-    let birth = stage.next_birth();
-    stage.special_objects.put(object.kind, birth, stage.level.landing_place(object.cell));
+    SpecialObject::put(object.kind, object.cell.standing_position(), f64::INFINITY, stage);
 }

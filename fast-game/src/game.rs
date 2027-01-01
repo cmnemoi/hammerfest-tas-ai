@@ -11,13 +11,13 @@ use crate::gifts::{self, Gifts};
 use crate::glasses::{self, Glasses};
 use crate::glint::Glint;
 use crate::hurry_up::{self, HurryUps};
-use crate::igor::{Igor, UsefulKeys};
+use crate::igor::{Igor, MOST_BOMBS_AT_FIRST, UsefulKeys};
 use crate::keys::Keys;
 use crate::level::Level;
 use crate::particle::Particles;
 use crate::portal::{self, WayOut};
 use crate::scripted_objects::{self, ScriptedObjects};
-use crate::special_object::{self, SpecialObjects};
+use crate::special_object;
 use crate::stage::{Birth, Stage};
 use crate::torch::Torch;
 use crate::tuberculoz::Tuberculoz;
@@ -46,7 +46,7 @@ impl<'level> Game<'level> {
             Clock::entering_a_level(entrance.cycles_per_frame, entrance.cycles_per_frame_before_transition);
         let mut dice = Dice::with_state(entrance.dice);
         letters::draw(entrance.letters_to_draw, &mut dice);
-        dice.skip(entrance.rolls_for_the_items);
+        let gifts = Gifts::drawn_by(&mut dice, entrance.rolls_for_the_items, level.places_for_the_treasure());
         let Crowd { enemies, saws, spears_that_have_not_looked_for_igor } =
             crowd::appear(level, entrance.options.anger_of_the_enemies_at_first(), &mut dice);
         let tuberculoz = entrance.has_tuberculoz.then(|| Tuberculoz::arriving(&mut dice));
@@ -69,7 +69,7 @@ impl<'level> Game<'level> {
                 .iter()
                 .map(|&cell| Glasses::lying_at(level.landing_place(cell)))
                 .collect(),
-            special_objects: SpecialObjects::default(),
+            special_objects: Vec::new(),
             scripted_objects: ScriptedObjects::default(),
             elevator: Elevator::default(),
             spears_that_have_not_looked_for_igor,
@@ -80,9 +80,10 @@ impl<'level> Game<'level> {
             shots: Vec::new(),
             pieces: Vec::new(),
             ball_of_fire: None,
-            gifts: (entrance.rolls_for_the_items > 0).then_some(Gifts::TO_COME),
+            gifts,
             glint: level.has_a_glint().then_some(Glint::ToHang),
             is_portal_open: false,
+            most_bombs_of_igor: MOST_BOMBS_AT_FIRST,
             has_taken_the_umbrella: false,
             way_out: entrance.way_out,
             torches: vec![Torch::JUST_HUNG; level.torches()],
@@ -118,7 +119,6 @@ impl<'level> Game<'level> {
         stage.igor = igor;
         glasses::let_igor_take_them(stage);
         trophies::count_the_dead(stage);
-        stage.breaks_an_unknown_rule |= special_object::is_igor_near_an_unknown_one(stage);
         if stage.has_taken_the_umbrella {
             self.outcome = Outcome::Left;
             return;
@@ -136,7 +136,7 @@ impl<'level> Game<'level> {
         stage.update_everyone_from_the_eldest();
         piece::update_all(stage);
         ball_of_fire::update(stage);
-        stage.special_objects.clean_up();
+        special_object::clean_up(&mut stage.special_objects);
         stage.particles.wait_one_frame();
         bomb::clean_up(&mut stage.bombs);
         shot::clean_up(&mut stage.shots);
@@ -169,7 +169,7 @@ impl<'level> Game<'level> {
     }
 
     pub fn useful_keys(&self) -> Option<UsefulKeys> {
-        self.stage.igor.useful_keys(&self.stage.bombs)
+        self.stage.igor.useful_keys(&self.stage.bombs, self.stage.most_bombs_of_igor)
     }
 
     pub fn is_portal_open(&self) -> bool {

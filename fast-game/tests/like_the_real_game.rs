@@ -286,6 +286,22 @@ fn strawberries_throw_their_ball_to_each_other() {
     replay_of("strawberries_playing_ball").is_exactly_like_the_real_game();
 }
 
+/// It does nothing with the option noeffect, but its stars stop rolling dice.
+#[test]
+fn a_treasure_stops_shining_when_igor_picks_it_up() {
+    replay_of("a_treasure_picked_up").is_exactly_like_the_real_game();
+}
+
+#[test]
+fn a_treasure_without_ground_falls_through_the_level_again_and_again() {
+    replay_of("a_treasure_falling_on_igor").is_exactly_like_the_real_game();
+}
+
+#[test]
+fn igor_gains_a_life_from_the_object_of_level_84() {
+    replay_of("igor_gains_a_life").is_exactly_like_the_real_game();
+}
+
 #[test]
 fn small_apricots_come_back_and_gifts_appear_with_time() {
     replay_of("gifts_for_a_slow_igor").is_exactly_like_the_real_game();

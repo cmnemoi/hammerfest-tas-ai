@@ -21,7 +21,7 @@ use crate::saw::Saw;
 use crate::scripted_objects::{self, ScriptedObjects};
 use crate::shaking::Shaking;
 use crate::shot::{self, Shot};
-use crate::special_object::SpecialObjects;
+use crate::special_object::{self, SpecialObject};
 use crate::torch::Torch;
 use crate::tuberculoz::trophies::{self, Trophies};
 use crate::tuberculoz::{self, Tuberculoz};
@@ -58,7 +58,7 @@ pub struct Stage<'level> {
     pub trophies: Trophies,
     /// The script gives them before the enemies appear.
     pub glasses: Vec<Glasses>,
-    pub special_objects: SpecialObjects,
+    pub special_objects: Vec<SpecialObject>,
     pub scripted_objects: ScriptedObjects,
     pub elevator: Elevator,
     pub bombs: Vec<Bomb>,
@@ -74,6 +74,7 @@ pub struct Stage<'level> {
     pub glint: Option<Glint>,
     pub torches: Vec<Torch>,
     pub is_portal_open: bool,
+    pub most_bombs_of_igor: usize,
     pub has_taken_the_umbrella: bool,
     pub way_out: WayOut,
     /// Something happened whose effects have not been written yet: what follows would be wrong.
@@ -86,7 +87,7 @@ enum Turn {
     Enemy,
     Bomb,
     Shot,
-    Sparkle,
+    SpecialObject,
     Fire,
 }
 
@@ -110,19 +111,18 @@ impl<'level> Stage<'level> {
         tuberculoz::update(self);
         trophies::count_the_dead(self);
         let mut has_the_fire_burnt = false;
-        let (mut next_enemy, mut next_bomb, mut next_shot) = (0, 0, 0);
-        let mut last_sparkle = Birth::AT_THE_START;
+        let (mut next_enemy, mut next_bomb, mut next_shot, mut next_object) = (0, 0, 0, 0);
         loop {
             let fire = if has_the_fire_burnt { None } else { fireball::birth(self) };
             let candidates = [
                 (self.enemies.get(next_enemy).map(|enemy| enemy.birth), Turn::Enemy),
                 (self.bombs.get(next_bomb).map(|bomb| bomb.birth), Turn::Bomb),
                 (self.shots.get(next_shot).map(|shot| shot.birth), Turn::Shot),
-                (self.first_sparkle_after(last_sparkle), Turn::Sparkle),
+                (self.special_objects.get(next_object).map(|object| object.birth), Turn::SpecialObject),
                 (fire, Turn::Fire),
             ];
             let births = candidates.into_iter().filter_map(|(birth, turn)| Some((birth?, turn)));
-            let Some((birth, turn)) = births.min_by_key(|(birth, _)| *birth) else { break };
+            let Some((_, turn)) = births.min_by_key(|(birth, _)| *birth) else { break };
             match turn {
                 Turn::Enemy => {
                     enemy::update(next_enemy, self);
@@ -137,9 +137,9 @@ impl<'level> Stage<'level> {
                     shot::update(next_shot, self);
                     next_shot += 1;
                 }
-                Turn::Sparkle => {
-                    Gifts::sparkle(&mut self.dice);
-                    last_sparkle = birth;
+                Turn::SpecialObject => {
+                    special_object::update(next_object, self);
+                    next_object += 1;
                     continue;
                 }
                 Turn::Fire => {
@@ -150,11 +150,6 @@ impl<'level> Stage<'level> {
             }
             trophies::count_the_dead(self);
         }
-    }
-
-    fn first_sparkle_after(&self, birth: Birth) -> Option<Birth> {
-        let treasure = self.gifts.and_then(|gifts| gifts.birth_of_the_treasure());
-        treasure.into_iter().chain(self.special_objects.births()).filter(|&sparkling| sparkling > birth).min()
     }
 
     pub fn is_clear(&self) -> bool {

@@ -2,7 +2,7 @@
 //! stars roll dice until he picks them up.
 
 use crate::geometry::{Position, Size};
-use crate::gifts::Gifts;
+use crate::special_object;
 use crate::stage::Stage;
 
 const SIZE: Size = Size { width: 33.5, height: 13.1 };
@@ -34,7 +34,7 @@ pub fn let_igor_take_them(stage: &mut Stage) {
 /// Those that Igor has just taken shine once more.
 pub fn sparkle(stage: &mut Stage) {
     for _ in &stage.glasses {
-        Gifts::sparkle(&mut stage.dice);
+        special_object::sparkle(&mut stage.dice);
     }
     stage.glasses.retain(|glasses| !glasses.is_taken);
 }

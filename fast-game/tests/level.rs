@@ -179,10 +179,18 @@ fn places_that_only_show_a_message_or_an_item_are_not_secrets() {
 }
 
 #[test]
-fn a_place_that_gives_a_special_object_is_a_secret() {
+fn a_place_that_gives_a_known_object_is_not_a_secret() {
     let level_84 = level_with_the_script_of(84);
 
-    assert!(level_84.has_a_secret_near(Cell { column: 1, row: 6 }));
+    assert!(!level_84.has_a_secret_near(Cell { column: 1, row: 6 }));
+}
+
+#[test]
+fn a_place_that_gives_an_object_with_unknown_effects_is_a_secret() {
+    let script = r#"<![CDATA[<$t_pos $x="1" $y="6" $d="1"><$e_spec $i="64" $x="1" $y="1"/></$t_pos>]]>"#;
+    let level = level_drawn_with_script(&"0".repeat(500), script).unwrap();
+
+    assert!(level.has_a_secret_near(Cell { column: 1, row: 6 }));
 }
 
 #[test]

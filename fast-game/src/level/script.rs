@@ -205,7 +205,7 @@ fn only_moves_platforms_once(place: &Element) -> bool {
         && place.children.iter().filter(|child| has_consequences(child)).all(|child| {
             moves_platforms(child)
                 || read_ambusher(child).is_some()
-                || is_an_umbrella(child)
+                || read_object(child, 0.0).is_ok()
                 || child.name == "$mirror"
         })
 }
@@ -222,17 +222,14 @@ fn read_passage(place: &Element) -> Result<Passage, LevelError> {
 
 fn read_objects(giver: &Element, cycles_before: f64) -> Result<Vec<ScriptedObject>, LevelError> {
     let objects = giver.children.iter().filter(|child| is_a_special_object(child));
-    objects
-        .map(|object| {
-            let kind = ObjectKind::numbered(object.number("$i")?);
-            Ok(ScriptedObject { kind, cell: object.cell("$x", "$y")?, cycles_before })
-        })
-        .collect()
+    objects.map(|object| read_object(object, cycles_before)).collect()
 }
 
-fn is_an_umbrella(element: &Element) -> bool {
-    is_a_special_object(element)
-        && element.number("$i").map(ObjectKind::numbered) == Ok(ObjectKind::RedUmbrella)
+fn read_object(element: &Element, cycles_before: f64) -> Result<ScriptedObject, LevelError> {
+    let number = element.number("$i")?;
+    let unknown = || LevelError::NotSupported(format!("nobody knows what the object {number} does"));
+    let kind = ObjectKind::with_an_effect(number as u32).ok_or_else(unknown)?;
+    Ok(ScriptedObject { kind, cell: element.cell("$x", "$y")?, cycles_before })
 }
 
 fn is_a_picture_of(name: &str, element: &Element) -> bool {

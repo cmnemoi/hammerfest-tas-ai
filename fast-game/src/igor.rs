@@ -25,7 +25,7 @@ const FALL_FACTOR: f64 = 1.1;
 const DUSTY_FALL: f64 = 80.0;
 const REACH_ON_THE_GROUND: f64 = 20.0;
 const REACH_IN_THE_AIR: f64 = 30.0;
-const MOST_BURNING_BOMBS: usize = 2;
+pub const MOST_BOMBS_AT_FIRST: usize = 2;
 const LEAP_OF_A_SHIELDED_IGOR: f64 = 8.0;
 const TIME_TO_GET_UP: f64 = 11.0;
 const BOUNCE_OF_A_KNOCKED_IGOR: f64 = 0.5;
@@ -184,9 +184,9 @@ impl Igor {
     }
 
     /// Nothing while no key at all has any effect, not even to walk.
-    pub fn useful_keys(&self, bombs: &[Bomb]) -> Option<UsefulKeys> {
+    pub fn useful_keys(&self, bombs: &[Bomb], most_bombs: usize) -> Option<UsefulKeys> {
         let mut within_reach = bombs.iter().filter(|bomb| self.reaches(bomb)).peekable();
-        let can_drop_one = within_reach.peek().is_none() && can_have_one_more(bombs);
+        let can_drop_one = within_reach.peek().is_none() && can_have_one_more(bombs, most_bombs);
         let has_a_bomb_to_kick = within_reach.any(Bomb::can_be_kicked_during_the_next_frame);
         (!self.is_above_the_screen && self.dizziness.is_none()).then_some(UsefulKeys {
             jump: self.body.is_stable,
@@ -270,7 +270,7 @@ impl Igor {
         if has_kicked {
             self.look.begin(Gesture::Kicking);
         }
-        if !is_near_a_bomb && can_have_one_more(&stage.bombs) {
+        if !is_near_a_bomb && can_have_one_more(&stage.bombs, stage.most_bombs_of_igor) {
             self.look.begin(if self.body.is_stable { Gesture::DroppingABomb } else { Gesture::Kicking });
             let bomb = self.drop_a_bomb(climbs_a_step, stage);
             stage.bombs.push(bomb);
@@ -311,8 +311,8 @@ impl Igor {
     }
 }
 
-fn can_have_one_more(bombs: &[Bomb]) -> bool {
-    bombs.iter().filter(|bomb| bomb.is_from_igor() && !bomb.is_exploding()).count() < MOST_BURNING_BOMBS
+fn can_have_one_more(bombs: &[Bomb], most_bombs: usize) -> bool {
+    bombs.iter().filter(|bomb| bomb.is_from_igor() && !bomb.is_exploding()).count() < most_bombs
 }
 
 impl Traveller for Igor {
@@ -370,11 +370,11 @@ mod tests {
     #[test]
     fn no_key_is_useful_while_igor_is_knocked() {
         let mut igor = igor();
-        assert!(igor.useful_keys(&[]).is_some());
+        assert!(igor.useful_keys(&[], MOST_BOMBS_AT_FIRST).is_some());
 
         igor.knock(10.0);
 
-        assert!(igor.useful_keys(&[]).is_none());
+        assert!(igor.useful_keys(&[], MOST_BOMBS_AT_FIRST).is_none());
     }
 
     #[test]
@@ -382,6 +382,6 @@ mod tests {
         let far_away = Position { x: 390.0, y: 500.0 };
         let mines = [Bomb::left_by_a_kiwi(far_away, Birth::AT_THE_START); 5];
 
-        assert!(igor().useful_keys(&mines).unwrap().bomb);
+        assert!(igor().useful_keys(&mines, MOST_BOMBS_AT_FIRST).unwrap().bomb);
     }
 }
