@@ -18,7 +18,7 @@ The version is a tag of git. No commit is added to `main`.
 
 ## Look at the films before the release
 
-Each push on another branch makes the films too. Open its run in the [Actions tab](https://github.com/cmnemoi/hammerfest-tas-ai/actions) and download `film-speedrun`, `film-order_15.11.1`, `film-order_82.2`, `film-order_54.6` or `film-order_54.12.1G.8`.
+Each push on another branch makes the films too. Open its run in the [Actions tab](https://github.com/cmnemoi/hammerfest-tas-ai/actions) and download `film-speedrun`, `film-speedrun_rng`, `film-order_15.11.1`, `film-order_82.2`, `film-order_54.6` or `film-order_54.12.1G.8`.
 
 GitHub makes a film again when its route, the simulator or the filming script changes. Otherwise it takes the film from its cache, which forgets what nobody used for 7 days. A branch can read the cache of `main`, and `main` cannot read the one of a branch: the first push on `main` makes the new films once more.
 

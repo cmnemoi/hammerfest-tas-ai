@@ -55,15 +55,20 @@ def _of_order(order: Order) -> KeptRun:
     )
 
 
-RUNS = {
-    "speedrun": KeptRun(
-        speedrun.ROUTE,
+def _through_the_levels(route: Path) -> KeptRun:
+    return KeptRun(
+        route,
         HAMMERFEST_DELUXE,
         speedrun.WATCHED_IN_A_RUN,
         speedrun.tell_run,
         describe_entrance,
         level_file,
-    ),
+    )
+
+
+RUNS = {
+    "speedrun": _through_the_levels(speedrun.ROUTE),
+    "speedrun_rng": _through_the_levels(speedrun.ROUTE_WITH_OBJECTS),
     **{order.route.stem: _of_order(order) for order in ORDERS.values() if order.route.exists()},
 }
 

@@ -91,9 +91,10 @@ def test_the_movie_in_the_repository_is_the_one_of_the_current_route(route, tmp_
     assert files_of(movie_of(route)) == files_of(tmp_path / "run.ltm")
 
 
-def test_each_order_has_its_movie():
+def test_each_run_has_its_movie():
     assert [movie_of(route).name for route in ROUTES] == [
         "route.ltm",
+        "route_rng.ltm",
         "order_15.11.1.ltm",
         "order_82.2.ltm",
         "order_54.6.ltm",
