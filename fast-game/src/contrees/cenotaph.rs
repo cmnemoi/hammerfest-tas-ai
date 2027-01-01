@@ -13,5 +13,5 @@ pub const CENOTAPH: Contree = Contree {
         "removeBarrier",
         "openPortalHsv",
     ],
-    fixes: Fixes { lychees_that_lose_their_turn: true, ..Fixes::NONE },
+    fixes: Fixes { peels_that_stay: true, ..Fixes::NONE },
 };

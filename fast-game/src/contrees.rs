@@ -11,12 +11,12 @@ use std::path::Path;
 
 const ALL: [&Contree; 3] = [&cenotaph::CENOTAPH, &derniers_ordres::DERNIERS_ORDRES, &grotte::GROTTE];
 
-/// The official game: nothing more than its own rules.
+/// The run is played in its deluxe mode, which corrects them all.
 pub const OFFICIAL_GAME: Contree = Contree {
     folder: "hammerfest-deluxe",
     actions_to_be_seen: &[],
     unwritten_actions: &[],
-    fixes: Fixes::NONE,
+    fixes: Fixes::ALL,
 };
 
 #[derive(Debug)]
@@ -30,22 +30,32 @@ pub struct Contree {
     pub fixes: Fixes,
 }
 
-/// The bugs of the official game that a contrée corrects: see `BugFix.json` in its files.
+/// The bugs of the first version of the game that a contrée corrects: see the file `BugFix` in its data.
 #[derive(Clone, Copy, Debug)]
 pub struct Fixes {
     /// A fruit that walks to and fro in a hole of one cell looks around again.
     pub fruits_stuck_in_a_column: bool,
     /// Two strawberries never miss each other.
     pub strawberries_that_miss: bool,
-    /// A lychee without its peel acts when it did with it, and its peel leaves at once.
-    pub lychees_that_lose_their_turn: bool,
+    /// The peel of a lychee leaves at once.
+    pub peels_that_stay: bool,
+    /// Crawlers and saws see where their platform ends, even on the first row.
+    pub crawlers_on_the_first_row: bool,
 }
 
 impl Fixes {
     const NONE: Fixes = Fixes {
         fruits_stuck_in_a_column: false,
         strawberries_that_miss: false,
-        lychees_that_lose_their_turn: false,
+        peels_that_stay: false,
+        crawlers_on_the_first_row: false,
+    };
+
+    const ALL: Fixes = Fixes {
+        fruits_stuck_in_a_column: true,
+        strawberries_that_miss: true,
+        peels_that_stay: true,
+        crawlers_on_the_first_row: true,
     };
 }
 
@@ -60,6 +70,18 @@ impl Contree {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn each_contree_corrects_its_own_bugs_of_the_game() {
+        let crawlers_look_everywhere = |folder: &str| {
+            let level = format!("games/{folder}/src/levels/01.lvl");
+            Contree::of(Path::new(&level)).fixes.crawlers_on_the_first_row
+        };
+
+        assert!(crawlers_look_everywhere("hammerfest-deluxe"));
+        assert!(!crawlers_look_everywhere("grotte-des-heros"));
+        assert!(!crawlers_look_everywhere("derniers-ordres"));
+    }
 
     #[test]
     fn a_level_follows_the_rules_of_the_contree_it_comes_from() {

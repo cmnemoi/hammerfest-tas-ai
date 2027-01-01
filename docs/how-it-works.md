@@ -18,7 +18,7 @@ So we wrote the rules again in Rust, in `fast-game/`. This copy plays thousands 
 
 A contrée can have rules that the official game does not have. They are apart from the others, in `fast-game/src/contrees/`: one file per contrée. It says:
 
-- which bugs of the official game the contrée corrects: each one has its own list, in its file `BugFix.json`;
+- which bugs of the first version of the game it corrects: each game has its own list, in a file named `BugFix`. The official game corrects them all in its deluxe mode, « La Grotte des Héros » only some of them;
 - which actions of its scripts are only there to be seen;
 - which actions change how Igor plays, and are not written yet.
 

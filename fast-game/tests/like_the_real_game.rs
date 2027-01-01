@@ -528,10 +528,11 @@ fn a_crawler_on_the_first_row_goes_straight_on_when_its_platform_ends() {
     replay_of("a_crawler_that_goes_straight_on_at_the_top").is_exactly_like_the_real_game();
 }
 
-/// Only some contrées correct this bug of the official game.
+/// The deluxe mode of the official game corrects this bug, and so do some contrées.
 #[test]
-fn a_fruit_stuck_in_a_column_looks_around_again_in_the_grotte() {
+fn a_fruit_stuck_in_a_column_looks_around_again() {
     replay_of("a_fruit_stuck_in_a_column").is_exactly_like_the_real_game();
+    replay_of("a_fruit_stuck_in_a_column_of_level_81").is_exactly_like_the_real_game();
 }
 
 #[test]

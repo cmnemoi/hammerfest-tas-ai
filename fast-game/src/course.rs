@@ -67,7 +67,7 @@ impl Course {
     /// Nothing when there is no platform to go round.
     pub fn start(cell: Cell, level: &Level, dice: &mut Dice) -> Option<Course> {
         let is_possible =
-            |course: &Course| !course.is_blocked_in(cell, level) && course.is_supported_in(cell, level);
+            |course: &Course| !level.is_solid(course.way.from(cell)) && course.is_supported_in(cell, level);
         let starts: Vec<Course> = POSSIBLE_STARTS.into_iter().filter(is_possible).collect();
         starts.get(dice.roll(starts.len() as i32) as usize).copied()
     }
@@ -76,20 +76,19 @@ impl Course {
         level.is_solid(self.support.from(cell))
     }
 
-    fn is_blocked_in(self, cell: Cell, level: &Level) -> bool {
-        level.is_solid(self.way.from(cell))
-    }
-
-    /// Nothing when it goes straight on.
+    /// Nothing when it goes straight on. Nobody leaves by the top of the screen.
     pub fn turn_in(self, cell: Cell, level: &Level) -> Option<Course> {
-        let mut turned = if cell.row == 0 {
-            self.turn_on_the_first_row(cell, level)
+        let looks_everywhere = level.fixes().crawlers_on_the_first_row;
+        let is_closed =
+            |way: Way| level.is_solid(way.from(cell)) || looks_everywhere && way.from(cell).row < 0;
+        let mut turned = if cell.row > 0 || looks_everywhere {
+            self.turn_at_a_corner(is_closed)
         } else {
-            self.turn_at_a_corner(cell, level)
+            self.turn_without_looking_at_the_platform(is_closed)
         };
         for _ in 0..4 {
             let course = turned.unwrap_or(self);
-            if !course.is_blocked_in(cell, level) || !course.is_supported_in(cell, level) {
+            if !is_closed(course.way) || !is_closed(course.support) {
                 break;
             }
             turned = Some(course.up_the_wall());
@@ -97,22 +96,21 @@ impl Course {
         turned
     }
 
-    fn turn_at_a_corner(self, cell: Cell, level: &Level) -> Option<Course> {
-        if !self.is_supported_in(cell, level) {
+    fn turn_at_a_corner(self, is_closed: impl Fn(Way) -> bool) -> Option<Course> {
+        if !is_closed(self.support) {
             Some(Course { way: self.support, support: self.way.opposite() })
-        } else if self.is_blocked_in(cell, level) {
+        } else if is_closed(self.way) {
             Some(self.up_the_wall())
         } else {
             None
         }
     }
 
-    /// Nobody leaves by the top of the screen. The game forgets to look whether the platform ends there: they go
-    /// straight on, in the air.
-    fn turn_on_the_first_row(self, cell: Cell, level: &Level) -> Option<Course> {
+    /// Where the platform ends, they go straight on, in the air.
+    fn turn_without_looking_at_the_platform(self, is_closed: impl Fn(Way) -> bool) -> Option<Course> {
         if self.way.rows < 0 {
             Some(self.up_the_wall())
-        } else if self.way.columns != 0 && self.is_blocked_in(cell, level) {
+        } else if self.way.columns != 0 && is_closed(self.way) {
             Some(Course { way: DOWN, support: self.way })
         } else {
             None

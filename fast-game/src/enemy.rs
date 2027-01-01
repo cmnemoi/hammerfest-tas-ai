@@ -329,7 +329,7 @@ impl Enemy {
         if self.child.is_some() {
             return;
         }
-        stage.breaks_an_unknown_rule |= stage.level.fixes().lychees_that_lose_their_turn;
+        stage.breaks_an_unknown_rule |= !stage.level.fixes().peels_that_stay;
         let number = stage.enemies.len();
         self.child = Some(number);
         self.is_gone = true;
