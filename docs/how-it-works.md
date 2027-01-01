@@ -74,7 +74,7 @@ A shortcut is a quicker way through a level that leaves the same dice. Igor also
 
 Chance alone seldom gives the same dice. But each roll leads from one state of the dice to the next one, in an order that never changes. So the search counts how many rolls are missing. It changes the keys at random, a few frames at a time. It first looks for a quicker way out, then comes closer to the right number of rolls and to the right place. Most of its changes are near the end of the level, where the enemies are dead: a jump or a bomb there only adds some rolls.
 
-The fast game does all of this alone. It knows what a level gives to the next one, so it plays the next levels with their recorded keys to see whether they still work. The real game plays the whole run once, at the end. If it refuses it, each half of the shortcuts is tried on its own.
+The fast game does all of this alone. It knows what a level gives to the next one, so it plays the next levels with their recorded keys to see whether they still work. The real game plays the whole run once, at the end. It sometimes refuses a shortcut, because the fast game is not perfect away from the recorded keys. The last shortcut before the place where the run breaks is then given up, and the real game plays again. When nothing tells that place, each half of the shortcuts is tried on its own.
 
 An order, or the last level of a run, has nothing after it: any quicker way is then a good one.
 
