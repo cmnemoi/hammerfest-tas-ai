@@ -56,4 +56,10 @@ impl Playing {
         }
         None
     }
+
+    /// None if the gesture never ends.
+    pub fn cycles_left(&self) -> Option<f64> {
+        let pictures = self.gesture.pictures()?;
+        Some((pictures + 1 - self.picture) as f64 - self.progress)
+    }
 }
