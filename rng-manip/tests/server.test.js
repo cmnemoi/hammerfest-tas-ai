@@ -31,7 +31,7 @@ test("the page and its files come with their type", async () => {
   const page = await get("/");
   assert.equal(page.status, 200);
   assert.match(page.headers["content-type"], /^text\/html/);
-  assert.match(page.text, /Coeff 5 à la demande/);
+  assert.match(page.text, /Attrape-coeff/);
   assert.match((await get("/page/main.js")).headers["content-type"], /^text\/javascript/);
   assert.equal((await get("/pictures/bomb.webp")).headers["content-type"], "image/webp");
 });

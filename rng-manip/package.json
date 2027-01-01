@@ -1,5 +1,5 @@
 {
-  "name": "hammerfest-coeff-5",
+  "name": "attrape-coeff",
   "description": "Tells a player of Hammerfest what to do so that an object of coefficient 5 appears.",
   "private": true,
   "type": "module",

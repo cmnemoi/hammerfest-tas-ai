@@ -1,3 +1,4 @@
+/** From the first name of the tool: another key would lose the quests of the players. */
 const SAVED_GAME = "coeff-5-coach";
 
 /** Keeps the game in the browser. The tool also works where nothing can be kept. */

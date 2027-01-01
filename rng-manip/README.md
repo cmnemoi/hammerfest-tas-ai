@@ -1,4 +1,4 @@
-# Coeff 5 à la demande
+# Attrape-coeff
 
 A tool for [Hammerfest](https://eternalfest.net). It tells a player what to do, one step at a time, so that an object of coefficient 5 or 6 appears. The player needs no mod: they only tell what they see.
 
@@ -17,11 +17,11 @@ Then open <http://localhost:8000>.
 The server has no dependency. It sends the page, and asks Eternalfest for the profile of a player: a browser does not let the page do it. `HOST` and `PORT` tell where it listens. Put a proxy with HTTPS in front of it.
 
 ```bash
-docker build --tag hammerfest-coeff-5 .
+docker build --tag attrape-coeff .
 ```
 
 ```bash
-docker run --publish 8000:8000 hammerfest-coeff-5
+docker run --publish 8000:8000 attrape-coeff
 ```
 
 The folder `site/` also works alone, on any host of static files. The player must then paste their profile page, because nothing can follow its link.
