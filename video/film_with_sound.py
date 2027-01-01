@@ -9,7 +9,6 @@ Usage: film_with_sound.py RUN...
 """
 
 import argparse
-import http.server
 import json
 import os
 import shutil
@@ -17,11 +16,10 @@ import signal
 import subprocess
 import sys
 import tempfile
-import threading
 import time
 from collections.abc import Callable, Iterable, Iterator, Mapping
 from concurrent.futures import ThreadPoolExecutor
-from contextlib import contextmanager, suppress
+from contextlib import suppress
 from datetime import UTC, datetime, timedelta
 from functools import partial
 from pathlib import Path
@@ -31,6 +29,7 @@ from accelerated_wait import Wait, filters_that_show, is_a_wait_of_days, waits_o
 from convert_inputs import write_inputs
 from film_run import FilmingFailed
 from game_files import RUN_ID, Contree, prepare
+from game_server import served
 from hftas.ruffle import Launch, libtas_command
 from libtas_movie import (
     FRAMES_BEFORE_THE_CLICK,
@@ -46,9 +45,9 @@ from play import RUNS
 from real_game import MILLISECONDS_PER_FRAME, MILLISECONDS_PER_SECOND
 from run import Run, read_run
 from setup import RUFFLE_WITH_A_WINDOW
+from virtual_screen import virtual_screen
 
 BUILD = Path(__file__).resolve().parents[1] / "build"
-SCREEN = "1024x768x24"
 LONGEST_ERROR = 3000
 SECONDS_TO_LAUNCH = 300
 SECONDS_BETWEEN_TWO_LOOKS = 0.1
@@ -235,42 +234,6 @@ def script_of_the_pace(folder: Path, *, frames: int) -> Path:
 end)
 """)
     return script
-
-
-@contextmanager
-def served(folder: Path) -> Iterator[str]:
-    """Serves the files of the game as the Eternalfest server would."""
-
-    class Answers(http.server.SimpleHTTPRequestHandler):
-        def do_POST(self) -> None:
-            self.rfile.read(int(self.headers.get("Content-Length") or 0))
-            self.do_GET()
-
-        def log_message(self, *_: object) -> None:
-            pass
-
-    with http.server.ThreadingHTTPServer(("127.0.0.1", 0), partial(Answers, directory=str(folder))) as server:
-        threading.Thread(target=server.serve_forever, daemon=True).start()
-        try:
-            yield f"http://127.0.0.1:{server.server_address[1]}"
-        finally:
-            server.shutdown()
-
-
-@contextmanager
-def virtual_screen() -> Iterator[str]:
-    """A screen without a window manager, which would change the size of the game."""
-    reads, writes = os.pipe()
-    screen = subprocess.Popen(
-        ["Xvfb", "-displayfd", str(writes), "-screen", "0", SCREEN], pass_fds=[writes], stderr=subprocess.DEVNULL
-    )
-    os.close(writes)
-    try:
-        with os.fdopen(reads) as number:
-            yield f":{number.readline().strip()}"
-    finally:
-        screen.terminate()
-        screen.wait()
 
 
 def longest_part(folder: Path) -> Path:

@@ -18,14 +18,15 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from urllib.parse import quote, urlencode
 
-from film_with_sound import served, virtual_screen
 from flash_player import DRIVER, FLASH_PLAYER, get_flash_player
 from game_files import Contree, prepare
+from game_server import served
 from libtas_movie import CODES, ticks_of_the_keys
 from play import RUNS, KeptRun
 from real_game import Picture
 from run import Run, read_run
 from ticks import Tick
+from virtual_screen import virtual_screen
 
 SECONDS_TO_LAUNCH = 60
 FEWEST_FRAMES_PER_SECOND = 20

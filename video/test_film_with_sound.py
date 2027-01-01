@@ -1,5 +1,4 @@
 import shutil
-import urllib.request
 from dataclasses import replace
 from pathlib import Path
 
@@ -20,7 +19,6 @@ from film_with_sound import (
     record_despite_a_crash,
     script_of_the_pace,
     seconds_recorded,
-    served,
     settings_of_libtas,
 )
 from libtas_movie import FRAMES_BEFORE_THE_CLICK
@@ -35,16 +33,6 @@ RUN = Run(
     time_of_the_first_roll=1791142419001000,
     levels=(LevelRoute(level=0, entrance="", holds=(Hold("L", THREE_SECONDS - 20),), wait=20),),
 )
-
-
-def test_the_loader_gets_its_files_whether_it_asks_or_posts(tmp_path):
-    (tmp_path / "start").write_bytes(b"the run")
-
-    with served(tmp_path) as url:
-        asked = urllib.request.urlopen(f"{url}/start").read()
-        posted = urllib.request.urlopen(f"{url}/start", data=b"{}").read()
-
-    assert (asked, posted) == (b"the run", b"the run")
 
 
 def test_each_frame_of_the_game_is_a_frame_of_the_film(tmp_path):
