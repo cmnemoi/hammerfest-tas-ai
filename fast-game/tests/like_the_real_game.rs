@@ -516,6 +516,12 @@ fn a_crawler_does_not_leave_by_the_top_of_the_screen() {
     replay_of("a_crawler_at_the_top_of_the_screen").is_exactly_like_the_real_game();
 }
 
+/// By less than one pixel: its picture gets taller and smaller.
+#[test]
+fn a_green_bomb_explodes_as_soon_as_ice_grazes_it() {
+    replay_of("a_green_bomb_grazed_by_ice").is_exactly_like_the_real_game();
+}
+
 /// It walks above a platform of the second row, and does not see that it ends.
 #[test]
 fn a_crawler_on_the_first_row_goes_straight_on_when_its_platform_ends() {

@@ -55,8 +55,6 @@ const SHARPEST_LEAN: f64 = 30.0;
 const PROMPTNESS_TO_LEAN: f64 = 0.02;
 /// Of a bomb that has landed before it leant as much as the measured one.
 const ERROR_ON_ITS_SIZE: f64 = 1.5;
-const SIZES_OF_A_GREEN_BOMB: (Size, Size) =
-    (Size { width: 22.1, height: 19.9 }, Size { width: 22.1, height: 22.1 });
 const CYCLES_PER_PICTURE: f64 = 0.8;
 /// In degrees.
 const SAME_LEAN: f64 = 0.1;
@@ -65,7 +63,6 @@ const PICTURES_PLAYED_AGAIN: usize = 15;
 const SIZES_OF_ANOTHER_BOMB: (Size, Size) =
     (Size { width: 19.0, height: 21.0 }, Size { width: 66.0, height: 55.0 });
 const MOST_CYCLES_IN_A_FRAME: f64 = 1.0;
-const SIZE_OF_A_GREEN_BOMB: Size = Size { width: 22.1, height: 21.0 };
 
 /// Igor has classic bombs when he enters a level. The coloured rays give him other ones.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -546,7 +543,7 @@ impl Bomb {
             Explosive::OfIgor(BombKind::Classic) => self.sizes_among(&bomb_pictures::CLASSIC),
             Explosive::OfIgor(BombKind::Black) => self.sizes_among(&bomb_pictures::BLACK),
             Explosive::OfIgor(BombKind::Blue) => self.sizes_among(&bomb_pictures::BLUE),
-            Explosive::OfIgor(BombKind::Green) => SIZES_OF_A_GREEN_BOMB,
+            Explosive::OfIgor(BombKind::Green) => (self.size_of_a_green_one(), self.size_of_a_green_one()),
             Explosive::OfIgor(BombKind::Red) => self.sizes_among(&bomb_pictures::RED),
             Explosive::OfAPear | Explosive::Mine | Explosive::OfTuberculoz => SIZES_OF_ANOTHER_BOMB,
         }
@@ -568,6 +565,14 @@ impl Bomb {
             height: height + (highest - height) * progress + error,
         };
         (size_with(-error), size_with(error))
+    }
+
+    fn size_of_a_green_one(&self) -> Size {
+        let heights = bomb_pictures::HEIGHTS_OF_A_GREEN_BOMB;
+        Size {
+            width: bomb_pictures::WIDTH_OF_A_GREEN_BOMB,
+            height: heights[place_of_the_picture(self.age(), heights.len())],
+        }
     }
 
     fn age(&self) -> f64 {
@@ -607,7 +612,7 @@ impl Bomb {
 
     fn touches(&self, enemy: &Enemy) -> bool {
         let position = self.body.position;
-        !enemy.is_dying() && !enemy.is_gone && enemy.overlaps(position, SIZE_OF_A_GREEN_BOMB)
+        !enemy.is_dying() && !enemy.is_gone && enemy.overlaps(position, self.size_of_a_green_one())
     }
 
     /// A bomb on the ground spares those who are under its platform.
