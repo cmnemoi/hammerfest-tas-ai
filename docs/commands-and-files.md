@@ -16,7 +16,7 @@
 | `mise run inputs:apply RUN...` | Reads these texts back, and changes the routes if the real game accepts them | ✓ |
 | `mise run film RUN...` | Writes the libTAS movies and the texts of runs, films them with their sound, and compares the films with the real game | ✓ |
 
-`RUN` is `speedrun`, `speedrun_rng`, `order_15.11.1`, `order_82.1`, `order_82.2`, `order_82.3`, `order_54.6` or `order_54.12.1G.8`. Each script of `tas/` and `video/` tells its arguments at the top of its file.
+`RUN` is `speedrun`, `speedrun_rng`, `order_15.11.1`, `order_82.1`, `order_82.2`, `order_82.3`, `order_54.6`, `order_54.12.1G.8` or `cenotaphe_de_byakuren`. Each script of `tas/` and `video/` tells its arguments at the top of its file.
 
 ## Files
 
@@ -29,6 +29,7 @@
 | `tas/route.json`, `tas/route.ltm`, `tas/route.txt` | The speedrun, its libTAS movie, and its keys as a text |
 | `tas/route_rng.json`, `.ltm`, `.txt` | The same for the speedrun with objects |
 | `tas/order_NAME.json`, `.ltm`, `.txt` | The same for an order |
+| `tas/cenotaphe_de_byakuren.json`, `.ltm`, `.txt` | The same for Le Cénotaphe de Byakuren |
 | `analysis/levels/`, `analysis/stats.json` | What we measured in the video of the record |
 | `analysis/plans/` | A plan per level. The search does not follow them |
 | `video/` | The films, and the scripts that read the video of the record |
@@ -36,6 +37,7 @@
 | `research/` | What we measured to make the search quicker |
 | `routing/` | The choice of the exits over several levels |
 | `hammerfest-tas/` | The tools to make a TAS by hand, and the source of the contrées |
+| `games/cenotaphe/` | The source of Le Cénotaphe de Byakuren |
 
 ## Routes
 
@@ -50,7 +52,7 @@ A route is a JSON file:
 | `levels[].holds` | The keys and for how many frames: `["LU", 8]` holds left and up for 8 frames. A third number is how many milliseconds each of these frames lasts, instead of 25 |
 | `levels[].wait` | The frames without keys before the next level |
 
-The keys are `L`, `R`, `U`, `D`, `S` for the bombs, `C` for the map, `P` for the pause, and `X`. With the option `insight`, `X` changes how the game shows the order of the enemies: an outline around the next one, a number on each, or nothing.
+The keys are `L`, `R`, `U`, `D`, `S` for the bombs, `C` for the map, `P` for the pause, `E` for Enter, `K`, `T`, and `X`. With the option `insight`, `X` changes how the game shows the order of the enemies: an outline around the next one, a number on each, or nothing.
 
 ## Texts of the keys
 

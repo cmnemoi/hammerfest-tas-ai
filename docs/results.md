@@ -178,3 +178,11 @@ Igor loses no life. [How the order is done](order-54.6.md) tells the rest.
 | Crystal taken | 1906 | 47.7 |
 
 Igor loses no life. [How the order is done](order-54.12.1G.8.md) tells the rest.
+
+## Le Cénotaphe de Byakuren
+
+| | Frames | Seconds |
+|---|---|---|
+| Last portal taken, from the menu | 19134 | 478.4 |
+
+Igor has no life to lose. [How the contrée is finished](cenotaphe-de-byakuren.md) tells the rest.

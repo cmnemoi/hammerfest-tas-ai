@@ -120,7 +120,8 @@ def _name_of(dimension: Value, number: Value) -> Level | None:
     return NAMES_IN_THE_OTHER_DIMENSIONS.get(place, place[1])
 
 
-ENEMY = re.compile(r'<bad id="bad_(\w+)".*? x="(\d+)\.\d+" y="(\d+)\.\d+"')
+ENEMY = re.compile(r'<bad id="(?:bad|fruit)_(\w+)".*? x="(\d+)\.\d+" y="(\d+)\.\d+"')
+"""The official levels name a cherry `bad_cerise`, and those of the players name it `fruit_cerise`."""
 ENGLISH_NAMES = {
     "cerise": "cherry",
     "pomme": "apple",
@@ -135,8 +136,8 @@ ENGLISH_NAMES = {
     "baleine": "whale",
     "ananas": "pineapple",
 }
-SPEAR = "spear"
-"""It never moves and never dies."""
+SPEARS = ("spear", "pic")
+"""They never move and never die."""
 
 type Tile = tuple[int, int]
 
@@ -146,7 +147,7 @@ def enemies_of(file: Path) -> dict[Tile, str]:
     found = [
         (ENGLISH_NAMES.get(kind, kind), (int(column), int(row)))
         for kind, column, row in ENEMY.findall(file.read_text(encoding="utf-8"))
-        if kind != SPEAR
+        if kind not in SPEARS
     ]
     how_many = Counter(kind for kind, _ in found)
     seen: Counter[str] = Counter()

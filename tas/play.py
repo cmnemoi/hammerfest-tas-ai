@@ -10,9 +10,10 @@ from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
+import cenotaph
 import run as speedrun
 from entrance import Entrance, describe_entrance
-from game_files import DERNIERS_ORDRES, HAMMERFEST_DELUXE, Contree, prepare
+from game_files import CENOTAPHE_DE_BYAKUREN, DERNIERS_ORDRES, HAMMERFEST_DELUXE, Contree, prepare
 from levels import Level, level_file
 from order import ORDERS, Order, describe_entrance_of_the_order, tell_order
 from real_game import Picture, RealGame
@@ -66,10 +67,22 @@ def _through_the_levels(route: Path) -> KeptRun:
     )
 
 
+def _of_the_cenotaph() -> KeptRun:
+    return KeptRun(
+        cenotaph.ROUTE,
+        CENOTAPHE_DE_BYAKUREN,
+        watched=cenotaph.WATCHED,
+        check=cenotaph.tell_cenotaph,
+        describe_entrance=cenotaph.describe_entrance_of_the_room,
+        level_file=cenotaph.level_file,
+    )
+
+
 RUNS = {
     "speedrun": _through_the_levels(speedrun.ROUTE),
     "speedrun_rng": _through_the_levels(speedrun.ROUTE_WITH_OBJECTS),
     **{order.route.stem: _of_order(order) for order in ORDERS.values() if order.route.exists()},
+    "cenotaphe_de_byakuren": _of_the_cenotaph(),
 }
 
 

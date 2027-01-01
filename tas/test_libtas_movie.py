@@ -40,6 +40,12 @@ def test_libtas_presses_the_key_that_shows_the_numbers_of_the_enemies():
     assert frames_of(run)[-1].startswith("|K78|")
 
 
+def test_libtas_presses_the_keys_that_talk_to_someone_and_open_a_shortcut():
+    run = replace(RUN, levels=(LevelRoute(level=0, entrance="", holds=(Hold("E", 1), Hold("KT", 1)), wait=0),))
+
+    assert [frame.split("|M")[0] for frame in frames_of(run)[-2:]] == ["|Kff0d", "|K6b:74"]
+
+
 def test_the_mouse_clicks_once_on_play():
     clicks = [number for number, frame in enumerate(frames_of(RUN)) if "A:1...." in frame]
 
@@ -128,6 +134,7 @@ def test_each_run_has_its_movie():
         "order_82.3.ltm",
         "order_54.6.ltm",
         "order_54.12.1G.8.ltm",
+        "cenotaphe_de_byakuren.ltm",
     ]
 
 
