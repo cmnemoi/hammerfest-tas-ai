@@ -12,6 +12,7 @@ from pathlib import Path
 
 import cenotaph
 import run as speedrun
+from contree import WATCHED as WATCHED_IN_A_CONTREE
 from entrance import Entrance, describe_entrance
 from game_files import CENOTAPHE_DE_BYAKUREN, DERNIERS_ORDRES, HAMMERFEST_DELUXE, Contree, prepare
 from levels import Level, level_file
@@ -77,7 +78,7 @@ def _of_the_cenotaph() -> KeptRun:
     return KeptRun(
         cenotaph.ROUTE,
         CENOTAPHE_DE_BYAKUREN,
-        watched=cenotaph.WATCHED,
+        watched=WATCHED_IN_A_CONTREE,
         check=cenotaph.tell_cenotaph,
         describe_entrance=cenotaph.describe_entrance_of_the_room,
         level_file=cenotaph.level_file,
