@@ -3,6 +3,8 @@
 #[path = "support/speedrun.rs"]
 mod speedrun;
 
+use std::collections::HashSet;
+
 use fast_game::{Entrance, Route, UmbrellaEffort, Wish, find_umbrella_routes, treasure_of};
 use speedrun::{leave, level};
 
@@ -35,6 +37,19 @@ fn igor_can_wish_for_the_next_umbrella_too() {
         let treasure = treasure_of(&next_level, 1, leave(&level, entrance(), &route.keys).dice()).unwrap();
         assert!(treasure.levels_skipped().is_some(), "{treasure:?}");
     }
+}
+
+/// So that the next level has as many different fates.
+#[test]
+fn each_route_leaves_other_dice() {
+    let level = level("10");
+    let effort = UmbrellaEffort { routes_wanted: 40, ..ONE_ROUND };
+
+    let routes = find_umbrella_routes(&level, entrance(), None, effort);
+
+    let dice: HashSet<u32> =
+        routes.iter().map(|route| leave(&level, entrance(), &route.keys).dice()).collect();
+    assert_eq!((routes.len(), dice.len()), (40, 40));
 }
 
 #[test]

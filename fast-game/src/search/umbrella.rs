@@ -8,7 +8,7 @@ use std::collections::HashMap;
 
 use super::history::History;
 use super::paths::Paths;
-use super::{CHOICES, FIRST_DICE, LARGEST_DICE, Route, in_parallel, keep_the_quickest};
+use super::{CHOICES, FIRST_DICE, LARGEST_DICE, Route, in_parallel};
 use crate::dice::Dice;
 use crate::entrance::Entrance;
 use crate::game::{Game, Outcome};
@@ -54,7 +54,8 @@ impl Wish<'_> {
     }
 }
 
-/// The quickest routes that make the wish come true. There is none if the level hides something else.
+/// The quickest routes that make the wish come true, one per state of the dice that they leave. There is none
+/// if the level hides something else.
 pub fn find_umbrella_routes(
     level: &Level,
     entrance: Entrance,
@@ -67,7 +68,7 @@ pub fn find_umbrella_routes(
     let frames_before_the_umbrella =
         (CYCLES_BEFORE_THE_TREASURE / entrance.cycles_per_frame).floor() as usize;
     let mut dice = Dice::with_state(FIRST_DICE + effort.seed);
-    let mut routes = Vec::new();
+    let mut routes = RoutesByLuck::default();
     for _ in 0..effort.rounds {
         let waits: Vec<Wait> = (0..effort.explorations_in_a_round)
             .map(|_| Wait {
@@ -79,10 +80,32 @@ pub fn find_umbrella_routes(
                 dice: Dice::with_state(dice.roll(LARGEST_DICE) as u32),
             })
             .collect();
-        routes.extend(in_parallel(&waits, |wait| wait.explore(&start, wish)));
-        keep_the_quickest(&mut routes, effort.routes_wanted);
+        for (dice, route) in in_parallel(&waits, |wait| wait.explore(&start, wish)) {
+            routes.keep(dice, route);
+        }
     }
-    routes
+    routes.quickest(effort.routes_wanted)
+}
+
+/// The best route for each state in which it leaves the dice.
+#[derive(Default)]
+struct RoutesByLuck {
+    routes: HashMap<u32, Route>,
+}
+
+impl RoutesByLuck {
+    fn keep(&mut self, dice: u32, route: Route) {
+        let best = self.routes.entry(dice).or_insert_with(|| route.clone());
+        if route.rank() < best.rank() {
+            *best = route;
+        }
+    }
+
+    fn quickest(self, count: usize) -> Vec<Route> {
+        let mut routes: Vec<(u32, Route)> = self.routes.into_iter().collect();
+        routes.sort_by_key(|(dice, route)| (route.rank(), *dice));
+        routes.into_iter().map(|(_, route)| route).take(count).collect()
+    }
 }
 
 /// One way to spend the time before the umbrella.
@@ -103,10 +126,10 @@ struct Attempt<'level> {
 }
 
 impl Wait<'_> {
-    fn explore(&self, start: &Game, wish: Option<&Wish>) -> Vec<Route> {
+    fn explore(&self, start: &Game, wish: Option<&Wish>) -> HashMap<u32, Route> {
         let mut dice = self.dice;
         let mut attempts = vec![Attempt { game: start.clone(), history: History::default() }];
-        let mut routes = Vec::new();
+        let mut routes = RoutesByLuck::default();
         let mut frame = 0;
         while !attempts.is_empty() && frame < self.frames_before_the_umbrella + FRAMES_OF_DELAY {
             let frames = self.next_hold(frame, &mut dice);
@@ -117,7 +140,8 @@ impl Wait<'_> {
                     match next.game.outcome() {
                         Outcome::Playing => going_on.push(next),
                         Outcome::Left if wish.is_none_or(|wish| wish.comes_true(&next.game)) => {
-                            routes.push(Route::ending_like(&next.game, next.history.to_keys()));
+                            let route = Route::ending_like(&next.game, next.history.to_keys());
+                            routes.keep(next.game.dice(), route);
                         }
                         _ => {}
                     }
@@ -126,7 +150,7 @@ impl Wait<'_> {
             frame += frames;
             attempts = self.keep_some(going_on, frame, &mut dice);
         }
-        routes
+        routes.routes
     }
 
     /// The last steps are chosen frame by frame.

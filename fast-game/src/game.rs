@@ -123,11 +123,11 @@ impl<'level> Game<'level> {
         glasses::let_igor_take_them(stage);
         trophies::count_the_dead(stage);
         stage.breaks_an_unknown_rule |= special_object::is_igor_near_one(stage);
-        if self.levels_skipped().is_some() {
+        if stage.gifts.is_some_and(|gifts| gifts.levels_skipped().is_some()) {
             self.outcome = Outcome::Left;
+            stage.shaking.shake(stage.clock.cycles_per_frame(), &mut stage.dice);
             return;
         }
-        let stage = &mut self.stage;
         if igor.body.is_below_the_screen() {
             self.outcome = match (stage.is_clear(), stage.way_out) {
                 (true, WayOut::Bottom) => Outcome::Left,
