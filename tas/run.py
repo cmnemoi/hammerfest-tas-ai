@@ -5,15 +5,16 @@ from collections.abc import Sequence
 from dataclasses import dataclass, replace
 from pathlib import Path
 
-from entrance import LEAVES_WITH_AN_UMBRELLA
-from levels import CAVE_OF_NAUSEA, Level, level_after, level_of
+from entrance import LEAVES_THROUGH_A_PORTAL, LEAVES_WITH_AN_UMBRELLA
+from levels import Level, level_after, level_of
 from real_game import Hold, Picture
 from scene import IGOR, WATCHED_TO_KNOW_THE_LEVEL
 
 ROUTE = Path(__file__).with_name("route.json")
 ROUTE_WITH_OBJECTS = Path(__file__).with_name("route_rng.json")
 WATCHED_IN_A_RUN = WATCHED_TO_KNOW_THE_LEVEL | {"igor_x": f"{IGOR}::x"}
-LEVELS_WHOSE_EXIT_MOVES_IGOR = (0, 97, CAVE_OF_NAUSEA, 101)
+LEVELS_WHOSE_EXIT_MOVES_IGOR = (0, 101)
+WAYS_OUT_THAT_MOVE_IGOR = (LEAVES_THROUGH_A_PORTAL, LEAVES_WITH_AN_UMBRELLA)
 
 
 class BrokenRun(Exception):
@@ -99,7 +100,7 @@ def first_frames(holds: Sequence[Hold], frames: int) -> list[Hold]:
 
 
 def _igor_enters_elsewhere_than_he_left(route: LevelRoute) -> bool:
-    return route.level in LEVELS_WHOSE_EXIT_MOVES_IGOR or route.entrance.endswith(LEAVES_WITH_AN_UMBRELLA)
+    return route.level in LEVELS_WHOSE_EXIT_MOVES_IGOR or route.entrance.endswith(WAYS_OUT_THAT_MOVE_IGOR)
 
 
 def check_run(levels: Sequence[LevelRoute], pictures: Sequence[Picture]) -> None:

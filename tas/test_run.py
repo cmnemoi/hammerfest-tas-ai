@@ -125,8 +125,9 @@ def test_tuberculoz_opens_a_door_that_moves_igor():
     check_run([level_101], pictures)
 
 
-def test_an_umbrella_moves_igor():
-    by_umbrella = LevelRoute(level=10, entrance="level 10 … leaves_by umbrella", holds=(Hold("L", 2),), wait=1)
+@pytest.mark.parametrize("way_out", ["umbrella", "portal"])
+def test_umbrellas_and_portals_move_igor(way_out):
+    by_umbrella = LevelRoute(level=10, entrance=f"level 10 … leaves_by {way_out}", holds=(Hold("L", 2),), wait=1)
     level_13 = LevelRoute(level=13, entrance="", holds=(Hold("L", 1),), wait=0)
     pictures = [igor_in(10, x=110.0), igor_in(13, x=110.0), igor_in(13, x=250.0), igor_in(14, x=250.0)]
 

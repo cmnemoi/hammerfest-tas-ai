@@ -20,6 +20,7 @@ CYCLES_TO_RECOVER_FROM_A_PORTAL = 19.2
 LEVEL_AFTER_THE_WARP = 10
 LIVES_OF_THE_OFFICIAL_GAME = 6
 LEAVES_WITH_AN_UMBRELLA = " leaves_by umbrella"
+LEAVES_THROUGH_A_PORTAL = " leaves_by portal"
 
 
 class NeverEntered(Exception):
@@ -70,7 +71,7 @@ def describe_entrance(entrance: Entrance, options: Sequence[str]) -> str:
         arrival += f" lives {lives:.0f}"
     itinerary = itinerary_of(options)
     if entrance.level in itinerary.left_by_a_portal:
-        arrival += " leaves_by portal"
+        arrival += LEAVES_THROUGH_A_PORTAL
     if entrance.level in itinerary.left_by_the_left:
         arrival += " leaves_by left"
     if entrance.level in itinerary.left_with_an_umbrella:

@@ -1,5 +1,6 @@
 import pytest
 from levels import (
+    THROUGH_DIFFILAND,
     WITH_UMBRELLAS,
     WITHOUT_OBJECTS,
     enemies_of,
@@ -29,8 +30,23 @@ def test_an_umbrella_that_would_go_past_a_boss_stops_there(level, levels_to_skip
     assert WITH_UMBRELLAS.levels_to_skip_from(level) == levels_to_skip
 
 
-@pytest.mark.parametrize(("options", "itinerary"), [(["boost", "noeffect"], WITHOUT_OBJECTS), ([], WITH_UMBRELLAS)])
-def test_umbrellas_only_help_when_objects_have_effects(options, itinerary):
+@pytest.mark.parametrize(
+    ("level", "following"), [(0, 1), (2, 5), (6, "6.0"), ("6.0", "6.1"), ("6.1", "82.0"), ("82.4", 83), (89, 90)]
+)
+def test_unstable_explosives_lead_through_diffiland(level, following):
+    assert THROUGH_DIFFILAND.after(level) == following
+
+
+@pytest.mark.parametrize(("level", "levels_to_skip"), [(2, (3,)), ("82.0", (3,)), ("82.3", (1, 2, 3)), (86, (3,))])
+def test_an_umbrella_never_leaves_its_contree(level, levels_to_skip):
+    assert THROUGH_DIFFILAND.levels_to_skip_from(level) == levels_to_skip
+
+
+@pytest.mark.parametrize(
+    ("options", "itinerary"),
+    [(["boost", "noeffect"], WITHOUT_OBJECTS), ([], WITH_UMBRELLAS), (["boost", "bombexpert"], THROUGH_DIFFILAND)],
+)
+def test_the_options_choose_the_way(options, itinerary):
     assert itinerary_of(options) == itinerary
 
 
@@ -48,6 +64,17 @@ def test_the_cave_of_nausea_has_its_file_in_another_dimension():
     assert level_file("97.0").exists()
     assert place_in_the_game("97.0") == (1, 126)
     assert gives_items("97.0")
+
+
+@pytest.mark.parametrize(("level", "place"), [("6.0", (1, 34)), ("6.1", (1, 35)), ("82.0", (1, 36)), ("82.4", (1, 40))])
+def test_the_levels_of_the_other_dimensions_follow_each_other(level, place):
+    assert place_in_the_game(level) == place
+
+
+def test_an_empty_level_separates_the_contrees():
+    assert enemies_of(level_file("6.1")) == {}
+    assert not gives_items("6.1")
+    assert enemies_of(level_file("82.3"))[13, 10] == "pear 1"
 
 
 @pytest.mark.parametrize(

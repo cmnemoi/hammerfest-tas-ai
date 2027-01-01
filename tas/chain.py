@@ -179,7 +179,7 @@ class Chain:
         if arrival.level == LAST_LEVEL:
             return [end_of_the_run(arrival, route, played.end) for route, played in exits]
 
-        transition = Hold("", longest_transition_after(arrival.level))
+        transition = Hold("", longest_transition_after(arrival.level, self._itinerary))
         probes = [Continuation(exit_play.end, [transition]) for _, exit_play in exits]
         entrances = []
         for (route, exit_play), probe in zip(exits, self._game.play_all(probes), strict=True):
@@ -218,8 +218,8 @@ class Chain:
         ]
 
 
-def longest_transition_after(level: Level) -> int:
-    through_a_portal = level in WITHOUT_OBJECTS.left_by_a_portal
+def longest_transition_after(level: Level, itinerary: Itinerary) -> int:
+    through_a_portal = level in itinerary.left_by_a_portal
     return LONGEST_TRANSITION_THROUGH_A_PORTAL if through_a_portal else LONGEST_TRANSITION
 
 

@@ -15,6 +15,10 @@ type Level = int | str
 """The players name a level of another dimension after the level that leads there."""
 
 CAVE_OF_NAUSEA: Level = "97.0"
+SMALL_BONUS_ROOM: Level = "6.0"
+EMPTY_LEVEL: Level = "6.1"
+"""Whoever falls out of the bonus room goes through it, and lands in the next contrée."""
+DIFFILAND: tuple[Level, ...] = ("82.0", "82.1", "82.2", "82.3", "82.4")
 LAST_LEVEL: Level = 103
 END_OF_THE_RUN: Level = 104
 BOSS_LEVELS = (*range(30, 101, 10), 101)
@@ -22,11 +26,22 @@ BOSS_LEVELS = (*range(30, 101, 10), 101)
 
 CELL_SIZE = 20
 MAIN_DIMENSION = 0
-NAMES_IN_THE_OTHER_DIMENSIONS: dict[tuple[int, int], Level] = {(1, 126): CAVE_OF_NAUSEA}
-FILES_OF_THE_OTHER_DIMENSIONS = {CAVE_OF_NAUSEA: "deepnight/Dimension 97 - Caverne de la nausee/level125.lvl"}
+NAMES_IN_THE_OTHER_DIMENSIONS: dict[tuple[int, int], Level] = {
+    (1, 34): SMALL_BONUS_ROOM,
+    (1, 35): EMPTY_LEVEL,
+    **{(1, number): name for number, name in enumerate(DIFFILAND, start=36)},
+    (1, 126): CAVE_OF_NAUSEA,
+}
+FILES_OF_THE_OTHER_DIMENSIONS = {
+    SMALL_BONUS_ROOM: "deepnight/Dimension 06 - Petite salle bonus/level033.lvl",
+    **{name: f"deepnight/Dimension 82 - Diffiland/level{number:03}.lvl" for number, name in enumerate(DIFFILAND, 35)},
+    CAVE_OF_NAUSEA: "deepnight/Dimension 97 - Caverne de la nausee/level125.lvl",
+}
 
 
 def level_file(level: Level) -> Path:
+    if level == EMPTY_LEVEL:
+        return Path(__file__).with_name("empty_level.lvl")
     return LEVELS / FILES_OF_THE_OTHER_DIMENSIONS.get(level, f"adventure/level{level:03}.lvl")
 
 
@@ -62,7 +77,7 @@ class Itinerary:
     left_by_a_portal: tuple[Level, ...] = ()
     left_by_the_left: tuple[Level, ...] = ()
     """Whoever falls there finds an umbrella in the next level, and skips it."""
-    left_with_an_umbrella: tuple[int, ...] = ()
+    left_with_an_umbrella: tuple[Level, ...] = ()
 
     def after(self, level: Level) -> Level:
         return dict(pairwise(self.levels))[level]
@@ -74,10 +89,17 @@ class Itinerary:
         """What the umbrella of this level must do: several of them may lead to the same boss."""
         if level not in self.left_with_an_umbrella:
             return ()
-        next_boss = min(boss for boss in BOSS_LEVELS if boss > int(level))
         return tuple(
-            skipped for skipped in LEVELS_SKIPPED_BY_UMBRELLAS if min(level + skipped, next_boss) == self.after(level)
+            skipped for skipped in LEVELS_SKIPPED_BY_UMBRELLAS if _level_reached(level, skipped) == self.after(level)
         )
+
+
+def _level_reached(level: Level, skipped: int) -> Level:
+    """An umbrella stops at the next boss, or at the last level of the contrée."""
+    if level in DIFFILAND:
+        return DIFFILAND[min(DIFFILAND.index(level) + skipped, len(DIFFILAND) - 1)]
+    next_boss = min(boss for boss in BOSS_LEVELS if boss > int(level))
+    return min(int(level) + skipped, next_boss)
 
 
 LEVELS_SKIPPED_BY_UMBRELLAS = (1, 2, 3)
@@ -94,9 +116,21 @@ WITH_UMBRELLAS = Itinerary(
     left_with_an_umbrella=_FROM_UMBRELLA_TO_UMBRELLA,
 )
 """Green umbrellas from boss to boss: the bosses have no place for objects."""
+THROUGH_DIFFILAND = Itinerary(
+    (
+        *(0, 1, 2, 5, 6, SMALL_BONUS_ROOM, EMPTY_LEVEL, "82.0", "82.3", "82.4"),
+        *(83, 86, 89, 90, 91, 94, 97),
+        *range(100, 105),
+    ),
+    left_by_a_portal=(6, "82.4"),
+    left_with_an_umbrella=(2, "82.0", "82.3", 83, 86, 91, 94, 97),
+)
+"""Only unstable explosives can throw Igor through the ceiling of the bonus room."""
 
 
 def itinerary_of(options: Sequence[str]) -> Itinerary:
+    if "bombexpert" in options:
+        return THROUGH_DIFFILAND
     return WITHOUT_OBJECTS if "noeffect" in options else WITH_UMBRELLAS
 
 

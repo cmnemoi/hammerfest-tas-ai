@@ -84,15 +84,16 @@ def _without_what_the_game_tells(run: Run) -> Run:
 
 def measured(run: Run, game: PlaysFromTheBeginning, describe_entrance: Callable[[Entrance], str]) -> Run:
     """With the entrance of each level, and the real time to go from one to the next."""
+    itinerary = itinerary_of(run.options)
     moment, entrance = game.beginning, run.levels[0].entrance
     levels: list[LevelRoute] = []
     for route, following in pairwise(run.levels):
-        wait, arrival = _transition_after(route, following.level, game, moment)
+        wait, arrival = _transition_after(route, following.level, itinerary, game, moment)
         levels.append(replace(route, entrance=entrance, wait=wait))
         moment = game.play(moment, keys_of(levels[-1:])).end
         entrance = describe_entrance(arrival)
     last = replace(run.levels[-1], entrance=entrance)
-    return replace(run, levels=(*levels, _with_its_real_wait(last, itinerary_of(run.options), game, moment)))
+    return replace(run, levels=(*levels, _with_its_real_wait(last, itinerary, game, moment)))
 
 
 def _with_its_real_wait(
@@ -102,16 +103,16 @@ def _with_its_real_wait(
     if last.level == LAST_LEVEL or last.level not in itinerary.levels:
         return last
     try:
-        wait, _ = _transition_after(last, itinerary.after(last.level), game, start)
+        wait, _ = _transition_after(last, itinerary.after(last.level), itinerary, game, start)
     except NeverEntered:
         return last
     return replace(last, wait=wait)
 
 
 def _transition_after(
-    route: LevelRoute, next_level: Level, game: PlaysFromTheBeginning, start: Moment
+    route: LevelRoute, next_level: Level, itinerary: Itinerary, game: PlaysFromTheBeginning, start: Moment
 ) -> tuple[int, Entrance]:
-    pictures = game.play(start, [*route.holds, Hold("", longest_transition_after(route.level))]).pictures
+    pictures = game.play(start, [*route.holds, Hold("", longest_transition_after(route.level, itinerary))]).pictures
     arrival = find_entrance(pictures, level=next_level)
     wait = arrival.frames_before_the_level - route.frames
     if wait <= 0:
