@@ -10,13 +10,16 @@
 mod archive;
 mod boss_fight;
 mod deadline;
+mod errand;
 mod exploration;
 mod finishes;
+mod footsteps;
 mod foresight;
 mod heuristics;
 mod history;
 mod hunt;
 mod luck;
+mod one_by_one;
 mod order;
 mod paths;
 mod polish;
@@ -42,9 +45,10 @@ pub use finishes::finish_otherwise;
 pub use heuristics::Heuristics;
 use heuristics::Share;
 pub use luck::{LuckEffort, make_a_wish_come_true};
+pub use one_by_one::{HuntEffort, kill_one_by_one};
 pub use order::{KnownOrder, OrderEffort, UnknownOrder, find_order_routes};
 use paths::Paths;
-use taste::Taste;
+use taste::{Taste, resemblance};
 pub use umbrella::{UmbrellaEffort, Wish, find_umbrella_routes};
 
 /// Each jump comes after the same keys without it.
@@ -184,6 +188,7 @@ impl<'level> Search<'level> {
                 first_keys: self.first_keys(),
                 deadline,
                 fills_the_archive: self.routes.is_empty() && heuristics.archive != Share::NONE,
+                resemblance,
             })
             .collect()
     }

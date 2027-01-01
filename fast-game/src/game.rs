@@ -7,7 +7,7 @@ use crate::dice::Dice;
 use crate::elevator::{self, Elevator};
 use crate::enemy::{Condition, Enemy, ball_game};
 use crate::entrance::Entrance;
-use crate::geometry::Position;
+use crate::geometry::{Position, Velocity};
 use crate::gifts::{self, Gifts};
 use crate::glasses::Glasses;
 use crate::glint::Glint;
@@ -172,6 +172,10 @@ impl<'level> Game<'level> {
 
     pub fn igor_position(&self) -> Position {
         self.stage.igor.body.position
+    }
+
+    pub(crate) fn igor_velocity(&self) -> Velocity {
+        self.stage.igor.body.velocity
     }
 
     pub fn igor_stands(&self) -> bool {

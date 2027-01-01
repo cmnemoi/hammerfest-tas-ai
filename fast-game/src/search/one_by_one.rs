@@ -1,0 +1,395 @@
+//! Looks for a way to finish a hard level, one fruit after the other.
+//!
+//! A search of the whole level keeps the games that are ahead at the start, and may find no route at all when
+//! the last fruits are hard to reach. This one keeps the best beginnings up to each death, and goes on from
+//! them, more often from the beginnings that led to the quickest next deaths.
+
+use std::collections::{HashMap, HashSet};
+
+use super::deadline::Deadline;
+use super::errand::Errand;
+use super::exploration::Exploration;
+use super::paths::Paths;
+use super::taste::{Resemblance, Taste, resemblance, resemblance_of_igor};
+use super::{FIRST_DICE, Heuristics, Route, in_parallel, keep_the_quickest, without_needless_bombs};
+use crate::bomb::BombKind;
+use crate::dice::Dice;
+use crate::enemy::{Condition, Enemy};
+use crate::entrance::Entrance;
+use crate::game::Game;
+use crate::geometry::Position;
+use crate::keys::Keys;
+use crate::level::Level;
+
+/// A death that comes later may leave the others in an easier place.
+const FRAMES_AFTER_THE_FIRST_DEATH: usize = 12;
+const BEGINNINGS_KEPT_FROM_AN_EXPLORATION: usize = 10;
+const BEGINNINGS_ALIKE: usize = 2;
+/// The other passes only go on from the last steps: the last fruits are those that resist.
+const PASSES_BETWEEN_TWO_NEW_STARTS: usize = 6;
+const LAST_STEPS: usize = 2;
+const MOST_ATTEMPTS_AT_A_STEP: usize = 4;
+const LONGEST_ERRAND: usize = 900;
+const ERRANDS_FROM_A_STEP: usize = 8;
+const BEGINNINGS_KEPT_FROM_AN_ERRAND: usize = 3;
+
+#[derive(Clone, Copy, Debug)]
+pub struct HuntEffort {
+    /// How many times to go from the entrance to the last fruit, unless a way out is found before that.
+    pub passes: usize,
+    pub explorations_from_a_step: usize,
+    /// How many games of an exploration go on after each choice.
+    pub games_kept: usize,
+    /// For each number of fruits left.
+    pub beginnings_kept: usize,
+    /// In frames.
+    pub longest_step: usize,
+    pub longest_route: usize,
+    pub routes_wanted: usize,
+    /// Another seed finds other ways.
+    pub seed: u32,
+}
+
+/// The quickest ways found to kill every fruit and leave. The same effort always finds the same ones.
+pub fn kill_one_by_one(
+    level: &Level,
+    entrance: Entrance,
+    effort: HuntEffort,
+    mut tell: impl FnMut(&str),
+) -> Vec<Route> {
+    let start = Game::start(level, entrance);
+    let paths = Paths::learnt(level, entrance);
+    let mut hunt = Hunt::starting(&start, &paths, effort);
+    for pass in 1..=effort.passes {
+        let begins_again = pass % PASSES_BETWEEN_TWO_NEW_STARTS == 1;
+        let first_step = if begins_again { hunt.steps.len() - 1 } else { hunt.fewest_left() + LAST_STEPS };
+        (1..hunt.steps.len()).rev().filter(|&left| left <= first_step).for_each(|left| hunt.insist_on(left));
+        hunt.leave();
+        tell(&format!("pass {pass}: {}", hunt.describe()));
+        if !hunt.routes.is_empty() {
+            break;
+        }
+    }
+    without_needless_bombs(hunt.routes, &start)
+}
+
+/// The keys from the entrance to the death of a fruit.
+#[derive(Clone, Debug)]
+struct Beginning {
+    keys: Vec<Keys>,
+    dice: u32,
+    bombs: BombKind,
+    is_disarmed: bool,
+    looks_like: Resemblance,
+    /// The bombs that Igor already went and got from there.
+    errands: Vec<BombKind>,
+    tries: usize,
+    next_death: Option<usize>,
+}
+
+impl Beginning {
+    fn leading_to(game: &Game, keys: Vec<Keys>) -> Beginning {
+        Beginning {
+            keys,
+            dice: game.dice(),
+            bombs: game.igor_bombs(),
+            is_disarmed: game.igor_is_disarmed(),
+            looks_like: resemblance(game),
+            errands: Vec::new(),
+            tries: 0,
+            next_death: None,
+        }
+    }
+
+    fn rank_of_what_follows(&self) -> usize {
+        self.next_death.unwrap_or(usize::MAX)
+    }
+
+    fn learn(&mut self, death: usize) {
+        self.next_death = Some(self.rank_of_what_follows().min(death));
+    }
+}
+
+struct Hunt<'start, 'level> {
+    start: &'start Game<'level>,
+    paths: &'start Paths,
+    effort: HuntEffort,
+    dice: Dice,
+    /// The best beginnings for each number of fruits left.
+    steps: Vec<Vec<Beginning>>,
+    routes: Vec<Route>,
+}
+
+impl<'start, 'level> Hunt<'start, 'level> {
+    fn starting(
+        start: &'start Game<'level>,
+        paths: &'start Paths,
+        effort: HuntEffort,
+    ) -> Hunt<'start, 'level> {
+        let mut steps = vec![Vec::new(); work_left(start, paths) + 1];
+        steps[work_left(start, paths)].push(Beginning::leading_to(start, Vec::new()));
+        Hunt {
+            start,
+            paths,
+            effort,
+            dice: Dice::with_state(FIRST_DICE + effort.seed),
+            steps,
+            routes: Vec::new(),
+        }
+    }
+
+    fn fewest_left(&self) -> usize {
+        self.steps.iter().position(|step| !step.is_empty()).unwrap_or_default()
+    }
+
+    /// Until some fruit dies.
+    fn insist_on(&mut self, left: usize) {
+        for _ in 0..MOST_ATTEMPTS_AT_A_STEP {
+            self.go_on_from(left);
+            if self.steps[..left].iter().any(|step| !step.is_empty()) {
+                break;
+            }
+        }
+    }
+
+    fn go_on_from(&mut self, left: usize) {
+        if self.steps[left].is_empty() {
+            return;
+        }
+        self.go_and_get_other_bombs(left);
+        let chosen = self.choose_explorations(left);
+        let found = in_parallel(&chosen, |(place, exploration)| {
+            let place = *place;
+            self.next_deaths(exploration, left).into_iter().map(move |next| (place, next))
+        });
+        for &(place, _) in &chosen {
+            self.steps[left][place].tries += 1;
+        }
+        for (place, (left_after, beginning)) in found {
+            self.steps[left][place].learn(beginning.keys.len());
+            if left_after < self.steps.len() {
+                self.steps[left_after].push(beginning);
+            }
+        }
+        for step in &mut self.steps[..left] {
+            keep_the_best(step, self.effort.beginnings_kept);
+        }
+    }
+
+    /// A level may be impossible without them, and a hunt would not find them by chance.
+    fn go_and_get_other_bombs(&mut self, left: usize) {
+        let kinds: Vec<BombKind> = self.paths.bombs_to_go_and_get().collect();
+        for bombs in kinds {
+            let senders: Vec<usize> = (0..self.steps[left].len())
+                .filter(|&place| {
+                    let beginning = &self.steps[left][place];
+                    (beginning.is_disarmed || beginning.bombs != bombs) && !beginning.errands.contains(&bombs)
+                })
+                .take(ERRANDS_FROM_A_STEP)
+                .collect();
+            let errand = Errand {
+                paths: self.paths,
+                bombs,
+                longest: LONGEST_ERRAND,
+                ways_wanted: BEGINNINGS_KEPT_FROM_AN_ERRAND,
+            };
+            let found = in_parallel(&senders, |&place| {
+                let keys = &self.steps[left][place].keys;
+                let mut game = self.start.clone();
+                for &keys in keys {
+                    game.play(keys);
+                }
+                let ways = errand.run(game, keys).into_iter();
+                ways.map(|(game, keys)| (work_left(&game, self.paths), Beginning::leading_to(&game, keys)))
+            });
+            for &place in &senders {
+                self.steps[left][place].errands.push(bombs);
+            }
+            for (left_after, beginning) in found {
+                if left_after < self.steps.len() {
+                    self.steps[left_after].push(beginning);
+                }
+            }
+            for step in &mut self.steps[..=left] {
+                keep_the_best(step, self.effort.beginnings_kept);
+            }
+        }
+    }
+
+    fn choose_explorations(&mut self, left: usize) -> Vec<(usize, Exploration<'start>)> {
+        (0..self.effort.explorations_from_a_step)
+            .map(|_| {
+                let place = choose(&self.steps[left], &mut self.dice);
+                (place, self.exploration_from(self.steps[left][place].keys.clone()))
+            })
+            .collect()
+    }
+
+    fn exploration_from(&mut self, first_keys: Vec<Keys>) -> Exploration<'start> {
+        let HuntEffort { games_kept, longest_step, longest_route, .. } = self.effort;
+        Exploration {
+            paths: self.paths,
+            taste: Taste::pick(Heuristics::PROVEN, &mut self.dice),
+            games_kept,
+            longest_route: longest_route.min(first_keys.len() + longest_step),
+            first_keys,
+            deadline: Deadline::NEVER,
+            fills_the_archive: false,
+            resemblance: if self.dice.roll(2) == 0 { resemblance } else { resemblance_of_igor },
+        }
+    }
+
+    /// Each with the number of fruits that are left.
+    fn next_deaths(&self, exploration: &Exploration, left: usize) -> Vec<(usize, Beginning)> {
+        let has_killed = |game: &Game| work_left(game, self.paths) < left;
+        let found = exploration.ways_to(&has_killed, FRAMES_AFTER_THE_FIRST_DEATH, self.start);
+        let mut by_step: HashMap<usize, Vec<Beginning>> = HashMap::new();
+        for (game, keys) in found {
+            by_step.entry(work_left(&game, self.paths)).or_default().push(Beginning::leading_to(&game, keys));
+        }
+        let mut deaths: Vec<(usize, Beginning)> = Vec::new();
+        for (left_after, mut beginnings) in by_step {
+            keep_the_best(&mut beginnings, BEGINNINGS_KEPT_FROM_AN_EXPLORATION);
+            deaths.extend(beginnings.into_iter().map(|beginning| (left_after, beginning)));
+        }
+        deaths.sort_by_key(|(left_after, beginning)| (*left_after, beginning.keys.len(), beginning.dice));
+        deaths
+    }
+
+    fn leave(&mut self) {
+        if self.steps[0].is_empty() {
+            return;
+        }
+        let explorations = self.choose_explorations(0);
+        for (place, _) in &explorations {
+            self.steps[0][*place].tries += 1;
+        }
+        self.routes.extend(in_parallel(&explorations, |(_, exploration)| exploration.run(self.start).routes));
+        keep_the_quickest(&mut self.routes, self.effort.routes_wanted);
+    }
+
+    fn describe(&self) -> String {
+        let quickest = |(left, step): (usize, &Vec<Beginning>)| {
+            step.first().map(|beginning| format!("{left} left {}", beginning.keys.len()))
+        };
+        let steps: Vec<String> = self.steps.iter().enumerate().rev().filter_map(quickest).collect();
+        let route =
+            self.routes.first().map_or("no way out".to_owned(), |route| format!("out {}", route.frames()));
+        format!("{}, {route}{}", steps.join(", "), self.those_that_resist())
+    }
+
+    /// Where are the last fruits?
+    fn those_that_resist(&self) -> String {
+        let last_step = self.steps.iter().find(|step| !step.is_empty());
+        let Some(beginning) = last_step.and_then(|step| step.first()) else { return String::new() };
+        let mut game = self.start.clone();
+        beginning.keys.iter().for_each(|&keys| game.play(keys));
+        let alive = game.enemies().iter().filter(|enemy| enemy.condition() != Condition::Dying);
+        let cells = alive.filter_map(Enemy::position).map(Position::cell);
+        let places: Vec<String> = cells.map(|cell| format!("{} {}", cell.column, cell.row)).collect();
+        format!("; still alive at {}", places.join(", "))
+    }
+}
+
+/// Half of the time it was never tried. Otherwise, the quicker the death it led to, the more often. All the
+/// kinds of bombs have the same chances.
+fn choose(beginnings: &[Beginning], dice: &mut Dice) -> usize {
+    let kinds: Vec<BombKind> = BombKind::ALL
+        .into_iter()
+        .filter(|&kind| beginnings.iter().any(|beginning| beginning.bombs == kind))
+        .collect();
+    let kind = kinds[dice.roll(kinds.len() as i32) as usize];
+    let (mut tried, untried): (Vec<usize>, Vec<usize>) = (0..beginnings.len())
+        .filter(|&place| beginnings[place].bombs == kind)
+        .partition(|&place| beginnings[place].tries > 0);
+    let prefers_a_new_one = dice.roll(2) == 0;
+    if tried.is_empty() || !untried.is_empty() && prefers_a_new_one {
+        return untried[one_of_the_first(untried.len(), 2, dice)];
+    }
+    tried.sort_by_key(|&place| beginnings[place].rank_of_what_follows());
+    tried[one_of_the_first(tried.len(), 4, dice)]
+}
+
+/// The more rolls, the closer to the first one.
+fn one_of_the_first(count: usize, rolls: usize, dice: &mut Dice) -> usize {
+    (0..rolls).map(|_| dice.roll(count as i32) as usize).min().unwrap_or_default()
+}
+
+/// They must differ, or else a single good death would take all the places. Each kind of bombs has its own.
+fn keep_the_best(beginnings: &mut Vec<Beginning>, count: usize) {
+    beginnings.sort_by_key(|beginning| beginning.keys.len());
+    let mut dice_known = HashSet::new();
+    let mut alike: HashMap<Resemblance, usize> = HashMap::new();
+    let mut with_each_kind = [0; BombKind::ALL.len()];
+    beginnings.retain(|beginning| {
+        let with_this_kind = &mut with_each_kind[beginning.bombs as usize];
+        *with_this_kind < count && dice_known.insert(beginning.dice) && {
+            let alike = alike.entry(beginning.looks_like.clone()).or_default();
+            *alike += 1;
+            *with_this_kind += usize::from(*alike <= BEGINNINGS_ALIKE);
+            *alike <= BEGINNINGS_ALIKE
+        }
+    });
+}
+
+/// A fruit that is dying only has to fall. The others count once, and once more for each platform that a blue
+/// bomb will drop them through.
+fn work_left(game: &Game, paths: &Paths) -> usize {
+    let alive = game.enemies().iter().filter(|enemy| enemy.condition() != Condition::Dying);
+    alive.filter_map(Enemy::position).map(|place| 1 + paths.floors_to_fall_through(place.cell())).sum()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::game::Outcome;
+    use crate::geometry::{COLUMNS, ROWS};
+
+    const ENTRANCE: &str = "level 1 options - igor 70.0 139.0 speed 0.0 0.0 facing 1.0 falling_from - shield 0.0 cycles 0.8 friction 0.8 dice 1 letters 0 rolls 0 shake 0.0 0.0 0.0 bombs_at_once 3";
+    const LITTLE_EFFORT: HuntEffort = HuntEffort {
+        passes: 4,
+        explorations_from_a_step: 4,
+        games_kept: 30,
+        beginnings_kept: 20,
+        longest_step: 200,
+        longest_route: 900,
+        routes_wanted: 2,
+        seed: 0,
+    };
+
+    /// Two cherries walk in a corridor that ends above a shaft.
+    fn corridor_with_two_cherries() -> Level {
+        let symbol = |column: i32, row: i32| match (column, row) {
+            (0..=14, 6..=9) | (13..=14, _) | (_, 0..=4) => '0',
+            _ => '1',
+        };
+        let tiles: String = (0..COLUMNS as i32)
+            .flat_map(|column| (0..ROWS as i32).map(move |row| symbol(column, row)))
+            .collect();
+        let cherry = |column: u32| format!("<bad id=\"fruit_cerise\" x=\"{column}.00\" y=\"9.00\" />");
+        Level::parse(&format!(
+            "<badlist>{}{}</badlist><plateformes>{tiles}</plateformes>",
+            cherry(8),
+            cherry(11)
+        ))
+        .unwrap()
+    }
+
+    #[test]
+    fn igor_kills_everybody_then_leaves() {
+        let level = corridor_with_two_cherries();
+        assert_eq!(level.enemies().len(), 2);
+        let mut news = Vec::new();
+
+        let routes = kill_one_by_one(&level, ENTRANCE.parse().unwrap(), LITTLE_EFFORT, |line| {
+            news.push(line.to_owned());
+        });
+
+        assert!(!routes.is_empty(), "{news:?}");
+        for route in routes {
+            let mut game = Game::start(&level, ENTRANCE.parse().unwrap());
+            route.keys.iter().for_each(|&keys| game.play(keys));
+            assert_eq!(game.outcome(), Outcome::Left);
+        }
+    }
+}

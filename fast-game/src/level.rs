@@ -173,6 +173,11 @@ impl Level {
         self.once_cleared.as_deref().unwrap_or(self)
     }
 
+    /// Igor walks in it as if they were all still there.
+    pub fn without_its_fruits(&self) -> Level {
+        Level { enemies: Vec::new(), once_cleared: None, ..self.clone() }
+    }
+
     fn plant_the_spears(&self) -> Vec<Spear> {
         let spears = self.enemies.iter().filter(|spawn| spawn.kind == EnemyKind::Spear);
         spears.map(|spawn| Spear::planted_in(spawn.cell, self)).collect()

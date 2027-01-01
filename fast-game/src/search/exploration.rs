@@ -4,7 +4,7 @@ use super::archive::{Archive, Situation};
 use super::deadline::Deadline;
 use super::history::History;
 use super::paths::Paths;
-use super::taste::{Resemblance, Taste, resemblance};
+use super::taste::{Resemblance, Taste};
 use super::{CHOICES, Route};
 use crate::game::{Game, Outcome};
 use crate::igor::UsefulKeys;
@@ -23,6 +23,8 @@ pub struct Exploration<'level> {
     pub first_keys: Vec<Keys>,
     pub deadline: Deadline,
     pub fills_the_archive: bool,
+    /// Which games are too much alike to all go on.
+    pub resemblance: fn(&Game) -> Resemblance,
 }
 
 #[derive(Debug, Default)]
@@ -136,7 +138,7 @@ impl Exploration<'_> {
         let mut already_kept: HashMap<Resemblance, usize> = HashMap::new();
         let promising = ranked
             .filter(|attempt| {
-                let alike = already_kept.entry(resemblance(&attempt.game)).or_default();
+                let alike = already_kept.entry((self.resemblance)(&attempt.game)).or_default();
                 *alike += 1;
                 *alike <= GAMES_ALIKE
             })
@@ -215,6 +217,7 @@ mod tests {
     use crate::level::Level;
     use crate::portal::WayOut;
     use crate::search::Heuristics;
+    use crate::search::taste::resemblance;
     use std::path::Path;
 
     const LEVEL_10: &str = "../hammerfest-tas/games/hammerfest-deluxe/src/levels/adventure/level010.lvl";
@@ -247,6 +250,7 @@ mod tests {
             first_keys: Vec::new(),
             deadline: Deadline::NEVER,
             fills_the_archive: false,
+            resemblance,
         };
         let continuations = exploration
             .continuations(&Attempt { game: game.clone(), history: History::default() }, &|_| false);
