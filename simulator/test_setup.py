@@ -30,6 +30,13 @@ def test_the_files_of_the_game_are_kept_where_the_loader_asks_for_them():
     assert files == {"api/v1/blobs/the-blob/raw": b"engine"}
 
 
+def test_a_game_without_a_translation_has_one_file_less():
+    game = game_made_of(b"engine")
+    game["channels"]["active"]["build"]["content_i18n"] = None
+
+    assert list(blobs_of(game, download=lambda url: b"engine")) == ["api/v1/blobs/the-blob/raw"]
+
+
 def test_a_game_that_has_changed_is_refused():
     with pytest.raises(WrongDownload, match="the-blob"):
         blobs_of(game_made_of(b"engine"), download=lambda url: b"another engine")
