@@ -18,6 +18,8 @@ export const PACES = {
   /** Until the second letter: the stars roll the dice for us, then the letter tells where they are. */
   stars: { seconds: 20, falls: 2, spare: 10 },
 };
+/** The stars begin after 8 seconds: a person who tried could not kill two enemies before. */
+const MOST_ENEMIES_IN_A_HURRY = 1;
 const SPARE_PER_ENEMY = 4;
 const SECONDS_BETWEEN_LEVELS = 4;
 
@@ -193,7 +195,7 @@ function enter(level, state, { levels, stock }) {
  * the count of two fights.
  */
 function clearingsOf({ level, enemies }, afterTheEntry, exit, game) {
-  const paces = exit.isVerified ? ["fast", "stars"] : ["stars"];
+  const paces = exit.isVerified && enemies <= MOST_ENEMIES_IN_A_HURRY ? ["fast", "stars"] : ["stars"];
   return paces.map((pace) => {
     const seconds = PACES[pace].seconds + enemies * SECONDS_TO_KILL;
     const state = advanceBy(stateAfterTheWait(afterTheEntry, pace), enemies * ROLLS_TO_KILL);

@@ -19,7 +19,7 @@ function before(rolls) {
   const { rolls: farther } = findRareEntries(advanceBy(here(), rolls), 5000, completeStock, wanted)[0];
   return advanceBy(here(), farther);
 }
-const starts = Array.from({ length: 10 }, (_, index) => advanceBy(here(), index * 1000));
+const starts = Array.from({ length: 40 }, (_, index) => advanceBy(here(), index * 1000));
 const plansFromEverywhere = (situation, missingQuests) => starts.flatMap((state) => plan({ state, ...situation }, missingQuests));
 
 const lastStageOf = ({ stages }) => stages.at(-1);
@@ -118,19 +118,23 @@ test("when we arrive in a level, its stars are still to come", () => {
 });
 
 test("an enemy that died before the stars is not killed again", () => {
-  const beforeTwo = before(2 * ROLLS_TO_KILL + BOMBS);
-  const beforeOne = before(ROLLS_TO_KILL + BOMBS);
-  const withTwo = plan({ state: beforeTwo, level: 4, enemies: 2, hasJustArrived: true, canHurry: true }).find(({ stages }) => stages.length === 1);
-  const withOne = plan({ state: beforeOne, level: 4, enemies: 1, hasJustArrived: true, canHurry: true }).find(({ stages }) => stages.length === 1);
-  const rollsUntil = (route, enemies) => enemies * ROLLS_TO_KILL + lastStageOf(route).bombs;
-  assert.ok(isDrawnAfter(beforeTwo, rollsUntil(withTwo, 2), withTwo.object));
-  assert.ok(isDrawnAfter(beforeOne, rollsUntil(withOne, 1), withOne.object));
+  const state = before(ROLLS_TO_KILL + BOMBS);
+  const withTheLastOne = plan({ state, level: 4, enemies: 1, hasJustArrived: true, canHurry: true }).find(({ stages }) => stages.length === 1);
+  assert.ok(isDrawnAfter(state, ROLLS_TO_KILL + lastStageOf(withTheLastOne).bombs, withTheLastOne.object));
 });
 
 test("too late to kill before the stars, the route goes through them", () => {
   const routes = plansFromEverywhere({ hasJustArrived: true, level: 3 });
   assert.ok(routes.length > 0);
   for (const { stages } of routes) assert.equal(stages[0].pace, "stars");
+});
+
+test("nobody has to kill two enemies before the stars", () => {
+  for (const level of [2, 3, 4, 5, 6]) {
+    const isFastWithTwo = ({ level: crossed, pace }) => pace === "fast" && levels[crossed].enemies > 1;
+    const routes = plansFromEverywhere({ hasJustArrived: true, canHurry: true, level, enemies: levels[level].enemies });
+    assert.ok(!routes.some(({ stages }) => stages.some(isFastWithTwo)));
+  }
 });
 
 test("nobody hurries in two levels in a row", () => {

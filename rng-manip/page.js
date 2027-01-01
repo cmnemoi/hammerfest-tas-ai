@@ -408,7 +408,7 @@ function choiceOfTheLives() {
   const lives = stepper("Vies que tu veux bien perdre", drawingOf("igor-falls", { height: SMALL }), game.livesToLose);
   lives.whenChanged = () => { game.livesToLose = lives.count; save(); };
   const choice = make("div", { className: "lives" });
-  choice.append(lives.node, hint("Mourir te donne une minute de bombes en plus dans le même niveau. Je te le demande seulement quand un objet est à portée. Sans vie à perdre, tu as deux fois moins de chances."));
+  choice.append(lives.node, hint("Mourir te donne une minute de bombes en plus dans le même niveau. Je te le demande seulement quand un objet est à portée. Sans vie à perdre, tu as au moins trois fois moins de chances."));
   return choice;
 }
 

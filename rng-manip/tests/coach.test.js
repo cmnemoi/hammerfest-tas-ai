@@ -88,7 +88,7 @@ for (const seed of [1, 2, 3, 4, 5, 6]) {
 }
 
 test("what a careful player is promised appears", () => {
-  const promises = [1, 2, 3, 4, 5, 6, 7, 8]
+  const promises = Array.from({ length: 20 }, (_, index) => index + 1)
     .map((seed) => new Player(seed * 1_234_567).obeysUntil(isOver))
     .filter(({ step }) => step.kind === "promise");
   assert.ok(promises.length > 0);
