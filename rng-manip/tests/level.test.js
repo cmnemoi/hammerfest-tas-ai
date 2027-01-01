@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { Level } from "../level.js";
+import { Level } from "../site/domain/level.js";
 import { levelNumbered } from "./games.js";
 
 const levelWithRows = (...rows) => {

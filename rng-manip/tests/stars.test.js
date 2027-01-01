@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { Chances } from "../chances.js";
-import { chanceOfAClick } from "../clicks.js";
-import { advanceBy } from "../dice.js";
-import { ROLLS_OF_A_FALL } from "../level.js";
-import { statesAfterTheStars } from "../stars.js";
+import { Chances } from "../site/domain/chances.js";
+import { chanceOfAClick } from "../site/domain/clicks.js";
+import { advanceBy } from "../site/domain/dice.js";
+import { ROLLS_OF_A_FALL } from "../site/domain/level.js";
+import { statesAfterTheStars } from "../site/domain/stars.js";
 import { SILENT_LEVELS, beside, gameAt } from "./games.js";
 
 for (const number of SILENT_LEVELS) {

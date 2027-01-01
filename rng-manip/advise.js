@@ -4,20 +4,20 @@ import { availableParallelism } from "node:os";
 import { createInterface } from "node:readline";
 import { Worker, isMainThread, parentPort } from "node:worker_threads";
 
-import catalogue from "./catalogue.js";
-import { Chances } from "./chances.js";
-import { isSearching, nextStep } from "./coach.js";
-import { Journey } from "./journey.js";
-import { Level } from "./level.js";
-import { searchEverywhere } from "./pool.js";
-import { livesAtTheStart } from "./quests.js";
-import { keyOf, scan } from "./scan.js";
-import { Stock } from "./stock.js";
+import catalogue from "./site/domain/catalogue.js";
+import { Chances } from "./site/domain/chances.js";
+import { isSearching, nextStep } from "./site/domain/coach.js";
+import { Journey } from "./site/domain/journey.js";
+import { levelsOf } from "./site/domain/level.js";
+import { searchEverywhere } from "./site/application/pool.js";
+import { livesAtTheStart } from "./site/domain/quests.js";
+import { keyOf, scan } from "./site/domain/scan.js";
+import { Stock } from "./site/domain/stock.js";
 
 const FIRST_LEVEL = 2;
 const WANTED = { kinds: ["effects", "points"], rarities: [5, 6] };
 
-const levels = Object.fromEntries(Object.entries(catalogue.levels).map(([number, level]) => [number, new Level(level)]));
+const levels = levelsOf(catalogue);
 const game = { levels, stock: Stock.ofEveryQuest(), findings: new Map(), livesToLose: livesAtTheStart([]) };
 const rules = { ...game, wanted: WANTED };
 

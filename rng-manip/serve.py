@@ -11,7 +11,7 @@ from pathlib import Path
 from urllib.error import URLError
 from urllib.request import urlopen
 
-PAGE = Path(__file__).resolve().parent
+PAGE = Path(__file__).resolve().parent / "site"
 HAMMERFEST = "0dc0d559-de83-4e0c-982d-fc56100dfdd5"
 PROFILE = re.compile(r"/profile/([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})")
 PORT = 8000

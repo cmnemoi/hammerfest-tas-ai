@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { Dice } from "../dice.js";
-import { enterLevel } from "../entry.js";
-import { Journey } from "../journey.js";
+import { Dice } from "../site/domain/dice.js";
+import { enterLevel } from "../site/domain/entry.js";
+import { Journey } from "../site/domain/journey.js";
 import { completeStock, gameAt, levels } from "./games.js";
 import { CLUMSY, PRECISE, Player } from "./players.js";
 

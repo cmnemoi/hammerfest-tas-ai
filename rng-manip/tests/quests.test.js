@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import catalogue from "../catalogue.js";
-import { itemsIn, playerIn } from "../profile.js";
-import { familiesWithout, hasASecondBomb, livesAtTheStart, questsMissingWith } from "../quests.js";
-import { Stock } from "../stock.js";
+import catalogue from "../site/domain/catalogue.js";
+import { itemsIn, playerIn } from "../site/application/profile.js";
+import { familiesWithout, hasASecondBomb, livesAtTheStart, questsMissingWith } from "../site/domain/quests.js";
+import { Stock } from "../site/domain/stock.js";
 
 const EVERY_QUEST = catalogue.quests.map(({ id }) => id);
 const questCalled = (title) => catalogue.quests.find((quest) => quest.title === title).id;

@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { afterAFight, afterALetter } from "../coach.js";
-import { COSTS, ROLLS_TO_KILL } from "../costs.js";
+import { afterAFight, afterALetter } from "../site/domain/coach.js";
+import { COSTS, ROLLS_TO_KILL } from "../site/domain/costs.js";
 import { gameAt } from "./games.js";
 import { CLUMSY, PRECISE, Player } from "./players.js";
 

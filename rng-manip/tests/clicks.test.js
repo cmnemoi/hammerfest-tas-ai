@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { chanceOfAClick, chanceOfARoughClick, isAMistake, usualChanceOfAClick } from "../clicks.js";
-import { advanceBy } from "../dice.js";
-import { ROLLS_OF_A_FALL } from "../level.js";
+import { chanceOfAClick, chanceOfARoughClick, isAMistake, usualChanceOfAClick } from "../site/domain/clicks.js";
+import { advanceBy } from "../site/domain/dice.js";
+import { ROLLS_OF_A_FALL } from "../site/domain/level.js";
 import { beside, gameAt } from "./games.js";
 
 const { level, falls, afterEachFall } = gameAt(2);

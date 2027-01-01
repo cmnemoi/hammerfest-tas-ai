@@ -1,13 +1,13 @@
 // A player who follows the orders of the tool, in a game whose dice roll behind their back.
-import { Chances } from "../chances.js";
-import { afterADeath, afterAFight, afterALetter, isSearching, nextStep } from "../coach.js";
-import { COSTS } from "../costs.js";
-import { Dice, advanceBy } from "../dice.js";
-import { enterLevel } from "../entry.js";
-import { Journey } from "../journey.js";
-import { ROLLS_OF_A_FALL } from "../level.js";
-import { keyOf, scan } from "../scan.js";
-import { usualStateAfterTheStars } from "../stars.js";
+import { Chances } from "../site/domain/chances.js";
+import { afterADeath, afterAFight, afterALetter, isSearching, nextStep } from "../site/domain/coach.js";
+import { COSTS } from "../site/domain/costs.js";
+import { Dice, advanceBy } from "../site/domain/dice.js";
+import { enterLevel } from "../site/domain/entry.js";
+import { Journey } from "../site/domain/journey.js";
+import { ROLLS_OF_A_FALL } from "../site/domain/level.js";
+import { keyOf, scan } from "../site/domain/scan.js";
+import { usualStateAfterTheStars } from "../site/domain/stars.js";
 import { beside, completeStock, levels } from "./games.js";
 
 const AROUND = 2000;

@@ -1,9 +1,9 @@
 // The games of the real Hammerfest that the tests compare the tool with. See record_levels.py.
 import { readFileSync } from "node:fs";
 
-import catalogue from "../catalogue.js";
-import { Level } from "../level.js";
-import { Stock } from "../stock.js";
+import catalogue from "../site/domain/catalogue.js";
+import { Level } from "../site/domain/level.js";
+import { Stock } from "../site/domain/stock.js";
 
 export const SILENT_LEVELS = [2, 3, 4, 5, 6];
 export const completeStock = Stock.ofEveryQuest();

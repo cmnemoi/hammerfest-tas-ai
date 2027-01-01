@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { Chances } from "../chances.js";
-import { keyOf, requestFor, scan } from "../scan.js";
+import { Chances } from "../site/domain/chances.js";
+import { keyOf, requestFor, scan } from "../site/domain/scan.js";
 import { completeStock, gameAt } from "./games.js";
 
 const MARGIN = 100_000;

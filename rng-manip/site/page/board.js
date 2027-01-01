@@ -1,4 +1,4 @@
-import { COLUMNS, Level } from "./level.js";
+import { COLUMNS, Level } from "../domain/level.js";
 import { levelAt } from "./scenery.js";
 
 const CLICKABLE_ROWS = 3;

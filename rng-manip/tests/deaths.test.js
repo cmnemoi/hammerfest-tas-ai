@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { afterALetter } from "../coach.js";
-import { advanceBy } from "../dice.js";
-import { planRoutes } from "../routes.js";
-import { Stock } from "../stock.js";
+import { afterALetter } from "../site/domain/coach.js";
+import { advanceBy } from "../site/domain/dice.js";
+import { planRoutes } from "../site/domain/routes.js";
+import { Stock } from "../site/domain/stock.js";
 import { gameAt, levels } from "./games.js";
 import { BRAVE, PRECISE, Player } from "./players.js";
 

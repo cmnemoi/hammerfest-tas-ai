@@ -1,4 +1,4 @@
-import catalogue from "./catalogue.js";
+import catalogue from "../domain/catalogue.js";
 
 /** The same number as in write_pictures.py. */
 const CELLS_IN_A_ROW = 16;

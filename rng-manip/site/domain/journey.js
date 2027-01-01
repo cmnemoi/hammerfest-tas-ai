@@ -119,33 +119,28 @@ function locatedAtTheEntry(situation, found) {
   return located({ ...situation, phase: "arrived", hasSeenAClue: true, arrivals, rolled: NO_ROLL, isSure: certaintyOf(arrivals) >= SURE });
 }
 
+/** What each event changes. All the others only roll the dice, as COSTS says: a new one only needs its cost. */
+const CHANGES = {
+  fall: (situation, { cell }, game) => afterAFall(situation, cell, game),
+  sighting: (situation, { sighting }, game) => afterASighting(situation, sighting, game),
+  departure: (situation, _event, game) => afterADeparture(situation, game),
+  late: (situation) => ({ ...situation, isLate: true }),
+  won: (situation) => ({ ...situation, promise: "kept" }),
+  onward: (situation) => ({ ...situation, promise: "celebrated" }),
+  denied: (situation) => ({ ...situation, promise: "broken", isSure: false }),
+  doubleKill: (situation) => ({ ...situation, isNextLevelStrange: true }),
+  deathWithTheFireball: (situation, _event, game) => afterADeath(situation, game),
+  aboutBombs: (situation, { count }, game) => afterAboutSomeBombs(situation, count, game),
+  clearedEarly: (situation, { type }, game) => ({ ...afterRolls(situation, type, game), enemies: 0 }),
+};
+
 function after(situation, event, game) {
-  switch (event.type) {
-    case "fall":
-      return afterAFall(situation, event.cell, game);
-    case "sighting":
-      return afterASighting(situation, event.sighting, game);
-    case "departure":
-      return afterADeparture(situation, game);
-    case "late":
-      return { ...situation, isLate: true };
-    case "won":
-      return { ...situation, promise: "kept" };
-    case "onward":
-      return { ...situation, promise: "celebrated" };
-    case "denied":
-      return { ...situation, promise: "broken", isSure: false };
-    case "doubleKill":
-      return { ...situation, isNextLevelStrange: true };
-    case "deathWithTheFireball":
-      return afterADeath(situation, game);
-    case "aboutBombs":
-      return afterAboutSomeBombs(situation, event.count, game);
-    case "clearedEarly":
-      return { ...afterRolls(situation, event.type, game), enemies: 0 };
-    default:
-      return afterRolls(situation, event.type, game);
-  }
+  const change = CHANGES[event.type] ?? onlyRolls;
+  return change(situation, event, game);
+}
+
+function onlyRolls(situation, { type }, game) {
+  return afterRolls(situation, type, game);
 }
 
 function afterRolls(situation, type, { missingQuests = [] }) {

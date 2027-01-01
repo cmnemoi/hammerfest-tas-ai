@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { ROLLS_TO_KILL } from "../costs.js";
-import { Dice, advanceBy } from "../dice.js";
-import { enterLevel } from "../entry.js";
-import { findRareEntries, planRoutes } from "../routes.js";
+import { ROLLS_TO_KILL } from "../site/domain/costs.js";
+import { Dice, advanceBy } from "../site/domain/dice.js";
+import { enterLevel } from "../site/domain/entry.js";
+import { findRareEntries, planRoutes } from "../site/domain/routes.js";
 import { completeStock, gameAt, levels } from "./games.js";
 
 const BOMBS = 12;

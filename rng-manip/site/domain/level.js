@@ -10,6 +10,11 @@ const PLACES_OF_THE_DRAW = COLUMNS * ROWS;
 const NOWHERE = -1;
 
 /** A level, and where its letters land. A cell is the number of a tile, row after row from the top left corner. */
+/** Each level that Igor enters, by its number. */
+export function levelsOf({ levels }) {
+  return Object.fromEntries(Object.entries(levels).map(([number, level]) => [number, new Level(level)]));
+}
+
 export class Level {
   #landings = new Int16Array(PLACES_OF_THE_DRAW);
 

@@ -1,4 +1,4 @@
-import { NUMBER_OF_STATES } from "./dice.js";
+import { NUMBER_OF_STATES } from "../domain/dice.js";
 
 const SLICES = 64;
 

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { Dice, advanceBy } from "../dice.js";
+import { Dice, advanceBy } from "../site/domain/dice.js";
 import { gameAt } from "./games.js";
 
 test("a roll without faces leaves the dice still", () => {

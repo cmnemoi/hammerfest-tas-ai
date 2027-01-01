@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import catalogue from "../catalogue.js";
-import { Dice } from "../dice.js";
-import { enterLevel } from "../entry.js";
-import { Stock } from "../stock.js";
+import catalogue from "../site/domain/catalogue.js";
+import { Dice } from "../site/domain/dice.js";
+import { enterLevel } from "../site/domain/entry.js";
+import { Stock } from "../site/domain/stock.js";
 import { SILENT_LEVELS, completeStock, gameAt } from "./games.js";
 
 test("a player who did no quest draws other objects with the same dice", () => {

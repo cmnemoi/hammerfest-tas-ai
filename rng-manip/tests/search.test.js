@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { Chances } from "../chances.js";
-import { Dice, advanceBy } from "../dice.js";
-import { enterLevel } from "../entry.js";
-import { search, searchThroughTwoLevels, strangersExpected } from "../search.js";
-import { usualStateAfterTheStars } from "../stars.js";
+import { Chances } from "../site/domain/chances.js";
+import { Dice, advanceBy } from "../site/domain/dice.js";
+import { enterLevel } from "../site/domain/entry.js";
+import { search, searchThroughTwoLevels, strangersExpected } from "../site/domain/search.js";
+import { usualStateAfterTheStars } from "../site/domain/stars.js";
 import { SILENT_LEVELS, beside, completeStock, gameAt, levels } from "./games.js";
 
 const MARGIN = 200_000;

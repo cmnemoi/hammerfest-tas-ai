@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { COSTS } from "../costs.js";
-import catalogue from "../catalogue.js";
-import { SURPRISES, fightInWords, letterOnTheBubble, orderToKill, orderToLeave, whenToKill } from "../words.js";
+import { COSTS } from "../site/domain/costs.js";
+import catalogue from "../site/domain/catalogue.js";
+import { SURPRISES, fightInWords, letterOnTheBubble, orderToKill, orderToLeave, whenToKill } from "../site/page/words.js";
 
 test("an order is short and says how many", () => {
   assert.equal(orderToKill(1), "Tue l'ennemi");

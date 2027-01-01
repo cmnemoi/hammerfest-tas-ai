@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { Chances } from "../chances.js";
+import { Chances } from "../site/domain/chances.js";
 
 test("the likeliest value comes with its chance", () => {
   const chances = Chances.among([[7, 1], [3, 6], [7, 2], [5, 1]]);
