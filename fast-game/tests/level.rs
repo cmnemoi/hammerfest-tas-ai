@@ -280,3 +280,28 @@ fn a_room_that_swaps_the_keys_or_lets_igor_float_is_refused() {
     assert_eq!(refusal_of("05 - Défi final"), LevelError::NotSupported("script invertControls".into()));
     assert_eq!(refusal_of("06 - Chute libre"), LevelError::NotSupported("script invertControls".into()));
 }
+
+/// Of the contrée « La Grotte des Héros », which gives other names to some fruits.
+fn level_of_the_grotte(number: u32) -> Level {
+    Level::load(Path::new(&format!("../games/grotte-des-heros/src/levels/adv_puits/{number:02}.lvl")))
+        .unwrap()
+}
+
+#[test]
+fn some_fruits_have_two_names() {
+    let fruits_of_level_12: Vec<EnemyKind> =
+        level_of_the_grotte(12).enemies().iter().map(|spawn| spawn.kind).collect();
+
+    assert!(fruits_of_level_12.contains(&EnemyKind::Crawler));
+    assert!(fruits_of_level_12.contains(&EnemyKind::WalkingBomb));
+    assert!(fruits_of_level_12.contains(&EnemyKind::Saw));
+    assert!(level_of_the_grotte(4).enemies().iter().any(|spawn| spawn.kind == EnemyKind::Whale));
+}
+
+#[test]
+fn nobody_knows_what_happens_where_the_script_hides_an_enemy() {
+    let level = level_of_the_grotte(3);
+
+    assert!(level.has_a_secret_near(Cell { column: 3, row: 14 }));
+    assert!(!level.has_a_secret_near(Cell { column: 4, row: 14 }));
+}

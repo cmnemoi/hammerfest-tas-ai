@@ -5,7 +5,7 @@ mod element;
 
 use super::{EnemyKind, EnemySpawn, LevelError, Ray, Tile};
 use crate::bomb::BombKind;
-use crate::geometry::Cell;
+use crate::geometry::{Cell, Position};
 use crate::portal::{FloatingPortal, Opening};
 use crate::special_object::ObjectKind;
 use calls::Call;
@@ -45,6 +45,8 @@ pub struct Script {
     pub glasses: Vec<(u32, Cell)>,
     /// The first given comes first.
     pub objects: Vec<ScriptedObject>,
+    /// They are there before the enemies.
+    pub objects_at_the_start: Vec<ScriptedObject>,
     /// Igor leaves the level of Tuberculoz by staying near a cell.
     pub door_of_the_boss: Option<(Cell, f64)>,
     /// Igor leaves the last level there, once the fruits are free.
@@ -67,7 +69,7 @@ pub struct TileChange {
 #[derive(Clone, Copy, Debug)]
 pub struct ScriptedObject {
     pub kind: ObjectKind,
-    pub cell: Cell,
+    pub place: Position,
     pub cycles_before: f64,
 }
 
@@ -109,13 +111,24 @@ impl Script {
         if let Some(rule) = UNWRITTEN_RULES.into_iter().find(|rule| calls::contain(&triggers, rule)) {
             return Err(LevelError::NotSupported(format!("script {rule}")));
         }
-        let mut script = Script::default();
+        let mut script = Script { torches: count_the_torches(&triggers), ..Script::default() };
         for trigger in triggers.iter().filter(|trigger| trigger.name == "timer") {
             let cycles_before = trigger.number("t")?;
             if trigger.inside.iter().any(loses_patience) {
                 script.cycles_before_the_ball_of_fire = Some(cycles_before);
             }
             script.links.extend(read_links(&trigger.inside)?);
+        }
+        for birth in triggers.iter().filter(|trigger| trigger.name == "birth") {
+            for object in birth.inside.iter().filter(|call| call.name == "spec") {
+                script.objects_at_the_start.push(read_object_given_at_birth(object)?);
+            }
+        }
+        for place in
+            triggers.iter().filter(|trigger| is_a_place(trigger) && calls::contain(&trigger.inside, "bad"))
+        {
+            let reach = if place.name == "pos" { place.number("d")? } else { 0.0 };
+            script.secrets_near.push((place.cell()?, reach));
         }
         Ok(script)
     }
@@ -183,6 +196,11 @@ impl Script {
             Moment::End => &mut self.changes_at_the_end,
         }
     }
+}
+
+fn count_the_torches(triggers: &[Call]) -> usize {
+    let pictures = triggers.iter().filter(|trigger| trigger.name == "birth").flat_map(|birth| &birth.inside);
+    pictures.filter(|picture| picture.name == "mc" && picture.text("n") == Ok("$torch")).count()
 }
 
 fn loses_patience(call: &Call) -> bool {
@@ -271,11 +289,23 @@ fn read_objects(giver: &Element, cycles_before: f64) -> Result<Vec<ScriptedObjec
     objects.map(|object| read_object(object, cycles_before)).collect()
 }
 
+fn read_object_given_at_birth(object: &Call) -> Result<ScriptedObject, LevelError> {
+    let number = object.number("i")?;
+    let unknown = || LevelError::NotSupported(format!("nobody knows what the object {number} does"));
+    let kind = ObjectKind::with_an_effect(number as u32).ok_or_else(unknown)?;
+    Ok(ScriptedObject { kind, place: object.standing_position()?, cycles_before: 0.0 })
+}
+
+/// Something may happen when Igor comes there.
+fn is_a_place(trigger: &Call) -> bool {
+    ["pos", "enter"].contains(&trigger.name)
+}
+
 fn read_object(element: &Element, cycles_before: f64) -> Result<ScriptedObject, LevelError> {
     let number = element.number("$i")?;
     let unknown = || LevelError::NotSupported(format!("nobody knows what the object {number} does"));
     let kind = ObjectKind::with_an_effect(number as u32).ok_or_else(unknown)?;
-    Ok(ScriptedObject { kind, cell: element.cell("$x", "$y")?, cycles_before })
+    Ok(ScriptedObject { kind, place: element.cell("$x", "$y")?.standing_position(), cycles_before })
 }
 
 fn is_a_picture_of(name: &str, element: &Element) -> bool {

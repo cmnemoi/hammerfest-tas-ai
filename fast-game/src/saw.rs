@@ -283,12 +283,12 @@ impl Saw {
 
     fn follow_the_platform(&mut self, cell: Cell, level: &Level) {
         let Course { way, support } = self.course;
-        if !level.is_solid(support.from(cell)) {
+        if !level.stops_a_crawler(support.from(cell)) {
             self.turn(Course { way: support, support: way.opposite() }, cell);
         }
         for _ in 0..4 {
             let Course { way, support } = self.course;
-            if !level.is_solid(way.from(cell)) {
+            if !level.stops_a_crawler(way.from(cell)) {
                 return;
             }
             self.turn(Course { way: support.opposite(), support: way }, cell);

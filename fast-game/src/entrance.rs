@@ -24,6 +24,8 @@ pub struct Entrance {
     pub facing: Direction,
     /// Where his last fall started, in the previous level: only a landing makes the game forget it.
     pub falling_from: Option<f64>,
+    /// When the game starts, Igor comes one frame after the enemies.
+    pub starts_the_game: bool,
     pub shield_left: f64,
     pub cycles_per_frame: f64,
     pub cycles_per_frame_before_transition: f64,
@@ -78,6 +80,7 @@ impl FromStr for Entrance {
             velocity: Velocity { x: speed_x, y: speed_y },
             facing: if facing < 0.0 { Direction::Left } else { Direction::Right },
             falling_from: if falling_from == "-" { None } else { Some(read("falling_from", falling_from)?) },
+            starts_the_game: text.split_whitespace().any(|word| word == "starts_the_game"),
             shield_left,
             cycles_per_frame,
             cycles_per_frame_before_transition,

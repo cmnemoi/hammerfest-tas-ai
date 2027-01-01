@@ -61,6 +61,7 @@ pub struct Igor {
     is_disarmed: bool,
     /// Igor does not obey until he is in the screen.
     is_above_the_screen: bool,
+    has_yet_to_come: bool,
     is_bomb_key_released: bool,
     is_down_key_released: bool,
     dizziness: Option<Dizziness>,
@@ -93,7 +94,8 @@ impl Igor {
             is_dead: false,
             bombs: entrance.bombs,
             is_disarmed: false,
-            is_above_the_screen: true,
+            is_above_the_screen: !entrance.starts_the_game,
+            has_yet_to_come: entrance.starts_the_game,
             is_bomb_key_released: !entrance.locked_keys.bomb,
             is_down_key_released: !entrance.locked_keys.down,
             dizziness: is_knocked
@@ -103,6 +105,10 @@ impl Igor {
     }
 
     pub fn update(&mut self, keys: Keys, stage: &mut Stage) {
+        if self.has_yet_to_come {
+            self.has_yet_to_come = false;
+            return;
+        }
         if self.is_above_the_screen {
             self.is_above_the_screen = self.body.position.cell().row < 0;
         } else if self.dizziness.is_none() {
@@ -363,13 +369,16 @@ impl Traveller for Igor {
         stage.level.light_teleporters_up(self.body.position, &mut stage.dice);
     }
 
-    fn hit_a_wall(&mut self, stage: &mut Stage) {
+    fn hit_a_wall(&mut self, _: &mut Stage) {
         if !self.is_knocked() {
             self.body.velocity.x = 0.0;
             return;
         }
         self.body.velocity.x *= -BOUNCE_OF_A_KNOCKED_IGOR;
-        if self.body.velocity.x.abs() >= SPEED_THAT_BREAKS_WALLS {
+    }
+
+    fn leave_a_wall(&mut self, stage: &mut Stage) {
+        if self.is_knocked() && self.body.velocity.x.abs() >= SPEED_THAT_BREAKS_WALLS {
             self.break_the_wall(stage);
         }
     }

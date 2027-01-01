@@ -14,6 +14,7 @@ use std::path::PathBuf;
 const TOLERANCE: f64 = 1e-6;
 const GAMES: &str = "../hammerfest-tas/games";
 const CENOTAPH: &str = "../games/cenotaphe/src/levels/deepnight/Dimension 10 - Le Cénotaphe de Byakuren";
+const GROTTE: &str = "../games/grotte-des-heros/src/levels";
 const LONGEST_FALL_IN_FRAMES: usize = 200;
 
 /// A scene of the real game, played again by the fast game with the same keys.
@@ -49,6 +50,10 @@ fn level(name: &str) -> Level {
         ),
         Err(_) if name.starts_with("cenotaphe-") => {
             room_of_the_cenotaph(name.trim_start_matches("cenotaphe-"))
+        }
+        Err(_) if name.starts_with("grotte-") => {
+            let number: u32 = name.trim_start_matches("grotte-").parse().expect("no such level");
+            format!("{GROTTE}/adv_puits/{number:02}.lvl")
         }
         Err(_) => format!("{GAMES}/derniers-ordres/src/levels/deepnight/{name}/01.lvl"),
     });
@@ -237,6 +242,7 @@ fn some_entrance() -> Entrance {
         bombs: BombKind::Classic,
         most_bombs: 2,
         rolls_of_the_contree: 0,
+        starts_the_game: false,
         locked_keys: LockedKeys { bomb: false, down: false },
         cycles_before_igor_recovers: 0.0,
         way_out: WayOut::Bottom,

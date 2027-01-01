@@ -495,6 +495,32 @@ fn igor_climbs_an_empty_shaft_with_bombs_only() {
     replay_of("the_room_of_the_teleporters").is_exactly_like_the_real_game();
 }
 
+/// In the contrée « La Grotte des Héros », as the four next ones.
+#[test]
+fn igor_comes_one_frame_after_the_enemies_when_the_game_starts() {
+    replay_of("the_first_frames_of_a_game").is_exactly_like_the_real_game();
+}
+
+#[test]
+fn torches_hung_by_the_recent_editor_flicker_too() {
+    replay_of("torches_of_the_recent_editor").is_exactly_like_the_real_game();
+}
+
+#[test]
+fn an_object_given_at_the_start_moves_before_the_enemies() {
+    replay_of("an_object_given_before_the_enemies").is_exactly_like_the_real_game();
+}
+
+#[test]
+fn a_crawler_does_not_leave_by_the_top_of_the_screen() {
+    replay_of("a_crawler_at_the_top_of_the_screen").is_exactly_like_the_real_game();
+}
+
+#[test]
+fn igor_breaks_nothing_when_a_blast_throws_him_into_a_corner() {
+    replay_of("igor_thrown_into_a_corner").is_exactly_like_the_real_game();
+}
+
 #[test]
 #[ignore = "needs the recordings made by tas/record_scenes.py in build/recordings"]
 fn random_games_are_all_the_same() {

@@ -294,6 +294,10 @@ impl Level {
         &self.script.objects
     }
 
+    pub fn objects_at_the_start(&self) -> &[ScriptedObject] {
+        &self.script.objects_at_the_start
+    }
+
     pub fn places_for_the_treasure(&self) -> &[Position] {
         &self.places_for_the_treasure
     }
@@ -316,6 +320,11 @@ impl Level {
 
     pub fn is_solid(&self, cell: Cell) -> bool {
         self.tile_at(cell).is_solid()
+    }
+
+    /// Whoever goes round the platforms cannot leave by the top of the screen.
+    pub fn stops_a_crawler(&self, cell: Cell) -> bool {
+        cell.row < 0 || self.is_solid(cell)
     }
 
     /// The number of solid cells above each other, unless the wall is too high to be climbed.

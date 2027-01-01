@@ -54,7 +54,7 @@ impl<'level> Game<'level> {
         let Crowd { enemies, saws, spears_that_have_not_looked_for_igor } =
             crowd::appear(level, entrance.options.anger_of_the_enemies_at_first(), &mut dice);
         let tuberculoz = entrance.has_tuberculoz.then(|| Tuberculoz::arriving(&mut dice));
-        let stage = Stage {
+        let mut stage = Stage {
             level,
             options: entrance.options,
             lives: entrance.lives,
@@ -96,6 +96,7 @@ impl<'level> Game<'level> {
             torches: vec![Torch::JUST_HUNG; level.torches()],
             breaks_an_unknown_rule: false,
         };
+        scripted_objects::give_those_of_the_start(&mut stage);
         Game { stage, outcome: Outcome::Playing }
     }
 

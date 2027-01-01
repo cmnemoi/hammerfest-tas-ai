@@ -60,6 +60,9 @@ pub trait Traveller {
         self.body().velocity.x = 0.0;
     }
 
+    /// Once at most in a stride: whoever hits two walls at once in a corner bounces twice first.
+    fn leave_a_wall(&mut self, _stage: &mut Stage) {}
+
     fn land(&mut self, _fallen_height: f64, stage: &mut Stage) {
         self.body().settle_on_the_ground(stage);
     }
@@ -132,13 +135,18 @@ fn take_a_stride(
     traveller.body().previous_position = origin.position;
     traveller.body().position = Position { x: x + stride.x, y: y + stride.y };
     let mut arrival = Footing::at(traveller.body().position);
+    let mut has_hit_a_wall = false;
     for is_blocked in [Body::pushes_against_a_wall, Body::is_inside_a_wall, Body::falls_on_a_wall] {
         if is_blocked(traveller.body(), origin, arrival, stride, stage) {
             traveller.body().position.x = x;
             stride.x = 0.0;
             traveller.hit_a_wall(stage);
+            has_hit_a_wall = true;
             arrival = Footing::at(traveller.body().position);
         }
+    }
+    if has_hit_a_wall {
+        traveller.leave_a_wall(stage);
     }
     if traveller.body().reaches_a_platform(origin, arrival, stride, stage) {
         if traveller.body().ignores_next_platform {

@@ -124,13 +124,15 @@ impl<'level> Stage<'level> {
 
     pub fn update_everyone_from_the_eldest(&mut self) {
         glasses::sparkle(self);
+        let objects_before_the_enemies = special_object::update_those_before_the_enemies(self);
         crowd::start_a_frame(self);
         crowd::update_those_after(0, self);
         bat::update(self);
         tuberculoz::update(self);
         trophies::count_the_dead(self);
         let (mut has_the_fire_burnt, mut has_the_ball_of_fire_flown) = (false, false);
-        let (mut next_enemy, mut next_bomb, mut next_shot, mut next_object) = (0, 0, 0, 0);
+        let (mut next_enemy, mut next_bomb, mut next_shot, mut next_object) =
+            (0, 0, 0, objects_before_the_enemies);
         loop {
             let mut eldest: Option<(Birth, Turn)> = None;
             let mut consider = |candidate: Option<Birth>, turn: Turn| {

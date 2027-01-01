@@ -110,15 +110,23 @@ pub struct SpecialObject {
 
 impl SpecialObject {
     pub fn put(kind: ObjectKind, place: Position, life: f64, stage: &mut Stage) {
-        let object = SpecialObject {
+        let birth = stage.next_birth();
+        stage.special_objects.push(SpecialObject::born_at(birth, kind, place, life));
+    }
+
+    pub fn put_before_the_enemies(kind: ObjectKind, place: Position, stage: &mut Stage) {
+        stage.special_objects.push(SpecialObject::born_at(Birth::AT_THE_START, kind, place, f64::INFINITY));
+    }
+
+    fn born_at(birth: Birth, kind: ObjectKind, place: Position, life: f64) -> SpecialObject {
+        SpecialObject {
             kind,
-            birth: stage.next_birth(),
+            birth,
             body: Body::at(place.lowered(-HEIGHT_AT_FIRST)),
             age_in_frames: 0,
             life_left: life,
             is_gone: false,
-        };
-        stage.special_objects.push(object);
+        }
     }
 
     pub fn is_a_trinket(&self) -> bool {
@@ -182,6 +190,14 @@ pub fn sparkle(dice: &mut Dice) {
     if dice.roll(4) == 0 {
         dice.skip(ROLLS_OF_A_STAR);
     }
+}
+
+/// Gives how many there are.
+pub fn update_those_before_the_enemies(stage: &mut Stage) -> usize {
+    let are_before = |object: &&SpecialObject| object.birth == Birth::AT_THE_START;
+    let count = stage.special_objects.iter().take_while(are_before).count();
+    (0..count).for_each(|index| update(index, stage));
+    count
 }
 
 pub fn update(index: usize, stage: &mut Stage) {
