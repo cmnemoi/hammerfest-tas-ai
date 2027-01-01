@@ -9,24 +9,24 @@ The tool gives one order or asks one question at a time. Do what the card says, 
 1. In the options of the game, turn off the details and the shaking.
 2. Check that the game runs at 40 frames per second. The key F shows it.
 3. Open the tool with `mise run rng-manip`, on <http://localhost:8000>.
-4. Choose what you look for. In games that we simulated, with the small mistakes of a player, more than one game out of three gave an object of coefficient 5 or 6.
-5. Give your profile, so that the tool knows your quests. On your profile page of Eternalfest, press Ctrl + A, then Ctrl + C. Come back to the tool and press Ctrl + V. You can also choose the page that you saved with Ctrl + S.
+4. Choose what you look for. In games that we simulated, with the small mistakes of a player, about one game out of four gave an object of coefficient 5 or 6.
+5. Give your profile: the tool does not start without it. On your profile page of Eternalfest, press Ctrl + A, then Ctrl + C. Come back to the tool and press Ctrl + V. You can also choose the page that you saved with Ctrl + S.
 
 On <http://localhost:8000>, the link of the profile is enough. Elsewhere it is not: a browser does not let a page read another site.
 
-Do not skip the profile if some quests are not done. The same dice then give other objects, and the tool can never find them. "Voir ou corriger" shows the quests, if you want to change one.
+The profile tells which quests are done. They decide which objects the same dice give. "Voir ou corriger" shows the quests, if you want to change one.
 
 To answer, pause the game with the key P. The pause never rolls the dice.
 
 ## Show what you see at levels 2 and 3
 
 1. Keep moving, throw no bomb, and do not take the objects. In level 3, leave the place where Igor arrives: the second object appears there.
-2. Touch the picture of each object, and the name of the letter. All the letters of a level are the same, so one is enough.
+2. Touch the picture of each object, the name of the letter, and the place where each letter lands, to the nearest tile. All the letters of a level have the same name, so one name is enough.
 3. Wait for the letter of 20 seconds, then kill the enemy. Count all your bombs since you entered the level, with those that hit the enemy.
 4. Go to level 3 and do the same. The tool then searches among the 2,147,483,647 states of the dice while you play.
 5. When the card asks where a letter lands, click near it. A few tiles away is good enough.
 
-To find the dice a little sooner, tick "Montrer aussi où tombent les premières lettres" before the game. You then show the place of the letters of level 2 too, to the nearest tile.
+The exact places are hard to read. To tell only the names at level 2, untick "Montrer aussi où tombent les premières lettres" before the game. The tool then finds the dice a little later.
 
 ## Follow the orders
 

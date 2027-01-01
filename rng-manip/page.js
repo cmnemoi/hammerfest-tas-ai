@@ -23,7 +23,7 @@ const MOST_WORKERS = 8;
 const LETTER_TO_WAIT_FOR = 2;
 const SAVED_GAME = "coeff-5-coach";
 /** A game saved by an older page tells its events in another way. */
-const VERSION = 4;
+const VERSION = 5;
 const LARGE = 104;
 const MEDIUM = 56;
 const SMALL = 32;
@@ -48,7 +48,7 @@ const everyObject = new Map([...catalogue.effects, ...catalogue.points].map((obj
 const element = (id) => document.getElementById(id);
 
 /** `missingQuests` is null until the player tells them. */
-const DEFAULT_CHOICES = { kinds: "everything", missingQuests: null, livesToLose: 3, asksForPlaces: false };
+const DEFAULT_CHOICES = { kinds: "everything", missingQuests: null, livesToLose: 3, asksForPlaces: true };
 
 /** What the player told. Each answer is a group of events, so that one click on « Retour » takes it back. */
 let game;
@@ -62,7 +62,7 @@ function stock() {
   return Stock.without(missingQuests());
 }
 
-/** As long as we do not know, we do as if there were none. */
+/** The page only shows them once the player told them: nobody can start before. */
 function missingQuests() {
   return game.missingQuests ?? [];
 }
@@ -224,7 +224,7 @@ const CARDS = {
     choiceOfTheObject(),
     choiceOfTheLives(),
     choiceOfThePlaces(),
-    main(`J'entre au niveau ${FIRST_LEVEL}`, start),
+    ...wayToStart(),
   ],
 
   effect: (_, { level }) => [
@@ -415,7 +415,7 @@ function choiceOfThePlaces() {
   const input = make("input", { type: "checkbox", id: "asks-for-places", checked: game.asksForPlaces });
   input.addEventListener("change", () => { game.asksForPlaces = input.checked; save(); });
   const text = make("span", { textContent: "Montrer aussi où tombent les premières lettres" });
-  text.append(make("small", { textContent: "le hasard se trouve plus tôt, mais il faut viser à une case près" }));
+  text.append(make("small", { textContent: "un peu plus de chances, mais il faut viser à une case près. Décoche pour dire seulement le nom des lettres." }));
   return labelled(input, text);
 }
 
@@ -423,6 +423,12 @@ function choiceOfThePlaces() {
 
 /** Why the last profile could not be read. */
 let troubleWithTheProfile = null;
+function wayToStart() {
+  const enter = main(`J'entre au niveau ${FIRST_LEVEL}`, start);
+  enter.disabled = game.missingQuests === null;
+  return enter.disabled ? [enter, hint("Donne d'abord ton profil, plus haut : sans tes quêtes, mes calculs seraient faux.")] : [enter];
+}
+
 
 function questsOfThePlayer() {
   const quests = make("fieldset", { className: "quests" });
@@ -440,7 +446,7 @@ function waysToTellTheQuests() {
   file.addEventListener("change", async () => readTheProfile(await file.files[0].text()));
   saved.append(file);
   const explanation = hint("Elles décident des objets qui peuvent apparaître. Sur ton profil Eternalfest, fais Ctrl + A puis Ctrl + C, et reviens coller la page ici : je trouve tes quêtes.");
-  return [troubleWithTheProfile ?? explanation, field, saved, hint("Sans ton profil, je fais comme si tu avais tout fini.")];
+  return [troubleWithTheProfile ?? explanation, field, saved];
 }
 
 function missingOnes() {
@@ -663,9 +669,15 @@ function savedGame() {
     return {};
   }
 }
+/** They stay true when the page changes. */
+function questsOf({ missingQuests = null }) {
+  return { missingQuests };
+}
+
 
 function begin(kept) {
-  game = newGame([kept, savedGame()].find((saved) => saved?.version === VERSION));
+  const saved = savedGame();
+  game = newGame([kept, saved].find((known) => known?.version === VERSION) ?? questsOf(saved));
   show();
 }
 
