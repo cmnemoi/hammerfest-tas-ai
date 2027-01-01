@@ -35,6 +35,14 @@ impl Birth {
     pub const AT_THE_START: Birth = Birth(0);
 }
 
+/// Things in the same cell meet someone in the order in which they entered their own cells.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub struct Arrival(u32);
+
+impl Arrival {
+    pub const AT_THE_START: Arrival = Arrival(0);
+}
+
 /// Everything there is in a level being played.
 ///
 /// Whoever is being updated is taken out of the stage, changed, then put back: until then the
@@ -48,6 +56,7 @@ pub struct Stage<'level> {
     pub clock: Clock,
     pub dice: Dice,
     pub last_birth: Birth,
+    pub last_arrival: Arrival,
     pub hurry_ups: HurryUps,
     pub shaking: Shaking,
     pub igor: Igor,
@@ -104,6 +113,11 @@ impl<'level> Stage<'level> {
     pub fn next_birth(&mut self) -> Birth {
         self.last_birth = Birth(self.last_birth.0 + 1);
         self.last_birth
+    }
+
+    pub fn next_arrival(&mut self) -> Arrival {
+        self.last_arrival = Arrival(self.last_arrival.0 + 1);
+        self.last_arrival
     }
 
     pub fn update_everyone_from_the_eldest(&mut self) {

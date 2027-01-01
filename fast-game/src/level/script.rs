@@ -34,7 +34,8 @@ pub struct Script {
     pub has_a_glint: bool,
     pub torches: usize,
     pub floating_portal: Option<FloatingPortal>,
-    pub glasses: Vec<Cell>,
+    /// The number of each pair, and where it appears.
+    pub glasses: Vec<(u32, Cell)>,
     /// The first given comes first.
     pub objects: Vec<ScriptedObject>,
     /// Igor leaves the level of Tuberculoz by staying near a cell.
@@ -134,7 +135,7 @@ impl Script {
             "$exp" => self.secrets_to_blow_up.push(element.cell("$x", "$y")?),
             _ if moves_platforms(element) => self.changes_at(moment).extend(read_changes(element)?),
             _ if is_a_pair_of_glasses(element) && matches!(moment, Moment::Start) => {
-                self.glasses.push(element.cell("$x", "$y")?);
+                self.glasses.push((element.number("$i")? as u32, element.cell("$x", "$y")?));
             }
             _ if is_a_picture_of("$ting", element) => self.has_a_glint = true,
             _ if is_a_picture_of("$torch", element) => self.torches += 1,

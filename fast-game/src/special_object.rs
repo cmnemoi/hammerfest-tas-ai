@@ -173,6 +173,11 @@ impl Traveller for SpecialObject {
     }
 }
 
+/// Of an object that does not move on itself.
+pub fn size_of(number: u32) -> Size {
+    Picture::numbered(number).size_after(0)
+}
+
 pub fn sparkle(dice: &mut Dice) {
     if dice.roll(4) == 0 {
         dice.skip(ROLLS_OF_A_STAR);

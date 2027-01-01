@@ -19,7 +19,7 @@ use crate::particle::Particles;
 use crate::portal::{self, WayOut};
 use crate::scripted_objects::{self, ScriptedObjects};
 use crate::special_object;
-use crate::stage::{Birth, Stage};
+use crate::stage::{Arrival, Birth, Stage};
 use crate::torch::Torch;
 use crate::treasure::{self, Treasure};
 use crate::tuberculoz::Tuberculoz;
@@ -62,6 +62,7 @@ impl<'level> Game<'level> {
             clock,
             dice,
             last_birth: Birth::AT_THE_START,
+            last_arrival: Arrival::AT_THE_START,
             shaking: entrance.shaking,
             igor: Igor::entering(&entrance),
             enemies,
@@ -71,7 +72,7 @@ impl<'level> Game<'level> {
             glasses: level
                 .glasses()
                 .iter()
-                .map(|&cell| Glasses::lying_at(level.landing_place(cell)))
+                .map(|&(number, cell)| Glasses::lying_at(level.landing_place(cell), number))
                 .collect(),
             special_objects: Vec::new(),
             scripted_objects: ScriptedObjects::default(),

@@ -259,7 +259,8 @@ impl Level {
         cells_below.find(|above| self.is_solid(above.below())).unwrap_or(cell).standing_position()
     }
 
-    pub fn glasses(&self) -> &[Cell] {
+    /// The number of each pair, and where it appears.
+    pub fn glasses(&self) -> &[(u32, Cell)] {
         &self.script.glasses
     }
 

@@ -445,6 +445,31 @@ fn a_saw_that_wakes_up_goes_on_as_it_did_on_its_last_platform() {
 }
 
 #[test]
+fn a_saw_pushes_the_bombs_of_igor_and_shortens_their_fuses() {
+    replay_of("a_saw_pushing_bombs").is_exactly_like_the_real_game();
+}
+
+#[test]
+fn a_saw_pushes_a_bomb_that_leans_from_further_away() {
+    replay_of("a_saw_pushing_a_bomb_that_leans").is_exactly_like_the_real_game();
+}
+
+#[test]
+fn a_saw_leaves_the_mine_of_a_kiwi_alone() {
+    replay_of("a_saw_passing_over_a_mine").is_exactly_like_the_real_game();
+}
+
+#[test]
+fn a_saw_leaves_the_bomb_of_a_pear_alone() {
+    replay_of("a_pear_throwing_a_bomb_at_a_saw").is_exactly_like_the_real_game();
+}
+
+#[test]
+fn a_saw_first_meets_whoever_arrived_first_in_its_cell() {
+    replay_of("a_saw_meeting_a_bomb_then_igor").is_exactly_like_the_real_game();
+}
+
+#[test]
 #[ignore = "needs the recordings made by tas/record_scenes.py in build/recordings"]
 fn random_games_are_all_the_same() {
     let has_failed = |name: &String| {

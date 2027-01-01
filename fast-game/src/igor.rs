@@ -282,6 +282,7 @@ impl Igor {
     /// In the air, dropping a bomb lifts Igor and throws the bomb.
     fn drop_a_bomb(&mut self, climbs_a_step: bool, stage: &mut Stage) -> Bomb {
         let mut bomb = Bomb::dropped_by_igor(self.body.position, self.bombs, stage.next_birth());
+        bomb.body.last_arrival_in_a_cell = stage.next_arrival();
         if !self.body.is_stable {
             let vertical_speed = self.body.velocity.y;
             if vertical_speed > -LIFT_OF_A_DROPPED_BOMB {

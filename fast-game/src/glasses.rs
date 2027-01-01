@@ -6,23 +6,22 @@ use crate::igor::Igor;
 use crate::special_object;
 use crate::stage::Stage;
 
-const SIZE: Size = Size { width: 33.5, height: 13.1 };
-
 #[derive(Clone, Copy, Debug)]
 pub struct Glasses {
     place: Position,
+    size: Size,
     is_taken: bool,
 }
 
 impl Glasses {
-    pub fn lying_at(place: Position) -> Glasses {
-        Glasses { place, is_taken: false }
+    pub fn lying_at(place: Position, number: u32) -> Glasses {
+        Glasses { place, size: special_object::size_of(number), is_taken: false }
     }
 }
 
 pub fn meet_igor(igor: &Igor, stage: &mut Stage) {
     for glasses in &mut stage.glasses {
-        glasses.is_taken |= igor.touches_an_object(glasses.place, SIZE);
+        glasses.is_taken |= igor.touches_an_object(glasses.place, glasses.size);
     }
 }
 

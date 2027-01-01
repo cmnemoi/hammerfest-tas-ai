@@ -1,7 +1,7 @@
 use crate::clock::Friction;
 use crate::geometry::{Cell, Position, Velocity};
 use crate::level::{Teleporter, Tile};
-use crate::stage::Stage;
+use crate::stage::{Arrival, Stage};
 
 const RISING_GRAVITY: f64 = 1.0;
 const FALLING_GRAVITY: f64 = 0.9;
@@ -18,6 +18,7 @@ pub const BOTTOM_OF_THE_SCREEN: f64 = 550.0;
 pub struct Body {
     pub position: Position,
     pub previous_position: Position,
+    pub last_arrival_in_a_cell: Arrival,
     pub velocity: Velocity,
     pub fall_factor: f64,
     pub rise_factor: f64,
@@ -162,6 +163,7 @@ fn change_cell(
     stride: &mut Stride,
     stage: &mut Stage,
 ) {
+    traveller.body().last_arrival_in_a_cell = stage.next_arrival();
     if traveller.body().falls_into_the_side_of_a_platform(left, entered, stage) {
         traveller.body().position = left.standing_position();
         stride.y = 0.0;
@@ -187,6 +189,7 @@ impl Body {
         Body {
             position,
             previous_position: position,
+            last_arrival_in_a_cell: Arrival::AT_THE_START,
             velocity: Velocity::NONE,
             fall_factor: 1.0,
             rise_factor: 1.0,
