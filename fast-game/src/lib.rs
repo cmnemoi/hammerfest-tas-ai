@@ -14,6 +14,7 @@ mod bomb;
 mod bomb_pictures;
 mod clock;
 mod combos;
+mod course;
 mod crowd;
 mod dice;
 mod elevator;

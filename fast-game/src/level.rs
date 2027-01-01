@@ -327,11 +327,6 @@ impl Level {
         self.tile_at(cell).is_solid()
     }
 
-    /// Whoever goes round the platforms cannot leave by the top of the screen.
-    pub fn stops_a_crawler(&self, cell: Cell) -> bool {
-        cell.row < 0 || self.is_solid(cell)
-    }
-
     /// The number of solid cells above each other, unless the wall is too high to be climbed.
     pub fn wall_height(&self, foot: Cell) -> Option<i32> {
         self.tiles.wall_height(foot)

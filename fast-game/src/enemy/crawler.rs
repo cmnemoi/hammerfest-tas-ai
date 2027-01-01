@@ -2,8 +2,9 @@
 
 use super::{Condition, DEADLY_REACH, Enemy, Gesture};
 use crate::body::advance;
+use crate::course::{Course, Way};
 use crate::dice::Dice;
-use crate::geometry::{CELL_SIZE, Cell, Position, Size, Velocity};
+use crate::geometry::{CELL_SIZE, Position, Size, Velocity};
 use crate::keys::Direction;
 use crate::level::{EnemySpawn, Level};
 use crate::particle::{Splinters, scatter, scatter_towards};
@@ -56,37 +57,6 @@ enum Attack {
     Recovering { left: f64 },
 }
 
-#[derive(Clone, Copy, Debug)]
-struct Course {
-    way: Way,
-    /// Where the platform is.
-    support: Way,
-}
-
-/// One cell further, in one of the four directions.
-#[derive(Clone, Copy, Debug)]
-struct Way {
-    columns: i32,
-    rows: i32,
-}
-
-const UP: Way = Way { columns: 0, rows: -1 };
-const DOWN: Way = Way { columns: 0, rows: 1 };
-const LEFT: Way = Way { columns: -1, rows: 0 };
-const RIGHT: Way = Way { columns: 1, rows: 0 };
-
-/// In the order in which the game considers them.
-const POSSIBLE_STARTS: [Course; 8] = [
-    Course { way: RIGHT, support: DOWN },
-    Course { way: LEFT, support: DOWN },
-    Course { way: RIGHT, support: UP },
-    Course { way: LEFT, support: UP },
-    Course { way: DOWN, support: RIGHT },
-    Course { way: UP, support: RIGHT },
-    Course { way: DOWN, support: LEFT },
-    Course { way: UP, support: LEFT },
-];
-
 /// Its picture gets longer in the direction it crawls, and swells slowly. In percents.
 #[derive(Clone, Copy, Debug)]
 struct Stretch {
@@ -127,58 +97,10 @@ impl Stretch {
     }
 }
 
-impl Way {
-    fn from(self, cell: Cell) -> Cell {
-        cell.shifted(self.columns, self.rows)
-    }
-
-    fn opposite(self) -> Way {
-        Way { columns: -self.columns, rows: -self.rows }
-    }
-
-    fn at(self, speed: f64) -> Velocity {
-        Velocity { x: f64::from(self.columns) * speed, y: f64::from(self.rows) * speed }
-    }
-
-    fn side(self) -> Option<Direction> {
-        match self.columns {
-            0 => None,
-            columns if columns < 0 => Some(Direction::Left),
-            _ => Some(Direction::Right),
-        }
-    }
-}
-
-impl Course {
-    fn start(cell: Cell, level: &Level, dice: &mut Dice) -> Option<Course> {
-        let is_possible = |course: &Course| {
-            !level.is_solid(course.way.from(cell)) && level.is_solid(course.support.from(cell))
-        };
-        let starts: Vec<Course> = POSSIBLE_STARTS.into_iter().filter(is_possible).collect();
-        starts.get(dice.roll(starts.len() as i32) as usize).copied()
-    }
-
-    /// Nothing when it goes straight on.
-    fn turn_in(self, cell: Cell, level: &Level) -> Option<Course> {
-        let mut course = self;
-        let mut has_turned = false;
-        if !level.is_solid(course.support.from(cell)) {
-            course = Course { way: course.support, support: course.way.opposite() };
-            has_turned = true;
-        }
-        for _ in 0..4 {
-            if !level.is_solid(course.way.from(cell)) {
-                break;
-            }
-            course = Course { way: course.support.opposite(), support: course.way };
-            has_turned = true;
-        }
-        has_turned.then_some(course)
-    }
-
+impl Crawl {
     /// It looks straight away from its platform.
     fn has_in_sight(self, igor: Position, own: Position) -> bool {
-        let Way { columns, rows } = self.support;
+        let Way { columns, rows } = self.course.support;
         let (across, down) = (igor.x - own.x, igor.y - own.y);
         rows != 0 && across.abs() <= HALF_WIDTH_OF_ITS_SIGHT && down * f64::from(rows) < 0.0
             || columns != 0 && down.abs() <= HALF_WIDTH_OF_ITS_SIGHT && across * f64::from(columns) < 0.0
@@ -384,7 +306,7 @@ impl Enemy {
     fn remember_its_support(&mut self, level: &Level) {
         let position = self.body.position;
         if let Some(crawl) = &mut self.crawl
-            && level.is_solid(crawl.course.support.from(position.cell()))
+            && crawl.course.is_supported_in(position.cell(), level)
         {
             crawl.last_support = Some(Support { position, course: crawl.course });
         }
@@ -399,7 +321,7 @@ impl Enemy {
         }
         if crawl.attack.is_none() {
             let mut chance = CHANCE_TO_ATTACK;
-            if crawl.course.has_in_sight(stage.igor.body.position, position) {
+            if crawl.has_in_sight(stage.igor.body.position, position) {
                 crawl.cycles_before_attacking -= cycles * HURRY_WHEN_IGOR_IS_IN_SIGHT;
                 chance *= EAGERNESS_WHEN_IGOR_IS_IN_SIGHT;
             }
@@ -407,7 +329,7 @@ impl Enemy {
                 && crawl.loss_left.is_none()
                 && crawl.cycles_before_attacking <= 0.0
                 && stage.dice.roll(1000) < chance;
-            if wants_to_attack && stage.level.is_solid(crawl.course.support.from(position.cell())) {
+            if wants_to_attack && crawl.course.is_supported_in(position.cell(), stage.level) {
                 self.body.velocity = Velocity::NONE;
                 crawl.attack = Some(Attack::TakingAim { left: TAKING_AIM });
             }

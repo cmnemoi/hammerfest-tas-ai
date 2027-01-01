@@ -516,6 +516,12 @@ fn a_crawler_does_not_leave_by_the_top_of_the_screen() {
     replay_of("a_crawler_at_the_top_of_the_screen").is_exactly_like_the_real_game();
 }
 
+/// It walks above a platform of the second row, and does not see that it ends.
+#[test]
+fn a_crawler_on_the_first_row_goes_straight_on_when_its_platform_ends() {
+    replay_of("a_crawler_that_goes_straight_on_at_the_top").is_exactly_like_the_real_game();
+}
+
 #[test]
 fn igor_breaks_nothing_when_a_blast_throws_him_into_a_corner() {
     replay_of("igor_thrown_into_a_corner").is_exactly_like_the_real_game();
