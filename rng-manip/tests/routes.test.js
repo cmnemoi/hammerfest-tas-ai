@@ -1,0 +1,123 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+
+import { ROLLS_TO_KILL } from "../costs.js";
+import { Dice, advanceBy } from "../dice.js";
+import { enterLevel } from "../entry.js";
+import { findRareEntries, planRoutes } from "../routes.js";
+import { completeStock, gameAt, levels } from "./games.js";
+
+const here = () => gameAt(2).afterEachFall.at(-1);
+const wanted = { kinds: ["effects"], rarities: [5, 6] };
+const plan = (situation = {}) =>
+  planRoutes({ state: here(), level: 2, enemies: 1, ...situation }, { levels, stock: completeStock, wanted });
+
+const lastStageOf = ({ stages }) => stages.at(-1);
+const rarityOf = (kind, id) => completeStock[kind].candidates.find((object) => object.id === id).rarity;
+const enteredAfter = (rolls) => enterLevel(new Dice(advanceBy(here(), rolls)), levels[3], completeStock);
+
+test("rare entries give the object that they promise", () => {
+  const entries = findRareEntries(here(), 5000, completeStock, wanted);
+  assert.ok(entries.length > 0);
+  for (const { rolls, object } of entries) {
+    assert.equal(enteredAfter(rolls).effect, object.id);
+    assert.ok([5, 6].includes(rarityOf("effects", object.id)));
+  }
+});
+
+test("no rare entry is forgotten", () => {
+  const promised = findRareEntries(here(), 3000, completeStock, wanted).map(({ rolls }) => rolls);
+  const entered = Array.from({ length: 3000 }, (_, rolls) => rolls).filter((rolls) =>
+    wanted.rarities.includes(rarityOf("effects", enteredAfter(rolls).effect)),
+  );
+  assert.deepEqual(promised, entered);
+});
+
+test("objects that give points can be wanted too", () => {
+  const onlyPoints = { kinds: ["points"], rarities: [5, 6] };
+  const [first] = findRareEntries(here(), 9000, completeStock, onlyPoints);
+  assert.equal(enteredAfter(first.rolls).points, first.object.id);
+});
+
+test("the quickest route comes first, among those that end before the fireball", () => {
+  for (const isCalm of [true, false]) {
+    const seconds = plan()
+      .filter((route) => route.isCalm === isCalm)
+      .map((route) => route.seconds);
+    assert.deepEqual(seconds, seconds.toSorted((one, other) => one - other));
+  }
+  assert.ok(plan()[0].isCalm);
+});
+
+test("a calm route has no long series of bombs", () => {
+  const isLong = ({ bombs }) => bombs > 65;
+  for (const { stages } of plan().filter((route) => route.isCalm)) assert.ok(!stages.some(isLong));
+});
+
+test("when the fireball is already there, nothing that stays in the level is calm", () => {
+  const stays = plan({ secondsInTheLevel: 70 }).filter(({ stages }) => stages.length === 1);
+  assert.ok(stays.length > 0);
+  assert.ok(stays.every(({ isCalm }) => !isCalm));
+});
+
+test("a route that stays in the level counts each roll until the object", () => {
+  const stays = plan().find(({ stages }) => stages.length === 1);
+  assert.equal(enteredAfter(ROLLS_TO_KILL + lastStageOf(stays).bombs).effect, stays.object.id);
+});
+
+test("a level that is already clear needs no more rolls for its enemies", () => {
+  const stays = plan({ enemies: 0 }).find(({ stages }) => stages.length === 1);
+  assert.equal(enteredAfter(lastStageOf(stays).bombs).effect, stays.object.id);
+});
+
+test("from level 6, the object can only appear in the next level", () => {
+  const routes = plan({ level: 6, enemies: 2 });
+  assert.ok(routes.length > 0);
+  for (const { stages } of routes) assert.deepEqual(stages.map(({ level }) => level), [6]);
+});
+
+test("level 7 is too late", () => {
+  assert.deepEqual(plan({ level: 7, hasJustArrived: true }), []);
+});
+
+test("a route keeps rolls to spare for what nobody can count exactly", () => {
+  const passesTheStars = plan().filter(({ stages }) => stages.at(-1).pace === "stars");
+  assert.ok(passesTheStars.length > 0);
+  for (const route of passesTheStars) assert.ok(lastStageOf(route).bombs >= 10);
+});
+
+test("when we arrive in a level, its stars are still to come", () => {
+  const routes = plan({ hasJustArrived: true });
+  assert.ok(routes.length > 0);
+  assert.ok(routes.every(({ stages }) => ["fast", "stars"].includes(stages[0].pace)));
+});
+
+test("an enemy that died before the stars is not killed again", () => {
+  const withTwo = plan({ level: 4, enemies: 2, hasJustArrived: true }).find(({ stages }) => stages.length === 1);
+  const withOne = plan({ level: 4, enemies: 1, hasJustArrived: true }).find(({ stages }) => stages.length === 1);
+  const rollsUntil = (route, enemies) => enemies * ROLLS_TO_KILL + lastStageOf(route).bombs;
+  assert.equal(enteredAfter(rollsUntil(withTwo, 2)).effect, withTwo.object.id);
+  assert.equal(enteredAfter(rollsUntil(withOne, 1)).effect, withOne.object.id);
+});
+
+test("when several states still fit, the object waits for the letters after some stars", () => {
+  const routes = plan({ hesitates: true });
+  assert.ok(routes.length > 0);
+  for (const { stages } of routes) assert.ok(stages.some(({ pace }) => pace === "stars"));
+});
+
+test("two levels in a row without any letter are never the last ones", () => {
+  for (const { stages } of plan({ hasJustArrived: true, level: 3 })) {
+    assert.ok(!(stages.at(-1).pace === "fast" && stages.at(-2)?.pace === "fast"));
+  }
+});
+
+test("in a level 6 that is clear, a guess is better than nothing", () => {
+  assert.ok(plan({ level: 6, enemies: 0, hesitates: true }).length > 0);
+});
+
+test("nothing wanted gives no route", () => {
+  const nothing = { kinds: [], rarities: [5] };
+  const routes = planRoutes({ state: here(), level: 2, enemies: 1 }, { levels, stock: completeStock, wanted: nothing });
+  assert.deepEqual(routes, []);
+});
