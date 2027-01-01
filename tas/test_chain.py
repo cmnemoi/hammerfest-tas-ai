@@ -285,6 +285,14 @@ def test_another_end_that_is_wrong_changes_nothing():
     assert end.routes[0].holds == (Hold("", 9),)
 
 
+def test_as_many_arrivals_are_kept_as_asked():
+    routes = [[Hold(keys, 5)] for keys in ["L", "R", "U", "D"] * 5]
+    chain = Chain(FakeRealGame(), lambda level, entrance: routes, options=OPTIONS, arrivals_kept=20)
+    start = Arrival(level=10, entrance="", moment=FakeMoment(10), frames=0, routes=())
+
+    assert len(chain.play_until(11, [start])) == 20
+
+
 class Umbrella(FakeRealGame):
     """It takes Igor three levels further."""
 

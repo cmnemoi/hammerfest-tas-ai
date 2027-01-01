@@ -34,6 +34,8 @@ ROOT = Path(__file__).resolve().parents[1]
 FIND_ROUTES = ROOT / "fast-game/target/release/find_routes"
 FINISH_OTHERWISE = ROOT / "fast-game/target/release/finish_otherwise"
 MOST_ROUTES_PLAYED_IN_THE_REAL_GAME = 12
+"""Or more, to keep more arrivals than that."""
+ROUTES_WANTED = 24
 FRAMES_OF_THE_ELEVATOR = 540
 LONGEST_TRANSITION = 120
 LONGEST_TRANSITION_THROUGH_A_PORTAL = 240
@@ -126,7 +128,8 @@ class Chain:
     def _confirm(self, arrival: Arrival, routes: Sequence[Route]) -> list[Arrival]:
         """The first routes that work in the real game. The next ones are slower, so they are not played."""
         confirmed: list[Arrival] = []
-        for next_ones in batched(routes[:MOST_ROUTES_PLAYED_IN_THE_REAL_GAME], self._arrivals_kept):
+        most_routes = max(MOST_ROUTES_PLAYED_IN_THE_REAL_GAME, self._arrivals_kept)
+        for next_ones in batched(routes[:most_routes], self._arrivals_kept):
             confirmed += self._play_up_to_the_next_level(arrival, next_ones)
             if len(confirmed) >= self._arrivals_kept:
                 break
@@ -215,10 +218,15 @@ def _read_hold(word: str) -> Hold:
 
 
 def find_routes_with_the_fast_game(
-    rounds: int, *, program: Path = FIND_ROUTES, itinerary: Itinerary = WITHOUT_OBJECTS
+    rounds: int,
+    *,
+    program: Path = FIND_ROUTES,
+    itinerary: Itinerary = WITHOUT_OBJECTS,
+    routes_wanted: int = ROUTES_WANTED,
 ) -> RouteFinder:
     def find_routes(level: Level, entrance: str) -> list[Route]:
-        command = [str(program), str(level_file(level)), str(rounds), "24", *luck_wanted_after(level, itinerary)]
+        luck = luck_wanted_after(level, itinerary)
+        command = [str(program), str(level_file(level)), str(rounds), str(routes_wanted), *luck]
         found = subprocess.run(command, input=entrance, capture_output=True, text=True, check=True)
         return list(read_routes(found.stdout))
 
@@ -273,7 +281,9 @@ def main(
     ) as game:
         chain = Chain(
             game,
-            find_routes_with_the_fast_game(rounds, itinerary=itinerary),
+            find_routes_with_the_fast_game(
+                rounds, itinerary=itinerary, routes_wanted=max(ROUTES_WANTED, arrivals_kept)
+            ),
             options=run.options,
             arrivals_kept=arrivals_kept,
             finish_otherwise=finish_otherwise_with_the_fast_game(other_entrances),
