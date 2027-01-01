@@ -11,7 +11,7 @@ use crate::options::Options;
 use crate::particle::{Splinters, scatter};
 use crate::saw;
 use crate::stage::{Birth, Stage};
-use crate::{elevator, tuberculoz};
+use crate::{elevator, portal, tuberculoz};
 
 pub const BLAST_RADIUS: f64 = 60.0;
 const BOUNCE: f64 = 0.5;
@@ -499,6 +499,7 @@ impl Bomb {
             kind.roll_for_the_leap_of_someone_who_stays(&mut stage.dice);
         }
         elevator::undergo_a_blast(self.body.position, BLAST_RADIUS, stage);
+        portal::undergo_a_blast(self.body.position, BLAST_RADIUS, stage);
         stage.breaks_an_unknown_rule |= stage.level.has_a_secret_to_blow_up(self.body.position, BLAST_RADIUS);
         if kind.scatters_ice() {
             let count = stage.dice.roll(2) as usize + 2;

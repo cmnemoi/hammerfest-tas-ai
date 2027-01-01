@@ -1,7 +1,7 @@
 //! A portal that floats in the level. Something opens it, then it takes Igor away once every enemy is dead.
 
 use crate::dice::Dice;
-use crate::geometry::{CELL_SIZE, Cell};
+use crate::geometry::{CELL_SIZE, Cell, Position};
 use crate::particle::{Splinters, scatter};
 use crate::stage::Stage;
 
@@ -19,14 +19,32 @@ pub struct FloatingPortal {
 #[derive(Clone, Copy, Debug)]
 pub enum Opening {
     WhenIgorIsNear { cell: Cell, reach: f64 },
+    WhenABombExplodesNear(Cell),
     AfterTheLastEnemy,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Gateway {
+    #[default]
+    Closed,
+    /// At the next frame.
+    AboutToOpen,
+    Open,
 }
 
 impl FloatingPortal {
     pub fn is_opened_by(&self, igor: Cell, is_level_clear: bool) -> bool {
         match self.opening {
             Opening::WhenIgorIsNear { cell, reach } => cell.distance_to(igor) <= reach,
+            Opening::WhenABombExplodesNear(_) => false,
             Opening::AfterTheLastEnemy => is_level_clear,
+        }
+    }
+
+    pub fn is_opened_by_a_blast(&self, center: Position, radius: f64) -> bool {
+        match self.opening {
+            Opening::WhenABombExplodesNear(cell) => cell.standing_position().distance_to(center) <= radius,
+            Opening::WhenIgorIsNear { .. } | Opening::AfterTheLastEnemy => false,
         }
     }
 
@@ -47,19 +65,32 @@ pub enum WayOut {
     Umbrella,
 }
 
+pub fn undergo_a_blast(center: Position, radius: f64, stage: &mut Stage) {
+    let is_opened =
+        stage.level.floating_portal().is_some_and(|portal| portal.is_opened_by_a_blast(center, radius));
+    if is_opened && stage.gateway == Gateway::Closed {
+        stage.gateway = Gateway::AboutToOpen;
+    }
+}
+
 pub fn takes_igor(stage: &mut Stage) -> bool {
     let Some(portal) = stage.level.floating_portal() else { return false };
     let igor = stage.igor.body.position.cell();
-    if !stage.is_portal_open && portal.is_opened_by(igor, stage.is_clear()) {
+    let opens = match stage.gateway {
+        Gateway::Closed => portal.is_opened_by(igor, stage.is_clear()),
+        Gateway::AboutToOpen => true,
+        Gateway::Open => false,
+    };
+    if opens {
         open(portal, stage);
     }
-    let is_taken = stage.is_portal_open && stage.is_clear() && portal.is_near(igor);
+    let is_taken = stage.gateway == Gateway::Open && stage.is_clear() && portal.is_near(igor);
     stage.breaks_an_unknown_rule |= is_taken && stage.way_out != WayOut::Portal;
     is_taken && stage.way_out == WayOut::Portal
 }
 
 fn open(portal: FloatingPortal, stage: &mut Stage) {
-    stage.is_portal_open = true;
+    stage.gateway = Gateway::Open;
     let center = portal.place.standing_position().lowered(-CELL_SIZE / 2.0);
     scatter(Splinters::Fire, center, SPARKS_OF_ITS_OPENING, stage);
     stage.dice.skip(ROLLS_OF_THE_SHINE);

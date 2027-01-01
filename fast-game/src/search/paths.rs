@@ -88,7 +88,12 @@ impl Paths {
         let near_the_portal: Vec<Cell> =
             free_cells().filter(|&cell| portal.is_some_and(|portal| portal.is_near(cell))).collect();
         let that_open_the_portal: Vec<Cell> = free_cells()
-            .filter(|&cell| portal.is_some_and(|portal| portal.is_opened_by(cell, false)))
+            .filter(|&cell| {
+                portal.is_some_and(|portal| {
+                    portal.is_opened_by(cell, false)
+                        || portal.is_opened_by_a_blast(cell.standing_position(), BLAST_RADIUS)
+                })
+            })
             .collect();
         let near_the_treasure: Vec<Cell> =
             level.places_for_the_treasure().iter().map(|place| place.cell()).collect();

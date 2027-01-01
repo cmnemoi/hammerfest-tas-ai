@@ -17,7 +17,7 @@ use crate::inheritance::Inheritance;
 use crate::keys::Keys;
 use crate::level::Level;
 use crate::particle::Particles;
-use crate::portal::{self, WayOut};
+use crate::portal::{self, Gateway, WayOut};
 use crate::scripted_objects::{self, ScriptedObjects};
 use crate::special_object;
 use crate::stage::{Arrival, Birth, Stage};
@@ -90,7 +90,7 @@ impl<'level> Game<'level> {
             ball_of_fire: None,
             gifts: (entrance.rolls_for_the_items > 0).then(|| Gifts::hiding(treasure)),
             glint: level.has_a_glint().then_some(Glint::ToHang),
-            is_portal_open: false,
+            gateway: Gateway::default(),
             most_bombs_of_igor: entrance.most_bombs,
             levels_skipped: None,
             way_out: entrance.way_out,
@@ -119,7 +119,7 @@ impl<'level> Game<'level> {
         let keys = if stage.elevator == Elevator::Open { Keys::default() } else { keys };
         scripted_objects::update(stage);
         gifts::update(stage);
-        portal::sparkle(stage.level.portals() + usize::from(stage.is_portal_open), &mut stage.dice);
+        portal::sparkle(stage.level.portals() + usize::from(stage.gateway == Gateway::Open), &mut stage.dice);
         hurry_up::update(stage);
         stage.breaks_an_unknown_rule |= stage.level.has_a_secret_near(stage.igor.body.position.cell());
         bomb::forget_old_kicks(&mut stage.bombs, stage.clock.cycles_per_frame());
@@ -227,7 +227,7 @@ impl<'level> Game<'level> {
     }
 
     pub fn is_portal_open(&self) -> bool {
-        self.stage.is_portal_open
+        self.stage.gateway == Gateway::Open
     }
 
     /// Some rays take all his bombs from him.

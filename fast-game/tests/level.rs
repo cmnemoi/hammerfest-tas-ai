@@ -1,6 +1,7 @@
 use fast_game::{BombKind, Cell, EnemyKind, EnemySpawn, Level, LevelError, Position, Ray, Tile};
 use std::path::Path;
 
+const BLAST_RADIUS: f64 = 60.0;
 const LEVELS: &str = "../hammerfest-tas/games/hammerfest-deluxe/src/levels/adventure";
 
 fn official_level(number: u32) -> Result<Level, LevelError> {
@@ -214,6 +215,24 @@ fn the_three_levels_after_the_bat_can_be_played() {
     for number in 101..=103 {
         assert!(official_level(number).is_ok(), "level {number}");
     }
+}
+
+#[test]
+fn the_first_levels_can_be_played() {
+    for number in 0..=6 {
+        assert!(official_level(number).is_ok(), "level {number}");
+    }
+}
+
+/// Further than the edge of a blast, nothing happens.
+#[test]
+fn a_bomb_opens_the_portal_of_level_6() {
+    let portal = official_level(6).unwrap().floating_portal().unwrap();
+    let close = Cell { column: 11, row: 7 }.standing_position();
+    let far = Cell { column: 11, row: 9 }.standing_position();
+
+    assert!(portal.is_opened_by_a_blast(close, BLAST_RADIUS));
+    assert!(!portal.is_opened_by_a_blast(far, BLAST_RADIUS));
 }
 
 #[test]

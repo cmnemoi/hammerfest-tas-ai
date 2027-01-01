@@ -17,7 +17,7 @@ use crate::level::Level;
 use crate::options::Options;
 use crate::particle::{self, Particles};
 use crate::piece::Piece;
-use crate::portal::WayOut;
+use crate::portal::{Gateway, WayOut};
 use crate::saw::Saw;
 use crate::scripted_objects::{self, ScriptedObjects};
 use crate::shaking::Shaking;
@@ -85,7 +85,7 @@ pub struct Stage<'level> {
     pub gifts: Option<Gifts>,
     pub glint: Option<Glint>,
     pub torches: Vec<Torch>,
-    pub is_portal_open: bool,
+    pub gateway: Gateway,
     pub most_bombs_of_igor: usize,
     /// Once Igor has taken an umbrella.
     pub levels_skipped: Option<u32>,

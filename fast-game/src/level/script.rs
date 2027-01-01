@@ -21,6 +21,9 @@ const FREE_THE_FRUITS: f64 = 3.0;
 const TAKE_THE_ELEVATOR: f64 = 4.0;
 const OPEN_THE_DOOR_OF_THE_BOSS: f64 = 5.0;
 
+const LAUGH_OF_TUBERCULOZ: f64 = 9.0;
+/// What they trigger changes nothing for Igor.
+const TRIGGERS_TO_BE_SEEN_OR_HEARD: [f64; 2] = [HIDE_THE_WAY_OUT, LAUGH_OF_TUBERCULOZ];
 const LOSE_PATIENCE: f64 = 12.0;
 
 /// The actions of the recent editor that change nothing for Igor, in every contrée.
@@ -182,10 +185,7 @@ impl Script {
             "$t_pos" if only_opens_a_portal(element) => {
                 let near =
                     Opening::WhenIgorIsNear { cell: element.cell("$x", "$y")?, reach: element.number("$d")? };
-                for portal in element.children.iter().filter(|child| child.name == "$e_openPortal") {
-                    self.floating_portal =
-                        Some(FloatingPortal { place: portal.cell("$x", "$y")?, opening: near });
-                }
+                self.hang_the_portals_of(element, near)?;
             }
             "$t_pos" if only_moves_platforms_once(element) => self.passages.push(read_passage(element)?),
             "$t_pos" if triggers(element, OPEN_THE_DOOR_OF_THE_BOSS) => {
@@ -193,6 +193,10 @@ impl Script {
             }
             "$t_pos" if triggers(element, TAKE_THE_ELEVATOR) => {
                 self.elevator = Some((element.cell("$x", "$y")?, element.number("$d")?));
+            }
+            "$exp" if only_opens_a_portal(element) => {
+                let blast = Opening::WhenABombExplodesNear(element.cell("$x", "$y")?);
+                self.hang_the_portals_of(element, blast)?;
             }
             "$exp" if triggers(element, FREE_THE_FRUITS) => self.prison = Some(element.cell("$x", "$y")?),
             "$t_pos" => self.secrets_near.push((element.cell("$x", "$y")?, element.number("$d")?)),
@@ -211,8 +215,15 @@ impl Script {
             }
             _ if is_a_picture_of("$ting", element) => self.has_a_glint = true,
             _ if is_a_picture_of("$torch", element) => self.torches += 1,
-            "$e_ctrigger" if element.number("$id")? == HIDE_THE_WAY_OUT => {}
+            "$e_ctrigger" if TRIGGERS_TO_BE_SEEN_OR_HEARD.contains(&element.number("$id")?) => {}
             unknown => return Err(LevelError::NotSupported(format!("script {unknown}"))),
+        }
+        Ok(())
+    }
+
+    fn hang_the_portals_of(&mut self, trigger: &Element, opening: Opening) -> Result<(), LevelError> {
+        for portal in trigger.children.iter().filter(|child| child.name == "$e_openPortal") {
+            self.floating_portal = Some(FloatingPortal { place: portal.cell("$x", "$y")?, opening });
         }
         Ok(())
     }
@@ -375,6 +386,10 @@ fn has_consequences(element: &Element) -> bool {
                 | "$e_killMsg"
                 | "$e_music"
                 | "$e_mc"
+                | "$e_pmc"
+                | "$e_hide"
+                | "$e_pointer"
+                | "$e_killPt"
                 | "$e_score"
                 | "$e_spec"
                 | "$e_specAndMsgIfAlreadyTriggered"
