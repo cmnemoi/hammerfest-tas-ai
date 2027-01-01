@@ -36,6 +36,7 @@ To make a TAS by hand, use [hammerfest-tas](https://github.com/cmnemoi/hammerfes
 - [Play a run in libTAS, or improve it](docs/play-in-libtas.md)
 - [Change the keys of a run by hand](docs/change-the-keys.md)
 - [Film a run with its sound](docs/film-a-run.md)
+- [Check a run in the Flash Player of Adobe](docs/check-in-flash-player.md)
 - [Release the films](docs/release.md)
 - [Look for a quicker route](docs/find-a-route.md)
 - [Test an idea for the search](docs/test-a-search-idea.md)

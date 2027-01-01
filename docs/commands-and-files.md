@@ -12,6 +12,7 @@
 | `mise run test:python` | Tests the Python code and checks the plans of the levels | |
 | `mise run test:fast-game` | Compares the fast game with recordings of the real one | |
 | `mise run play RUN...` | Plays runs in the real game | ✓ |
+| `mise run play:flash RUN...` | Plays runs in the Flash Player of Adobe, and compares them with the real game in Ruffle | ✓ |
 | `mise run inputs RUN...` | Writes the keys of runs as a text for people | ✓ |
 | `mise run inputs:apply RUN...` | Reads these texts back, and changes the routes if the real game accepts them | ✓ |
 | `mise run film RUN...` | Writes the libTAS movies and the texts of runs, films them with their sound, and compares the films with the real game | ✓ |
@@ -23,6 +24,7 @@
 | Path | What it holds |
 |---|---|
 | `simulator/` | The real game in a patched Ruffle, without a screen |
+| `simulator/flash/` | What drives the Flash Player of Adobe |
 | `fast-game/` | The rules of the game in Rust, and the search |
 | `fast-game/tests/recordings/` | Games of the real one, frame by frame |
 | `tas/` | The programs that link the two, and the routes |
@@ -31,7 +33,7 @@
 | `tas/order_NAME.json`, `.ltm`, `.txt` | The same for an order |
 | `analysis/levels/`, `analysis/stats.json` | What we measured in the video of the record |
 | `analysis/plans/` | A plan per level. The search does not follow them |
-| `video/` | The films, and the scripts that read the video of the record |
+| `video/` | The films, the check in the Flash Player of Adobe, and the scripts that read the video of the record |
 | `release/` | The template of the release notes |
 | `research/` | What we measured to make the search quicker |
 | `routing/` | The choice of the exits over several levels |
