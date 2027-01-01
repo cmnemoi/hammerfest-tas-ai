@@ -48,6 +48,18 @@ def test_a_run_can_have_no_option():
     assert run_seen_by_the_loader(files_of_the_run(CONTREE, []))["game_options"] == []
 
 
+def test_the_game_shows_every_detail_by_default():
+    settings = run_seen_by_the_loader(files_of_the_run(CONTREE, []))["settings"]
+    assert settings["detail"] is True
+    assert settings["shake"] is True
+
+
+def test_a_game_in_low_detail_neither_shows_details_nor_shakes():
+    settings = run_seen_by_the_loader(files_of_the_run(CONTREE, [], in_low_detail=True))["settings"]
+    assert settings["detail"] is False
+    assert settings["shake"] is False
+
+
 def test_modes_and_options_are_unlocked():
     mode = run_seen_by_the_loader(files_of_the_run(CONTREE, []))["build"]["modes"]["deluxe"]
 
@@ -92,6 +104,10 @@ def test_each_contree_has_its_folder_even_with_the_same_options(downloads):
 
 def start_seen_by_the_loader(files):
     return next(json.loads(content) for path, content in files.items() if path.endswith("/start"))
+
+
+def test_a_game_in_low_detail_has_its_own_folder(downloads):
+    assert prepare([], CONTREE, downloads, in_low_detail=True) != prepare([], CONTREE, downloads)
 
 
 def test_the_player_owns_the_families_of_the_contree():

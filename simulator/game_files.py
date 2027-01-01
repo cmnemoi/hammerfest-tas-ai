@@ -13,6 +13,7 @@ HERE = Path(__file__).resolve().parent
 DOWNLOADS = HERE.parent / "build/www"
 RUN_ID = "11111111-1111-4111-8111-111111111111"
 SETTINGS = {"detail": True, "shake": True, "sound": True, "music": False, "volume": 100, "locale": "fr-FR"}
+LOW_DETAIL = {"detail": False, "shake": False}
 FAMILIES_OF_A_COMPLETE_ACCOUNT = [
     *(0, 1, 2, 3, 4, 10, 11, 12, 19),
     *range(100, 114),
@@ -65,11 +66,18 @@ DERNIERS_ORDRES = Contree(
 CONTREES = (HAMMERFEST_DELUXE, DERNIERS_ORDRES)
 
 
-def prepare(options: Sequence[str], contree: Contree = HAMMERFEST_DELUXE, downloads: Path = DOWNLOADS) -> Path:
+def prepare(
+    options: Sequence[str],
+    contree: Contree = HAMMERFEST_DELUXE,
+    downloads: Path = DOWNLOADS,
+    *,
+    in_low_detail: bool = False,
+) -> Path:
     """The folder of the files for a run of the contree with these options."""
     chosen = sorted(options)
-    folder = downloads.with_name("-".join([downloads.name, contree.name, *(chosen or ["no-option"])]))
-    for path, content in files_of_the_run(contree, chosen).items():
+    parts = [downloads.name, contree.name, *(chosen or ["no-option"]), *(["low-detail"] if in_low_detail else [])]
+    folder = downloads.with_name("-".join(parts))
+    for path, content in files_of_the_run(contree, chosen, in_low_detail=in_low_detail).items():
         write(folder / path, content)
     for shared in ("assets", "api/v1/blobs"):
         link = folder / shared
@@ -78,7 +86,8 @@ def prepare(options: Sequence[str], contree: Contree = HAMMERFEST_DELUXE, downlo
     return folder
 
 
-def files_of_the_run(contree: Contree, options: Sequence[str]) -> Files:
+def files_of_the_run(contree: Contree, options: Sequence[str], *, in_low_detail: bool = False) -> Files:
+    settings = SETTINGS | LOW_DETAIL if in_low_detail else SETTINGS
     game = _with_everything_unlocked(contree.game)
     build = game["channels"]["active"]["build"]
     if unknown := set(options) - set(build["modes"][contree.mode]["options"]):
@@ -94,7 +103,7 @@ def files_of_the_run(contree: Contree, options: Sequence[str]) -> Files:
         "user": {"type": "User", "id": "00000000-0000-0000-0000-000000000000", "display_name": "Igor"},
         "game_mode": contree.mode,
         "game_options": list(options),
-        "settings": SETTINGS,
+        "settings": settings,
     }
     start = {
         "run": {"id": RUN_ID},
@@ -102,7 +111,7 @@ def files_of_the_run(contree: Contree, options: Sequence[str]) -> Files:
         "families": ",".join(map(str, contree.families)),
         "items": {},
     }
-    choices = {"mode": contree.mode, "options": list(options), "settings": SETTINGS, "locale": SETTINGS["locale"]}
+    choices = {"mode": contree.mode, "options": list(options), "settings": settings, "locale": settings["locale"]}
     parameters = {
         "object_id": "swf1234",
         "run": _compact(run),
