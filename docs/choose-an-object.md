@@ -44,7 +44,7 @@ The fireball ends a series of bombs after about a minute. When Igor dies, it goe
 
 1. Keep the enemy alive, and explode about as many bombs as the card says, far from the enemy. You do not need the exact count, because the next letter corrects it. Without an enemy, no letter falls.
 2. Let the fireball kill Igor. Click "C'est fait, la boule de feu m'a tué".
-3. Show where the next one or two letters land. The tool then knows the dice again.
+3. If a letter is already there when Igor comes back, ignore it. It disappears, and a new one appears 2 seconds later. Show where this one lands, and the next one if the card asks for it. The tool then knows the dice again.
 4. Kill the enemy, and explode the last bombs.
 
 Before the game, "Vies que tu veux bien perdre" sets how many lives the tool can ask for. With 0, it never asks. In the games that we simulated, three lives gave at least twice as many objects as none.

@@ -81,7 +81,7 @@ export class Player {
   diesAfter(bombs, { told = bombs } = {}) {
     const LETTERS_BEFORE_THE_DEATH = 6;
     this.state = advanceBy(this.state, bombs);
-    while (this.lettersSeen < LETTERS_BEFORE_THE_DEATH) this.#watchesALetter();
+    while (this.lettersSeen < LETTERS_BEFORE_THE_DEATH) this.letterBeforeTheDeath = this.#watchesALetter();
     return this.rolls("deathWithTheFireball").tells(...afterADeath({ bombs: told }));
   }
 

@@ -20,8 +20,10 @@ const NEGLIGIBLE = 1e-7;
 const SECONDS_BETWEEN_LETTERS = 10;
 /** The fireball comes between the 52nd and the 60th second, and needs 4 more to catch Igor. */
 const SECONDS_UNTIL_THE_FIREBALL_KILLS = 60;
-/** Igor dies just before or just after a letter. */
-const LETTERS_NOT_COUNTED = Chances.among([[-2, 5], [-1, 45], [0, 45], [1, 5]]);
+/** A letter can fall just before or just after the death, and the player ignores the one that is already there. */
+const LETTERS_NOT_COUNTED = Chances.among([[-2, 3], [-1, 42], [0, 42], [1, 10], [2, 3]]);
+/** The player shows the letter that was there before the death, and not the first one after it. */
+const CHANCE_OF_AN_OLD_LETTER = 0.1;
 
 const NOTHING_SEEN = { letter: null, effect: null, points: null };
 const NO_ROLL = Chances.certain(0);
@@ -76,6 +78,8 @@ function startAt(level, { levels }) {
     secondsInTheLevel: 0,
     /** When Igor died, the fireball starts its minute again. The letters do not. */
     lastDeath: { seconds: 0, falls: 0 },
+    /** What had rolled the dice when Igor died. Null once a letter fell after that. */
+    rolledBeforeTheDeath: null,
     /** What we saw in the level before, and what rolled the dice there. */
     before: null,
     ...nothingKnown,
@@ -134,7 +138,7 @@ function after(situation, event, game) {
     case "doubleKill":
       return { ...situation, isNextLevelStrange: true };
     case "deathWithTheFireball":
-      return afterADeath(afterRolls(situation, event.type, game));
+      return afterADeath(situation, game);
     case "aboutBombs":
       return afterAboutSomeBombs(situation, event.count, game);
     case "clearedEarly":
@@ -150,6 +154,7 @@ function afterRolls(situation, type, { missingQuests = [] }) {
     ...situation,
     enemies: type === "death" ? Math.max(0, situation.enemies - 1) : situation.enemies,
     rolled: situation.rolled.plus(COSTS[type].chances),
+    rolledBeforeTheDeath: null,
     secondsInTheLevel: situation.secondsInTheLevel + (secondsTaken[type] ?? 0),
   });
 }
@@ -160,13 +165,21 @@ function afterAboutSomeBombs(situation, count, { missingQuests = [] }) {
 }
 
 /** The letters went on falling while the player waited for the fireball. Nobody counts them. */
-function afterADeath(situation) {
-  if (situation.phase !== "following" || situation.enemies === 0) return situation;
+function afterADeath(situation, game) {
+  const dead = afterRolls(situation, "deathWithTheFireball", game);
+  if (situation.phase !== "following" || situation.enemies === 0) return dead;
   const seconds = situation.lastDeath.seconds + SECONDS_UNTIL_THE_FIREBALL_KILLS;
   const unseen = Math.max(0, Math.floor(seconds / SECONDS_BETWEEN_LETTERS) - situation.falls.length);
   const falls = [...situation.falls, ...Array(unseen).fill(null)];
   const rolls = Chances.among([...LETTERS_NOT_COUNTED].map(([more, chance]) => [Math.max(0, unseen + more) * ROLLS_OF_A_FALL, chance]));
-  return located({ ...situation, falls, rolled: situation.rolled.plus(rolls), secondsInTheLevel: seconds, lastDeath: { seconds, falls: falls.length } });
+  return located({
+    ...dead,
+    falls,
+    rolled: dead.rolled.plus(rolls),
+    rolledBeforeTheDeath: situation.rolled.plus(rolls),
+    secondsInTheLevel: seconds,
+    lastDeath: { seconds, falls: falls.length },
+  });
 }
 
 function afterAFall(situation, cell, game) {
@@ -189,13 +202,30 @@ function afterTheFight({ arrivals, rolled }) {
 }
 
 /** The letter tells which of the possible numbers of rolls is the right one. */
-function followed(situation, cell, level) {
+function followed(seen, cell, level) {
+  const situation = { ...seen, rolledBeforeTheDeath: null };
   if (cell === null) return located({ ...situation, rolled: situation.rolled.plus(Chances.certain(ROLLS_OF_A_FALL)) });
   const slips = situation.rolled === NO_ROLL ? BOREDOM_BETWEEN_LETTERS : SLIPS;
-  const dice = rolledBy(situation.dice, situation.rolled.plus(slips))
-    .given((state) => chanceOfARoughClick(cell, level, state))
-    .then((state) => [[advanceBy(state, ROLLS_OF_A_FALL), 1]]);
+  const fallen = { until: situation.rolled.plus(slips), since: NO_ROLL, chance: 1 };
+  const stories = seen.rolledBeforeTheDeath
+    ? [
+        { ...fallen, chance: 1 - CHANCE_OF_AN_OLD_LETTER },
+        { until: seen.rolledBeforeTheDeath.plus(slips), since: COSTS.deathWithTheFireball.chances, chance: CHANCE_OF_AN_OLD_LETTER },
+      ]
+    : [fallen];
+  const dice = situation.dice.then(function* (state) {
+    for (const story of stories) yield* whereTheDiceCanBe(state, story, (landing) => chanceOfARoughClick(cell, level, landing));
+  });
   return following({ ...situation, rolled: NO_ROLL }, dice);
+}
+
+/** What rolled the dice until a letter fell, and since then. */
+function* whereTheDiceCanBe(start, { until, since, chance }, chanceOfTheClick) {
+  for (const [rolls, chanceOfTheRolls] of until) {
+    const falling = advanceBy(start, rolls);
+    const weight = chance * chanceOfTheRolls * chanceOfTheClick(falling);
+    for (const [more, chanceOfMore] of since) yield [advanceBy(falling, ROLLS_OF_A_FALL + more), weight * chanceOfMore];
+  }
 }
 
 function throughTheStars(situation, level) {
@@ -309,10 +339,4 @@ function located(situation) {
 
 export function isBlind({ phase }) {
   return phase === "searching" || phase === "lost";
-}
-
-function rolledBy(dice, rolls) {
-  return dice.then(function* (state) {
-    for (const [count, chance] of rolls) yield [advanceBy(state, count), chance];
-  });
 }

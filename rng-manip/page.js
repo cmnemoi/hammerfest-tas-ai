@@ -237,11 +237,12 @@ const CARDS = {
   letter: ({ number }, situation) => {
     const { level, expected, isSure, phase, lastDeath } = situation;
     const isTheFirstSinceADeath = lastDeath.seconds > 0 && number === lastDeath.falls + 1;
-    const moment = lastDeath.seconds > 0 ? (isTheFirstSinceADeath ? "La première qui tombe depuis ta mort." : "Celle qui tombe ensuite.") : `Celle de ${number * 10} secondes.`;
+    const moment = lastDeath.seconds > 0 ? (isTheFirstSinceADeath ? "La première qui apparaît après ton retour." : "Celle qui tombe ensuite.") : `Celle de ${number * 10} secondes.`;
     const tell = (noted, cell) => answer(noted, ...afterALetter(number, cell, situation));
     return [
       title(number > 1 && situation.falls.length === number - 1 ? "Où se pose la lettre suivante ?" : "Où se pose la lettre ?"),
       hint(`${moment} ${isBlind(situation) && game.asksForPlaces ? "Clique sur la bonne case, ou juste à côté." : "Clique à peu près au bon endroit, ça suffit."} Bouge en attendant, sans poser de bombe ni prendre d'objet.`),
+      ...(isTheFirstSinceADeath ? [warning("Une lettre est déjà là quand Igor revient ? Ignore-la. Elle disparaît, et la bonne apparaît 2 secondes après.")] : []),
       ...(phase === "arrived" && isSure && expected && situation.promise === "open" ? [whatMustAppear(expected)] : []),
       boardOf(level, levels[level], (cell) => tell(lastDeath.seconds > 0 ? "lettre" : `lettre de ${number * 10} s`, cell)),
       quiet("Je ne l'ai pas vue", () => tell("lettre pas vue", null)),

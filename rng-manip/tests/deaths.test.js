@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
+import { afterALetter } from "../coach.js";
 import { advanceBy } from "../dice.js";
 import { planRoutes } from "../routes.js";
 import { Stock } from "../stock.js";
@@ -47,6 +48,18 @@ test("a player who lost count of the bombs before the death finds the dice again
     assert.ok(player.situation.isSure);
     assert.equal(player.situation.state, player.state);
   }
+});
+
+test("showing the letter that fell just before the death rarely loses the dice", () => {
+  const BOMBS = 10;
+  const findsTheDiceAgain = (start) => {
+    const player = new Player(start, PRECISE).obeysUntil(({ situation }) => situation.phase === "following").diesAfter(BOMBS);
+    player.tells(...afterALetter(player.step.number, player.letterBeforeTheDeath, player.situation));
+    player.obeysUntil(({ step }) => step.kind !== "letter");
+    return player.situation.state === player.state;
+  };
+  const players = starts.slice(0, 40);
+  assert.ok(players.filter(findsTheDiceAgain).length >= players.length * 0.9);
 });
 
 test("nobody has to explode more bombs before a death than a person can", () => {

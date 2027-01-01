@@ -31,7 +31,7 @@ With two bombs at once, 30 of them explode in 25 seconds. The quest "Les constel
 
 ## What a death changes
 
-We let the fireball kill Igor in levels 2 to 6 of the real game, eight times. Each death rolled the dice 159 times in 40 frames. The fireball then starts its minute again. The letters keep their rhythm of 10 seconds, as long as an enemy is alive. No object comes back.
+We let the fireball kill Igor in levels 2 to 6 of the real game, eight times. Each death rolled the dice 159 times in 40 frames. The fireball then starts its minute again. The letters keep their rhythm of 10 seconds, as long as an enemy is alive. Each one stays 8 seconds, so there is none on the screen for 2 seconds before the next one. No object comes back.
 
 ## How fast the fireball is
 
