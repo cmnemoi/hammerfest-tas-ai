@@ -19,6 +19,7 @@ ROLLS_FOR_THE_ITEMS = 4
 ROLLS_FOR_THE_WARP = 1
 CYCLES_TO_RECOVER_FROM_A_PORTAL = 19.2
 LEVEL_AFTER_THE_WARP = 10
+LIVES_OF_THE_OFFICIAL_GAME = 6
 
 
 class NeverEntered(Exception):
@@ -64,6 +65,9 @@ def describe_entrance(entrance: Entrance, options: Sequence[str]) -> str:
     )
     if entrance.is_through_a_portal:
         arrival += f" knocked {CYCLES_TO_RECOVER_FROM_A_PORTAL}"
+    lives = entrance.just_before_the_level.get("lives")
+    if lives is not None and lives != LIVES_OF_THE_OFFICIAL_GAME:
+        arrival += f" lives {lives:.0f}"
     if entrance.level in LEVELS_LEFT_BY_A_PORTAL:
         arrival += " leaves_by portal"
     if entrance.level in LEVELS_LEFT_BY_THE_LEFT:

@@ -169,6 +169,19 @@ def test_the_secret_passage_of_level_81_is_on_the_left():
     assert description.endswith(" leaves_by left")
 
 
+def entrance_of_level_85(*, lives):
+    seen = dict.fromkeys([*WATCHED_BETWEEN_LEVELS, "dice"]) | {"lives": lives}
+    return find_entrance([seen | picture(84, LOCKED), seen | picture(85, LOCKED), seen | picture(85, PLAYED)], level=85)
+
+
+def test_a_life_more_makes_the_next_levels_harder():
+    assert describe_entrance(entrance_of_level_85(lives=7.0), []).endswith(" lives 7")
+
+
+def test_the_lives_of_the_official_game_go_without_saying():
+    assert " lives " not in describe_entrance(entrance_of_level_85(lives=6.0), [])
+
+
 def test_a_level_without_items_rolls_no_dice_for_them():
     seen = dict.fromkeys([*WATCHED_BETWEEN_LEVELS, "dice"]) | {"best_combo": 3.0}
     entrance = find_entrance(
