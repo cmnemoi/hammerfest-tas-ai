@@ -4,13 +4,19 @@
 //! the last fruits are hard to reach. This one keeps the best beginnings up to each death, and goes on from
 //! them, more often from the beginnings that led to the quickest next deaths.
 
+mod errand;
+mod footsteps;
+mod scouting;
+
 use std::collections::{HashMap, HashSet};
 
+use errand::Errand;
+use scouting::Scouting;
+
 use super::deadline::Deadline;
-use super::errand::Errand;
 use super::exploration::Exploration;
 use super::paths::Paths;
-use super::taste::{Resemblance, Taste, resemblance, resemblance_of_igor};
+use super::taste::{Resemblance, Taste, resemblance};
 use super::{FIRST_DICE, Heuristics, Route, in_parallel, keep_the_quickest, without_needless_bombs};
 use crate::bomb::BombKind;
 use crate::dice::Dice;
@@ -58,8 +64,8 @@ pub fn kill_one_by_one(
     mut tell: impl FnMut(&str),
 ) -> Vec<Route> {
     let start = Game::start(level, entrance);
-    let paths = Paths::learnt(level, entrance);
-    let mut hunt = Hunt::starting(&start, &paths, effort);
+    let scouting = Scouting::of(level, entrance);
+    let mut hunt = Hunt::starting(&start, &scouting, effort);
     for pass in 1..=effort.passes {
         let begins_again = pass % PASSES_BETWEEN_TWO_NEW_STARTS == 1;
         let first_step = if begins_again { hunt.steps.len() - 1 } else { hunt.fewest_left() + LAST_STEPS };
@@ -112,7 +118,7 @@ impl Beginning {
 
 struct Hunt<'start, 'level> {
     start: &'start Game<'level>,
-    paths: &'start Paths,
+    scouting: &'start Scouting,
     effort: HuntEffort,
     dice: Dice,
     /// The best beginnings for each number of fruits left.
@@ -123,14 +129,14 @@ struct Hunt<'start, 'level> {
 impl<'start, 'level> Hunt<'start, 'level> {
     fn starting(
         start: &'start Game<'level>,
-        paths: &'start Paths,
+        scouting: &'start Scouting,
         effort: HuntEffort,
     ) -> Hunt<'start, 'level> {
-        let mut steps = vec![Vec::new(); work_left(start, paths) + 1];
-        steps[work_left(start, paths)].push(Beginning::leading_to(start, Vec::new()));
+        let mut steps = vec![Vec::new(); work_left(start, &scouting.paths) + 1];
+        steps[work_left(start, &scouting.paths)].push(Beginning::leading_to(start, Vec::new()));
         Hunt {
             start,
-            paths,
+            scouting,
             effort,
             dice: Dice::with_state(FIRST_DICE + effort.seed),
             steps,
@@ -178,7 +184,7 @@ impl<'start, 'level> Hunt<'start, 'level> {
 
     /// A level may be impossible without them, and a hunt would not find them by chance.
     fn go_and_get_other_bombs(&mut self, left: usize) {
-        let kinds: Vec<BombKind> = self.paths.bombs_to_go_and_get().collect();
+        let kinds: Vec<BombKind> = self.scouting.paths.bombs_to_go_and_get().collect();
         for bombs in kinds {
             let senders: Vec<usize> = (0..self.steps[left].len())
                 .filter(|&place| {
@@ -188,7 +194,7 @@ impl<'start, 'level> Hunt<'start, 'level> {
                 .take(ERRANDS_FROM_A_STEP)
                 .collect();
             let errand = Errand {
-                paths: self.paths,
+                scouting: self.scouting,
                 bombs,
                 longest: LONGEST_ERRAND,
                 ways_wanted: BEGINNINGS_KEPT_FROM_AN_ERRAND,
@@ -200,7 +206,9 @@ impl<'start, 'level> Hunt<'start, 'level> {
                     game.play(keys);
                 }
                 let ways = errand.run(game, keys).into_iter();
-                ways.map(|(game, keys)| (work_left(&game, self.paths), Beginning::leading_to(&game, keys)))
+                ways.map(|(game, keys)| {
+                    (work_left(&game, &self.scouting.paths), Beginning::leading_to(&game, keys))
+                })
             });
             for &place in &senders {
                 self.steps[left][place].errands.push(bombs);
@@ -228,7 +236,7 @@ impl<'start, 'level> Hunt<'start, 'level> {
     fn exploration_from(&mut self, first_keys: Vec<Keys>) -> Exploration<'start> {
         let HuntEffort { games_kept, longest_step, longest_route, .. } = self.effort;
         Exploration {
-            paths: self.paths,
+            paths: &self.scouting.paths,
             taste: Taste::pick(Heuristics::PROVEN, &mut self.dice),
             games_kept,
             longest_route: longest_route.min(first_keys.len() + longest_step),
@@ -241,11 +249,14 @@ impl<'start, 'level> Hunt<'start, 'level> {
 
     /// Each with the number of fruits that are left.
     fn next_deaths(&self, exploration: &Exploration, left: usize) -> Vec<(usize, Beginning)> {
-        let has_killed = |game: &Game| work_left(game, self.paths) < left;
+        let has_killed = |game: &Game| work_left(game, &self.scouting.paths) < left;
         let found = exploration.ways_to(&has_killed, FRAMES_AFTER_THE_FIRST_DEATH, self.start);
         let mut by_step: HashMap<usize, Vec<Beginning>> = HashMap::new();
         for (game, keys) in found {
-            by_step.entry(work_left(&game, self.paths)).or_default().push(Beginning::leading_to(&game, keys));
+            by_step
+                .entry(work_left(&game, &self.scouting.paths))
+                .or_default()
+                .push(Beginning::leading_to(&game, keys));
         }
         let mut deaths: Vec<(usize, Beginning)> = Vec::new();
         for (left_after, mut beginnings) in by_step {
@@ -330,6 +341,13 @@ fn keep_the_best(beginnings: &mut Vec<Beginning>, count: usize) {
             *alike <= BEGINNINGS_ALIKE
         }
     });
+}
+
+/// Games in which Igor is at the same place, wherever the enemies are, as long as as many are frozen.
+fn resemblance_of_igor(game: &Game) -> Resemblance {
+    let mut resemblance = resemblance(game);
+    resemblance.enemies.iter_mut().for_each(|(cell, _)| *cell = None);
+    resemblance
 }
 
 /// A fruit that is dying only has to fall. The others count once, and once more for each platform that a blue

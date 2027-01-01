@@ -10,17 +10,17 @@ use super::footsteps::{
     FRAMES_PER_MOVE, MOVES, MOVES_IN_THE_AIR, lifts_from, once_his_bombs_have_exploded, place_of,
     rounded_state,
 };
-use super::history::History;
-use super::paths::Paths;
+use super::scouting::Scouting;
 use crate::bomb::BombKind;
 use crate::game::{Game, Outcome};
 use crate::keys::Keys;
+use crate::search::history::History;
 
 const TRIES_IN_A_PLACE: usize = 200;
 const MOST_MOVES: usize = 400_000;
 
-pub struct Errand<'paths> {
-    pub paths: &'paths Paths,
+pub struct Errand<'scouting> {
+    pub scouting: &'scouting Scouting,
     pub bombs: BombKind,
     pub longest: usize,
     pub ways_wanted: usize,
@@ -52,7 +52,7 @@ impl Errand<'_> {
                 let tries = tries.entry(place_of(&next)).or_default();
                 if *tries < TRIES_IN_A_PLACE && walks.len() < MOST_MOVES {
                     *tries += 1;
-                    let estimate = history.frames() + self.paths.frames_to_get(self.bombs, &next) as usize;
+                    let estimate = history.frames() + self.scouting.frames_to_get(self.bombs, &next) as usize;
                     to_visit.push(Reverse((estimate, walks.len())));
                     walks.push(Some((next, history)));
                 }
@@ -113,8 +113,8 @@ mod tests {
 
     fn ways_to_the_black_bombs(level: &Level, longest: usize) -> Vec<(Game<'_>, Vec<Keys>)> {
         let entrance = ENTRANCE.parse().unwrap();
-        let paths = Paths::learnt(level, entrance);
-        let errand = Errand { paths: &paths, bombs: BombKind::Black, longest, ways_wanted: 2 };
+        let scouting = Scouting::of(level, entrance);
+        let errand = Errand { scouting: &scouting, bombs: BombKind::Black, longest, ways_wanted: 2 };
         errand.run(Game::start(level, entrance), &[])
     }
 

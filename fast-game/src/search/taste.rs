@@ -35,8 +35,6 @@ const FRAMES_BETWEEN_TWO_WOUNDS: f64 = 120.0;
 /// More than any work: setting an ambush off is always progress.
 const AFTER_AN_AMBUSH: f64 = 5000.0;
 const FATAL: f64 = 1000.0;
-/// Igor has to go and get others before he touches any enemy.
-const WITHOUT_BOMBS: f64 = 600.0;
 
 /// How many frames each thing left to do seems to take.
 #[derive(Clone, Copy, Debug)]
@@ -140,7 +138,7 @@ impl Taste {
             .chain(game.bat().map(|bat| bat.frames_to_disappear(CYCLES_PER_FRAME)))
             .fold(0.0, f64::max);
         let mistakes = game.bombs_for_nothing() as f64 * self.frames_per_bomb_for_nothing;
-        let mistakes = mistakes + if game.igor_is_disarmed() { WITHOUT_BOMBS } else { 0.0 };
+        let work = if work == 0.0 { work } else { work + paths.frames_to_get_ready(game) };
         if work == 0.0 {
             last_fall.max(paths.frames_to_leave(igor.cell()))
         } else if igor.y > POINT_OF_NO_RETURN {
@@ -335,18 +333,11 @@ fn frames_before_the_fruits_are_free(game: &Game) -> Option<f64> {
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub struct Resemblance {
     igor: Cell,
-    enemies: Vec<(Option<Cell>, u8)>,
+    pub enemies: Vec<(Option<Cell>, u8)>,
     bombs: usize,
     igor_bombs: BombKind,
     bat: Option<(Cell, usize, Guard)>,
     tuberculoz: Option<(Cell, usize, bool)>,
-}
-
-/// Games in which Igor is at the same place, wherever the enemies are, as long as as many are frozen.
-pub fn resemblance_of_igor(game: &Game) -> Resemblance {
-    let mut resemblance = resemblance(game);
-    resemblance.enemies.iter_mut().for_each(|(cell, _)| *cell = None);
-    resemblance
 }
 
 pub fn resemblance(game: &Game) -> Resemblance {

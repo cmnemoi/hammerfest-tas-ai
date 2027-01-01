@@ -10,10 +10,8 @@
 mod archive;
 mod boss_fight;
 mod deadline;
-mod errand;
 mod exploration;
 mod finishes;
-mod footsteps;
 mod foresight;
 mod heuristics;
 mod history;

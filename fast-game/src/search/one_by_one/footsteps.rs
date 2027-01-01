@@ -13,6 +13,7 @@ use crate::game::{Game, Outcome};
 use crate::geometry::{COLUMNS, Cell, ROWS};
 use crate::keys::Keys;
 use crate::level::Level;
+use crate::search::paths::index_of;
 
 pub const MOVES: [&str; 6] = ["-", "L", "R", "U", "LU", "RU"];
 /// A bomb dropped in the air lifts Igor a little.
@@ -242,13 +243,6 @@ pub fn rounded_state(game: &Game) -> [i32; 7] {
         bombs,
         i32::from(game.igor_is_disarmed()),
     ]
-}
-
-/// Who is out of the screen counts as being at its nearest edge.
-pub fn index_of(cell: Cell) -> usize {
-    let column = cell.column.clamp(0, COLUMNS as i32 - 1) as usize;
-    let row = cell.row.clamp(0, ROWS as i32 - 1) as usize;
-    row * COLUMNS + column
 }
 
 #[cfg(test)]
