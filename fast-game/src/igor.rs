@@ -8,6 +8,7 @@ use crate::clock::Friction;
 use crate::enemy;
 use crate::entrance::Entrance;
 use crate::geometry::{Cell, Position, Size, Velocity};
+use crate::glasses;
 use crate::keys::{Direction, Keys};
 use crate::level::{Ray, Tile};
 use crate::particle::raise_dust;
@@ -181,6 +182,7 @@ impl Igor {
         piece::meet_igor(self, stage);
         fireball::meet_igor(self, stage);
         special_object::meet_igor(self, stage);
+        glasses::meet_igor(self, stage);
     }
 
     /// Nothing while no key at all has any effect, not even to walk.

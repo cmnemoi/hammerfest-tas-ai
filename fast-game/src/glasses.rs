@@ -2,6 +2,7 @@
 //! stars roll dice until he picks them up.
 
 use crate::geometry::{Position, Size};
+use crate::igor::Igor;
 use crate::special_object;
 use crate::stage::Stage;
 
@@ -17,18 +18,12 @@ impl Glasses {
     pub fn lying_at(place: Position) -> Glasses {
         Glasses { place, is_taken: false }
     }
-
-    fn is_within_reach(&self, stage: &Stage) -> bool {
-        stage.igor.touches_an_object(self.place, SIZE)
-    }
 }
 
-pub fn let_igor_take_them(stage: &mut Stage) {
-    let mut glasses = std::mem::take(&mut stage.glasses);
-    for one in &mut glasses {
-        one.is_taken |= one.is_within_reach(stage);
+pub fn meet_igor(igor: &Igor, stage: &mut Stage) {
+    for glasses in &mut stage.glasses {
+        glasses.is_taken |= igor.touches_an_object(glasses.place, SIZE);
     }
-    stage.glasses = glasses;
 }
 
 /// Those that Igor has just taken shine once more.

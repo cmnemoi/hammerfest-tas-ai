@@ -238,6 +238,11 @@ fn igor_comes_out_of_a_portal_and_takes_two_pairs_of_glasses() {
 }
 
 #[test]
+fn igor_only_takes_glasses_as_he_enters_a_cell() {
+    replay_of("igor_falling_on_the_glasses").is_exactly_like_the_real_game();
+}
+
+#[test]
 fn a_glint_on_a_wall_rolls_dice_while_it_is_dark() {
     replay_of("a_glint").is_exactly_like_the_real_game();
 }

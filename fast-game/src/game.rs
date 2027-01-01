@@ -9,7 +9,7 @@ use crate::enemy::{Condition, Enemy, ball_game};
 use crate::entrance::Entrance;
 use crate::geometry::Position;
 use crate::gifts::{self, Gifts};
-use crate::glasses::{self, Glasses};
+use crate::glasses::Glasses;
 use crate::glint::Glint;
 use crate::hurry_up::{self, HurryUps};
 use crate::igor::{Igor, MOST_BOMBS_AT_FIRST, UsefulKeys};
@@ -122,7 +122,6 @@ impl<'level> Game<'level> {
         let mut igor = stage.igor;
         igor.update(keys, stage);
         stage.igor = igor;
-        glasses::let_igor_take_them(stage);
         trophies::count_the_dead(stage);
         if stage.levels_skipped.is_some() {
             self.outcome = Outcome::Left;
