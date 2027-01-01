@@ -22,7 +22,11 @@ impl PlayedLevel {
 }
 
 pub fn played_levels() -> Vec<PlayedLevel> {
-    let speedrun = std::fs::read_to_string(SPEEDRUN).unwrap();
+    played_levels_of(SPEEDRUN)
+}
+
+pub fn played_levels_of(file: &str) -> Vec<PlayedLevel> {
+    let speedrun = std::fs::read_to_string(file).unwrap();
     speedrun.lines().filter(|line| line.contains("\"holds\"")).map(read).collect()
 }
 

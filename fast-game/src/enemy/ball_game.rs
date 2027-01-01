@@ -58,6 +58,14 @@ pub fn give_the_ball_to_anyone(stage: &mut Stage) {
     }
 }
 
+/// The game removes them one after the other, and those already removed can still be given the ball.
+pub fn pass_the_ball_around_while_igor_leaves(stage: &mut Stage) {
+    for number in players(stage) {
+        let leaving = stage.enemies[number];
+        leaving.leave_the_ball_to_another(stage);
+    }
+}
+
 fn give_the_ball_to(number: usize, stage: &mut Stage) {
     if let Some(player) = &mut stage.enemies[number].ball_player {
         player.take_the_ball();
