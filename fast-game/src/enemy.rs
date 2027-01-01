@@ -407,15 +407,19 @@ impl Enemy {
             self.body.velocity.y = self.body.velocity.y.max(-HIGHEST_LEAP_OF_A_KNOCKED_LYCHEE);
         }
         self.body.stay_inside_the_borders();
-        if self.lands_only_below.is_some_and(|height| self.body.position.y >= height) && !self.is_dying() {
-            self.body.lands_on_platforms = true;
-            self.lands_only_below = None;
-        }
+        self.land_again_once_low_enough();
         self.keep_flying();
         self.leave_a_trail(stage);
         self.face_the_way();
         self.look_like_falling();
         self.get_ready_to_throw(cycles, stage);
+    }
+
+    fn land_again_once_low_enough(&mut self) {
+        if self.lands_only_below.is_some_and(|height| self.body.position.y >= height) && !self.is_dying() {
+            self.body.lands_on_platforms = true;
+            self.lands_only_below = None;
+        }
     }
 
     fn fall_out_of_the_level(&mut self, stage: &mut Stage) {

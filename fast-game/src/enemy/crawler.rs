@@ -287,6 +287,7 @@ impl Enemy {
         if !self.is_crawling() && !self.is_attacking() {
             self.body.stay_inside_the_borders();
         }
+        self.land_again_once_low_enough();
         self.leave_a_trail(stage);
         self.look_like_a_crawler_off_the_ground();
         self.stretch(cycles, stage);
