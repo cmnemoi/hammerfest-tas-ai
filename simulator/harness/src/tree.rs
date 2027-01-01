@@ -37,7 +37,7 @@ pub fn serve(mut g: G, m: &HashMap<String, String>, a: &[String]) {
                     let (pressed, frames) = hold.split_once('*').unwrap();
                     let (keys, milliseconds) = pressed.split_once('@').map_or((pressed, crate::MILLISECONDS_PER_FRAME), |(keys, clock)| (keys, clock.parse().unwrap()));
                     g.milliseconds_of_this_frame = milliseconds;
-                    for c in "LRUDSXCP".chars() {
+                    for c in "LRUDSXCPEKT".chars() {
                         match (held.contains(c), keys.contains(c)) { (false, true) => g.key(c, true), (true, false) => g.key(c, false), _ => {} }
                     }
                     held = keys.into();

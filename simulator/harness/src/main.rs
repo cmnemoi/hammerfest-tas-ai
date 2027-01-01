@@ -31,6 +31,9 @@ fn k(c: char) -> KeyDescriptor {
         'X' => (LogicalKey::Character('x'), PhysicalKey::KeyX),
         'C' => (LogicalKey::Character('c'), PhysicalKey::KeyC),
         'P' => (LogicalKey::Character('p'), PhysicalKey::KeyP),
+        'E' => (LogicalKey::Named(NamedKey::Enter), PhysicalKey::Enter),
+        'K' => (LogicalKey::Character('k'), PhysicalKey::KeyK),
+        'T' => (LogicalKey::Character('t'), PhysicalKey::KeyT),
         _ => (LogicalKey::Character(' '), PhysicalKey::Space),
     };
     KeyDescriptor { physical_key: p, logical_key: l, key_location: KeyLocation::Standard }

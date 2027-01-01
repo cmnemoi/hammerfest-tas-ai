@@ -1,3 +1,6 @@
 [submodule "hammerfest-tas"]
 	path = hammerfest-tas
 	url = https://github.com/cmnemoi/hammerfest-tas.git
+[submodule "games/cenotaphe"]
+	path = games/cenotaphe
+	url = https://gitlab.com/eternalfest/games/cenotaphe.git
