@@ -1,24 +1,28 @@
+import shutil
 import urllib.request
+from dataclasses import replace
 from pathlib import Path
 
+import film_with_sound
 import pytest
 from film_with_sound import (
     FilmingFailed,
     RecordingCrashed,
     check_that_the_run_went_well,
-    compared_frames,
+    chosen_among,
     different_points,
     environment_of_libtas,
     longest_part,
     longest_recording,
     mp4_without_the_menu,
+    pictures_of_the_film,
     play_to_the_end,
     record_despite_a_crash,
     script_of_the_pace,
     served,
     settings_of_libtas,
 )
-from libtas_movie import FRAMES_BEFORE_THE_CLICK, FRAMES_PER_SECOND
+from libtas_movie import FRAMES_BEFORE_THE_CLICK
 from PIL import Image
 from real_game import Hold
 from run import LevelRoute, Run
@@ -63,14 +67,14 @@ def test_libtas_reads_our_settings_even_when_the_computer_keeps_them_elsewhere(t
 
 
 def test_libtas_lets_the_server_answer_after_the_click_on_play(tmp_path):
-    script = script_of_the_pace(tmp_path).read_text()
+    script = script_of_the_pace(tmp_path, frames=700).read_text()
 
     assert f"frame >= {FRAMES_BEFORE_THE_CLICK}" in script
     assert "runtime.sleepMS" in script
 
 
 def test_libtas_hurries_once_the_server_has_answered(tmp_path):
-    script = script_of_the_pace(tmp_path).read_text()
+    script = script_of_the_pace(tmp_path, frames=700).read_text()
 
     assert script.index("runtime.sleepMS") < script.index("runtime.setFastForward(1)")
 
@@ -79,25 +83,60 @@ def test_a_game_that_stops_answering_is_an_error_that_tells_what_it_said(tmp_pat
     stuck = ["sh", "-c", "echo no cursor; sleep 60 & sleep 60"]
 
     with pytest.raises(RecordingCrashed, match="no cursor"):
-        play_to_the_end(stuck, {}, log=tmp_path / "log", seconds=1)
+        play_to_the_end(stuck, {}, log=tmp_path / "log", seconds=1, end_of_the_movie=tmp_path / "end")
 
 
 def test_a_game_that_crashes_is_an_error_that_tells_what_it_said(tmp_path):
     with pytest.raises(RecordingCrashed, match="no screen"):
-        play_to_the_end(["sh", "-c", "echo no screen >&2; exit 1"], {}, log=tmp_path / "log", seconds=9)
+        play_to_the_end(
+            ["sh", "-c", "echo no screen >&2; exit 1"],
+            {},
+            log=tmp_path / "log",
+            seconds=9,
+            end_of_the_movie=tmp_path / "end",
+        )
 
 
 def test_the_recording_is_whole_even_when_libtas_ends_before_the_program_that_writes_it(tmp_path):
     recording = tmp_path / "part.mkv"
 
-    play_to_the_end(["sh", "-c", f"(sleep 0.3; echo whole > {recording}) &"], {}, log=tmp_path / "log", seconds=9)
+    play_to_the_end(
+        ["sh", "-c", f"(sleep 0.3; echo whole > {recording}) &"],
+        {},
+        log=tmp_path / "log",
+        seconds=9,
+        end_of_the_movie=tmp_path / "end",
+    )
 
     assert recording.read_text() == "whole\n"
 
 
+def test_a_game_that_does_not_close_after_its_movie_is_stopped(tmp_path, monkeypatch):
+    game, end = tmp_path / "game", tmp_path / "end"
+    shutil.copy2(shutil.which("sleep"), game)
+    monkeypatch.setattr(film_with_sound, "RUFFLE_WITH_A_WINDOW", game)
+    monkeypatch.setattr(film_with_sound, "SECONDS_TO_CLOSE", 0.2)
+
+    recording = tmp_path / "part.mkv"
+    libtas = f"({game} 60; sleep 0.3; echo whole > {recording}) & touch {end}; exec sleep 60"
+
+    play_to_the_end(["sh", "-c", libtas], {}, log=tmp_path / "log", seconds=9, end_of_the_movie=end)
+
+    assert recording.read_text() == "whole\n"
+
+
+def test_libtas_tells_when_the_movie_ends(tmp_path):
+    script = script_of_the_pace(tmp_path, frames=700).read_text()
+
+    assert "frame >= 700" in script
+    assert str(tmp_path / "end-of-the-movie") in script
+
+
 def test_a_recording_that_is_never_whole_is_an_error(tmp_path):
     with pytest.raises(RecordingCrashed):
-        play_to_the_end(["sh", "-c", "sleep 60 &"], {}, log=tmp_path / "log", seconds=0.5)
+        play_to_the_end(
+            ["sh", "-c", "sleep 60 &"], {}, log=tmp_path / "log", seconds=0.5, end_of_the_movie=tmp_path / "end"
+        )
 
 
 class Recorder:
@@ -171,7 +210,18 @@ def picture(color, *, corner=None):
 
 
 def test_the_film_is_compared_with_the_real_game_up_to_its_last_frame():
-    assert compared_frames(frames=100, count=4) == [25, 50, 75, 99]
+    assert list(chosen_among(pictures_of_the_film(RUN), count=4)) == [30, 59, 88, 118]
+
+
+def test_each_frame_of_a_usual_run_has_its_picture():
+    assert pictures_of_the_film(RUN) == {frame: frame for frame in range(1, THREE_SECONDS - 1)}
+
+
+def test_a_long_frame_stays_on_many_pictures():
+    holds = (Hold("C", 1), Hold("", 1, milliseconds=500), Hold("", 4, milliseconds=0), Hold("", 3))
+    run = replace(RUN, levels=(LevelRoute(level=0, entrance="", holds=holds, wait=0),))
+
+    assert pictures_of_the_film(run) == {1: 1, 6: 21, 7: 22}
 
 
 def test_the_compression_of_the_film_is_not_a_difference():
@@ -194,6 +244,4 @@ def test_a_film_where_the_run_went_wrong_is_refused():
 
 
 def test_a_long_run_has_more_time_to_be_recorded():
-    minute = 60 * FRAMES_PER_SECOND
-
-    assert longest_recording(frames=10 * minute) - longest_recording(frames=minute) == 9 * 60 * 4
+    assert longest_recording(seconds=600) - longest_recording(seconds=60) == 540 * 4

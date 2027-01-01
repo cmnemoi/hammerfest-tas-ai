@@ -21,7 +21,7 @@ import threading
 import time
 from collections.abc import Callable, Iterable, Iterator, Mapping
 from concurrent.futures import ThreadPoolExecutor
-from contextlib import contextmanager
+from contextlib import contextmanager, suppress
 from datetime import UTC, datetime, timedelta
 from functools import partial
 from pathlib import Path
@@ -31,9 +31,18 @@ from convert_inputs import write_inputs
 from film_run import FilmingFailed
 from game_files import RUN_ID, Contree, prepare
 from hftas.ruffle import Launch, libtas_command
-from libtas_movie import FRAMES_BEFORE_THE_CLICK, FRAMES_PER_SECOND, clock_at_the_launch, movie_of, write_movie
+from libtas_movie import (
+    FRAMES_BEFORE_THE_CLICK,
+    FRAMES_PER_SECOND,
+    clock_at_the_launch,
+    frames_of,
+    movie_of,
+    ticks_of_the_keys,
+    write_movie,
+)
 from PIL import Image
 from play import RUNS
+from real_game import MILLISECONDS_PER_SECOND
 from run import Run, keys_of, read_run
 from setup import RUFFLE_WITH_A_WINDOW
 
@@ -42,6 +51,8 @@ SCREEN = "1024x768x24"
 LONGEST_ERROR = 3000
 SECONDS_TO_LAUNCH = 300
 SECONDS_BETWEEN_TWO_LOOKS = 0.1
+SECONDS_TO_CLOSE = 20
+END_OF_THE_MOVIE = "end-of-the-movie"
 MOST_SECONDS_PER_SECOND_OF_THE_RUN = 4
 FRAMES_OF_THE_ANSWERS = 40
 MILLISECONDS_FOR_AN_ANSWER = 50
@@ -66,16 +77,15 @@ def make(name: str) -> Path:
     video.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=video.parent) as folder:
         encoded = Path(folder) / video.name
-        photographs = {
-            frame: Path(folder) / f"{frame:05}.png" for frame in compared_frames(length_of(run), COMPARED_PICTURES)
-        }
+        shown = chosen_among(pictures_of_the_film(run), COMPARED_PICTURES)
+        photographs = {frame: Path(folder) / f"{frame:05}.png" for frame in shown}
         prepare(run.options, kept.contree)  # Now, or the two games would both write the same files.
         with ThreadPoolExecutor() as beside_the_recording:
             text = beside_the_recording.submit(write_inputs, kept, photographs)
             recorded = record_despite_a_crash(partial(record, run, movie, kept.contree), Path(folder))
             subprocess.run(mp4_without_the_menu(recorded, run, encoded), check=True)
         written = text.result()
-        check_that_the_run_went_well(compared_pictures(encoded, photographs, Path(folder)))
+        check_that_the_run_went_well(compared_pictures(encoded, shown, photographs, Path(folder)))
         encoded.replace(video)
     for file in (movie, written):
         shutil.copy2(file, video.with_name(f"{name}{file.suffix}"))
@@ -100,26 +110,39 @@ def record(run: Run, movie: Path, contree: Contree, folder: Path) -> Path:
         launch = Launch(url, json.loads((files / f"api/v1/runs/{RUN_ID}.json").read_text()), clock_start=clock)
         libtas, *game = libtas_command("libTAS", str(RUFFLE_WITH_A_WINDOW), launch, encode=True)
         command = [libtas, "--non-interactive", "--read", str(movie), "--dump", str(folder / "part.mkv")]
-        command += ["--lua", str(script_of_the_pace(folder)), *game]
-        seconds = longest_recording(length_of(run))
-        play_to_the_end(command, environment_of_libtas(folder, display), log=folder / "log", seconds=seconds)
+        command += ["--lua", str(script_of_the_pace(folder, frames=len(frames_of(run)))), *game]
+        play_to_the_end(
+            command,
+            environment_of_libtas(folder, display),
+            log=folder / "log",
+            seconds=longest_recording(seconds_of(run)),
+            end_of_the_movie=folder / END_OF_THE_MOVIE,
+        )
     return longest_part(folder)
 
 
-def longest_recording(frames: int) -> float:
-    """In seconds."""
-    return SECONDS_TO_LAUNCH + MOST_SECONDS_PER_SECOND_OF_THE_RUN * frames / FRAMES_PER_SECOND
+def longest_recording(seconds: float) -> float:
+    return SECONDS_TO_LAUNCH + MOST_SECONDS_PER_SECOND_OF_THE_RUN * seconds
 
 
-def play_to_the_end(command: list[str], environment: Mapping[str, str], *, log: Path, seconds: float) -> None:
-    """When the game cannot start, libTAS waits for it forever. When it ends well, ffmpeg still writes the recording."""
+def play_to_the_end(
+    command: list[str], environment: Mapping[str, str], *, log: Path, seconds: float, end_of_the_movie: Path
+) -> None:
+    """When the game cannot start, libTAS waits for it forever. When it ends well, ffmpeg still writes the recording.
+
+    A game that had long frames never closes after its movie: its sound waits for a clock that has stopped. We then stop it.
+    """
     deadline = time.monotonic() + seconds
     with log.open("w") as output:
         libtas = subprocess.Popen(
             command, env=environment, stdout=output, stderr=subprocess.STDOUT, start_new_session=True
         )
         try:
-            failed = libtas.wait(timeout=seconds) != 0
+            if closes_after_its_movie(libtas, deadline, end_of_the_movie):
+                failed = libtas.wait(timeout=max(0, deadline - time.monotonic())) != 0
+            else:
+                stop_after_the_movie(libtas, deadline)
+                failed = False
             wait_for_the_programs_of(libtas.pid, deadline)
         except TimeoutError, subprocess.TimeoutExpired:
             os.killpg(libtas.pid, signal.SIGKILL)
@@ -127,6 +150,37 @@ def play_to_the_end(command: list[str], environment: Mapping[str, str], *, log: 
             failed = True
     if failed:
         raise RecordingCrashed(log.read_text(errors="replace")[-LONGEST_ERROR:])
+
+
+def closes_after_its_movie(libtas: subprocess.Popen[bytes], deadline: float, end_of_the_movie: Path) -> bool:
+    while libtas.poll() is None and time.monotonic() < deadline:
+        if end_of_the_movie.exists() and time.time() - end_of_the_movie.stat().st_mtime > SECONDS_TO_CLOSE:
+            return False
+        time.sleep(SECONDS_BETWEEN_TWO_LOOKS)
+    return True
+
+
+def stop_after_the_movie(libtas: subprocess.Popen[bytes], deadline: float) -> None:
+    """The game first: ffmpeg then ends the recording. libTAS stays open once it has lost its game."""
+    for number, program in programs_of(libtas.pid).items():
+        if program == RUFFLE_WITH_A_WINDOW.resolve():
+            os.kill(number, signal.SIGKILL)
+    while programs_of(libtas.pid).keys() - {libtas.pid}:
+        if time.monotonic() > deadline:
+            raise TimeoutError
+        time.sleep(SECONDS_BETWEEN_TWO_LOOKS)
+    libtas.kill()
+    libtas.wait()
+
+
+def programs_of(session: int) -> dict[int, Path]:
+    """The file of each program that still runs, by the number of its process."""
+    programs = {}
+    for process in Path("/proc").glob("[0-9]*"):
+        with suppress(OSError):  # This one has just ended, or is not ours.
+            if os.getsid(int(process.name)) == session:
+                programs[int(process.name)] = (process / "exe").readlink()
+    return programs
 
 
 def wait_for_the_programs_of(session: int, deadline: float) -> None:
@@ -157,11 +211,11 @@ def settings_of_libtas(home: Path) -> None:
     (folder / f"{RUFFLE_WITH_A_WINDOW.name}.ini").write_text(f"[shared]\nvideo_framerate={FRAMES_PER_SECOND}\n")
 
 
-def script_of_the_pace(folder: Path) -> Path:
+def script_of_the_pace(folder: Path, *, frames: int) -> Path:
     """The server answers by the clock on the wall: an answer that comes one frame late shifts the whole run.
 
     libTAS waits for these answers, then no longer sleeps between two frames. While it records, a fast forward
-    skips no picture and no sound.
+    skips no picture and no sound. The script also tells when the last frame comes.
     """
     script = folder / "pace.lua"
     script.write_text(f"""callback.onFrame(function()
@@ -170,6 +224,9 @@ def script_of_the_pace(folder: Path) -> Path:
     runtime.sleepMS({MILLISECONDS_FOR_AN_ANSWER})
   elseif frame == {FRAMES_BEFORE_THE_CLICK + FRAMES_OF_THE_ANSWERS} then
     runtime.setFastForward(1)
+  end
+  if frame >= {frames} then
+    io.open("{folder / END_OF_THE_MOVIE}", "w"):close()
   end
 end)
 """)
@@ -222,30 +279,46 @@ def longest_part(folder: Path) -> Path:
 
 def mp4_without_the_menu(recorded: Path, run: Run, video: Path) -> list[str]:
     """The recording ends with the run, so its start is counted from the end."""
-    seconds = length_of(run) / FRAMES_PER_SECOND
     picture = ["-c:v", "libx264", "-crf", "18", "-pix_fmt", "yuv420p"]
     sound = ["-c:a", "aac", "-b:a", "192k"]
-    reads = ["-sseof", str(-seconds), "-i", str(recorded)]
+    reads = ["-sseof", str(-seconds_of(run)), "-i", str(recorded)]
     return ["ffmpeg", "-v", "error", "-y", *reads, *picture, *sound, "-movflags", "+faststart", str(video)]
 
 
-def length_of(run: Run) -> int:
-    return sum(hold.frames for hold in keys_of(run.levels))
+def seconds_of(run: Run) -> float:
+    return sum(hold.duration for hold in keys_of(run.levels)) / MILLISECONDS_PER_SECOND
 
 
-def compared_pictures(video: Path, photographs: Mapping[int, Path], folder: Path) -> Iterator[ComparedPicture]:
+def pictures_of_the_film(run: Run) -> dict[int, int]:
+    """The picture of the film that shows each frame of the game, except the last two.
+
+    The film starts one frame before the run, and the recording sometimes misses its last picture. The film never shows the frames that Ruffle plays at once with the next one.
+    """
+    shown, frame, milliseconds = {}, 0, 0
+    for tick in ticks_of_the_keys(run)[:-2]:
+        frame += tick.frames_of_the_game
+        milliseconds += tick.milliseconds
+        shown[frame] = milliseconds * FRAMES_PER_SECOND // MILLISECONDS_PER_SECOND
+    return shown
+
+
+def compared_pictures(
+    video: Path, shown: Mapping[int, int], photographs: Mapping[int, Path], folder: Path
+) -> Iterator[ComparedPicture]:
     of_the_film = folder / "film"
     of_the_film.mkdir()
-    chosen = "+".join(f"eq(n\\,{frame})" for frame in photographs)
+    chosen = "+".join(f"eq(n\\,{picture})" for picture in shown.values())
     reads = ["ffmpeg", "-v", "error", "-i", str(video), "-vf", f"select={chosen}", "-fps_mode", "passthrough"]
     subprocess.run([*reads, str(of_the_film / "%05d.png")], check=True)
     for (frame, played), filmed in zip(photographs.items(), sorted(of_the_film.iterdir()), strict=True):
         yield frame, Image.open(filmed), Image.open(played)
 
 
-def compared_frames(frames: int, count: int) -> list[int]:
-    """The film starts one frame before the run, so it ends without its last frame."""
-    return [min(round(frames * share / count), frames - 1) for share in range(1, count + 1)]
+def chosen_among(shown: Mapping[int, int], count: int) -> dict[int, int]:
+    """Some frames at regular distances, up to the last one."""
+    frames = list(shown)
+    chosen = [frames[round(len(frames) * share / count) - 1] for share in range(1, count + 1)]
+    return {frame: shown[frame] for frame in chosen}
 
 
 def check_that_the_run_went_well(pictures: Iterable[ComparedPicture]) -> None:
