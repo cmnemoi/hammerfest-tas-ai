@@ -88,6 +88,19 @@ ORDERS = {
             way_to_the_room_before=(*SHOW_THE_NUMBERS, Hold("R", 25), Hold("", 54), Hold("L", 15), Hold("", 40)),
         ),
         Order(
+            "82.3",
+            level=47,
+            enemies=7,
+            way_to_the_room_before=(
+                *SHOW_THE_NUMBERS,
+                Hold("L", 25),
+                Hold("", 58),
+                Hold("R", 20),
+                Hold("", 54),
+                Hold("L", 12),
+            ),
+        ),
+        Order(
             "54.6",
             level=56,
             enemies=11,
