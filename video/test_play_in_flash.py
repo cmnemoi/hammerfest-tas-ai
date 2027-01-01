@@ -1,12 +1,17 @@
+from pathlib import Path
+
 import pytest
+from play import RUNS
 from play_in_flash import (
     FlashStopped,
     PlayedOtherwise,
     check_same_dice,
     dice_after_each_tick,
+    flash_plays_it_like_ruffle,
     orders_of,
     play_to_the_end,
 )
+from run import read_run
 from ticks import Tick
 
 DICE_OF_RUFFLE = [7, 7, 31, 45, 12]
@@ -16,10 +21,24 @@ def pictures_with(dice):
     return [{"dice": face} for face in dice]
 
 
+def test_flash_plays_like_ruffle_the_runs_whose_frames_last_as_usual():
+    played_otherwise = {name for name, kept in RUNS.items() if not flash_plays_it_like_ruffle(read_run(kept.route))}
+
+    assert played_otherwise == {"order_82.1", "order_82.3"}
+
+
 def test_each_order_tells_how_long_the_frame_lasts_and_the_keys_held():
     orders = orders_of([Tick("LU"), Tick("", milliseconds=499)])
 
     assert orders == "25 ff51 ff52\n499\n"
+
+
+def test_a_photograph_is_ordered_with_its_frame():
+    two_frames_at_once = Tick("C", milliseconds=499, frames_of_the_game=2)
+
+    orders = orders_of([Tick("L"), two_frames_at_once, Tick("")], photographs={3: Path("/tmp/3.png")})
+
+    assert orders == "25 ff51\n499 63 /tmp/3.png\n25\n"
 
 
 def test_the_frames_that_ruffle_plays_at_once_are_one_frame_in_flash():

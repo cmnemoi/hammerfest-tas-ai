@@ -3,13 +3,15 @@ from dataclasses import replace
 from pathlib import Path
 
 import film_with_sound
+import numpy as np
 import pytest
 from film_with_sound import (
+    Difference,
     FilmingFailed,
     RecordingCrashed,
     check_that_the_run_went_well,
     chosen_among,
-    different_points,
+    difference_between,
     environment_of_libtas,
     longest_part,
     longest_recording,
@@ -22,7 +24,7 @@ from film_with_sound import (
     settings_of_libtas,
 )
 from libtas_movie import FRAMES_BEFORE_THE_CLICK
-from PIL import Image
+from PIL import Image, ImageChops
 from real_game import Hold
 from run import LevelRoute, Run
 
@@ -192,10 +194,10 @@ def test_the_film_starts_with_the_run_and_not_with_the_menu(tmp_path):
     assert command.index("-sseof") < command.index("-i")
 
 
-def picture(color, *, corner=None):
+def picture(color, *, block=None):
     drawn = Image.new("RGB", (100, 100), color)
-    if corner:
-        drawn.paste(corner, (0, 0, 10, 10))
+    if block:
+        drawn.paste(block, (45, 45, 55, 55))
     return drawn
 
 
@@ -247,23 +249,46 @@ def test_the_film_of_a_wait_of_many_days_cannot_show_how_long_the_other_frames_l
         seconds_recorded(waiting_for(FIFTY_DAYS, 500))
 
 
+BLACK, WHITE = picture("black"), picture("white")
+
+
 def test_the_compression_of_the_film_is_not_a_difference():
-    assert different_points(picture((100, 100, 100)), picture((110, 105, 100))) == 0
+    assert difference_between(picture((100, 100, 100)), picture((110, 105, 100))) == Difference(0, 0)
 
 
 def test_igor_elsewhere_is_a_difference():
-    assert different_points(picture("black"), picture("black", corner="white")) == pytest.approx(0.01)
+    with_igor = picture("black", block="white")
+
+    assert difference_between(with_igor, BLACK) == Difference(lighter=pytest.approx(0.01), darker=0)
+    assert difference_between(BLACK, with_igor) == Difference(lighter=0, darker=pytest.approx(0.01))
+
+
+def test_a_level_that_scrolls_one_point_lower_is_the_same():
+    lines = Image.fromarray(np.repeat(np.arange(100, dtype=np.uint8) % 2 * 255, 100).reshape(100, 100))
+
+    assert difference_between(lines, ImageChops.offset(lines, 0, 1)) == Difference(0, 0)
+    assert difference_between(lines.rotate(90), ImageChops.offset(lines.rotate(90), 1, 0)) != Difference(0, 0)
 
 
 def test_a_film_like_the_real_game_is_kept():
-    check_that_the_run_went_well([(25, picture("black"), picture("black"))])
+    check_that_the_run_went_well([(25, BLACK, BLACK)])
 
 
-def test_a_film_where_the_run_went_wrong_is_refused():
-    same, other = picture("black"), picture("white")
+def test_a_glow_that_the_film_lacks_for_a_moment_is_not_a_run_that_went_wrong():
+    check_that_the_run_went_well([(25, BLACK, BLACK), (50, BLACK, WHITE), (75, BLACK, BLACK)])
 
+
+@pytest.mark.parametrize(
+    "pictures",
+    [
+        pytest.param([(25, BLACK, BLACK), (50, BLACK, WHITE)], id="until the end"),
+        pytest.param([(50, BLACK, WHITE), (75, BLACK, WHITE), (100, BLACK, BLACK)], id="twice in a row"),
+        pytest.param([(50, WHITE, BLACK), (75, BLACK, BLACK)], id="with something that the game does not show"),
+    ],
+)
+def test_a_film_where_the_run_went_wrong_is_refused(pictures):
     with pytest.raises(FilmingFailed, match="frame 50"):
-        check_that_the_run_went_well([(25, same, same), (50, same, other)])
+        check_that_the_run_went_well(pictures)
 
 
 def test_a_long_run_has_more_time_to_be_recorded():

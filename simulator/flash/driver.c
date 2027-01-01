@@ -2,7 +2,8 @@
 
    It only works with the Linux projector 32.0.0.465 in 64 bits, whose code is always at the same addresses.
 
-   FLASH_ORDERS     a file with one line per frame: its milliseconds, then the codes of the keys held
+   FLASH_ORDERS     a file with one line per frame: its milliseconds, the codes of the keys held, and the path of its
+                    photograph if it has one
    FLASH_DICE       the file that receives the state of the dice after each frame
    FLASH_FIRST_ROLL the seed of the dice, in microseconds since 1970 */
 
@@ -31,13 +32,17 @@
 
 #define BEATS_BEFORE_THE_CLICK 600 /* They last 10 ms. The game downloads its files meanwhile. */
 #define BEATS_FOR_THE_MOUSE_TO_ARRIVE 20
-#define PLAY_X 402
-#define PLAY_Y 438
+#define GAME_X 192 /* Where the player puts the game, in the middle of a screen of 1024x768 without a window manager. */
+#define GAME_Y 178
+#define GAME_WIDTH 420
+#define GAME_HEIGHT 520
+#define PLAY_X (GAME_X + 210)
+#define PLAY_Y (GAME_Y + 260)
 #define LEFT_BUTTON 1
 
 #define MOST_KEYS 8
 #define BITS_OF_ALL_KEYS 256
-#define LONGEST_ORDER 256
+#define LONGEST_ORDER 4096
 
 /* Declared here, so that the headers of GTK and X are not needed. */
 typedef struct _XDisplay Display;
@@ -45,11 +50,20 @@ typedef int (*Callback)(void *);
 extern Display *gdk_x11_get_default_xdisplay(void);
 extern unsigned char XKeysymToKeycode(Display *, unsigned long);
 extern int XFlush(Display *);
+typedef struct _GdkDrawable GdkDrawable;
+typedef struct _GdkPixbuf GdkPixbuf;
+extern GdkDrawable *gdk_get_default_root_window(void);
+extern void gdk_window_process_all_updates(void);
+extern GdkPixbuf *gdk_pixbuf_get_from_drawable(GdkPixbuf *, GdkDrawable *, void *colors, int x, int y, int to_x, int to_y,
+                                               int width, int height);
+extern int gdk_pixbuf_save(GdkPixbuf *, const char *path, const char *type, void *error, ...);
+extern void g_object_unref(void *);
 
 struct order {
     uint64_t microseconds;
     unsigned long keys[MOST_KEYS];
     int key_count;
+    char *photograph;
 };
 
 enum { NOT_YET = -1 };
@@ -165,8 +179,13 @@ static void read_orders(const char *path)
         char *rest;
         order->microseconds = strtoull(line, &rest, 10) * MICROSECONDS_PER_MILLISECOND;
         order->key_count = 0;
-        for (char *key = strtok(rest, " \n"); key && order->key_count < MOST_KEYS; key = strtok(NULL, " \n"))
-            order->keys[order->key_count++] = strtoul(key, NULL, 16);
+        order->photograph = NULL;
+        for (char *word = strtok(rest, " \n"); word; word = strtok(NULL, " \n")) {
+            if (*word == '/')
+                order->photograph = strdup(word);
+            else if (order->key_count < MOST_KEYS)
+                order->keys[order->key_count++] = strtoul(word, NULL, 16);
+        }
     }
     if (file)
         fclose(file);
@@ -237,6 +256,18 @@ static void end_after_the_last_order(void)
     }
 }
 
+static void take_photograph(const char *path)
+{
+    gdk_window_process_all_updates(); /* The player only asks GTK to draw the frame later. */
+    GdkPixbuf *photograph = gdk_pixbuf_get_from_drawable(NULL, gdk_get_default_root_window(), NULL, GAME_X, GAME_Y, 0, 0,
+                                                         GAME_WIDTH, GAME_HEIGHT);
+    if (!photograph || !gdk_pixbuf_save(photograph, path, "png", NULL, NULL)) {
+        fprintf(stderr, "driver of Flash Player: no photograph in %s\n", path);
+        _exit(1);
+    }
+    g_object_unref(photograph);
+}
+
 static int beat(void *game)
 {
     end_after_the_last_order();
@@ -249,8 +280,12 @@ static int beat(void *game)
     if (clock_is_driven)
         now += run_has_begun() ? orders[beats - first_beat].microseconds : MICROSECONDS_PER_FRAME;
     int continues = HEARTBEAT(game);
-    if (run_has_begun())
+    if (run_has_begun()) {
         fprintf(dice_file, "%u\n", *dice);
+        const char *photograph = orders[beats - first_beat].photograph;
+        if (photograph)
+            take_photograph(photograph);
+    }
     beats++;
     return continues;
 }

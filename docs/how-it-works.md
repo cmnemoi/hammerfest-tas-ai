@@ -22,6 +22,8 @@ The game was made for the Flash Player of Adobe, and Ruffle only imitates it. We
 
 A small library, `simulator/flash/driver.c`, enters the player. It gives the keys and the time of each frame. We then compare the dice with those of Ruffle after each frame. Nearly everything that moves rolls the dice, so two games that end with the same dice are the same game.
 
+The films are checked with the same player. Ruffle plays them in libTAS, and we compare 12 of their pictures with Flash Player. Ruffle does not draw the glow of a light, so one picture can be darker than it should. A run that went wrong does more: it shows something where the game shows nothing, or stays different.
+
 Six of the eight runs are the same in both players. The two others use frames that are not 25 ms long:
 
 - After a long frame, Ruffle catches up and plays up to five frames at once. Flash Player plays one. The order 82.1 needs these five frames.

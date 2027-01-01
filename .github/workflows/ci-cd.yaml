@@ -113,6 +113,12 @@ jobs:
         with:
           path: build/tasprobe
           key: ${{ steps.simulator.outputs.cache-primary-key }}
+      - name: Look for the Flash Player of Adobe
+        if: steps.film.outputs.cache-hit != 'true'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: build/flash-player/flashplayer
+          key: flash-player-${{ hashFiles('simulator/flash_player.py') }}
       - name: Install libTAS, a screen and a Vulkan driver
         if: steps.film.outputs.cache-hit != 'true'
         run: |
@@ -122,7 +128,9 @@ jobs:
           sudo apt-get update
           sudo apt-get install --yes --no-install-recommends \
             "$RUNNER_TEMP/libtas.deb" ffmpeg fonts-dejavu-core libvulkan1 mesa-vulkan-drivers xvfb \
-            libegl1 libgl1 libxcursor1 libxi6 libxkbcommon-x11-0 libxrandr2 # Ruffle opens them once started.
+            libgtk2.0-0t64 libxtst6 \
+            libegl1 libgl1 libxcursor1 libxi6 libxkbcommon-x11-0 libxrandr2
+          # The last two lines are for Flash Player, then for Ruffle, which only opens them once started.
       - name: Play the run in the real game, and film it
         if: steps.film.outputs.cache-hit != 'true'
         run: mise run film "$RUN"

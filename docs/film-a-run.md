@@ -4,6 +4,7 @@ You need `mise run setup`, and these programs:
 
 - [libTAS 1.4.8](https://github.com/clementgallet/libTAS/releases/tag/v1.4.8)
 - `ffmpeg` and `Xvfb`
+- the libraries GTK 2 and XTest, [for the Flash Player of Adobe](check-in-flash-player.md)
 - the font DejaVu Sans, for the order 82.3
 - a Vulkan driver. On Debian and Ubuntu, `mesa-vulkan-drivers` works without a graphics card.
 
@@ -19,7 +20,12 @@ libTAS plays the run on a screen that you do not see and records each frame. Run
 
 The game or libTAS sometimes crashes. The command then shows the error and records the run once more. A second crash makes it fail.
 
-While libTAS records, the command also plays the run once in the real game. It fails if that run goes wrong, or if 12 pictures of the film differ: libTAS reports no error when Igor dies on the way.
+While libTAS records, the command also plays the run twice, because libTAS reports no error when Igor dies on the way:
+
+1. In Ruffle without a screen. The command fails if the run misses its goal.
+2. In the Flash Player of Adobe, which gives 12 pictures. The command fails if the film stops looking like them.
+
+Flash Player [plays long frames otherwise](how-it-works.md#ruffle-and-the-flash-player-of-adobe). So for the orders 82.1 and 82.3, Ruffle gives the pictures too.
 
 ## Film without libTAS
 

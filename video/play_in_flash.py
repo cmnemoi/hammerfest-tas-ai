@@ -24,8 +24,8 @@ from game_server import served
 from libtas_movie import CODES, ticks_of_the_keys
 from play import RUNS, KeptRun
 from real_game import Picture
-from run import Run, read_run
-from ticks import Tick
+from run import Run, keys_of, read_run
+from ticks import Tick, lasts_as_usual
 from virtual_screen import virtual_screen
 
 SECONDS_TO_LAUNCH = 60
@@ -46,6 +46,11 @@ class PlayedOtherwise(Exception):
     pass
 
 
+def flash_plays_it_like_ruffle(run: Run) -> bool:
+    """After a long frame, Ruffle catches up and Flash Player does not. The time also goes back to 0 later in Ruffle."""
+    return lasts_as_usual(keys_of(run.levels))
+
+
 def compare_with_flash(kept: KeptRun) -> list[int]:
     """The frames where Flash Player rolls the dice at another moment, without any effect on the run."""
     run = read_run(kept.route)
@@ -56,13 +61,14 @@ def compare_with_flash(kept: KeptRun) -> list[int]:
         return check_same_dice(dice_after_each_tick(ticks_of_the_keys(run), pictures), flash.result())
 
 
-def play_in_flash(run: Run, contree: Contree) -> list[int]:
-    """The state of the dice after each tick of the run."""
+def play_in_flash(run: Run, contree: Contree, photographs: Mapping[int, Path] = {}) -> list[int]:
+    """The state of the dice after each tick of the run. A photograph is taken after its frame."""
+    get_flash_player()
     files = prepare(run.options, contree)
     ticks = ticks_of_the_keys(run)
     with tempfile.TemporaryDirectory() as home, served(files) as server, virtual_screen() as display:
         orders, dice = Path(home) / "orders", Path(home) / "dice"
-        orders.write_text(orders_of(ticks))
+        orders.write_text(orders_of(ticks, photographs))
         driven = {
             "LD_PRELOAD": str(DRIVER),
             "FLASH_ORDERS": str(orders),
@@ -91,9 +97,14 @@ def address_of_the_game(server: str, files: Path) -> str:
     return f"{server}/assets/loader.swf?{urlencode(parameters, quote_via=quote)}"
 
 
-def orders_of(ticks: Sequence[Tick]) -> str:
-    """What the driver reads: the milliseconds of each frame, then the codes of the keys held."""
-    return "".join(" ".join([str(tick.milliseconds), *(CODES[key] for key in tick.keys)]) + "\n" for tick in ticks)
+def orders_of(ticks: Sequence[Tick], photographs: Mapping[int, Path] = {}) -> str:
+    """What the driver reads: the milliseconds of each frame, the codes of the keys held, then its photograph."""
+    orders, frame = [], 0
+    for tick in ticks:
+        frame += tick.frames_of_the_game
+        photograph = [str(photographs[frame])] if frame in photographs else []
+        orders.append(" ".join([str(tick.milliseconds), *(CODES[key] for key in tick.keys), *photograph]))
+    return "".join(f"{order}\n" for order in orders)
 
 
 def dice_after_each_tick(ticks: Sequence[Tick], pictures: Sequence[Picture]) -> Dice:
@@ -121,7 +132,6 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("runs", nargs="+", choices=RUNS)
     names = parser.parse_args().runs
-    get_flash_player()
     with_another_end = []
     for name in names:
         try:
