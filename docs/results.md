@@ -103,6 +103,26 @@ The category is [any% no wrong warp, no RNG](https://www.speedrun.com/hammerfest
 | 102 | 102 | 910 |
 | 103 | 176 | ? |
 
+## The speedrun with objects
+
+The category is [any% no wrong warp, RNG](https://www.speedrun.com/hammerfest?h=any-noww-rng&x=wk61ryxd-ylqdwpmn.qznwmwkq). Igor may take the objects, so he goes from umbrella to umbrella: 14647 frames from the menu, or 6 minutes and 6.2 seconds.
+
+He takes an umbrella after 320 frames in each of the levels 10, 13, 16, 19, 22, 25 and 28, then in the levels that end with 1, 4 and 7 up to 97. [Why there is always one](how-it-works.md#how-igor-always-finds-an-umbrella). He fights in the others:
+
+| Level | Frames |
+|---|---|
+| 30 | 370 |
+| 40 | 239 |
+| 50 | 207 |
+| 60 | 211 |
+| 70 | 226 |
+| 80 | 251 |
+| 90 | 235 |
+| 100 | 560 |
+| 101 | 1929 |
+| 102 | 103 |
+| 103 | 172 |
+
 ## The order 15.11.1
 
 | | Frames | Seconds |

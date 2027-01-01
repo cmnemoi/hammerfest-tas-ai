@@ -11,6 +11,7 @@ from real_game import Hold, Picture
 from scene import IGOR, WATCHED_TO_KNOW_THE_LEVEL
 
 ROUTE = Path(__file__).with_name("route.json")
+ROUTE_WITH_OBJECTS = Path(__file__).with_name("route_rng.json")
 WATCHED_IN_A_RUN = WATCHED_TO_KNOW_THE_LEVEL | {"igor_x": f"{IGOR}::x"}
 LEVELS_WHOSE_EXIT_MOVES_IGOR = (0, 97, CAVE_OF_NAUSEA, 101)
 

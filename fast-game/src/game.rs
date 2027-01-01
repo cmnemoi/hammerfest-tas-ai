@@ -5,7 +5,7 @@ use crate::combos::Combos;
 use crate::crowd::{self, Crowd};
 use crate::dice::Dice;
 use crate::elevator::{self, Elevator};
-use crate::enemy::{Condition, Enemy};
+use crate::enemy::{Condition, Enemy, ball_game};
 use crate::entrance::Entrance;
 use crate::geometry::Position;
 use crate::gifts::{self, Gifts};
@@ -125,6 +125,7 @@ impl<'level> Game<'level> {
         stage.breaks_an_unknown_rule |= special_object::is_igor_near_one(stage);
         if stage.gifts.is_some_and(|gifts| gifts.levels_skipped().is_some()) {
             self.outcome = Outcome::Left;
+            ball_game::pass_the_ball_around_while_igor_leaves(stage);
             stage.shaking.shake(stage.clock.cycles_per_frame(), &mut stage.dice);
             return;
         }

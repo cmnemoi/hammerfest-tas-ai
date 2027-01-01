@@ -1,6 +1,6 @@
 # Play a run in libTAS, or improve it
 
-Take the movie of a run in the [last release](https://github.com/cmnemoi/hammerfest-tas-ai/releases/latest): `speedrun.ltm`, `order_15.11.1.ltm`, `order_82.1.ltm`, `order_82.2.ltm`, `order_54.6.ltm` or `order_54.12.1G.8.ltm`. You do not need to install this project.
+Take the movie of a run in the [last release](https://github.com/cmnemoi/hammerfest-tas-ai/releases/latest): `speedrun.ltm`, `speedrun_rng.ltm`, `order_15.11.1.ltm`, `order_82.1.ltm`, `order_82.2.ltm`, `order_54.6.ltm` or `order_54.12.1G.8.ltm`. You do not need to install this project.
 
 You need [libTAS 1.4.8](https://github.com/clementgallet/libTAS/releases/tag/v1.4.8) and [Ruffle 0.8.0](https://github.com/ruffle-rs/ruffle/releases/tag/v0.8.0). With Ruffle 0.6.0, the orders fail.
 
@@ -19,6 +19,7 @@ Write it in the preset that you launch. The clock written in the movie does not 
 | Movie | Contrée | Options |
 |---|---|---|
 | `speedrun.ltm` | `hammerfest-deluxe` | `nightmare`, `boost`, `noeffect` |
+| `speedrun_rng.ltm` | `hammerfest-deluxe` | `nightmare`, `boost` |
 | `order_15.11.1.ltm`, `order_82.1.ltm`, `order_82.2.ltm`, `order_54.6.ltm`, `order_54.12.1G.8.ltm` | `derniers-ordres` | `boost`, `insight` |
 
 The presets `order-15.11.1` and `order-82.2` of `hammerfest-tas` have everything that these orders need. The orders 82.1, 54.6 and 54.12.1G.8 have no preset yet. They need the same clock and options, so launch `order-82.2`.

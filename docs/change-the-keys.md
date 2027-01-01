@@ -1,6 +1,6 @@
 # Change the keys of a run by hand
 
-You need `mise run setup`. Each run has its keys in a text: `tas/order_15.11.1.txt`, `tas/order_82.1.txt`, `tas/order_82.2.txt`, `tas/order_54.6.txt`, `tas/order_54.12.1G.8.txt`, and `tas/route.txt` for the speedrun. [What each part means](commands-and-files.md#texts-of-the-keys).
+You need `mise run setup`. Each run has its keys in a text: `tas/order_15.11.1.txt`, `tas/order_82.1.txt`, `tas/order_82.2.txt`, `tas/order_54.6.txt`, `tas/order_54.12.1G.8.txt`, `tas/route.txt` for the speedrun, and `tas/route_rng.txt` for the speedrun with objects. [What each part means](commands-and-files.md#texts-of-the-keys).
 
 ## Change an order
 
@@ -29,6 +29,8 @@ One more bomb, or one frame less, changes the dice: the keys of the next levels 
 1. In `tas/route.txt`, change your level and remove all the levels after it.
 2. Run `mise run inputs:apply speedrun`.
 3. [Search the next levels again](find-a-route.md#for-the-speedrun).
+
+For the speedrun with objects, do the same with `tas/route_rng.txt` and `speedrun_rng`.
 
 ## Then
 

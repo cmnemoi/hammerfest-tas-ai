@@ -371,6 +371,21 @@ fn a_bomb_enemy_hit_as_it_was_about_to_jump_down_still_goes_through_the_platform
 }
 
 #[test]
+fn a_killed_strawberry_keeps_its_ball_until_it_leaves_the_screen() {
+    replay_of("a_killed_strawberry_keeping_its_ball").is_exactly_like_the_real_game();
+}
+
+#[test]
+fn a_block_of_ice_does_not_slide_any_more_once_dead() {
+    replay_of("a_block_of_ice_dying_as_it_lands").is_exactly_like_the_real_game();
+}
+
+#[test]
+fn a_kiwi_gets_wider_and_narrower_while_it_spins_in_the_air() {
+    replay_of("ice_sliding_into_a_spinning_kiwi").is_exactly_like_the_real_game();
+}
+
+#[test]
 fn a_saw_throws_sparks_when_it_touches_igor() {
     replay_of("a_saw_sparking_on_a_shield").is_exactly_like_the_real_game();
 }

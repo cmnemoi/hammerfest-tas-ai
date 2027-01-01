@@ -4,6 +4,8 @@
 const FRAMES_BETWEEN_TWO_WOUNDS: f64 = 120.0;
 /// It throws new bombs, and waits for their oranges to die before it throws others.
 const FRAMES_PER_NEW_ORANGE: f64 = 100.0;
+/// It throws its bombs, they explode, then Igor freezes the oranges and pushes them.
+const FRAMES_BEFORE_THE_NEXT_ORANGE: f64 = 260.0;
 /// An orange is worth preparing even when it could not hurt the boss yet.
 const WORTH_OF_THE_PREPARATIONS: f64 = 0.2;
 
@@ -24,12 +26,16 @@ impl Hunt {
         let mut last_orange = 0.0;
         let mut last_wound = self.frames_out_of_reach - FRAMES_BETWEEN_TWO_WOUNDS;
         for wound in 0..self.wounds_left {
-            last_orange = oranges.get(wound).copied().unwrap_or(last_orange + FRAMES_PER_NEW_ORANGE);
+            last_orange = oranges
+                .get(wound)
+                .copied()
+                .unwrap_or_else(|| (last_orange + FRAMES_PER_NEW_ORANGE).max(FRAMES_BEFORE_THE_NEXT_ORANGE));
             last_wound = last_orange.max(last_wound + FRAMES_BETWEEN_TWO_WOUNDS);
         }
         let missing_oranges = self.wounds_left - oranges.len();
         let preparations = oranges.iter().sum::<f64>() + missing_oranges as f64 * NO_ORANGE_YET;
-        last_wound + preparations * WORTH_OF_THE_PREPARATIONS
+        let next_wound = oranges.first().map_or(0.0, |orange| orange.max(self.frames_out_of_reach));
+        last_wound + (preparations + next_wound) * WORTH_OF_THE_PREPARATIONS
     }
 }
 

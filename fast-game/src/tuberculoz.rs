@@ -60,7 +60,7 @@ const FLAMES: usize = 10;
 const DISTANCE_BETWEEN_FLAMES: f64 = 40.0;
 const FIRST_FLAME: f64 = 20.0;
 const SHELTER_FROM_THE_FLAMES: f64 = 60.0;
-const BOMBS_PER_THROW: usize = 2;
+pub const BOMBS_PER_THROW: usize = 2;
 const SHORTEST_DISTANCE_BETWEEN_BOMBS: f64 = 120.0;
 const PUSH_OF_A_BOMB: Velocity = Velocity { x: 15.0, y: -7.0 };
 const PUSH_PER_SPEED: f64 = 5.0;
@@ -191,6 +191,11 @@ impl Tuberculoz {
 
     pub fn cycles_before_the_door_opens(&self) -> f64 {
         self.cycles_before_the_door_opens
+    }
+
+    /// While it throws them.
+    pub fn cycles_before_its_bombs_fly(&self) -> Option<f64> {
+        (self.doing == Doing::ThrowingBombs).then(|| self.gesture.cycles_left())?
     }
 
     pub fn is_dying(&self) -> bool {

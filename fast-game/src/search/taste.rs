@@ -13,7 +13,7 @@ use crate::enemy::Condition;
 use crate::game::{Game, Outcome};
 use crate::geometry::{CELL_SIZE, Cell, Position, ROWS};
 use crate::keys::Keys;
-use crate::tuberculoz::Tuberculoz;
+use crate::tuberculoz::{BOMBS_PER_THROW, Tuberculoz};
 
 /// The dying fall through the floors.
 const FRAMES_PER_CELL_OF_FALL: f64 = 3.0;
@@ -29,6 +29,7 @@ const ROLL_FOR_THE_RAYS: u32 = 0x1b56_c4e9;
 const CYCLES_PER_FRAME: f64 = 0.8;
 /// It falls, then lies there before the door opens.
 const DEATH_OF_TUBERCULOZ: f64 = 400.0;
+const FUSE_OF_THE_BOMBS_OF_TUBERCULOZ: f64 = 80.0;
 /// The bat cannot be hurt again before that.
 const FRAMES_BETWEEN_TWO_WOUNDS: f64 = 120.0;
 /// More than any work: setting an ambush off is always progress.
@@ -250,6 +251,15 @@ impl Taste {
                 }
             }
         });
+        let attack = self.frames_to_freeze + self.frames_to_push;
+        let bombs = game.bombs().iter().filter(|bomb| !bomb.is_from_igor() && !bomb.is_exploding());
+        let hatching = bombs.map(|bomb| bomb.fuse_left() / CYCLES_PER_FRAME + attack);
+        let thrown_soon = boss
+            .cycles_before_its_bombs_fly()
+            .map(|cycles| cycles / CYCLES_PER_FRAME + FUSE_OF_THE_BOMBS_OF_TUBERCULOZ + attack)
+            .into_iter()
+            .flat_map(|frames| [frames; BOMBS_PER_THROW]);
+        let oranges = oranges.chain(hatching).chain(thrown_soon);
         hunt.frames_left(oranges.collect()) + DEATH_OF_TUBERCULOZ + wait
     }
 
@@ -412,6 +422,44 @@ mod tests {
         let script = r#"<$t_pos $x="16" $y="19" $d="1"><$e_openPortal $x="3" $y="19" $pid="0"/></$t_pos>"#;
         Level::parse(&format!("<plateformes>{tiles}</plateformes><script><![CDATA[{script}]]></script>"))
             .unwrap()
+    }
+
+    fn level_without_way_out() -> Level {
+        let symbol = |row: usize| if row == 5 { '1' } else { '0' };
+        let tiles: String = (0..COLUMNS).flat_map(|_| (0..ROWS).map(symbol)).collect();
+        Level::parse(&format!("<plateformes>{tiles}</plateformes>")).unwrap()
+    }
+
+    /// Igor loses patience if he does not move.
+    fn watch_for_one_frame(game: &mut Game, frame: usize) {
+        let keys = if frame % 20 < 10 { "R" } else { "L" };
+        game.play(keys.parse().unwrap());
+        assert_eq!(game.outcome(), Outcome::Playing);
+    }
+
+    #[test]
+    fn tuberculoz_throwing_its_bombs_is_progress_before_their_oranges_come_out() {
+        let level = level_without_way_out();
+        let entrance = "level 101 options nightmare,boost,noeffect igor 130.0 99.0 speed 0.0 0.0 facing 1.0 falling_from - shield 0.0 cycles 0.8 friction 0.8 dice 1 letters 0 rolls 0 shake 0 0 0";
+        let taste = Taste::pick(Heuristics::NONE, &mut Dice::with_state(1));
+        let paths = Paths::of(&level, WayOut::Bottom, true);
+        let mut game = Game::start(&level, entrance.parse().unwrap());
+        let is_throwing = |game: &Game| game.tuberculoz().unwrap().cycles_before_its_bombs_fly().is_some();
+        let mut frames = 0..;
+        let mut frames_before = f64::INFINITY;
+        while !is_throwing(&game) {
+            frames_before = taste.frames_to_go(&game, &paths);
+            watch_for_one_frame(&mut game, frames.next().unwrap());
+        }
+
+        let frames_while_throwing = taste.frames_to_go(&game, &paths);
+
+        while is_throwing(&game) {
+            watch_for_one_frame(&mut game, frames.next().unwrap());
+        }
+        let frames_with_the_bombs = taste.frames_to_go(&game, &paths);
+        assert!(frames_while_throwing < frames_before, "{frames_while_throwing} {frames_before}");
+        assert!(frames_with_the_bombs < frames_before, "{frames_with_the_bombs} {frames_before}");
     }
 
     #[test]
