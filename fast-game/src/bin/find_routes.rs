@@ -99,15 +99,18 @@ impl Search<'_> {
     }
 
     fn fights_from(&self, entrance: Entrance) -> Vec<Route> {
-        let effort = FightEffort {
+        find_fights(&self.level, entrance, self.effort_of_a_fight())
+    }
+
+    fn effort_of_a_fight(&self) -> FightEffort {
+        FightEffort {
             passes: self.rounds,
             explorations_from_a_step: EXPLORATIONS_FROM_A_STEP,
             games_kept: GAMES_KEPT_IN_A_FIGHT,
             beginnings_kept: BEGINNINGS_KEPT,
             routes_wanted: self.routes_wanted,
-            seed: 0,
-        };
-        find_fights(&self.level, entrance, effort)
+            seed: self.seed,
+        }
     }
 
     fn umbrella_routes_from(&self, entrance: Entrance) -> Vec<Route> {
@@ -119,5 +122,21 @@ impl Search<'_> {
             seed: self.seed,
         };
         find_umbrella_routes(&self.level, entrance, self.wish.as_ref(), effort)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const LEVEL_OF_TUBERCULOZ: &str =
+        "../hammerfest-tas/games/hammerfest-deluxe/src/levels/adventure/level101.lvl";
+
+    #[test]
+    fn another_seed_looks_for_other_fights() {
+        let level = Level::load(Path::new(LEVEL_OF_TUBERCULOZ)).unwrap();
+        let search = Search { level, wish: None, rounds: 1, routes_wanted: 1, seed: 2 };
+
+        assert_eq!(search.effort_of_a_fight().seed, 2);
     }
 }
