@@ -17,7 +17,7 @@ from chain import PlaysFromTheBeginning, longest_transition_after
 from entrance import Entrance, NeverEntered, find_entrance
 from game_files import prepare
 from inputs import Story, UnreadableInputs, describe_inputs, joined, read_inputs
-from levels import LAST_LEVEL, Level, enemies_of, level_after
+from levels import LAST_LEVEL, Itinerary, Level, enemies_of, itinerary_of
 from order import OrderMissed
 from play import RUNS, KeptRun
 from real_game import Hold, Moment, Picture, RealGame
@@ -92,15 +92,17 @@ def measured(run: Run, game: PlaysFromTheBeginning, describe_entrance: Callable[
         moment = game.play(moment, keys_of(levels[-1:])).end
         entrance = describe_entrance(arrival)
     last = replace(run.levels[-1], entrance=entrance)
-    return replace(run, levels=(*levels, _with_its_real_wait(last, game, moment)))
+    return replace(run, levels=(*levels, _with_its_real_wait(last, itinerary_of(run.options), game, moment)))
 
 
-def _with_its_real_wait(last: LevelRoute, game: PlaysFromTheBeginning, start: Moment) -> LevelRoute:
+def _with_its_real_wait(
+    last: LevelRoute, itinerary: Itinerary, game: PlaysFromTheBeginning, start: Moment
+) -> LevelRoute:
     """An order, or the last level of the game, leads to no other level: its wait only shows how it ends."""
-    if last.level == LAST_LEVEL:
+    if last.level == LAST_LEVEL or last.level not in itinerary.levels:
         return last
     try:
-        wait, _ = _transition_after(last, level_after(last.level), game, start)
+        wait, _ = _transition_after(last, itinerary.after(last.level), game, start)
     except NeverEntered:
         return last
     return replace(last, wait=wait)
