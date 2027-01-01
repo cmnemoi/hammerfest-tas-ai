@@ -63,7 +63,8 @@ impl G {
     fn step(&mut self) {
         self.f += 1;
         self.clock += self.milliseconds_of_this_frame;
-        TAS_CLOCK_MS.store(self.clock as u32, Ordering::Relaxed);
+        let clock_of_ruffle = self.clock as u64 as u32; // It goes back to 0 after 2^32 ms, which are 50 days.
+        TAS_CLOCK_MS.store(clock_of_ruffle, Ordering::Relaxed);
         self.p.lock().unwrap().tick(FloatDuration::from_millis(MILLISECONDS_PER_FRAME));
         self.ex.run();
     }
