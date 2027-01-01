@@ -4,6 +4,7 @@ java = "21.0.2" # Ruffle needs it to build its ActionScript library
 python = "3.14.11"
 uv = "0.14.0"
 prek = "0.6.2"
+node = "22.24.0" # for the tests of rng-manip
 
 [env]
 _.python.venv = { path = ".venv", create = true }
@@ -40,9 +41,19 @@ description = "Check that the fast game moves exactly like the recordings of the
 dir = "{{config_root}}/fast-game"
 run = "cargo test"
 
+[tasks."test:rng-manip"]
+description = "Check that the tool that finds the dice agrees with recordings of the real game"
+dir = "{{config_root}}/rng-manip"
+run = 'node --test "tests/*.test.js"'
+
 [tasks.check]
 description = "Run every check of the CI"
-depends = ["lint", "test:python", "test:fast-game"]
+depends = ["lint", "test:python", "test:fast-game", "test:rng-manip"]
+
+[tasks."rng-manip"]
+description = "Open the tool that finds the dice, on http://localhost:8000"
+dir = "{{config_root}}/rng-manip"
+run = "python -m http.server 8000 --bind 127.0.0.1"
 
 [tasks.play]
 description = "Play runs in the real game: mise run play speedrun order_15.11.1 (needs setup)"

@@ -55,5 +55,5 @@ template_dir = "release"
 dist_glob_patterns = ["build/films/*"]
 
 [tool.pytest]
-testpaths = ["research", "routing", "simulator", "tas", "video"]
+testpaths = ["research", "rng-manip", "routing", "simulator", "tas", "video"]
 pythonpath = ["simulator", "tas", "hammerfest-tas/src"]
