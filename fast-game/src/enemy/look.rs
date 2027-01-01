@@ -31,6 +31,8 @@ pub struct Look {
     pictures_per_cycle: Option<f64>,
     /// Where the enemy goes back when it takes aim for longer than its pictures, if it does.
     loop_of_the_aim: Option<usize>,
+    /// Its pictures in the air follow the frames too.
+    spins_in_the_air: bool,
     is_angry: bool,
     /// Angry enemies walk in another way.
     walks_angrily: bool,
@@ -52,6 +54,7 @@ impl Look {
             animations: animations_of(kind),
             pictures_per_cycle: pictures_per_cycle(kind),
             loop_of_the_aim: (kind == EnemyKind::Raspberry).then_some(FIRST_PICTURE_OF_THE_LOOP),
+            spins_in_the_air: matches!(kind, EnemyKind::Kiwi | EnemyKind::PeeledLychee),
             is_angry: false,
             walks_angrily: false,
             gesture: Gesture::InTheAir,
@@ -107,15 +110,19 @@ impl Look {
         self.pictures_per_cycle.is_none()
     }
 
+    fn spins(&self) -> bool {
+        self.spins_in_the_air && self.gesture == Gesture::InTheAir
+    }
+
     /// Called before anyone moves.
     pub fn start_a_frame(&mut self) {
-        if self.follows_the_frames() {
+        if self.follows_the_frames() || self.spins() {
             self.picture = (self.picture + 1) % self.sizes().len();
         }
     }
 
     pub fn animate(&mut self, cycles: f64) {
-        if self.gesture == Gesture::InPieces {
+        if self.gesture == Gesture::InPieces || self.spins() {
             return;
         }
         let (Some(mut progress), Some(pictures_per_cycle)) = (self.progress, self.pictures_per_cycle) else {

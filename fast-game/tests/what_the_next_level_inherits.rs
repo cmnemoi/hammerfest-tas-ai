@@ -10,8 +10,6 @@ use speedrun::{PlayedLevel, level, played_levels};
 const LEVELS_AROUND_THE_CAVE_OF_NAUSEA: [&str; 3] = ["97", "\"97.0\"", "99"];
 /// Something was still moving when Igor left them, and rolled the dice once more.
 const LEVELS_LEFT_TOO_EARLY: [&str; 7] = ["32", "33", "39", "54", "68", "83", "86"];
-/// So many sparks fly there that the real game throws half of them away: we have not written this rule.
-const LEVELS_WITH_TOO_MANY_SPARKS: [&str; 1] = ["70"];
 /// Igor leaves Tuberculoz, then the prison, by a door.
 const LEVELS_LEFT_BY_A_DOOR: [&str; 2] = ["101", "102"];
 
@@ -34,9 +32,7 @@ fn the_dice_go_from_one_level_to_the_next_one() {
     let mut compared = 0;
     for (played, next) in levels_and_their_next_ones() {
         let is_an_exception =
-            [&LEVELS_LEFT_TOO_EARLY[..], &LEVELS_WITH_TOO_MANY_SPARKS, &LEVELS_LEFT_BY_A_DOOR]
-                .concat()
-                .contains(&played.name.as_str());
+            [&LEVELS_LEFT_TOO_EARLY[..], &LEVELS_LEFT_BY_A_DOOR].concat().contains(&played.name.as_str());
         if !is_an_exception {
             let dice = played.play_again(&level(&played.name)).dice();
             assert_eq!(dice, read::<u32>(&next, "dice"), "after level {}", played.name);
