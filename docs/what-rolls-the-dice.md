@@ -20,12 +20,22 @@ We checked levels 2 to 5 in Flash Player 32 too. It has the same dice. The entri
 | Igor stands still for 8 seconds | 1 |
 | Igor falls out of a level that is not clear | 1 |
 | The fireball arrives | 0 |
-| Igor dies while the fireball is there | 155 to 167 |
+| Igor dies while the fireball is there | 159, or 4 more or less per frame when the computer is slow |
 | Igor walks or jumps | 0 |
 | A cherry or an orange | 0 |
 | An apple | at least 1 per frame |
 
 Once a level is clear, no letter falls any more. Only bombs roll the dice then.
+
+With two bombs at once, 30 of them explode in 25 seconds. The quest "Les constellations" gives the second bomb. Without it, a bomb takes about 1.6 seconds, from its fuse of 1.4 seconds.
+
+## What a death changes
+
+We let the fireball kill Igor in levels 2 to 6 of the real game, eight times. Each death rolled the dice 159 times in 40 frames. The fireball then starts its minute again. The letters keep their rhythm of 10 seconds, as long as an enemy is alive. No object comes back.
+
+## How fast the fireball is
+
+The fireball comes after 60 seconds with 3 lives, and after 52 with 6. It starts at 2.5 pixels per frame, and gains 0.125 every 4 seconds. Igor walks at 4.3, so it is as fast as he is after 58 seconds. It turns faster and faster too.
 
 At 30 frames per second, an enemy that dies rolls 110 times instead of 50.
 
@@ -47,7 +57,9 @@ The rolls of an entry come in this order:
 5. The points object
 6. For each enemy, its direction, then its target
 
-An object of coefficient 1 has 2000 chances in the draw, 2 has 1000, 3 has 300, 4 has 100, 5 has 10 and 6 has 1. For an account with each quest done, one entry in 861 gives an effect of coefficient 5, and one in 15,068 gives an effect of coefficient 6.
+An object of coefficient 1 has 2000 chances in the draw, 2 has 1000, 3 has 300, 4 has 100, 5 has 10 and 6 has 1. The quests of the player decide which objects are in the draw. Most quests add some. Others take some away: the signs of the zodiac leave the draw once "Les constellations" is done.
+
+For an account with each quest done, one entry in 861 gives an effect of coefficient 5, and one in 15,068 gives an effect of coefficient 6.
 
 ## How many different letters a level has
 

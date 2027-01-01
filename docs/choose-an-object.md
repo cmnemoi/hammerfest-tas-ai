@@ -9,8 +9,12 @@ The tool gives one order or asks one question at a time. Do what the card says, 
 1. In the options of the game, turn off the details and the shaking.
 2. Check that the game runs at 40 frames per second. The key F shows it.
 3. Open the tool with `mise run rng-manip`, on <http://localhost:8000>.
-4. Choose what you look for. In games that we simulated, with the small mistakes of a player, about one game out of five gave an object of coefficient 5 or 6.
-5. If some quests are not done, remove them under "Je n'ai pas fini toutes les quêtes". Their objects are not in your draw.
+4. Choose what you look for. In games that we simulated, with the small mistakes of a player, more than one game out of three gave an object of coefficient 5 or 6.
+5. Give your profile, so that the tool knows your quests. On your profile page of Eternalfest, press Ctrl + A, then Ctrl + C. Come back to the tool and press Ctrl + V. You can also choose the page that you saved with Ctrl + S.
+
+On <http://localhost:8000>, the link of the profile is enough. Elsewhere it is not: a browser does not let a page read another site.
+
+Do not skip the profile if some quests are not done. The same dice then give other objects, and the tool can never find them. "Voir ou corriger" shows the quests, if you want to change one.
 
 To answer, pause the game with the key P. The pause never rolls the dice.
 
@@ -26,11 +30,24 @@ To find the dice a little sooner, tick "Montrer aussi où tombent les premières
 
 ## Follow the orders
 
-1. Explode the number of bombs that the tool gives, then leave. This number is exact.
+1. Explode the number of bombs that the tool gives, then leave. This number is exact. For a long series, tick each group of ten once it has exploded.
 2. If you exploded another number, say it with the link under the button. The tool finds another route.
 3. When the card says "Regarde : ton objet arrive", the object must appear in this level.
 
+The tool prefers a long series of bombs here to an object in a later level. When the card warns about the fireball, dodge it until the end of the series. That lasts 25 seconds at most.
+
 In level 6, do not go through the blue ray at the bottom left. Igor then throws blue bombs, and they never roll the dice.
+
+## Lose a life to stay longer
+
+The fireball ends a series of bombs after about a minute. When Igor dies, it goes away for another minute, and you stay in the same level. So the card sometimes asks you to let it kill you. It does so only when an object is within reach that way.
+
+1. Keep the enemy alive, and explode the bombs far from it. Without an enemy, no letter falls.
+2. Let the fireball kill Igor. Click "C'est fait, la boule de feu m'a tué".
+3. Show where the next letter lands. The tool then knows the dice again.
+4. Kill the enemy, and explode the last bombs.
+
+Before the game, "Vies que tu veux bien perdre" sets how many lives the tool can ask for. With 0, it never asks. In the games that we simulated, three lives gave twice as many objects as none.
 
 ## If something goes wrong
 

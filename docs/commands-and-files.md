@@ -36,7 +36,7 @@
 | `video/` | The films, and the scripts that read the video of the record |
 | `release/` | The template of the release notes |
 | `research/` | What we measured to make the search quicker |
-| `rng-manip/` | The tool that finds the dice of a game played by a person, and its page. `prove.py` is a robot that plays the real game with it, and checks that the promised object appears. `write_pictures.py` and `photograph_levels.py` write the drawings of the page, taken from the game |
+| `rng-manip/` | The tool that finds the dice of a game played by a person, and its page. `prove.py` is a robot that plays the real game with it, and checks that the promised object appears. `serve.py` opens it on this computer, and asks Eternalfest for the profile of the player. `write_pictures.py` and `photograph_levels.py` write the drawings of the page, taken from the game |
 | `routing/` | The choice of the exits over several levels |
 | `hammerfest-tas/` | The tools to make a TAS by hand, and the source of the contrées |
 
