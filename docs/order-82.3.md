@@ -57,7 +57,7 @@ The moment does not need the precision of a TAS. We played a single wait, then t
 
 ## What is not known
 
-- We played this in Ruffle only. Nobody waited for 50 real days: the clock jumps, in the simulator and in libTAS.
-- We did not try the Flash Player of Adobe. Its clock may not go back to 0 in the same way.
+- Nobody waited for 50 real days: the clock jumps, in the simulator and in libTAS.
+- The Flash Player of Adobe [does not play this route](how-it-works.md#ruffle-and-the-flash-player-of-adobe). Its clock does not go back to 0: it becomes negative, after 24.9 days. With a shorter wait, both litchis died in order there too, but Igor did not take the crystal. We did not look for the right keys.
 - The route was made to succeed, not to be quick.
 - The search for this route is not in the project.

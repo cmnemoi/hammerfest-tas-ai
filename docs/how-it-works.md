@@ -16,6 +16,19 @@ So we wrote the rules again in Rust, in `fast-game/`. This copy plays thousands 
 
 The real game has the last word. A route is kept if the real game leaves the level at the frame that the search announced.
 
+## Ruffle and the Flash Player of Adobe
+
+The game was made for the Flash Player of Adobe, and Ruffle only imitates it. We cannot search with the player of Adobe, because it cannot come back to an earlier moment. But it can check a finished run.
+
+A small library, `simulator/flash/driver.c`, enters the player. It gives the keys and the time of each frame. We then compare the dice with those of Ruffle after each frame. Nearly everything that moves rolls the dice, so two games that end with the same dice are the same game.
+
+Six of the eight runs are the same in both players. The two others use frames that are not 25 ms long:
+
+- After a long frame, Ruffle catches up and plays up to five frames at once. Flash Player plays one. The order 82.1 needs these five frames.
+- The clock of the game goes back to 0 after 49.7 days in Ruffle. In Flash Player, it becomes negative after 24.9 days. The order 82.3 needs this jump, so its wait would be shorter there.
+
+The seed is not the same either. Ruffle takes it from the date, in microseconds. Flash Player takes the milliseconds since its launch. The library gives the seed of the run to Flash Player, which would need 42 days to reach the one of the speedrun. So a run that is the same in both players shows that Ruffle plays the game well. It does not show that a player could get these dice at home.
+
 ## Why the dice matter
 
 Enemies move at random, and the game draws each number from the same dice. One more bomb rolls the dice more times, and the enemies then act differently. The state of the dice is part of the entrance of a level, so a quicker route in level 12 changes the luck of level 13, and level 13 has to be searched again.
