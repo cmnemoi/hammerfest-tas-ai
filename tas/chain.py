@@ -80,6 +80,7 @@ class Scouting:
     frames_expected: Callable[[Level, Sequence[str]], Sequence[float]]
     """From each entrance."""
     arrivals: int
+    """All the ways to enter the level share them: each one keeps a copy of the real game in memory."""
 
 
 def keep_its_end(route: LevelRoute) -> Sequence[Route]:
@@ -118,7 +119,7 @@ class Chain:
 
     def _play_one_level(self, arrivals: Sequence[Arrival]) -> list[Arrival]:
         scouting = self._scouting_after(arrivals[0].level)
-        enough = scouting.arrivals if scouting else self._arrivals_kept
+        enough = math.ceil(scouting.arrivals / len(arrivals)) if scouting else self._arrivals_kept
         reached = [
             next_arrival
             for arrival in arrivals

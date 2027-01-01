@@ -345,6 +345,28 @@ def test_only_the_luckiest_arrivals_are_kept_after_a_quick_look_at_the_next_leve
     assert [end.routes[0].holds[0].keys for end in ends] == ["R", "U"]
 
 
+def test_the_arrivals_looked_at_are_shared_between_the_ways_to_enter_the_level():
+    """Each of them keeps a copy of the real game in memory."""
+    looked_at = []
+
+    def scout(level, entrances):
+        looked_at.append(len(entrances))
+        return [0 for _ in entrances]
+
+    chain = Chain(
+        LuckAtTheEntrance(),
+        lambda level, entrance: [[Hold(keys, 5)] for keys in "LRUD"],
+        options=OPTIONS,
+        arrivals_kept=2,
+        scouting=Scouting(scout, arrivals=4),
+    )
+    starts = [Arrival(level=10, entrance="", moment=FakeMoment(10), frames=late, routes=()) for late in (0, 1)]
+
+    chain.play_until(11, starts)
+
+    assert looked_at == [4]
+
+
 class Umbrella(FakeRealGame):
     """It takes Igor three levels further."""
 
