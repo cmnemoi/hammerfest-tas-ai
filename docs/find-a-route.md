@@ -26,6 +26,12 @@ To search several times from each entrance, add `--searches 3`. Each search take
 
 The levels before 15 keep their route. The real game plays each new one, and the program replaces `tas/route.json` after each level. The levels after 17 are gone from the file: Igor arrives there with other dice, so their old routes are lost. Search them again, or go back with git.
 
+Level 101 has [its own search](how-it-works.md#how-igor-fights-tuberculoz), where a round is a pass over the whole fight. Each search finds another fight, a few frames quicker or slower. This takes about half an hour on 4 cores:
+
+```console
+python tas/chain.py 101 103 14 1 tas/route.json --searches 3
+```
+
 ## For the speedrun with objects
 
 The same program reads the options of the route. Without `noeffect`, it goes from umbrella to umbrella, and each route gives the next level the umbrella that it needs. Search the levels 31 and 34 with 2 rounds:
