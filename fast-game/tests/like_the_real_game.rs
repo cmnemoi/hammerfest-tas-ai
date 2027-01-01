@@ -332,6 +332,16 @@ fn small_apricots_come_back_and_gifts_appear_with_time() {
 }
 
 #[test]
+fn igor_picks_a_letter_up() {
+    replay_of("a_letter_picked_up").is_exactly_like_the_real_game();
+}
+
+#[test]
+fn the_enemies_disappear_when_igor_has_every_letter() {
+    replay_of("the_last_letter_picked_up").is_exactly_like_the_real_game();
+}
+
+#[test]
 fn the_peel_of_a_lychee_disappears_at_once() {
     replay_of("lychees_in_one_blast").is_exactly_like_the_real_game();
 }

@@ -5,6 +5,7 @@ use crate::bomb::BombKind;
 use crate::geometry::{Position, Velocity};
 use crate::igor::MOST_BOMBS_AT_FIRST;
 use crate::keys::Direction;
+use crate::letters::Letters;
 use crate::options::{Options, RefusedOptions};
 use crate::portal::WayOut;
 use crate::shaking::Shaking;
@@ -28,8 +29,11 @@ pub struct Entrance {
     pub cycles_per_frame: f64,
     pub cycles_per_frame_before_transition: f64,
     pub dice: u32,
-    /// How many different letters of CRYSTAL the level draws: one, and more after a combo.
+    /// How many different letters of CRISTAL the level draws: one, and more after a combo.
     pub letters_to_draw: usize,
+    pub letters_collected: Letters,
+    /// Whether Igor must take one more before he leaves.
+    pub fetches_a_letter: bool,
     /// Then its other items roll dice too, before the enemies appear.
     pub rolls_for_the_items: usize,
     pub shaking: Shaking,
@@ -83,6 +87,8 @@ impl FromStr for Entrance {
             cycles_per_frame_before_transition,
             dice: dice as u32,
             letters_to_draw: letters as usize,
+            letters_collected: read_letters_collected(text)?,
+            fetches_a_letter: read_what_igor_fetches(text)?,
             rolls_for_the_items: rolls as usize,
             shaking: Shaking { left, power, total },
             bombs: read_bombs(text)?,
@@ -107,6 +113,21 @@ fn read_lives(text: &str) -> Result<u32, UnreadableEntrance> {
 fn read_most_bombs(text: &str) -> Result<usize, UnreadableEntrance> {
     let Ok([most]) = words_after("bombs_at_once", text) else { return Ok(MOST_BOMBS_AT_FIRST) };
     most.parse().map_err(|_| UnreadableEntrance::Unreadable("bombs_at_once"))
+}
+
+/// Igor has none unless the entrance says otherwise.
+fn read_letters_collected(text: &str) -> Result<Letters, UnreadableEntrance> {
+    let Ok([names]) = words_after("collected", text) else { return Ok(Letters::default()) };
+    names.parse().map_err(|_| UnreadableEntrance::Unreadable("collected"))
+}
+
+/// He comes for nothing unless the entrance says otherwise.
+fn read_what_igor_fetches(text: &str) -> Result<bool, UnreadableEntrance> {
+    match words_after("fetches", text) {
+        Err(_) => Ok(false),
+        Ok(["letter"]) => Ok(true),
+        Ok([_]) => Err(UnreadableEntrance::Unreadable("fetches")),
+    }
 }
 
 fn read_rolls_of_the_contree(text: &str) -> Result<usize, UnreadableEntrance> {

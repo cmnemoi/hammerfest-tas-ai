@@ -50,3 +50,26 @@ fn an_entrance_with_refused_options_tells_why() {
 
     assert_eq!(error.to_string(), "the rules of the option mirror are not known");
 }
+
+#[test]
+fn igor_has_no_letter_unless_the_entrance_says_otherwise() {
+    let empty_handed: Entrance = LINE.parse().unwrap();
+    let with_letters: Entrance = format!("{LINE} collected CIL").parse().unwrap();
+
+    assert_eq!(empty_handed.letters_collected.to_string(), "");
+    assert_eq!(with_letters.letters_collected.to_string(), "CIL");
+}
+
+#[test]
+fn a_letter_that_is_not_in_the_word_is_refused() {
+    let error = format!("{LINE} collected CXL").parse::<Entrance>().unwrap_err();
+
+    assert_eq!(error.to_string(), "the entrance has no readable collected");
+}
+
+#[test]
+fn igor_may_come_to_fetch_a_letter() {
+    let entrance: Entrance = format!("{LINE} fetches letter").parse().unwrap();
+
+    assert!(entrance.fetches_a_letter);
+}

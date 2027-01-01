@@ -2,7 +2,7 @@
 
 use crate::dice::Dice;
 use crate::geometry::Position;
-use crate::letters;
+use crate::letters::Bag;
 use crate::level::Level;
 
 /// How likely each object is, by its number, for a player who has unlocked everything.
@@ -123,7 +123,7 @@ impl Treasure {
 /// What a level will hide if Igor enters it with these dice.
 pub fn treasure_of(level: &Level, letters_to_draw: usize, dice: u32) -> Option<Treasure> {
     let mut dice = Dice::with_state(dice);
-    letters::draw(letters_to_draw, &mut dice);
+    Bag::draw(letters_to_draw, &mut dice);
     Treasure::draw(level, &mut dice)
 }
 

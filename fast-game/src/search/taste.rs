@@ -35,6 +35,10 @@ const FRAMES_BETWEEN_TWO_WOUNDS: f64 = 120.0;
 /// More than any work: setting an ambush off is always progress.
 const AFTER_AN_AMBUSH: f64 = 5000.0;
 const FATAL: f64 = 1000.0;
+/// To take a letter is progress, whatever it costs to the hunt.
+const FRAMES_TO_TAKE_A_LETTER: f64 = 100.0;
+/// Nobody knows where the last letter will fall: among games as good as each other, luck chooses.
+const FRAMES_OF_LUCK: u32 = 32;
 
 /// How many frames each thing left to do seems to take.
 #[derive(Clone, Copy, Debug)]
@@ -128,6 +132,34 @@ impl Taste {
         if let Some(way) = paths.frames_to_the_prison(igor.cell()) {
             return self.frames_to_free_the_fruits(way, game, paths);
         }
+        if game.igor_lacks_a_letter() {
+            return self.frames_to_leave_with_a_letter(game, paths);
+        }
+        self.frames_to_clear_the_level(game, paths)
+    }
+
+    /// The last letter makes the enemies disappear: nobody has to hunt them.
+    fn frames_to_leave_with_a_letter(&self, game: &Game, paths: &Paths) -> f64 {
+        let igor = game.igor_position().cell();
+        let is_the_last_one = game.letters_collected().only_lack_one();
+        let hunt = || self.frames_to_clear_the_level(game, paths);
+        let nearest = game
+            .places_of_the_new_letters()
+            .map(|letter| (paths.frames_to_walk(igor, letter.cell()), letter.cell()))
+            .min_by(|(one, _), (other, _)| one.total_cmp(other));
+        match (nearest, game.cycles_before_a_new_letter()) {
+            (Some((way, letter)), _) if is_the_last_one => way + paths.frames_to_leave(letter),
+            (Some((way, _)), _) => FRAMES_TO_TAKE_A_LETTER + way + hunt(),
+            (None, Some(cycles)) if is_the_last_one => {
+                cycles / CYCLES_PER_FRAME + FATAL + f64::from(game.dice() % FRAMES_OF_LUCK)
+            }
+            (None, Some(cycles)) => FATAL + hunt().max(cycles / CYCLES_PER_FRAME),
+            (None, None) => 2.0 * FATAL + hunt(),
+        }
+    }
+
+    fn frames_to_clear_the_level(&self, game: &Game, paths: &Paths) -> f64 {
+        let igor = game.igor_position();
         let work = self.frames_of_work(game, paths) + self.frames_to_open_the_portal(game, paths);
         let enemies = game.enemies().iter().filter_map(|enemy| Some((enemy.condition(), enemy.position()?)));
         let last_fall = enemies

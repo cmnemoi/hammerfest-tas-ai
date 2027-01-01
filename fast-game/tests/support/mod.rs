@@ -3,8 +3,8 @@
 mod recording;
 
 use fast_game::{
-    BombKind, Condition, Direction, Enemy, Entrance, Game, Guard, Keys, Level, LockedKeys, Options, Outcome,
-    Position, Shaking, Tuberculoz, Velocity, WayOut,
+    BombKind, Condition, Direction, Enemy, Entrance, Game, Guard, Keys, Letters, Level, LockedKeys, Options,
+    Outcome, Position, Shaking, Tuberculoz, Velocity, WayOut,
 };
 use recording::{Frame, Recording, Sighting};
 use std::fmt::Debug;
@@ -80,6 +80,7 @@ fn look_at(game: &Game) -> Frame {
                 state: if bomb.is_exploding() { "exploding" } else { "burning" }.to_owned(),
             })
             .collect(),
+        letters: game.letters_collected(),
     }
 }
 
@@ -155,6 +156,7 @@ impl Replay {
             compare(number, "enemies", &real.enemies, &fast.enemies);
             compare(number, "boss", &real.boss, &fast.boss);
             compare(number, "bombs", &real.bombs, &fast.bombs);
+            assert_eq!(real.letters, fast.letters, "frame {number}, letters");
             assert_eq!(real.dice, fast.dice, "frame {number}, dice");
         }
     }
@@ -232,6 +234,8 @@ fn some_entrance() -> Entrance {
         facing: Direction::Right,
         dice: 1,
         letters_to_draw: 0,
+        letters_collected: Letters::default(),
+        fetches_a_letter: false,
         rolls_for_the_items: 0,
         shaking: Shaking { left: 0.0, power: 0.0, total: 0.0 },
         bombs: BombKind::Classic,

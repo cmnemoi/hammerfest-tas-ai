@@ -194,7 +194,7 @@ fn hold<'level>(
         game.play(keys);
         frames_held += 1;
     }
-    let is_over = matches!(game.outcome(), Outcome::Died | Outcome::Unknown);
+    let is_over = matches!(game.outcome(), Outcome::Died | Outcome::LeftEmptyHanded | Outcome::Unknown);
     let history = attempt.history.then(keys, frames_held);
     let attempt = (!is_over).then_some(Attempt { game, history });
     Held { attempt, useful_keys }
