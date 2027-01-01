@@ -307,7 +307,8 @@ impl Enemy {
         self.weigh_more();
         self.body.slides = true;
         self.body.bumps_into_platform_sides = true;
-        self.body.ignores_next_platform = false;
+        let still_goes_through_the_platform = self.habits.end == End::Explosion;
+        self.body.ignores_next_platform &= still_goes_through_the_platform;
         self.plan = None;
         self.look.change_to(Gesture::Frozen);
         if self.is_flying() {

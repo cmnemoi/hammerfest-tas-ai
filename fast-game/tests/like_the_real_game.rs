@@ -366,6 +366,11 @@ fn a_black_bomb_rolls_dice_for_each_spear_in_its_blast() {
 }
 
 #[test]
+fn a_bomb_enemy_hit_as_it_was_about_to_jump_down_still_goes_through_the_platform() {
+    replay_of("a_bomb_enemy_hit_as_it_was_about_to_jump_down").is_exactly_like_the_real_game();
+}
+
+#[test]
 fn a_saw_throws_sparks_when_it_touches_igor() {
     replay_of("a_saw_sparking_on_a_shield").is_exactly_like_the_real_game();
 }
