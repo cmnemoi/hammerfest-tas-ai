@@ -217,7 +217,7 @@ impl Igor {
 
     pub fn touches_an_object(&self, place: Position, size: Size) -> bool {
         let feet = place.cell();
-        [feet, feet.left(), feet.right(), feet.above()].contains(&self.body.position.cell())
+        [feet, feet.left(), feet.right(), feet.above(), feet.below()].contains(&self.body.position.cell())
             && self.overlaps(place, size)
     }
 

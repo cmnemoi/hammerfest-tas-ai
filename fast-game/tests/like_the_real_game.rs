@@ -293,6 +293,11 @@ fn a_treasure_stops_shining_when_igor_picks_it_up() {
 }
 
 #[test]
+fn igor_picks_a_treasure_up_from_below() {
+    replay_of("a_treasure_picked_up_from_below").is_exactly_like_the_real_game();
+}
+
+#[test]
 fn a_treasure_without_ground_falls_through_the_level_again_and_again() {
     replay_of("a_treasure_falling_on_igor").is_exactly_like_the_real_game();
 }
