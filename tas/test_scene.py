@@ -109,3 +109,9 @@ def test_the_story_goes_on_when_igor_wins_a_life():
     lines = describe([picture(lives=6.0), picture(lives=7.0), picture(lives=6.0)], keys=["", "", ""], level=LEVEL)
 
     assert [line.split()[1] for line in lines] == ["dice", "dice", "died"]
+
+
+def test_the_letters_that_igor_has_are_told_in_the_order_of_the_word():
+    seen = picture(has_letter_L=True, has_letter_C=True)
+
+    assert describe([seen], keys=[""], level=LEVEL) == ["- dice 77 igor 70.0 139.0 collected CL"]

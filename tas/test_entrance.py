@@ -206,3 +206,12 @@ def test_igor_leaves_with_the_umbrellas_of_his_itinerary(level, way_out):
     )
 
     assert describe_entrance(entrance, ["boost"]).endswith(" leaves_by umbrella") == way_out
+
+
+def test_the_letters_collected_in_the_levels_before_are_told():
+    seen = dict.fromkeys([*WATCHED_BETWEEN_LEVELS, "dice"]) | {"has_letter_R": True, "has_letter_S": True}
+    entrance = find_entrance(
+        [seen | picture(35, LOCKED), seen | picture(36, LOCKED), seen | picture(36, PLAYED)], level=36
+    )
+
+    assert describe_entrance(entrance, ["nightmare", "boost"]).endswith(" collected RS")

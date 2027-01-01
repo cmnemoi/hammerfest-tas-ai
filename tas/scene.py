@@ -9,6 +9,8 @@ GAME = "#0::#0::GameManager::SELF::current"
 IGOR = f"{GAME}::lists::4::0"
 BOSS = f"{GAME}::lists::14::0"
 MOST_ENEMIES = 16
+LETTERS = "CRISTAL"
+"""Igor gains a life when he has them all, and the enemies of the level disappear."""
 MOST_BOMBS = 12
 
 
@@ -59,6 +61,7 @@ WATCHED_BETWEEN_LEVELS = {
     "shake_left": f"{GAME}::shakeTimer",
     "shake_total": f"{GAME}::shakeTotal",
     "shake_power": f"{GAME}::shakePower",
+    **{f"has_letter_{letter}": f"{IGOR}::extendList::{place}" for place, letter in enumerate(LETTERS)},
 }
 """Enough to know how a level is left and how the next one is entered. Reading a value at every frame is slow."""
 
@@ -98,6 +101,7 @@ def describe(pictures: Sequence[Picture], *, keys: Sequence[str], level: Level) 
                     *_describe_enemies(picture, enemy_numbers),
                     *_describe_boss(picture),
                     *_describe_bombs(picture),
+                    *describe_the_letters(picture),
                 ]
             )
         )
@@ -146,6 +150,11 @@ def _describe_bombs(picture: Picture) -> list[str]:
             state = "exploding" if picture[f"{bomb}_is_exploding"] else "burning"
             words += ["bomb", _coordinate(picture[f"{bomb}_x"]), _coordinate(picture[f"{bomb}_y"]), state]
     return words
+
+
+def describe_the_letters(picture: Picture) -> list[str]:
+    collected = "".join(letter for letter in LETTERS if picture.get(f"has_letter_{letter}"))
+    return ["collected", collected] if collected else []
 
 
 def _coordinate(value: object) -> str:
