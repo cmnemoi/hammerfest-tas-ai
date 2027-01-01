@@ -123,7 +123,7 @@ impl Enemy {
     pub fn get_ready_to_throw(&mut self, cycles: f64, stage: &Stage) {
         let Some(player) = &mut self.ball_player else { return };
         player.cycles_before_throwing = (player.cycles_before_throwing - cycles).max(0.0);
-        let others = stage.enemies.iter().filter(|enemy| enemy.number != self.number && !enemy.is_dying());
+        let others = stage.enemies.iter().filter(|enemy| enemy.number != self.number && !enemy.is_gone);
         let somebody_has_the_ball = shot::is_a_ball_in_the_air(stage)
             || player.has_the_ball
             || others.filter_map(|enemy| enemy.ball_player).any(|other| other.has_the_ball);
