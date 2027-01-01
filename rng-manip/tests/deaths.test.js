@@ -2,19 +2,22 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { advanceBy } from "../dice.js";
-import { gameAt } from "./games.js";
+import { planRoutes } from "../routes.js";
+import { Stock } from "../stock.js";
+import { gameAt, levels } from "./games.js";
 import { BRAVE, PRECISE, Player } from "./players.js";
 
-const GAMES = 12;
+const GAMES = 60;
 const ROLLS_BETWEEN_GAMES = 50_000;
 const starts = Array.from({ length: GAMES }, (_, index) => advanceBy(gameAt(2).beforeTheEntry, index * ROLLS_BETWEEN_GAMES));
 const isOver = ({ step }) => ["promise", "over"].includes(step.kind);
 const mustDie = ({ step }) => step.kind === "die";
 
-/** A game where an object is only within reach of a player who loses a life. */
-function whoMustDie() {
-  return starts.map((start) => new Player(start, BRAVE).obeysUntil((player) => mustDie(player) || isOver(player))).find(mustDie);
-}
+const playsUntilADeath = (start) => new Player(start, BRAVE).obeysUntil((player) => mustDie(player) || isOver(player));
+const startOfADeath = starts.find((start) => mustDie(playsUntilADeath(start)));
+
+/** In a game where an object is only within reach of a player who loses a life. */
+const whoMustDie = () => playsUntilADeath(startOfADeath);
 
 test("the tool never asks to die when the player wants to keep their lives", () => {
   for (const start of starts.slice(0, 4)) {
@@ -34,6 +37,28 @@ test("the player stays in the level after a death, and a letter tells where the 
   assert.equal(player.level, level);
   assert.ok(player.situation.isSure);
   assert.equal(player.situation.state, player.state);
+});
+
+test("a player who lost count of the bombs before the death finds the dice again", () => {
+  for (const slip of [-3, 3]) {
+    const player = whoMustDie();
+    player.diesAfter(player.step.bombs + slip, { told: player.step.bombs });
+    player.obeysUntil(({ step }) => step.kind === "kill");
+    assert.ok(player.situation.isSure);
+    assert.equal(player.situation.state, player.state);
+  }
+});
+
+test("nobody has to explode more bombs before a death than a person can", () => {
+  const withoutTheSecondBomb = [0];
+  const mostBombs = { "two bombs at once": [[], 23], "one bomb at once": [withoutTheSecondBomb, 14] };
+  for (const [missingQuests, most] of Object.values(mostBombs)) {
+    const game = { levels, stock: Stock.without(missingQuests), wanted: { kinds: ["effects", "points"], rarities: [5, 6] }, missingQuests };
+    const falls = [null, null];
+    const deaths = starts.flatMap((state) => planRoutes({ state, level: 2, enemies: 1, falls, secondsInTheLevel: 20, livesToLose: 3 }, game)).filter((route) => route.deaths > 0);
+    assert.ok(deaths.length > 0);
+    for (const { stages } of deaths) assert.ok(stages[0].bombs <= most);
+  }
 });
 
 test("the enemies stay alive until the death, and die after it", () => {

@@ -5,9 +5,16 @@ import { afterAFight, afterALetter } from "../coach.js";
 import { gameAt } from "./games.js";
 import { CLUMSY, PRECISE, Player } from "./players.js";
 
+const LAST_LEVEL = 7;
 const start = () => gameAt(2).beforeTheEntry;
 const isOver = ({ step }) => ["promise", "over"].includes(step.kind);
 const whoKnowsTheDice = () => new Player(start(), PRECISE).obeysUntil(({ situation }) => situation.phase === "following");
+
+const isPromisedEarly = (start) => {
+  const { step, level } = new Player(start, PRECISE).obeysUntil(isOver);
+  return step.kind === "promise" && level < LAST_LEVEL;
+};
+const startOfAPromise = Array.from({ length: 20 }, (_, index) => (index + 1) * 1_234_567).find(isPromisedEarly);
 
 const askedInTheFirst = (count, player) =>
   Array.from({ length: count }, () => {
@@ -44,9 +51,8 @@ test("a player who did not see the effect object kills, leaves, and starts at th
 });
 
 test("once the dice are found, the route tells how many bombs to explode", () => {
-  const { step } = whoKnowsTheDice().fights();
-  assert.equal(step.kind, "leave");
-  assert.equal(step.bombs, step.route.stages[0].bombs);
+  const player = new Player(startOfAPromise, PRECISE).obeysUntil(({ step }) => step.kind === "leave" && step.route);
+  assert.equal(player.step.bombs, player.step.route.stages[0].bombs);
 });
 
 test("the landings only matter when the tool knows the dice", () => {
@@ -67,7 +73,7 @@ test("when the tool is not sure, it asks for the objects before the places", () 
 });
 
 test("a promise that is kept is won, and a promise that is not needs to know what came", () => {
-  const promised = () => new Player(start()).obeysUntil(isOver);
+  const promised = () => new Player(startOfAPromise, PRECISE).obeysUntil(isOver);
   assert.equal(promised().step.kind, "promise");
   assert.equal(promised().tells({ type: "won" }).step.kind, "won");
   assert.notEqual(promised().tells({ type: "won" }, { type: "onward" }).step.kind, "promise");

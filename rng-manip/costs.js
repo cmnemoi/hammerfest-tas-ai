@@ -31,9 +31,27 @@ export const SLIPS = Chances.among([
 /** To kill an enemy: a bomb freezes it, it lands on a platform, then it dies at the bottom of the level. */
 export const ROLLS_TO_KILL = COSTS.bomb.rolls + COSTS.landing.rolls + COSTS.death.rolls;
 
-/** With two bombs at once, 30 of them explode in 25 seconds. The fuse of a bomb burns for 1.4 seconds. */
+/**
+ * The fuse of a bomb burns for 1.4 seconds. A robot needs 1.6 seconds per bomb, or 0.85 with two bombs at once: a person,
+ * who also has to dodge the enemies, is slower.
+ */
 export function secondsPerBomb(missingQuests) {
-  return hasASecondBomb(missingQuests) ? 0.85 : 1.6;
+  return hasASecondBomb(missingQuests) ? 1.25 : 2.2;
+}
+
+const SLIPS_PER_BOMB = 0.12;
+const LARGEST_SLIP = 15;
+const CHANCE_OF_A_LARGE_SLIP = 0.002;
+
+/** Nobody counts exactly while they dodge: how many bombs exploded when the player says about `count`. */
+export function aboutBombs(count) {
+  const usualSlip = Math.max(1, count * SLIPS_PER_BOMB);
+  const slips = Array.from({ length: 2 * LARGEST_SLIP + 1 }, (_, index) => index - LARGEST_SLIP);
+  return Chances.among(
+    slips
+      .filter((slip) => count + slip >= 0)
+      .map((slip) => [count + slip, Math.exp(-((slip / usualSlip) ** 2) / 2) + CHANCE_OF_A_LARGE_SLIP]),
+  );
 }
 
 /** To freeze an enemy, and to push it out of the level. */

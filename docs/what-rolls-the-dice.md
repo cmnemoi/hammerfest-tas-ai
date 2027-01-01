@@ -27,7 +27,7 @@ We checked levels 2 to 5 in Flash Player 32 too. It has the same dice. The entri
 
 Once a level is clear, no letter falls any more. Only bombs roll the dice then.
 
-With two bombs at once, 30 of them explode in 25 seconds. The quest "Les constellations" gives the second bomb. Without it, a bomb takes about 1.6 seconds, from its fuse of 1.4 seconds.
+With two bombs at once, 30 of them explode in 25 seconds. The quest "Les constellations" gives the second bomb. Without it, a bomb takes about 1.6 seconds, from its fuse of 1.4 seconds. A robot keeps this pace, not a person: the tool counts on 1.25 and 2.2 seconds.
 
 ## What a death changes
 

@@ -30,7 +30,7 @@ The exact places are hard to read. To tell only the names at level 2, untick "Mo
 
 ## Follow the orders
 
-1. Explode the number of bombs that the tool gives, then leave. This number is exact. For a long series, tick each group of ten once it has exploded.
+1. Explode the number of bombs that the tool gives, then leave. This number is exact, and never more than 20. After each group of ten, pause the game and tick it, so that you never count farther than ten.
 2. If you exploded another number, say it with the link under the button. The tool finds another route.
 3. When the card says "Regarde : ton objet arrive", the object must appear in this level.
 
@@ -42,12 +42,12 @@ In level 6, do not go through the blue ray at the bottom left. Igor then throws 
 
 The fireball ends a series of bombs after about a minute. When Igor dies, it goes away for another minute, and you stay in the same level. So the card sometimes asks you to let it kill you. It does so only when an object is within reach that way.
 
-1. Keep the enemy alive, and explode the bombs far from it. Without an enemy, no letter falls.
+1. Keep the enemy alive, and explode about as many bombs as the card says, far from the enemy. You do not need the exact count, because the next letter corrects it. Without an enemy, no letter falls.
 2. Let the fireball kill Igor. Click "C'est fait, la boule de feu m'a tué".
-3. Show where the next letter lands. The tool then knows the dice again.
+3. Show where the next one or two letters land. The tool then knows the dice again.
 4. Kill the enemy, and explode the last bombs.
 
-Before the game, "Vies que tu veux bien perdre" sets how many lives the tool can ask for. With 0, it never asks. In the games that we simulated, three lives gave twice as many objects as none.
+Before the game, "Vies que tu veux bien perdre" sets how many lives the tool can ask for. With 0, it never asks. In the games that we simulated, three lives gave at least twice as many objects as none.
 
 ## If something goes wrong
 

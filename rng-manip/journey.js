@@ -1,6 +1,6 @@
 import { Chances } from "./chances.js";
 import { chanceOfARoughClick } from "./clicks.js";
-import { COSTS, SECONDS_TO_KILL, SLIPS, secondsPerBomb } from "./costs.js";
+import { COSTS, SECONDS_TO_KILL, SLIPS, aboutBombs, secondsPerBomb } from "./costs.js";
 import { Dice, advanceBy } from "./dice.js";
 import { agrees, enterLevel, glanceAt } from "./entry.js";
 import { ROLLS_OF_A_FALL } from "./level.js";
@@ -36,7 +36,7 @@ const BOREDOM_BETWEEN_LETTERS = Chances.among([[0, 9], [1, 1]]);
  * Events: `fall` with the cell of a letter, or null when nobody saw it. `sighting` of what appears in a level.
  * `departure` to the next level. `won` when the promised object came, then `onward`, or `denied` when another one came.
  * `late` when the stars begin before the enemies are dead: anything that the player saw in the level says it too.
- * `clearedEarly` when the enemies died before the letters. And each of COSTS, for what rolls the dice.
+ * `clearedEarly` when the enemies died before the letters. `aboutBombs` with a count that is not exact. And each of COSTS, for what rolls the dice.
  *
  * `doubleKill` when one bomb killed two enemies: the next level then has two different letters, and other draws.
  *
@@ -135,6 +135,8 @@ function after(situation, event, game) {
       return { ...situation, isNextLevelStrange: true };
     case "deathWithTheFireball":
       return afterADeath(afterRolls(situation, event.type, game));
+    case "aboutBombs":
+      return afterAboutSomeBombs(situation, event.count, game);
     case "clearedEarly":
       return { ...afterRolls(situation, event.type, game), enemies: 0 };
     default:
@@ -150,6 +152,11 @@ function afterRolls(situation, type, { missingQuests = [] }) {
     rolled: situation.rolled.plus(COSTS[type].chances),
     secondsInTheLevel: situation.secondsInTheLevel + (secondsTaken[type] ?? 0),
   });
+}
+
+function afterAboutSomeBombs(situation, count, { missingQuests = [] }) {
+  const secondsInTheLevel = situation.secondsInTheLevel + count * secondsPerBomb(missingQuests);
+  return located({ ...situation, rolled: situation.rolled.plus(aboutBombs(count)), secondsInTheLevel });
 }
 
 /** The letters went on falling while the player waited for the fireball. Nobody counts them. */

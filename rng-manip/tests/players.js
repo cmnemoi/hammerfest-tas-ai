@@ -78,11 +78,11 @@ export class Player {
   }
 
   /** The letters go on falling, every 10 seconds, until the fireball comes. */
-  diesAfter(bombs) {
+  diesAfter(bombs, { told = bombs } = {}) {
     const LETTERS_BEFORE_THE_DEATH = 6;
     this.state = advanceBy(this.state, bombs);
     while (this.lettersSeen < LETTERS_BEFORE_THE_DEATH) this.#watchesALetter();
-    return this.rolls("deathWithTheFireball").tells(...afterADeath({ bombs }));
+    return this.rolls("deathWithTheFireball").tells(...afterADeath({ bombs: told }));
   }
 
   #enterNext(state) {

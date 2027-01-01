@@ -15,7 +15,7 @@ const LEAST_CERTAINTY_FOR_A_LETTER = 0.05;
  * - `effect`, `letter` with its number, `letterName`, `points`: tell what appears, in the order of the game
  * - `kill` the `enemies`. `isHurried` when it must be before the stars, `isAfterTheStars` when
  *   the second letter must fall first, `isExact` when each roll of the fight matters
- * - `die`: explode some `bombs` far from the enemies, then let the fireball kill Igor, who gets one more minute here
+ * - `die`: explode about some `bombs` far from the enemies, then let the fireball kill Igor, who gets one more minute here
  * - `leave` after some `bombs`, to follow the `route`, if there is one
  * - `promise`: the `object` must appear now. Then `won`
  * - `wait` for the search, or `over`
@@ -50,9 +50,9 @@ export function afterAFight({ bombs, landings = null, letters, deaths }) {
   ];
 }
 
-/** What the player tells when the fireball killed Igor, and the enemies are still alive. */
+/** What the player tells when the fireball killed Igor, and the enemies are still alive. The next letter corrects the count. */
 export function afterADeath({ bombs }) {
-  return [...Array(bombs).fill({ type: "bomb" }), { type: "deathWithTheFireball" }];
+  return [{ type: "aboutBombs", count: bombs }, { type: "deathWithTheFireball" }];
 }
 
 /** What the player tells about a letter, even when nobody asked about the ones before. */

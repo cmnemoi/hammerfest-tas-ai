@@ -72,6 +72,8 @@ SAFE_PLACES = {3: (60, 175), 6: (330, 395)}
 """In level 3, the points object appears where Igor arrives. In level 6, Igor throws blue bombs once he has gone through
 the ray, and a blue bomb never rolls the dice."""
 FARTHEST_STEP = 40
+MOST_BOMBS_MISCOUNTED = 3
+"""Before a death, when a person loses count."""
 TOO_CLOSE = 90
 """An enemy does not reach Igor before the next look at it."""
 FRAMES_TO_LEAVE = 200
@@ -281,7 +283,9 @@ class Robot:
             self._play(STEPS_ON_THE_SPOT)
         self._last_death = self._now.picture["frame"]
         print(f"  Igor died {(self._last_death - self._arrival) / FRAMES_PER_SECOND:.0f} seconds after his entry")
-        self._adviser.tell(*[{"type": "bomb"}] * exploded, {"type": "deathWithTheFireball"})
+        told = max(0, exploded + self._chance.randint(-MOST_BOMBS_MISCOUNTED, MOST_BOMBS_MISCOUNTED))
+        print(f"  {exploded} bombs exploded, and the robot tells {told}")
+        self._adviser.tell({"type": "aboutBombs", "count": told}, {"type": "deathWithTheFireball"})
         if self._adviser.answer["step"]["kind"] == "letter":
             self._letters_told = self._adviser.answer["step"]["number"] - 1
 

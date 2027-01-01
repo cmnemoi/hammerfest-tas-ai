@@ -30,8 +30,8 @@ const SMALL = 32;
 const RARITIES = [5, 6];
 const KINDS = { effects: ["effects"], everything: ["effects", "points"] };
 const GOALS = [
-  ["everything", "N'importe quel objet", "environ 1 partie sur 3"],
-  ["effects", "Un objet à effet", "environ 1 partie sur 4"],
+  ["everything", "N'importe quel objet", "environ 1 partie sur 4"],
+  ["effects", "Un objet à effet", "environ 1 partie sur 5"],
 ];
 /** Some of the objects of coefficient 5 or 6 that the player can find. */
 const EXAMPLES = { everything: [1076, 17, 1002, 112], effects: [112, 34, 97, 106] };
@@ -291,10 +291,9 @@ const CARDS = {
 
   die: ({ bombs, enemies }, { livesLost }) => [
     bombs > 0 ? titleWithANumber(orderToDie(bombs), bombs) : title(orderToDie(bombs)),
-    hint(`Un objet est à portée si tu restes ici. Quand Igor meurt, la boule de feu te laisse une minute de plus. ${enemies === 1 ? "Garde l'ennemi en vie, et pose tes bombes loin de lui." : "Garde les ennemis en vie, et pose tes bombes loin d'eux."}`),
-    ...(bombs > BOMBS_OF_A_SERIES ? [seriesOf(bombs)] : []),
-    ...waysToTellTheBombs(bombs, "C'est fait, la boule de feu m'a tué", (count) => answer(`${countOfBombs(count)}, une vie en moins`, ...afterADeath({ bombs: count }))),
-    quiet(enemies === 1 ? "J'ai tué l'ennemi" : "J'ai tué les ennemis", () => answer("ennemis morts trop tôt", ...afterAFight({ bombs, letters: 0, deaths: enemies }))),
+    hint(`${bombs > 0 ? "Pas besoin du compte exact : la lettre d'après me recale. " : ""}Quand Igor meurt, la boule de feu te laisse une minute de plus dans le niveau. ${enemies === 1 ? "Garde l'ennemi en vie, et pose tes bombes loin de lui." : "Garde les ennemis en vie, et pose tes bombes loin d'eux."}`),
+    ...waysToTellTheBombs(bombs, "C'est fait, la boule de feu m'a tué", (count) => answer(`${countOfBombs(count)} à peu près, une vie en moins`, ...afterADeath({ bombs: count })), "J'en ai fait exploser bien plus ou bien moins"),
+    quiet(enemies === 1 ? "J'ai tué l'ennemi" : "J'ai tué les ennemis", () => answer("ennemis morts trop tôt", { type: "aboutBombs", count: bombs }, ...afterAFight({ bombs: 0, letters: 0, deaths: enemies }))),
     quiet("Je ne veux plus perdre de vie", () => { game.livesToLose = livesLost; show(); }),
   ],
 
@@ -423,12 +422,12 @@ function choiceOfThePlaces() {
 
 /** Why the last profile could not be read. */
 let troubleWithTheProfile = null;
+
 function wayToStart() {
   const enter = main(`J'entre au niveau ${FIRST_LEVEL}`, start);
   enter.disabled = game.missingQuests === null;
   return enter.disabled ? [enter, hint("Donne d'abord ton profil, plus haut : sans tes quêtes, mes calculs seraient faux.")] : [enter];
 }
-
 
 function questsOfThePlayer() {
   const quests = make("fieldset", { className: "quests" });
@@ -521,12 +520,12 @@ function letterButton(name) {
 }
 
 /** One click when the player did what the card says, and a counter when they did not. */
-function waysToTellTheBombs(bombs, label, tell) {
+function waysToTellTheBombs(bombs, label, tell, differs = "J'en ai fait exploser un autre nombre") {
   const another = make("div", { className: "stack", hidden: true });
   const exploded = stepper("Bombes explosées en tout", "bomb", bombs);
   another.append(exploded.node, main(label, () => tell(exploded.count)));
   const done = main(label, () => tell(bombs));
-  const change = quiet(bombs > 0 ? "J'en ai fait exploser un autre nombre" : "J'ai quand même fait exploser des bombes", () => {
+  const change = quiet(bombs > 0 ? differs : "J'ai quand même fait exploser des bombes", () => {
     another.hidden = false;
     change.hidden = done.hidden = true;
   });
@@ -669,11 +668,11 @@ function savedGame() {
     return {};
   }
 }
+
 /** They stay true when the page changes. */
 function questsOf({ missingQuests = null }) {
   return { missingQuests };
 }
-
 
 function begin(kept) {
   const saved = savedGame();
