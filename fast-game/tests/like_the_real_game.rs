@@ -573,7 +573,7 @@ fn a_green_bomb_explodes_as_soon_as_a_saw_touches_it() {
     replay_of("a_saw_touches_a_green_bomb").is_exactly_like_the_real_game();
 }
 
-/// With the option « Explosifs instables », as the four next ones.
+/// With the option « Explosifs instables », as the six next ones.
 #[test]
 fn igor_is_thrown_by_his_own_bombs() {
     replay_of("an_unstable_bomb_throwing_igor").is_exactly_like_the_real_game();
@@ -597,6 +597,16 @@ fn an_unstable_walking_bomb_reaches_further() {
 #[test]
 fn a_pineapple_shakes_further_when_the_explosives_are_unstable() {
     replay_of("a_pineapple_among_unstable_explosives").is_exactly_like_the_real_game();
+}
+
+#[test]
+fn a_bomb_opens_a_portal_that_takes_igor() {
+    replay_of("an_unstable_bomb_opening_a_portal").is_exactly_like_the_real_game();
+}
+
+#[test]
+fn igor_goes_through_a_roof_when_a_bomb_throws_him_hard_enough() {
+    replay_of("an_unstable_bomb_throwing_igor_through_a_roof").is_exactly_like_the_real_game();
 }
 
 #[test]

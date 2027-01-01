@@ -5,6 +5,7 @@ from levels import (
     WITHOUT_OBJECTS,
     enemies_of,
     gives_items,
+    is_in_another_dimension,
     itinerary_of,
     level_after,
     level_file,
@@ -69,6 +70,11 @@ def test_the_cave_of_nausea_has_its_file_in_another_dimension():
 @pytest.mark.parametrize(("level", "place"), [("6.0", (1, 34)), ("6.1", (1, 35)), ("82.0", (1, 36)), ("82.4", (1, 40))])
 def test_the_levels_of_the_other_dimensions_follow_each_other(level, place):
     assert place_in_the_game(level) == place
+
+
+@pytest.mark.parametrize(("level", "expected"), [(6, False), ("6.0", True), ("97.0", True)])
+def test_only_some_levels_are_in_another_dimension(level, expected):
+    assert is_in_another_dimension(level) is expected
 
 
 def test_an_empty_level_separates_the_contrees():

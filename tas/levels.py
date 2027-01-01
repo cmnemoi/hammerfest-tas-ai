@@ -69,6 +69,11 @@ def place_in_the_game(level: Level) -> tuple[int, int]:
     return places.get(level) or (MAIN_DIMENSION, int(level))
 
 
+def is_in_another_dimension(level: Level) -> bool:
+    dimension, _ = place_in_the_game(level)
+    return dimension != MAIN_DIMENSION
+
+
 @dataclass(frozen=True)
 class Itinerary:
     """The levels that a run plays, and how Igor leaves those that he does not leave by the bottom."""

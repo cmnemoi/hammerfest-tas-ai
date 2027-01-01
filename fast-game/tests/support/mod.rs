@@ -48,6 +48,11 @@ fn level(name: &str) -> Level {
         Err(_) if name == "97.0" => format!(
             "{GAMES}/hammerfest-deluxe/src/levels/deepnight/Dimension 97 - Caverne de la nausee/level125.lvl"
         ),
+        Err(_) if name == "6.0" => {
+            format!(
+                "{GAMES}/hammerfest-deluxe/src/levels/deepnight/Dimension 06 - Petite salle bonus/level033.lvl"
+            )
+        }
         Err(_) if name.starts_with("cenotaphe-") => {
             room_of_the_cenotaph(name.trim_start_matches("cenotaphe-"))
         }

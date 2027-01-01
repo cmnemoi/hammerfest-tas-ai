@@ -5,7 +5,6 @@ from dataclasses import dataclass, replace
 from itertools import pairwise
 
 from levels import (
-    CAVE_OF_NAUSEA,
     Level,
     gives_items,
     itinerary_of,
@@ -49,10 +48,7 @@ def find_entrance(pictures: Sequence[Picture], *, level: Level) -> Entrance:
 
 
 def _shows_a_portal_to(level: Level, picture: Picture) -> bool:
-    """Only a portal leads to the cave of nausea."""
-    return level_of(picture) == level and (
-        level == CAVE_OF_NAUSEA or picture.get("level_behind_the_portal") is not None
-    )
+    return level_of(picture) == level and picture.get("level_behind_the_portal") is not None
 
 
 def describe_entrance(entrance: Entrance, options: Sequence[str]) -> str:

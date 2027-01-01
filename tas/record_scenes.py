@@ -12,12 +12,13 @@ import random
 import re
 from collections.abc import Iterator, Sequence
 from concurrent.futures import ThreadPoolExecutor
+from dataclasses import replace
 from pathlib import Path
 
 from chain import Route, find_routes_with_the_fast_game
 from entrance import describe_entrance, find_entrance
 from game_files import prepare
-from levels import MAIN_DIMENSION, Level, place_in_the_game, read_level
+from levels import Level, is_in_another_dimension, place_in_the_game, read_level
 from real_game import Continuation, Hold, Moment, RealGame
 from run import ROUTE, keys_of, read_run
 from scene import GAME, IGOR, WATCHED, describe
@@ -60,13 +61,13 @@ def enter_another_level(
     moved = game.call(before, f"{IGOR}::moveTo", dice.choice(ENTRY_COLUMNS), JUST_ABOVE_THE_BOTTOM)
     arrived = _send(moved, level, game)
     pictures = [arrived.picture, *game.play(arrived, [Hold("", LONGEST_TRANSITION)]).pictures]
-    entrance = find_entrance(pictures, level=level)
+    entrance = replace(find_entrance(pictures, level=level), is_through_a_portal=is_in_another_dimension(level))
     return game.play(arrived, [Hold("", entrance.frames_before_the_level)]).end, describe_entrance(entrance, options)
 
 
 def _send(start: Moment, level: Level, game: RealGame) -> Moment:
     dimension, number = place_in_the_game(level)
-    if dimension == MAIN_DIMENSION:
+    if not is_in_another_dimension(level):
         return game.call(start, f"{GAME}::goto", number)
     return game.call(start, f"{GAME}::switchDimensionById", dimension, number, WITHOUT_A_TWIN_PORTAL)
 
