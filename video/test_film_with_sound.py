@@ -19,6 +19,7 @@ from film_with_sound import (
     play_to_the_end,
     record_despite_a_crash,
     script_of_the_pace,
+    seconds_of_the_film,
     served,
     settings_of_libtas,
 )
@@ -28,6 +29,7 @@ from real_game import Hold
 from run import LevelRoute, Run
 
 THREE_SECONDS = 120
+FIFTY_DAYS = 50 * 24 * 3600 * 1000
 RUN = Run(
     options=("boost",),
     time_of_the_first_roll=1791142419001000,
@@ -46,13 +48,13 @@ def test_the_loader_gets_its_files_whether_it_asks_or_posts(tmp_path):
 
 
 def test_each_frame_of_the_game_is_a_frame_of_the_film(tmp_path):
-    settings_of_libtas(tmp_path)
+    settings_of_libtas(tmp_path, RUN)
 
     assert "video_framerate=40" in (tmp_path / ".config/libTAS/ruffle.ini").read_text()
 
 
 def test_libtas_asks_nothing_at_its_first_launch(tmp_path):
-    settings_of_libtas(tmp_path)
+    settings_of_libtas(tmp_path, RUN)
 
     assert "allow_downloads=0" in (tmp_path / ".config/libTAS/libTAS.ini").read_text()
 
@@ -62,7 +64,7 @@ def test_libtas_reads_our_settings_even_when_the_computer_keeps_them_elsewhere(t
 
     environment = environment_of_libtas(tmp_path, display=":7")
 
-    settings_of_libtas(tmp_path)
+    settings_of_libtas(tmp_path, RUN)
     assert (Path(environment["XDG_CONFIG_HOME"]) / "libTAS/libTAS.ini").exists()
 
 
@@ -222,6 +224,31 @@ def test_a_long_frame_stays_on_many_pictures():
     run = replace(RUN, levels=(LevelRoute(level=0, entrance="", holds=holds, wait=0),))
 
     assert pictures_of_the_film(run) == {1: 1, 6: 21, 7: 22}
+
+
+def waiting_for(*long_frames):
+    """Each of them is played with the four next ones."""
+    waits = [hold for frame in long_frames for hold in (Hold("", 1, frame), Hold("", 4, milliseconds=0))]
+    holds = (Hold("C", 1), *waits, Hold("", 3))
+    return replace(RUN, levels=(LevelRoute(level=0, entrance="", holds=holds, wait=0),))
+
+
+def test_a_wait_of_many_days_is_one_picture():
+    run = waiting_for(FIFTY_DAYS)
+
+    assert pictures_of_the_film(run) == {1: 1, 6: 2, 7: 3}
+    assert seconds_of_the_film(run) == 5 * 0.025
+
+
+def test_libtas_records_one_picture_per_frame_when_the_run_waits_for_days(tmp_path):
+    settings_of_libtas(tmp_path, waiting_for(FIFTY_DAYS))
+
+    assert "video_framerate=0" in (tmp_path / ".config/libTAS/ruffle.ini").read_text()
+
+
+def test_the_film_of_a_wait_of_many_days_cannot_show_how_long_the_other_frames_last():
+    with pytest.raises(FilmingFailed, match="500 ms"):
+        seconds_of_the_film(waiting_for(FIFTY_DAYS, 500))
 
 
 def test_the_compression_of_the_film_is_not_a_difference():
