@@ -122,6 +122,7 @@ def test_each_order_has_its_movie():
     assert [movie_of(route).name for route in ROUTES] == [
         "route.ltm",
         "order_15.11.1.ltm",
+        "order_82.1.ltm",
         "order_82.2.ltm",
         "order_54.6.ltm",
         "order_54.12.1G.8.ltm",

@@ -1,0 +1,333 @@
+options: boost insight
+first roll: 2026-10-04T19:33:39.001000+00:00
+
+# 183 frames, 4.6 s
+level 40, then 95 frames without keys
+# at  second   for  keys
+    0    0.00    10  -
+   10    0.25     2  Insight
+   12    0.30     8  -
+   20    0.50    25  Left
+   45    1.12    50  -
+   95    2.38    20  Right
+  115    2.88    54  -
+  169    4.22    14  Left
+
+# 1948 frames, 62.2 s
+level 41, then 80 frames without keys
+# at  second   for  keys
+    0    0.00    10  Right
+   10    0.25    10  Left
+   20    0.50     6  -
+   26    0.65     1  Map
+   27    0.68     1  -@499ms
+   28    1.17     4  -@0ms
+   32    1.17     1  -@499ms
+   33    1.67     4  -@0ms
+   37    1.67     1  -@499ms
+   38    2.17     4  -@0ms
+   42    2.17     1  -@499ms
+   43    2.67     4  -@0ms
+   47    2.67     1  -@499ms
+   48    3.17     4  -@0ms
+   52    3.17     1  Pause
+   53    3.19     3  -
+   56    3.27    10  Left+Jump
+   66    3.52     9  Jump
+   75    3.75     1  Map
+   76    3.77     1  -@500ms
+   77    4.27     4  -@0ms
+   81    4.27     1  -@500ms
+   82    4.77     4  -@0ms
+   86    4.77     1  -@500ms
+   87    5.27     4  -@0ms
+   91    5.27     1  Jump+Pause
+   92    5.29     1  Map
+   93    5.32     1  -@500ms
+   94    5.82     4  -@0ms
+   98    5.82     1  -@500ms
+   99    6.32     4  -@0ms
+  103    6.32     1  -@500ms
+  104    6.82     4  -@0ms
+  108    6.82     1  -@500ms
+  109    7.32     4  -@0ms
+  113    7.32     1  -@500ms
+  114    7.82     4  -@0ms
+  118    7.82     1  -@500ms
+  119    8.32     4  -@0ms
+  123    8.32     1  -@500ms
+  124    8.82     4  -@0ms
+  128    8.82     1  Jump+Pause
+  129    8.85     1  Jump
+  130    8.87     1  Map
+  131    8.89     1  -@499ms
+  132    9.39     4  -@0ms
+  136    9.39     1  -@499ms
+  137    9.89     4  -@0ms
+  141    9.89     1  -@499ms
+  142   10.39     4  -@0ms
+  146   10.39     1  -@499ms
+  147   10.89     4  -@0ms
+  151   10.89     1  -@499ms
+  152   11.39     4  -@0ms
+  156   11.39     1  -@499ms
+  157   11.89     4  -@0ms
+  161   11.89     1  -@499ms
+  162   12.39     4  -@0ms
+  166   12.39     1  -@188ms
+  167   12.58     4  -@0ms
+  171   12.58     1  Jump+Pause
+  172   12.60     1  Jump
+  173   12.63     1  Map
+  174   12.65     1  -@499ms
+  175   13.15     4  -@0ms
+  179   13.15     1  -@499ms
+  180   13.65     4  -@0ms
+  184   13.65     1  -@499ms
+  185   14.15     4  -@0ms
+  189   14.15     1  -@499ms
+  190   14.65     4  -@0ms
+  194   14.65     1  -@499ms
+  195   15.15     4  -@0ms
+  199   15.15     1  -@499ms
+  200   15.64     4  -@0ms
+  204   15.64     1  -@499ms
+  205   16.14     4  -@0ms
+  209   16.14     1  -@499ms
+  210   16.64     4  -@0ms
+  214   16.64     1  -@499ms
+  215   17.14     4  -@0ms
+  219   17.14     1  -@499ms
+  220   17.64     4  -@0ms
+  224   17.64     1  -@499ms
+  225   18.14     4  -@0ms
+  229   18.14     1  -@499ms
+  230   18.64     4  -@0ms
+  234   18.64     1  -@499ms
+  235   19.14     4  -@0ms
+  239   19.14     1  -@499ms
+  240   19.64     4  -@0ms
+  244   19.64     1  Jump+Pause
+  245   19.66     9  Jump
+  254   19.89     1  Left+Bomb         # throws a bomb from (7, 3)
+  255   19.91    20  Left
+  275   20.41     3  Left+Jump
+  278   20.49     5  Left
+  283   20.61     8  Left+Jump
+                                       # 286: a bomb explodes
+  291   20.81     5  Left
+  296   20.94     6  Right+Jump
+  302   21.09     6  Down
+  308   21.24     3  Right+Jump
+  311   21.31     7  Left+Jump
+  318   21.49     5  Left
+  323   21.61    19  Right+Jump
+  342   22.09     5  -
+  347   22.21    15  Left+Jump
+  362   22.59    17  Right+Jump
+  379   23.01     3  Left+Jump
+  382   23.09     1  Right+Bomb        # throws a bomb from (6, 22)
+  383   23.11     4  Right
+  387   23.21     3  Left
+  390   23.29     1  Jump
+  391   23.31    18  Right+Jump
+  409   23.76     5  Jump
+  414   23.89    15  Left
+  429   24.26     1  Left+Jump
+  430   24.29     1  Right+Bomb        # kicks a bomb
+  431   24.31    15  Right
+                                       # 438: a bomb explodes
+  446   24.69    16  Left+Jump
+  462   25.09     1  Left
+  463   25.11    14  Right+Jump
+  477   25.46     1  Down
+  478   25.49     3  Left+Jump
+  481   25.56     6  Jump
+  487   25.71     8  Left+Jump
+  495   25.91     7  Left
+  502   26.09     3  Left+Jump
+  505   26.16    13  Jump
+  518   26.49     6  Left
+  524   26.64     2  Right+Jump
+  526   26.69     1  Right+Bomb        # throws a bomb from (2, 24)
+  527   26.71    15  Right
+  542   27.09    16  Left+Jump
+  558   27.49     4  Jump
+  562   27.59    19  Right+Jump
+  581   28.06     1  Left
+  582   28.09    11  Right
+  593   28.36    12  Left
+  605   28.66     2  -
+  607   28.71     7  Left+Jump
+  614   28.89     1  Down
+  615   28.91    20  -
+  635   29.41    17  Jump
+  652   29.84    19  -
+  671   30.31     7  Jump
+  678   30.49     1  Right+Bomb        # throws a bomb from (3, 20)
+  679   30.51     7  Right
+  686   30.69     1  Right+Bomb
+  687   30.71     2  Right
+  689   30.76    15  -
+  704   31.14     6  Left+Jump
+  710   31.29     3  Right
+  713   31.36    21  Jump
+  734   31.89     1  Bomb              # kicks a bomb; a bomb explodes
+  735   31.91    11  -
+  746   32.19     4  Right+Jump
+  750   32.29    11  Left
+  761   32.56    13  -
+  774   32.89     1  Bomb              # throws a bomb from (3, 22)
+  775   32.91     6  -
+  781   33.06     1  Jump
+  782   33.09     2  Left+Jump
+  784   33.14     1  Right+Bomb
+  785   33.16     9  Right
+  794   33.39    16  Jump
+  810   33.79     1  Right+Bomb        # throws a bomb from (5, 20)
+  811   33.81    30  Right
+  841   34.56    25  -
+  866   35.19     4  Left+Jump         # a bomb explodes; frozen: small apricot 2
+  870   35.29     2  Right+Jump
+  872   35.34    10  Left              # knocked: litchi 1, litchi 2
+  882   35.59     1  Right+Bomb        # throws a bomb from (0, 2)
+  883   35.61    43  Right
+                                       # 925: dead: litchi 1
+  926   36.69     1  Left+Bomb         # throws a bomb from (10, 10)
+  927   36.71     3  Left
+  930   36.79     1  Bomb
+  931   36.81     5  -
+  936   36.94     6  Left+Jump
+                                       # 938: a bomb explodes
+  942   37.09     6  Right
+  948   37.24     1  Bomb              # throws a bomb from (9, 7)
+  949   37.26    24  -
+  973   37.86     1  Left+Bomb
+  974   37.89    24  Left
+                                       # 982: a bomb explodes
+  998   38.49    16  Right+Jump
+                                       # 1004: a bomb explodes
+ 1014   38.89     2  Jump
+ 1016   38.94     6  Right+Jump
+ 1022   39.09    10  Jump              # awake: litchi 2
+ 1032   39.34     1  Bomb              # throws a bomb from (9, 8)
+ 1033   39.36    15  -
+ 1048   39.74     1  Bomb              # throws a bomb from (9, 8)
+ 1049   39.76     5  -
+ 1054   39.89    25  Right
+                                       # 1066: thawed: small apricot 2
+ 1079   40.51    25  Jump
+                                       # 1088: a bomb explodes
+ 1104   41.14    16  Left              # a bomb explodes
+ 1120   41.54     1  Bomb              # throws a bomb from (9, 8)
+ 1121   41.56    15  -
+ 1136   41.94     1  Right+Bomb
+ 1137   41.96    24  Right
+ 1161   42.56    25  Left+Jump
+                                       # 1176: a bomb explodes
+ 1186   43.19     2  Left
+ 1188   43.24     6  Left+Jump
+ 1194   43.39     1  Left+Bomb         # throws a bomb from (3, 4)
+ 1195   43.41     3  Left
+ 1198   43.49     2  Right
+ 1200   43.54     1  Left+Bomb
+ 1201   43.56     5  Left
+ 1206   43.69    10  Right
+ 1216   43.94     1  Right+Bomb        # drops a bomb at (3, 5)
+ 1217   43.96     9  Right
+ 1226   44.19    26  Right+Jump
+                                       # 1250: a bomb explodes; frozen: small apricot 2
+                                       # 1251: knocked: litchi 2
+ 1252   44.84     4  Jump
+ 1256   44.94     4  Right
+ 1260   45.04     1  Right+Bomb        # throws a bomb from (13, 6)
+ 1261   45.06    24  Right
+                                       # 1272: a bomb explodes
+ 1285   45.66     1  Right+Bomb        # kicks a bomb
+ 1286   45.69     9  Right
+ 1295   45.91     1  Bomb
+ 1296   45.94    10  -
+ 1306   46.19    25  Left
+                                       # 1316: a bomb explodes
+ 1331   46.81     4  Right
+ 1335   46.91     4  -
+ 1339   47.01     2  Jump
+ 1341   47.06    23  Left+Jump
+                                       # 1357: dead: litchi 2
+ 1364   47.64     2  -
+ 1366   47.69     1  Right+Bomb        # throws a bomb from (4, 9)
+ 1367   47.71    15  Right
+ 1382   48.09     1  Left+Bomb         # throws a bomb from (7, 9)
+ 1383   48.11    55  Left
+                                       # 1422: a bomb explodes
+ 1438   49.49    10  Right             # a bomb explodes
+ 1448   49.74     1  Bomb
+ 1449   49.76     5  -
+                                       # 1450: thawed: small apricot 2
+ 1454   49.89     1  Right+Bomb
+ 1455   49.91    24  Right
+ 1479   50.51     1  Left+Bomb         # drops a bomb at (10, 10)
+ 1480   50.54    15  Left
+ 1495   50.91     1  Bomb              # throws a bomb from (6, 10)
+ 1496   50.94     9  -
+ 1505   51.16     1  Bomb
+ 1506   51.19     5  -
+ 1511   51.31     1  Bomb
+ 1512   51.34    17  -
+ 1529   51.76    27  Right+Jump
+                                       # 1535: a bomb explodes
+                                       # 1551: a bomb explodes
+ 1556   52.44     2  Jump
+ 1558   52.49     1  Left+Bomb         # throws a bomb from (12, 5)
+ 1559   52.51     5  Left
+ 1564   52.64     1  Bomb
+ 1565   52.66     9  -
+ 1574   52.89     1  Bomb
+ 1575   52.91    15  -
+ 1590   53.29     6  Right
+ 1596   53.44     1  Right+Bomb
+ 1597   53.46    15  Right
+ 1612   53.84     4  -
+                                       # 1614: a bomb explodes; frozen: small apricot 3
+ 1616   53.94     1  Right+Bomb        # dead: small apricot 1
+ 1617   53.96     4  Right+Jump
+ 1621   54.06    10  Left
+ 1631   54.31    25  Left+Jump
+ 1656   54.94     1  Bomb              # throws a bomb from (3, 5)
+ 1657   54.96     5  -
+ 1662   55.09    25  Right+Jump
+ 1687   55.71     4  Left
+ 1691   55.81    25  Jump
+                                       # 1712: a bomb explodes; frozen: small apricot 2
+ 1716   56.44     8  Right
+ 1724   56.64    11  Left
+                                       # 1734: dead: small apricot 2
+ 1735   56.91     1  Right+Bomb        # throws a bomb from (6, 6)
+ 1736   56.94    24  Right
+ 1760   57.54     1  Right+Bomb        # drops a bomb at (12, 8)
+ 1761   57.56     9  Right
+ 1770   57.79     1  Right+Bomb
+ 1771   57.81    15  Right
+ 1786   58.19     2  Left
+ 1788   58.24    16  -
+                                       # 1791: a bomb explodes
+ 1804   58.64     1  Bomb              # kicks a bomb
+ 1805   58.66     9  -
+ 1814   58.89     1  Right+Bomb        # drops a bomb at (12, 8); thawed: small apricot 3
+ 1815   58.91     1  Right
+ 1816   58.94    25  Left+Jump         # a bomb explodes
+ 1841   59.56     1  Bomb              # throws a bomb from (7, 7)
+ 1842   59.59    24  -
+ 1866   60.19    24  Right+Jump
+                                       # 1870: a bomb explodes; frozen: small apricot 3
+                                       # 1887: dead: small apricot 3
+ 1890   60.79     4  Right
+ 1894   60.89    12  -
+                                       # 1897: a bomb explodes
+ 1906   61.19    16  Right+Jump
+ 1922   61.59     2  Left+Jump
+ 1924   61.64    14  Left
+ 1938   61.99     1  Left+Bomb         # throws a bomb from (12, 2)
+ 1939   62.01     9  Left
+                                       # 1948: earns 62,500 points
+                                       # 1994: a bomb explodes
