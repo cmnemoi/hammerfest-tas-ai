@@ -27,7 +27,7 @@ Read in [hammerfest-haxe](https://gitlab.com/eternalfest/hammerfest-haxe), and s
 ## The route
 
 `tas/order_15.11.1.json` holds the keys. Played in one go from the menu in the real game (`mise run play order_15.11.1`),
-with the option `boost`, frames counted from the moment the level becomes playable:
+with the options `boost` and `insight`, frames counted from the moment the level becomes playable:
 
 | Frame | What happens |
 |---|---|

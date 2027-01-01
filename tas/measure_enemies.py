@@ -7,7 +7,7 @@ import subprocess
 import sys
 from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass
-from itertools import dropwhile, takewhile
+from itertools import dropwhile, groupby, takewhile
 from pathlib import Path
 
 from game_files import prepare
@@ -50,6 +50,10 @@ KNOCK_IN_CYCLES = 120
 FRAMES_OF_A_KNOCK = 150
 FRAMES_OF_A_WALK = 60
 
+SPINNING_IN_THE_AIR = ("kiwi", "peeled_lychee")
+IN_THE_AIR = 8
+FRAMES_TO_FALL_FROM_ITS_PLATFORM = 300
+
 type Size = tuple[float, float]
 
 
@@ -73,6 +77,19 @@ def measure(game: RealGame, number: int) -> list[Animation]:
         game.forget(animated)
     game.forget(enemy)
     return animations
+
+
+def measure_spin(game: RealGame, number: int) -> Animation:
+    """Once in the air, the pictures of some enemies follow each other on their own."""
+    started = game.play(game.beginning, [Hold("", FRAMES_TO_LET_THE_LEVEL_START)]).end
+    appeared = game.call(started, f"{GAME}::attachBad", number, *PLACE)
+    frames = game.play(appeared, [Hold("", FRAMES_TO_FALL_FROM_ITS_PLATFORM)]).pictures
+    return Animation(until_it_repeats(longest_flight(frames)))
+
+
+def longest_flight(frames: Sequence[Picture]) -> list[Size]:
+    flights = groupby(frames, key=lambda frame: frame["gesture"] == IN_THE_AIR)
+    return max(([_size(frame) for frame in flight] for flies, flight in flights if flies), key=len)
 
 
 def measure_lychee(game: RealGame) -> list[Animation]:
@@ -135,6 +152,8 @@ def main(table: Path) -> None:
     run = read_run(ROUTE)
     with RealGame(prepare(run.options), watched=WATCHED) as game:
         enemies = {name: measure(game, number) for name, number in NUMBERS_IN_THE_GAME.items()}
+        for name in SPINNING_IN_THE_AIR:
+            enemies[name] = [*enemies[name][:IN_THE_AIR], measure_spin(game, NUMBERS_IN_THE_GAME[name])]
         enemies["lychee"] = measure_lychee(game)
     table.write_text(describe(enemies))
     subprocess.run(["rustfmt", str(table)], check=True)

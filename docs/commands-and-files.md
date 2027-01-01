@@ -49,7 +49,7 @@ A route is a JSON file:
 | `levels[].holds` | The keys and for how many frames: `["LU", 8]` holds left and up for 8 frames |
 | `levels[].wait` | The frames without keys before the next level |
 
-The keys are `L`, `R`, `U`, `D`, and `S` for the bombs.
+The keys are `L`, `R`, `U`, `D`, `S` for the bombs, and `X`. With the option `insight`, `X` changes how the game shows the order of the enemies: an outline around the next one, a number on each, or nothing.
 
 ## Texts of the keys
 
@@ -66,7 +66,7 @@ level 26, then 80 frames without keys
 | `level N, then W frames without keys` | The number of the level, or 97.0 for the cave of nausea, and the wait before the next one |
 | `at`, `second` | When the action starts, from the first frame of the level. A second is 40 frames |
 | `for` | How many frames it lasts |
-| `keys` | `Left`, `Right`, `Jump`, `Down` and `Bomb`, linked by `+`. `-` is no key |
+| `keys` | `Left`, `Right`, `Jump`, `Down`, `Bomb` and `Insight` (the key X), linked by `+`. `-` is no key |
 | After `#` | What the real game shows at that frame, or at the frame written first |
 
 Enemies of the same kind have a number: the first litchi of the level is `litchi 1`. `another enemy` is one that the script of the level creates. Places are in tiles, from the top left corner. Only `for` and `keys` are read back.

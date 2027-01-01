@@ -431,6 +431,7 @@ impl Bomb {
     }
 
     fn hit(&self, enemy: &mut Enemy, kind: BombKind, stage: &mut Stage) {
+        enemy.join_the_combo_of(Some(self.birth));
         match kind {
             BombKind::Classic | BombKind::Green | BombKind::Red => enemy.freeze(stage),
             BombKind::Black => enemy.die_in_a_blast(stage),

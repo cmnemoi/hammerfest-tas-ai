@@ -43,6 +43,8 @@ pub enum WayOut {
     /// The next level then hides an umbrella.
     LeftOfTheBottom,
     Portal,
+    /// The special object of the level, when it is one.
+    Umbrella,
 }
 
 pub fn takes_igor(stage: &mut Stage) -> bool {

@@ -2,6 +2,7 @@ use crate::ball_of_fire::BallOfFire;
 use crate::bat::{self, Bat, fireball};
 use crate::bomb::{self, Bomb};
 use crate::clock::Clock;
+use crate::combos::Combos;
 use crate::crowd::{self, LoneLook};
 use crate::dice::Dice;
 use crate::elevator::Elevator;
@@ -63,6 +64,7 @@ pub struct Stage<'level> {
     pub elevator: Elevator,
     pub bombs: Vec<Bomb>,
     pub bombs_for_nothing: usize,
+    pub combos: Combos,
     pub particles: Particles,
     pub shots: Vec<Shot>,
     /// Of the raspberries that go somewhere else.
@@ -75,7 +77,8 @@ pub struct Stage<'level> {
     pub torches: Vec<Torch>,
     pub is_portal_open: bool,
     pub most_bombs_of_igor: usize,
-    pub has_taken_the_umbrella: bool,
+    /// Once Igor has taken an umbrella.
+    pub levels_skipped: Option<u32>,
     pub way_out: WayOut,
     /// Something happened whose effects have not been written yet: what follows would be wrong.
     pub breaks_an_unknown_rule: bool,

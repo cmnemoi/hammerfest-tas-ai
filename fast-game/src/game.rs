@@ -1,10 +1,11 @@
 use crate::bat::Bat;
 use crate::bomb::BombKind;
 use crate::clock::Clock;
+use crate::combos::Combos;
 use crate::crowd::{self, Crowd};
 use crate::dice::Dice;
 use crate::elevator::{self, Elevator};
-use crate::enemy::{Condition, Enemy};
+use crate::enemy::{Condition, Enemy, ball_game};
 use crate::entrance::Entrance;
 use crate::geometry::Position;
 use crate::gifts::{self, Gifts};
@@ -20,6 +21,7 @@ use crate::scripted_objects::{self, ScriptedObjects};
 use crate::special_object;
 use crate::stage::{Birth, Stage};
 use crate::torch::Torch;
+use crate::treasure::{self, Treasure};
 use crate::tuberculoz::Tuberculoz;
 use crate::tuberculoz::trophies::{self, Trophies};
 use crate::{ball_of_fire, bomb, letters, piece, shot, tuberculoz};
@@ -27,7 +29,7 @@ use crate::{ball_of_fire, bomb, letters, piece, shot, tuberculoz};
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Outcome {
     Playing,
-    /// Igor fell out of the level after its last enemy, or took its door.
+    /// Igor fell out of the level after its last enemy, or took its door or an umbrella.
     Left,
     Died,
     /// The real game goes on, but this one does not know the rules of what has just happened.
@@ -46,7 +48,9 @@ impl<'level> Game<'level> {
             Clock::entering_a_level(entrance.cycles_per_frame, entrance.cycles_per_frame_before_transition);
         let mut dice = Dice::with_state(entrance.dice);
         letters::draw(entrance.letters_to_draw, &mut dice);
-        let gifts = Gifts::drawn_by(&mut dice, entrance.rolls_for_the_items, level.places_for_the_treasure());
+        let gives_items = entrance.rolls_for_the_items > 0;
+        let treasure = gives_items.then(|| Treasure::draw(level, &mut dice)).flatten();
+        dice.skip(entrance.rolls_for_the_items - treasure.map_or(0, |_| treasure::ROLLS));
         let Crowd { enemies, saws, spears_that_have_not_looked_for_igor } =
             crowd::appear(level, entrance.options.anger_of_the_enemies_at_first(), &mut dice);
         let tuberculoz = entrance.has_tuberculoz.then(|| Tuberculoz::arriving(&mut dice));
@@ -76,15 +80,16 @@ impl<'level> Game<'level> {
             saws,
             bombs: Vec::new(),
             bombs_for_nothing: 0,
+            combos: Combos::default(),
             particles: Particles::default(),
             shots: Vec::new(),
             pieces: Vec::new(),
             ball_of_fire: None,
-            gifts,
+            gifts: (entrance.rolls_for_the_items > 0).then(|| Gifts::hiding(treasure)),
             glint: level.has_a_glint().then_some(Glint::ToHang),
             is_portal_open: false,
             most_bombs_of_igor: MOST_BOMBS_AT_FIRST,
-            has_taken_the_umbrella: false,
+            levels_skipped: None,
             way_out: entrance.way_out,
             torches: vec![Torch::JUST_HUNG; level.torches()],
             breaks_an_unknown_rule: false,
@@ -119,8 +124,10 @@ impl<'level> Game<'level> {
         stage.igor = igor;
         glasses::let_igor_take_them(stage);
         trophies::count_the_dead(stage);
-        if stage.has_taken_the_umbrella {
+        if stage.levels_skipped.is_some() {
             self.outcome = Outcome::Left;
+            ball_game::pass_the_ball_around_while_igor_leaves(stage);
+            stage.shaking.shake(stage.clock.cycles_per_frame(), &mut stage.dice);
             return;
         }
         if igor.body.is_below_the_screen() {
@@ -128,9 +135,10 @@ impl<'level> Game<'level> {
             self.outcome = match (stage.is_clear(), stage.way_out) {
                 (true, WayOut::Bottom) => Outcome::Left,
                 (true, WayOut::LeftOfTheBottom) if is_on_the_left => Outcome::Left,
-                (true, WayOut::LeftOfTheBottom | WayOut::Portal) => Outcome::Unknown,
+                (true, WayOut::LeftOfTheBottom | WayOut::Portal | WayOut::Umbrella) => Outcome::Unknown,
                 (false, _) => Outcome::Died,
             };
+            stage.shaking.shake(stage.clock.cycles_per_frame(), &mut stage.dice);
             return;
         }
         stage.update_everyone_from_the_eldest();
@@ -170,6 +178,16 @@ impl<'level> Game<'level> {
 
     pub fn useful_keys(&self) -> Option<UsefulKeys> {
         self.stage.igor.useful_keys(&self.stage.bombs, self.stage.most_bombs_of_igor)
+    }
+
+    /// If the level hides one, and Igor wants to leave with it.
+    pub fn place_of_the_umbrella(&self) -> Option<Position> {
+        self.stage.gifts.and_then(|gifts| gifts.place_of_the_umbrella(&self.stage))
+    }
+
+    /// Once Igor has taken an umbrella.
+    pub fn levels_skipped(&self) -> Option<u32> {
+        self.stage.levels_skipped
     }
 
     pub fn is_portal_open(&self) -> bool {
@@ -214,6 +232,11 @@ impl<'level> Game<'level> {
     /// How many bombs have exploded without touching any enemy.
     pub fn bombs_for_nothing(&self) -> usize {
         self.stage.bombs_for_nothing
+    }
+
+    /// How many different letters of CRYSTAL the next level draws, if it has a place for its objects.
+    pub fn letters_of_the_next_level(&self) -> usize {
+        self.stage.combos.best().max(1)
     }
 
     pub fn bombs(&self) -> &[bomb::Bomb] {

@@ -17,6 +17,8 @@ pub struct Options {
     pub nightmare: bool,
     /// Tornade: Igor is faster.
     pub boost: bool,
+    /// Without them, the special objects are only pictures.
+    pub objects_have_effects: bool,
 }
 
 impl Options {
@@ -54,18 +56,14 @@ impl FromStr for Options {
     type Err = RefusedOptions;
 
     fn from_str(text: &str) -> Result<Options, RefusedOptions> {
-        let mut options = Options::default();
-        let mut has_objects_that_help_igor = true;
+        let mut options = Options { objects_have_effects: true, ..Options::default() };
         for name in text.split(',').filter(|&name| name != "-") {
             match name {
                 "nightmare" => options.nightmare = true,
                 "boost" => options.boost = true,
-                "noeffect" => has_objects_that_help_igor = false,
+                "noeffect" => options.objects_have_effects = false,
                 unknown => return Err(RefusedOptions::UnknownOption(unknown.to_owned())),
             }
-        }
-        if has_objects_that_help_igor {
-            return Err(RefusedOptions::ObjectsThatHelpIgor);
         }
         Ok(options)
     }
@@ -75,7 +73,6 @@ impl FromStr for Options {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum RefusedOptions {
     UnknownOption(String),
-    ObjectsThatHelpIgor,
 }
 
 impl fmt::Display for RefusedOptions {
@@ -84,8 +81,6 @@ impl fmt::Display for RefusedOptions {
             RefusedOptions::UnknownOption(name) => {
                 write!(formatter, "the rules of the option {name} are not known")
             }
-            RefusedOptions::ObjectsThatHelpIgor => formatter
-                .write_str("the objects that help Igor are not known: the option noeffect must remove them"),
         }
     }
 }

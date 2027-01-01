@@ -15,8 +15,6 @@ use pictures::PICTURES;
 
 const ROLLS_OF_A_STAR: usize = 4;
 const KNOCK_OF_A_TRINKET: f64 = 320.0;
-/// How likely an object is, by its rarity.
-const WEIGHTS: [i32; 7] = [0, 2000, 1000, 300, 100, 10, 1];
 /// The game puts the objects just above the ground, and lets them fall.
 const HEIGHT_AT_FIRST: f64 = 1.0;
 /// An object that falls out of the level comes back there.
@@ -28,22 +26,18 @@ const RED_UMBRELLA: u32 = 11;
 const SILVER_TRINKET: u32 = 28;
 pub const IGOR_DOLL: u32 = 36;
 
-/// What an object looks like, and how rare it is.
+/// What an object looks like.
 #[derive(Debug)]
 pub struct Picture {
     number: u32,
-    rarity: usize,
     /// One size per frame, again and again.
     sizes: &'static [(f64, f64)],
 }
 
 impl Picture {
-    fn numbered(number: u32) -> Option<&'static Picture> {
-        PICTURES.iter().find(|picture| picture.number == number)
-    }
-
-    fn weight(&self) -> i32 {
-        WEIGHTS[self.rarity]
+    /// The table has every object that the game gives.
+    fn numbered(number: u32) -> &'static Picture {
+        PICTURES.iter().find(|picture| picture.number == number).unwrap_or(&PICTURES[0])
     }
 
     fn size_after(&self, frames: usize) -> Size {
@@ -55,11 +49,12 @@ impl Picture {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Effect {
     None,
+    Unknown,
     /// It shines, and only makes the next levels harder.
     GivesALife,
     KnocksEveryEnemy,
     /// It takes Igor to the next level, whoever is still alive.
-    LeavesTheLevel,
+    SkipsLevels(u32),
     /// Igor can then have this many bombs at the same time.
     GivesBombs(usize),
 }
@@ -82,23 +77,24 @@ impl ObjectKind {
         let effect = match number {
             LAMP => Effect::GivesBombs(3),
             GREAT_LAMP => Effect::GivesBombs(6),
-            RED_UMBRELLA => Effect::LeavesTheLevel,
+            RED_UMBRELLA => Effect::SkipsLevels(1),
             SILVER_TRINKET => Effect::KnocksEveryEnemy,
             IGOR_DOLL => Effect::GivesALife,
             _ => return None,
         };
-        Some(ObjectKind { picture: Picture::numbered(number)?, effect })
+        Some(ObjectKind { picture: Picture::numbered(number), effect })
     }
 
-    pub fn drawn_by(dice: &mut Dice) -> ObjectKind {
-        let total = PICTURES.iter().map(Picture::weight).sum();
-        let mut left = dice.roll(total);
-        let is_drawn = |picture: &&Picture| {
-            left -= picture.weight();
-            left < 0
-        };
-        let picture = PICTURES.iter().find(is_drawn).unwrap_or(&PICTURES[0]);
-        ObjectKind { picture, effect: Effect::None }
+    pub fn umbrella(number: u32, levels_skipped: u32) -> ObjectKind {
+        ObjectKind { picture: Picture::numbered(number), effect: Effect::SkipsLevels(levels_skipped) }
+    }
+
+    pub fn with_an_unknown_effect(number: u32) -> ObjectKind {
+        ObjectKind { picture: Picture::numbered(number), effect: Effect::Unknown }
+    }
+
+    pub fn without_effect(number: u32) -> ObjectKind {
+        ObjectKind { picture: Picture::numbered(number), effect: Effect::None }
     }
 }
 
@@ -153,9 +149,10 @@ impl SpecialObject {
         self.is_gone = true;
         match self.kind.effect {
             Effect::None => {}
+            Effect::Unknown => stage.breaks_an_unknown_rule = true,
             Effect::GivesALife => sparkle(&mut stage.dice),
             Effect::KnocksEveryEnemy => knock_every_enemy(stage),
-            Effect::LeavesTheLevel => stage.has_taken_the_umbrella = true,
+            Effect::SkipsLevels(levels) => stage.levels_skipped = Some(levels),
             Effect::GivesBombs(bombs) => stage.most_bombs_of_igor = stage.most_bombs_of_igor.max(bombs),
         }
     }

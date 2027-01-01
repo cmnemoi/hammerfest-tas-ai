@@ -33,6 +33,15 @@ def test_each_hold_tells_when_it_starts_how_long_it_lasts_and_its_keys():
     ]
 
 
+def test_the_key_that_shows_the_numbers_of_the_enemies_is_told_and_read_back():
+    run = Run((), 0, (LevelRoute(level=0, entrance="", holds=(Hold("X", 2),), wait=1),))
+
+    text = describe_inputs(run, [{}])
+
+    assert "    0    0.00     2  Insight" in text.splitlines()
+    assert read_inputs(text) == run
+
+
 def test_holding_the_same_keys_twice_is_one_action():
     route = LevelRoute(level=0, entrance="", holds=(Hold("UR", 2), Hold("L", 0), Hold("RU", 3)), wait=1)
 

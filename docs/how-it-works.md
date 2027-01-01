@@ -22,6 +22,22 @@ Enemies move at random, and the game draws each number from the same dice. One m
 
 The seed comes from the clock, at the first roll. This is why a libTAS movie needs its own clock. Ruffle takes 100 ms to load the game, so the clock starts 100 ms before the seed.
 
+## How Igor always finds an umbrella
+
+Without the option `noeffect`, each level that is not a boss hides an object. It appears after 256 cycles, which is 320 frames. The game draws it with the dice, in the first frame of the level. Most objects help little. Three of them skip levels:
+
+| Object | Levels skipped | Chance |
+|---|---|---|
+| Red umbrella | 1 | 3.3 % |
+| Blue umbrella | 2 | 1.7 % |
+| Green umbrella | 3 | 1.7 % |
+
+Igor appears in the next level 16 frames after he takes one, instead of 66. So a green umbrella crosses three levels in 336 frames. Without objects, three levels take about 1280 frames.
+
+The dice that Igor leaves in a level choose the object of the next one. He has 320 frames to wait, and each bomb or each move that disturbs an enemy changes the dice. The search plays thousands of ways to wait, and keeps one after which the next level hides a green umbrella. The seed of the run does the same for level 10.
+
+No umbrella goes past a boss, and the levels of the bosses hide nothing. Igor plays them as in the other speedrun. There, luck decides the time: the level before a boss can be left with many different dice at the same frame. The chain has a quick look at the boss with 60 of them, and searches the best ones for longer.
+
 ## What the search minimises
 
 A level ends when Igor crosses the bottom of the screen, one frame after the last enemy at the earliest. For the speedrun, the search looks for the earliest exit.

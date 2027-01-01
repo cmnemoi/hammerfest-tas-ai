@@ -1,10 +1,12 @@
-options: boost
+options: boost insight
 first roll: 2026-10-04T19:33:39.001000+00:00
 
 # 193 frames, 4.8 s
 level 43, then 87 frames without keys
 # at  second   for  keys
-    0    0.00    20  -
+    0    0.00    10  -
+   10    0.25     2  Insight
+   12    0.30     8  -
    20    0.50    24  Right
    44    1.10    52  -
    96    2.40    20  Left

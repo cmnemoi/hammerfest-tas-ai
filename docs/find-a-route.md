@@ -26,6 +26,20 @@ To search several times from each entrance, add `--searches 3`. Each search take
 
 The levels before 15 keep their route. The real game plays each new one, and the program replaces `tas/route.json` after each level. The levels after 17 are gone from the file: Igor arrives there with other dice, so their old routes are lost. Search them again, or go back with git.
 
+## For the speedrun with objects
+
+The same program reads the options of the route. Without `noeffect`, it goes from umbrella to umbrella, and each route gives the next level the umbrella that it needs. Search the levels 31 and 34 with 2 rounds:
+
+```console
+python tas/chain.py 31 34 2 2 tas/route_rng.json
+```
+
+Before a boss, try many states of the dice. This looks at 60 of them, then searches level 40 from the 5 best ones with 12 rounds each. It takes about 10 minutes on 4 cores:
+
+```console
+python tas/chain.py 37 40 12 5 tas/route_rng.json --arrivals-scouted 60
+```
+
 ## For an order
 
 Search the order 15.11.1 with 30 rounds and the seed 1:

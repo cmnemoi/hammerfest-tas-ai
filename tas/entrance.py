@@ -6,10 +6,9 @@ from itertools import pairwise
 
 from levels import (
     CAVE_OF_NAUSEA,
-    LEVELS_LEFT_BY_A_PORTAL,
-    LEVELS_LEFT_BY_THE_LEFT,
     Level,
     gives_items,
+    itinerary_of,
     level_of,
     place_in_front_of_the_portal,
 )
@@ -20,6 +19,7 @@ ROLLS_FOR_THE_WARP = 1
 CYCLES_TO_RECOVER_FROM_A_PORTAL = 19.2
 LEVEL_AFTER_THE_WARP = 10
 LIVES_OF_THE_OFFICIAL_GAME = 6
+LEAVES_WITH_AN_UMBRELLA = " leaves_by umbrella"
 
 
 class NeverEntered(Exception):
@@ -68,10 +68,13 @@ def describe_entrance(entrance: Entrance, options: Sequence[str]) -> str:
     lives = entrance.just_before_the_level.get("lives")
     if lives is not None and lives != LIVES_OF_THE_OFFICIAL_GAME:
         arrival += f" lives {lives:.0f}"
-    if entrance.level in LEVELS_LEFT_BY_A_PORTAL:
+    itinerary = itinerary_of(options)
+    if entrance.level in itinerary.left_by_a_portal:
         arrival += " leaves_by portal"
-    if entrance.level in LEVELS_LEFT_BY_THE_LEFT:
+    if entrance.level in itinerary.left_by_the_left:
         arrival += " leaves_by left"
+    if entrance.level in itinerary.left_with_an_umbrella:
+        arrival += LEAVES_WITH_AN_UMBRELLA
     return arrival
 
 

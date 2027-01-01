@@ -91,3 +91,11 @@ def test_tuberculoz_opens_a_door_that_moves_igor():
     pictures = [igor_in(101, x=110.0), igor_in(102, x=110.0), igor_in(102, x=250.0)]
 
     check_run([level_101], pictures)
+
+
+def test_an_umbrella_moves_igor():
+    by_umbrella = LevelRoute(level=10, entrance="level 10 … leaves_by umbrella", holds=(Hold("L", 2),), wait=1)
+    level_13 = LevelRoute(level=13, entrance="", holds=(Hold("L", 1),), wait=0)
+    pictures = [igor_in(10, x=110.0), igor_in(13, x=110.0), igor_in(13, x=250.0), igor_in(14, x=250.0)]
+
+    check_run([by_umbrella, level_13], pictures)

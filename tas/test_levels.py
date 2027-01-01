@@ -1,11 +1,13 @@
 import pytest
 from levels import (
+    WITH_UMBRELLAS,
+    WITHOUT_OBJECTS,
     enemies_of,
     gives_items,
+    itinerary_of,
     level_after,
     level_file,
     level_of,
-    levels_before,
     place_in_the_game,
     read_level,
 )
@@ -17,9 +19,24 @@ def test_the_run_takes_the_warp_and_the_cave_of_nausea(level, following):
     assert level_after(level) == following
 
 
+@pytest.mark.parametrize(("level", "following"), [(0, 10), (10, 13), (28, 30), (30, 31), (97, 100), (103, 104)])
+def test_umbrellas_skip_levels_but_never_a_boss(level, following):
+    assert WITH_UMBRELLAS.after(level) == following
+
+
+@pytest.mark.parametrize(("level", "levels_to_skip"), [(10, (3,)), (28, (2, 3)), (37, (3,)), (30, ()), (103, ())])
+def test_an_umbrella_that_would_go_past_a_boss_stops_there(level, levels_to_skip):
+    assert WITH_UMBRELLAS.levels_to_skip_from(level) == levels_to_skip
+
+
+@pytest.mark.parametrize(("options", "itinerary"), [(["boost", "noeffect"], WITHOUT_OBJECTS), ([], WITH_UMBRELLAS)])
+def test_umbrellas_only_help_when_objects_have_effects(options, itinerary):
+    assert itinerary_of(options) == itinerary
+
+
 def test_level_98_is_never_played():
-    assert 98 not in levels_before(104)
-    assert levels_before(99)[-2:] == (97, "97.0")
+    assert 98 not in WITHOUT_OBJECTS.before(104)
+    assert WITHOUT_OBJECTS.before(99)[-2:] == (97, "97.0")
 
 
 @pytest.mark.parametrize("name", ["97", "97.0"])

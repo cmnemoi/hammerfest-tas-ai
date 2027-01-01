@@ -42,6 +42,14 @@ fn igor_leaves_a_level_without_enemies_by_falling_out_of_it() {
 }
 
 #[test]
+fn a_green_umbrella_takes_igor_three_levels_further() {
+    let replay = replay_of("a_green_umbrella");
+
+    replay.is_exactly_like_the_real_game();
+    replay.igor_skips_levels(3);
+}
+
+#[test]
 fn igor_enters_a_level_with_the_speed_of_his_last_jump() {
     replay_of("entering_while_jumping").is_exactly_like_the_real_game();
 }
@@ -399,6 +407,26 @@ fn tuberculoz_raises_flames_then_the_wind_then_charges() {
 #[test]
 fn a_black_bomb_rolls_dice_for_each_spear_in_its_blast() {
     replay_of("a_black_bomb_among_spears").is_exactly_like_the_real_game();
+}
+
+#[test]
+fn a_bomb_enemy_hit_as_it_was_about_to_jump_down_still_goes_through_the_platform() {
+    replay_of("a_bomb_enemy_hit_as_it_was_about_to_jump_down").is_exactly_like_the_real_game();
+}
+
+#[test]
+fn a_killed_strawberry_keeps_its_ball_until_it_leaves_the_screen() {
+    replay_of("a_killed_strawberry_keeping_its_ball").is_exactly_like_the_real_game();
+}
+
+#[test]
+fn a_block_of_ice_does_not_slide_any_more_once_dead() {
+    replay_of("a_block_of_ice_dying_as_it_lands").is_exactly_like_the_real_game();
+}
+
+#[test]
+fn a_kiwi_gets_wider_and_narrower_while_it_spins_in_the_air() {
+    replay_of("ice_sliding_into_a_spinning_kiwi").is_exactly_like_the_real_game();
 }
 
 #[test]

@@ -113,6 +113,8 @@ pub struct Enemy {
     cycles_before_next_crack: f64,
     /// After a blue bomb, the enemy falls through platforms down to this height.
     lands_only_below: Option<f64>,
+    /// The bomb to blame for its state.
+    culprit: Option<Birth>,
     /// Tuberculoz counts the dead among its oranges, which rolls a die.
     belongs_to_tuberculoz: bool,
     pub is_gone: bool,
@@ -203,6 +205,7 @@ impl Enemy {
             cycles_before_shooting: habits.shooting.map_or(0.0, |shooting| shooting.truce),
             cycles_before_next_crack: 0.0,
             lands_only_below: None,
+            culprit: None,
             belongs_to_tuberculoz: false,
             is_gone: false,
         }
@@ -280,6 +283,13 @@ impl Enemy {
         self.condition == Condition::Dying
     }
 
+    /// Once dying, only the bomb that killed it counts.
+    pub fn join_the_combo_of(&mut self, bomb: Option<Birth>) {
+        if !self.is_dying() {
+            self.culprit = bomb;
+        }
+    }
+
     /// Whoever is knocked is not knocked any more once frozen.
     pub fn freeze(&mut self, stage: &mut Stage) {
         if self.is_dying() {
@@ -297,7 +307,8 @@ impl Enemy {
         self.weigh_more();
         self.body.slides = true;
         self.body.bumps_into_platform_sides = true;
-        self.body.ignores_next_platform = false;
+        let still_goes_through_the_platform = self.habits.end == End::Explosion;
+        self.body.ignores_next_platform &= still_goes_through_the_platform;
         self.plan = None;
         self.look.change_to(Gesture::Frozen);
         if self.is_flying() {
@@ -362,6 +373,7 @@ impl Enemy {
         let sparks = stage.dice.roll(4) as usize;
         scatter(Splinters::Fire, origin, sparks, stage);
         self.is_gone = true;
+        stage.combos.count_a_death(self.culprit);
     }
 
     fn update(&mut self, stage: &mut Stage) {
@@ -425,6 +437,7 @@ impl Enemy {
         stage.shaking.start(cycles, power);
         self.condition = Condition::Dying;
         self.is_gone = true;
+        stage.combos.count_a_death(self.culprit);
     }
 
     fn leave_two_small_ones(&self, stage: &mut Stage) {
@@ -724,6 +737,9 @@ impl Enemy {
         }
         let Velocity { x, y } = self.body.velocity;
         let speed = x.hypot(y);
+        if speed >= KNOCKING_SPEED {
+            other.join_the_combo_of(self.culprit);
+        }
         if speed >= DEADLY_SPEED {
             other.die(Some(x), dice);
         } else if speed >= KNOCKING_SPEED {
@@ -796,6 +812,7 @@ impl Enemy {
             let _only_boss = dice.roll(1);
         }
         self.put_itself_together();
+        self.body.slides &= !self.is_frozen();
         self.condition = Condition::Dying;
         self.is_about_to_stomp = false;
         self.body.velocity = Velocity { x: drift, y: -LEAP_OF_THE_DEAD };

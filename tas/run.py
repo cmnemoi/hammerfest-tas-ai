@@ -5,6 +5,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
+from entrance import LEAVES_WITH_AN_UMBRELLA
 from levels import CAVE_OF_NAUSEA, Level, level_after, level_of
 from real_game import Hold, Picture
 from scene import IGOR, WATCHED_TO_KNOW_THE_LEVEL
@@ -80,6 +81,10 @@ def first_frames(holds: Sequence[Hold], frames: int) -> list[Hold]:
     return first_ones
 
 
+def _igor_enters_elsewhere_than_he_left(route: LevelRoute) -> bool:
+    return route.level in LEVELS_WHOSE_EXIT_MOVES_IGOR or route.entrance.endswith(LEAVES_WITH_AN_UMBRELLA)
+
+
 def check_run(levels: Sequence[LevelRoute], pictures: Sequence[Picture]) -> None:
     """The first picture is the one after the first frame of the run."""
     start = 0
@@ -92,7 +97,7 @@ def check_run(levels: Sequence[LevelRoute], pictures: Sequence[Picture]) -> None
         if level_of(after) != next_level:
             raise BrokenRun(f"level {route.level} leads to level {level_of(after)}, not to level {next_level}")
         entered = pictures[exit_frame + route.wait - 1]
-        if entered["igor_x"] != after["igor_x"] and route.level not in LEVELS_WHOSE_EXIT_MOVES_IGOR:
+        if entered["igor_x"] != after["igor_x"] and not _igor_enters_elsewhere_than_he_left(route):
             raise BrokenRun(
                 f"Igor left level {route.level} at {after['igor_x']}"
                 f" and entered level {level_of(entered)} at {entered['igor_x']}"

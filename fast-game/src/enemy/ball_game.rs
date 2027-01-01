@@ -58,6 +58,14 @@ pub fn give_the_ball_to_anyone(stage: &mut Stage) {
     }
 }
 
+/// The game removes them one after the other, and those already removed can still be given the ball.
+pub fn pass_the_ball_around_while_igor_leaves(stage: &mut Stage) {
+    for number in players(stage) {
+        let leaving = stage.enemies[number];
+        leaving.leave_the_ball_to_another(stage);
+    }
+}
+
 fn give_the_ball_to(number: usize, stage: &mut Stage) {
     if let Some(player) = &mut stage.enemies[number].ball_player {
         player.take_the_ball();
@@ -123,7 +131,7 @@ impl Enemy {
     pub fn get_ready_to_throw(&mut self, cycles: f64, stage: &Stage) {
         let Some(player) = &mut self.ball_player else { return };
         player.cycles_before_throwing = (player.cycles_before_throwing - cycles).max(0.0);
-        let others = stage.enemies.iter().filter(|enemy| enemy.number != self.number && !enemy.is_dying());
+        let others = stage.enemies.iter().filter(|enemy| enemy.number != self.number && !enemy.is_gone);
         let somebody_has_the_ball = shot::is_a_ball_in_the_air(stage)
             || player.has_the_ball
             || others.filter_map(|enemy| enemy.ball_player).any(|other| other.has_the_ball);

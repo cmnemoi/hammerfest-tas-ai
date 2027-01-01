@@ -20,7 +20,7 @@ The rules that put the level back to its beginning are those of [the order 15.11
 
 ## The route
 
-`tas/order_54.12.1G.8.json` holds the keys, with the option `boost`. Frames are counted from the moment the level becomes playable.
+`tas/order_54.12.1G.8.json` holds the keys, with the options `boost` and `insight`. Frames are counted from the moment the level becomes playable.
 
 | Frame | What happens |
 |---|---|

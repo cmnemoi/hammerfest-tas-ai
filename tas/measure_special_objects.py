@@ -7,7 +7,6 @@ import re
 import subprocess
 import sys
 from collections.abc import Collection, Mapping, Sequence
-from dataclasses import dataclass
 from itertools import takewhile
 from pathlib import Path
 
@@ -17,7 +16,7 @@ from measure_enemies import until_it_repeats
 from real_game import Hold, Moment, RealGame
 from scene import GAME, IGOR
 
-RARITIES = LEVELS.parent / "special_items.xml"
+OBJECTS = LEVELS.parent / "special_items.xml"
 LEVEL_WITH_A_SPECIAL_OBJECT = 20
 FRAMES_BEFORE_THE_GAME_STARTS = 60
 FRAMES_BEFORE_THE_SPECIAL_OBJECT = 420
@@ -29,26 +28,19 @@ WATCHED = {"width": f"{SPECIAL_OBJECT}::_width", "height": f"{SPECIAL_OBJECT}::_
 type Size = tuple[float, float]
 
 
-@dataclass(frozen=True)
-class SpecialObject:
-    rarity: int
-    sizes: Sequence[Size]
-
-
-def read_rarities(objects: str, families: Collection[int]) -> dict[int, int]:
-    """The rarity of each object of these families, in the order of their numbers."""
-    rarities = {}
+def read_numbers(objects: str, families: Collection[int]) -> list[int]:
+    """Of each object of these families, in their order."""
+    numbers: set[int] = set()
     for family, members in re.findall(r'<family id="(\d+)"[^>]*>(.*?)</family>', objects, re.DOTALL):
         if int(family) in families:
-            found = re.findall(r'<item id="(\d+)" rarity="(\d+)"', members)
-            rarities |= {int(number): int(rarity) for number, rarity in found}
-    return dict(sorted(rarities.items()))
+            numbers |= set(map(int, re.findall(r'<item id="(\d+)"', members)))
+    return sorted(numbers)
 
 
-def describe(objects: Mapping[int, SpecialObject]) -> str:
+def describe(sizes: Mapping[int, Sequence[Size]]) -> str:
     rows = [
-        f"    Picture {{ number: {number}, rarity: {seen.rarity}, sizes: &[{', '.join(map(str, seen.sizes))}] }},"
-        for number, seen in objects.items()
+        f"    Picture {{ number: {number}, sizes: &[{', '.join(map(str, sizes_of_it))}] }},"
+        for number, sizes_of_it in sizes.items()
     ]
     return "\n".join(
         [
@@ -56,7 +48,7 @@ def describe(objects: Mapping[int, SpecialObject]) -> str:
             "",
             "use super::Picture;",
             "",
-            "/// In the order of their numbers, as the game draws them.",
+            "/// In the order of their numbers.",
             "pub const PICTURES: &[Picture] = &[",
             *rows,
             "];",
@@ -75,15 +67,15 @@ def measure(number: int, start: Moment, game: RealGame) -> Sequence[Size]:
 
 
 def main(table: Path) -> None:
-    rarities = read_rarities(RARITIES.read_text(encoding="utf-8"), FAMILIES_OF_A_COMPLETE_ACCOUNT)
+    numbers = read_numbers(OBJECTS.read_text(encoding="utf-8"), FAMILIES_OF_A_COMPLETE_ACCOUNT)
     with RealGame(prepare(["noeffect"]), watched=WATCHED) as game:
         started = game.play(game.beginning, [Hold("", FRAMES_BEFORE_THE_GAME_STARTS)]).end
         arrived = game.call(started, f"{GAME}::goto", LEVEL_WITH_A_SPECIAL_OBJECT)
         protected = game.call(arrived, f"{IGOR}::shield", CYCLES_OF_SHIELD)
         start = game.play(protected, [Hold("", FRAMES_BEFORE_THE_SPECIAL_OBJECT)]).end
-        objects = {number: SpecialObject(rarity, measure(number, start, game)) for number, rarity in rarities.items()}
+        sizes = {number: measure(number, start, game) for number in numbers}
     table.parent.mkdir(exist_ok=True)
-    table.write_text(describe(objects))
+    table.write_text(describe(sizes))
     subprocess.run(["rustfmt", str(table)], check=True)
 
 

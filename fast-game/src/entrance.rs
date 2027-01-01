@@ -121,6 +121,7 @@ fn read_way_out(text: &str) -> Result<WayOut, UnreadableEntrance> {
         Err(_) => Ok(WayOut::Bottom),
         Ok(["left"]) => Ok(WayOut::LeftOfTheBottom),
         Ok(["portal"]) => Ok(WayOut::Portal),
+        Ok(["umbrella"]) => Ok(WayOut::Umbrella),
         Ok([_]) => Err(UnreadableEntrance::Unreadable("leaves_by")),
     }
 }

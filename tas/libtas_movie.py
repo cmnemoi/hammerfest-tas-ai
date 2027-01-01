@@ -22,7 +22,7 @@ MICROSECONDS_OF_LOADING = 100_000
 FRAMES_BEFORE_THE_CLICK = 600
 """The game downloads its files on other threads: they must have ended by then."""
 FRAMES_BEFORE_THE_KEYS = FRAMES_BEFORE_THE_CLICK + 2
-CODES = {"L": "ff51", "U": "ff52", "R": "ff53", "D": "ff54", "S": "20"}
+CODES = {"L": "ff51", "U": "ff52", "R": "ff53", "D": "ff54", "S": "20", "X": "78"}
 MOUSE_ON_PLAY = "|M210:260:A:.....:0|"
 CLICK_ON_PLAY = "|M210:260:A:1....:0|"
 CALLS_TO_THE_CLOCK_BEFORE_IT_ADVANCES = 2000

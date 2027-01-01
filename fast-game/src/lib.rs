@@ -12,6 +12,7 @@ mod bat;
 mod body;
 mod bomb;
 mod clock;
+mod combos;
 mod crowd;
 mod dice;
 mod elevator;
@@ -40,6 +41,7 @@ mod spear;
 mod special_object;
 mod stage;
 mod torch;
+mod treasure;
 mod tuberculoz;
 
 pub use bat::{Bat, Guard};
@@ -53,8 +55,10 @@ pub use level::{EnemyKind, EnemySpawn, Level, LevelError, Ray, Tile};
 pub use options::{Options, RefusedOptions};
 pub use portal::WayOut;
 pub use search::{
-    Effort, Heuristics, KnownOrder, OrderEffort, Route, UnknownOrder, find_order_routes, find_routes,
-    find_routes_within, finish_otherwise,
+    Effort, Heuristics, KnownOrder, LuckEffort, OrderEffort, Route, UmbrellaEffort, UnknownOrder, Wish,
+    find_order_routes, find_routes, find_routes_within, find_umbrella_routes, finish_otherwise,
+    make_a_wish_come_true,
 };
 pub use shaking::Shaking;
+pub use treasure::{ODDS, Treasure, treasure_of};
 pub use tuberculoz::Tuberculoz;

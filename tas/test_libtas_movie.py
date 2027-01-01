@@ -1,5 +1,6 @@
 import configparser
 import tarfile
+from dataclasses import replace
 
 import pytest
 from libtas_movie import (
@@ -31,6 +32,12 @@ def test_the_keys_of_the_run_come_after_the_menu():
     frames = frames_of(RUN)
 
     assert [frame.split("|M")[0] for frame in frames[FRAMES_BEFORE_THE_KEYS:]] == ["", "|Kff51:20", "|Kff51:20", ""]
+
+
+def test_libtas_presses_the_key_that_shows_the_numbers_of_the_enemies():
+    run = replace(RUN, levels=(LevelRoute(level=0, entrance="", holds=(Hold("X", 1),), wait=0),))
+
+    assert frames_of(run)[-1].startswith("|K78|")
 
 
 def test_the_mouse_clicks_once_on_play():
