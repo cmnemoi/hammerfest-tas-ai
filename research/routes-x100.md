@@ -96,6 +96,8 @@ Règle retenue : faire d'abord ce qui accélère la recherche, avec un effort fa
 | 9 | État `Game` sans allocations | Moyen | Élevé | Fait, avec la recherche des cases : `find_routes` dure 34 % de moins, routes identiques |
 | 10 | Foresight partagé et adaptatif | Élevé | Très élevé | Refusé par le bench : regarder moins loin ou moins souvent donne de moins bonnes routes, et retirer les parties jumelles ne change rien |
 | 11 | Catalogue automatique de tricks | Élevé | Imprévisible | À faire |
-| 12 | Heuristique apprise | Élevé | Très élevé | À part |
+| 12 | Heuristique apprise | Élevé | Très élevé | Essayée sur 27 000 états : pas mieux que l'estimation actuelle |
 | 13 | SIMD | Élevé | Moyen à élevé | À part |
 | 14 | GPU | Très élevé | Potentiellement énorme | À part |
+| 15 | Petites explorations de tailles mélangées, par lignées | Moyen | Élevé | Fait : 4 fois moins de calcul pour une recherche courte, 1,4 fois pour une longue |
+| 16 | Mémoire exacte des mouvements des ennemis | Élevé | Élevé | Refusée : 1,2 fois plus vite seulement |
