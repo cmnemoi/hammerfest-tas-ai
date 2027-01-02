@@ -1,6 +1,6 @@
 import pytest
 from entrance import NeverEntered, describe_entrance, find_entrance
-from scene import WATCHED_BETWEEN_LEVELS
+from scene import WATCHED_BETWEEN_LEVELS, WATCHED_TO_KNOW_THE_LEVEL
 
 TRANSITION = {"is_locked": True, "cycles_per_frame": 0.8003}
 
@@ -56,6 +56,23 @@ def test_an_entrance_is_described_with_all_that_the_level_inherits():
         "level 11 options nightmare,boost igor 12.5 -201.0 speed -5.5 0.0 facing -1.0 falling_from 310.5 shield 0.0"
         " cycles 0.8003 friction 0.8007 dice 42 letters 1 rolls 4 shake 8.2 3.0 10.0"
     )
+
+
+@pytest.mark.parametrize(
+    ("seen", "is_told"),
+    [
+        ({"igor_is_knocked": True, "igor_knock_left": 7.2}, True),
+        ({"igor_is_knocked": False, "igor_knock_left": 7.2}, False),
+    ],
+)
+def test_igor_arrives_knocked_when_his_own_bomb_threw_him_out_of_the_previous_level(seen, is_told):
+    nothing_special = dict.fromkeys(WATCHED_BETWEEN_LEVELS.keys() - WATCHED_TO_KNOW_THE_LEVEL.keys(), 0.0)
+    arrival = nothing_special | {"dice": 42, "level": 11.0} | seen
+    pictures = [arrival | {"is_locked": LOCKED}, arrival | {"is_locked": PLAYED}]
+
+    description = describe_entrance(find_entrance(pictures, level=11), ["bombexpert"])
+
+    assert (" knocked 7.2" in description) == is_told
 
 
 def test_a_key_still_locked_by_the_previous_level_is_told():

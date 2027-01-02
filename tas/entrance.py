@@ -61,8 +61,9 @@ def describe_entrance(entrance: Entrance, options: Sequence[str]) -> str:
     arrival = describe_arrival(
         entrance, options, level=str(entrance.level), letters=letters_to_draw(entrance), rolls=rolls
     )
-    if entrance.is_through_a_portal:
-        arrival += f" knocked {CYCLES_TO_RECOVER_FROM_A_PORTAL}"
+    cycles_to_recover = _cycles_before_igor_recovers(entrance)
+    if cycles_to_recover:
+        arrival += f" knocked {cycles_to_recover}"
     lives = entrance.just_before_the_level.get("lives")
     if lives is not None and lives != LIVES_OF_THE_OFFICIAL_GAME:
         arrival += f" lives {lives:.0f}"
@@ -77,6 +78,14 @@ def describe_entrance(entrance: Entrance, options: Sequence[str]) -> str:
     if entrance.level in itinerary.left_with_an_umbrella:
         arrival += LEAVES_WITH_AN_UMBRELLA
     return arrival
+
+
+def _cycles_before_igor_recovers(entrance: Entrance) -> Value:
+    """Igor keeps his dizziness from one level to the next one."""
+    if entrance.is_through_a_portal:
+        return CYCLES_TO_RECOVER_FROM_A_PORTAL
+    before = entrance.just_before_the_level
+    return before["igor_knock_left"] if before.get("igor_is_knocked") else 0.0
 
 
 def _in_front_of_the_portal(entrance: Entrance) -> Entrance:
