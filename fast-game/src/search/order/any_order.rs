@@ -40,12 +40,23 @@ struct Map<'level> {
     level: &'level Level,
     scouting: Scouting,
     mouths: Vec<Position>,
+    /// Its row.
+    lowest_ledge: i32,
 }
 
 impl<'level> Map<'level> {
     fn of(level: &'level Level, entrance: Entrance) -> Map<'level> {
-        let mut map =
-            Map { level, scouting: Scouting::of(level, entrance, Tricks::NONE), mouths: Vec::new() };
+        let mut map = Map {
+            level,
+            scouting: Scouting::of(level, entrance, Tricks::NONE),
+            mouths: Vec::new(),
+            lowest_ledge: ROWS as i32,
+        };
+        map.lowest_ledge = every_cell()
+            .filter(|&cell| !map.is_open(cell) && map.is_open(cell.above()))
+            .map(|cell| cell.row)
+            .max()
+            .unwrap_or(ROWS as i32);
         let can_stand =
             |cell: Cell| cell.is_on_the_screen() && map.is_open(cell) && !map.is_open(cell.below());
         map.mouths = every_cell()
@@ -69,6 +80,9 @@ impl<'level> Map<'level> {
     /// Nothing can stop a fall any more.
     fn is_under_everything(&self, position: Position) -> bool {
         let cell = position.cell();
+        if cell.row > self.lowest_ledge {
+            return true;
+        }
         cell.row > ROWS as i32 / 2
             && self.is_above_the_void(cell)
             && (-2..=2).all(|shift| !self.has_a_ledge_below(Cell { column: cell.column + shift, ..cell }))
