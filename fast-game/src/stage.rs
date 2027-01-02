@@ -88,6 +88,9 @@ pub struct Stage<'level> {
     pub letters: Letters,
     /// Until Igor has the letter that he came for.
     pub lacks_a_letter: bool,
+    /// Whether the word must wait for a longer level.
+    pub spares_the_last_letter: bool,
+    pub has_wasted_the_last_letter: bool,
     pub glint: Option<Glint>,
     pub torches: Vec<Torch>,
     pub is_portal_open: bool,
@@ -193,6 +196,7 @@ impl<'level> Stage<'level> {
         self.lacks_a_letter &= self.letters.has(letter);
         self.letters.add(letter);
         if self.letters.are_complete() {
+            self.has_wasted_the_last_letter = self.spares_the_last_letter;
             self.letters = Letters::default();
             self.make_the_enemies_disappear();
         }

@@ -144,7 +144,10 @@ class Chain:
         return sorted(kept, key=lambda arrival: arrival.frames)
 
     def _with_its_errand(self, level: Level, entrance: str) -> str:
-        return f"{entrance} fetches letter" if level in self._levels_with_a_letter else entrance
+        if not self._levels_with_a_letter:
+            return entrance
+        errand = "fetches letter" if level in self._levels_with_a_letter else "spares last_letter"
+        return f"{entrance} {errand}"
 
     def _scouting_after(self, level: Level) -> Scouting | None:
         """Nobody leaves a level sooner than its umbrella comes, so luck does not matter there."""

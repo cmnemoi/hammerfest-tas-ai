@@ -9,6 +9,7 @@ const RECORDING_OF_LEVEL_10: &str = include_str!("recordings/killing_three_enemi
 const LEVEL_96: &str = "../hammerfest-tas/games/hammerfest-deluxe/src/levels/adventure/level096.lvl";
 const FRAMES_BEFORE_THE_FIRST_LETTER: usize = 400;
 const RECORDING_OF_THE_LAST_LETTER: &str = include_str!("recordings/the_last_letter_picked_up.txt");
+const FRAME_OF_THE_LAST_LETTER: usize = 472;
 const LITTLE_EFFORT: Effort = Effort {
     games_kept: 100,
     explorations_in_a_round: 4,
@@ -96,6 +97,22 @@ fn nobody_can_fetch_a_letter_that_the_level_does_not_have() {
         Entrance { letters_collected: "L".parse().unwrap(), ..entrance_with_all_the_letters_but_one() };
 
     assert_eq!(find_routes(&level, with_the_only_letter_of_the_level, LITTLE_EFFORT), []);
+}
+
+#[test]
+fn igor_who_spares_the_last_letter_must_not_complete_the_word() {
+    let recording =
+        || RECORDING_OF_THE_LAST_LETTER.lines().skip(1).map(|line| line.split(' ').next().unwrap());
+    let level = Level::load(Path::new(LEVEL_96)).unwrap();
+    let outcome_when_he_spares_it = |spares_the_last_letter: bool| {
+        let entrance = RECORDING_OF_THE_LAST_LETTER.lines().next().unwrap().parse().unwrap();
+        let mut game = Game::start(&level, Entrance { spares_the_last_letter, ..entrance });
+        recording().take(FRAME_OF_THE_LAST_LETTER).for_each(|keys| game.play(keys.parse().unwrap()));
+        game.outcome()
+    };
+
+    assert_eq!(outcome_when_he_spares_it(false), Outcome::Playing);
+    assert_eq!(outcome_when_he_spares_it(true), Outcome::MissedTheErrand);
 }
 
 fn entrance_with_all_the_letters_but_one() -> Entrance {
