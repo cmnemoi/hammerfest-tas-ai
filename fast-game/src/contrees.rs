@@ -10,6 +10,8 @@ mod grotte;
 
 use std::path::Path;
 
+use crate::igor::sizes::{Pictures, WITH_HEAD_7};
+
 const ALL: [&Contree; 4] =
     [&cenotaph::CENOTAPH, &citadelle::CITADELLE, &derniers_ordres::DERNIERS_ORDRES, &grotte::GROTTE];
 
@@ -19,6 +21,7 @@ pub const OFFICIAL_GAME: Contree = Contree {
     actions_to_be_seen: &[],
     unwritten_actions: &[],
     fixes: Fixes::ALL,
+    igor: &WITH_HEAD_7,
 };
 
 #[derive(Debug)]
@@ -30,6 +33,8 @@ pub struct Contree {
     /// Those that change how he plays, which nobody has written here yet.
     pub unwritten_actions: &'static [&'static str],
     pub fixes: Fixes,
+    /// His head is not the same everywhere, and shots touch his whole picture.
+    pub igor: &'static Pictures,
 }
 
 /// The bugs of the first version of the game that a contrée corrects: see the file `BugFix` in its data.

@@ -7,6 +7,7 @@ use crate::bomb::BombKind;
 use crate::contrees::{Contree, Fixes, OFFICIAL_GAME};
 use crate::dice::Dice;
 use crate::geometry::{COLUMNS, Cell, Position, ROWS};
+use crate::igor::sizes::Pictures;
 use crate::portal::FloatingPortal;
 use crate::spear::Spear;
 pub use script::ScriptedObject;
@@ -322,6 +323,10 @@ impl Level {
     }
 
     /// The bugs of the official game that its contrée corrects.
+    pub fn pictures_of_igor(&self) -> &'static Pictures {
+        self.contree.igor
+    }
+
     pub fn fixes(&self) -> Fixes {
         self.contree.fixes
     }

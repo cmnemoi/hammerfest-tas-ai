@@ -67,7 +67,7 @@ impl<'level> Game<'level> {
             last_birth: Birth::AT_THE_START,
             last_arrival: Arrival::AT_THE_START,
             shaking: entrance.shaking,
-            igor: Igor::entering(&entrance),
+            igor: Igor::entering(&entrance, level.pictures_of_igor()),
             enemies,
             bat: entrance.has_the_bat.then(Bat::arriving),
             tuberculoz,

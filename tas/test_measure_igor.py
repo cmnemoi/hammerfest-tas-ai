@@ -1,6 +1,6 @@
 """The table of the sizes of Igor that the fast game reads."""
 
-from measure_igor import describe, sizes_of
+from measure_igor import Pictures, describe, sizes_of
 from real_game import Picture
 
 FALLING = 3
@@ -28,7 +28,10 @@ def test_the_longest_scene_shows_the_most_sizes():
 
 
 def test_the_table_is_written_in_rust():
-    table = describe({"FALLING": {1: [(29.1, 42.65)], 2: [(28.5, 43.15)]}}, {1: [(36.0, 42.0), (37.0, 41.0)] * 2})
+    falling = {1: [(29.1, 42.65)], 2: [(28.5, 43.15)]}
+    running = {1: [(36.0, 42.0), (37.0, 41.0)] * 2}
 
-    assert "pub const FALLING: Sizes = &[(29.1, 42.65), (28.5, 43.15)];" in table
-    assert "pub const RUNNING: [Sizes; 1] = [\n    &[(36.0, 42.0), (37.0, 41.0)],\n];" in table
+    table = describe({7: Pictures({"falling": falling}, running)})
+
+    assert "pub const WITH_HEAD_7: Pictures = Pictures {\n    falling: &[(29.1, 42.65), (28.5, 43.15)]," in table
+    assert "    running: [\n        &[(36.0, 42.0), (37.0, 41.0)],\n    ],\n};" in table

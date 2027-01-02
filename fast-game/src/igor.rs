@@ -1,5 +1,5 @@
 mod look;
-mod sizes;
+pub mod sizes;
 
 use crate::ball_of_fire;
 use crate::bat::fireball;
@@ -19,6 +19,7 @@ use crate::shot;
 use crate::special_object;
 use crate::stage::Stage;
 use look::{Gesture, Look};
+use sizes::Pictures;
 
 const JUMP_SPEED: f64 = 18.7;
 const LIFT_OF_A_DROPPED_BOMB: f64 = 7.0;
@@ -76,7 +77,7 @@ enum Dizziness {
 }
 
 impl Igor {
-    pub fn entering(entrance: &Entrance) -> Igor {
+    pub fn entering(entrance: &Entrance, pictures: &'static Pictures) -> Igor {
         let body = Body {
             velocity: entrance.velocity,
             fall_factor: FALL_FACTOR,
@@ -88,7 +89,7 @@ impl Igor {
         let is_knocked = entrance.cycles_before_igor_recovers > 0.0;
         Igor {
             body,
-            look: Look::ENTERING,
+            look: Look::entering(pictures),
             facing: entrance.facing,
             shield_left: entrance.shield_left,
             is_dead: false,
@@ -437,13 +438,14 @@ impl Traveller for Igor {
 
 #[cfg(test)]
 mod tests {
+    use super::sizes::WITH_HEAD_7;
     use super::*;
     use crate::stage::Birth;
 
     const ENTRANCE: &str = "level 33 options nightmare,boost,noeffect igor 70.0 139.0 speed 0.0 0.0 facing 1.0 falling_from 380.0 shield 0.0 cycles 0.8 friction 0.8 dice 1662076203 letters 1 rolls 4 shake 0.0 0.0 0.0";
 
     fn igor() -> Igor {
-        Igor { is_above_the_screen: false, ..Igor::entering(&ENTRANCE.parse().unwrap()) }
+        Igor { is_above_the_screen: false, ..Igor::entering(&ENTRANCE.parse().unwrap(), &WITH_HEAD_7) }
     }
 
     #[test]

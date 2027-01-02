@@ -174,6 +174,7 @@ pub fn update_all(stage: &mut Stage) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::igor::sizes::WITH_HEAD_7;
 
     const ENTRANCE: &str = "level 59 options boost,noeffect igor 130.0 260.0 speed 0.0 0.0 facing -1.0 falling_from 219.0 shield 0.0 cycles 0.8 friction 0.8 dice 1590831858 letters 0 rolls 0 shake 0.0 0.0 0.0 lives 12";
     const IGOR: Position = Position { x: 130.0, y: 260.0 };
@@ -194,7 +195,7 @@ mod tests {
 
     #[test]
     fn a_piece_that_grazes_igor_may_touch_him() {
-        let igor = Igor::entering(&ENTRANCE.parse().unwrap());
+        let igor = Igor::entering(&ENTRANCE.parse().unwrap(), &WITH_HEAD_7);
 
         assert!(piece_at(Position { x: IGOR.x + 18.0, y: IGOR.y }).may_touch(&igor));
         assert!(!piece_at(Position { x: IGOR.x + 19.0, y: IGOR.y }).may_touch(&igor));

@@ -3,14 +3,16 @@
 Usage: measure_igor.py fast-game/src/igor/sizes.rs
 
 Some pictures contain a smaller animation, which only plays while the game plays. So Igor is measured in action.
+His head is not the same in every game, and changes the size of his pictures.
 """
 
 import subprocess
 import sys
 from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
 from pathlib import Path
 
-from game_files import prepare
+from game_files import CITADELLE_DU_JUGEMENT, GROTTE_DES_HEROS, HAMMERFEST_DELUXE, Contree, prepare
 from measure_enemies import until_it_repeats
 from real_game import Hold, Moment, Picture, RealGame
 from scene import GAME, IGOR
@@ -19,26 +21,37 @@ type Size = tuple[float, float]
 type Sizes = dict[int, list[Size]]
 """By picture, the size at each new frame spent on this picture."""
 
+
+@dataclass(frozen=True)
+class Pictures:
+    sizes: Mapping[str, Sizes]
+    """By gesture."""
+    running: Sizes
+
+
 WATCHED = {
     "width": f"{IGOR}::_width",
     "height": f"{IGOR}::_height",
     "gesture": f"{IGOR}::animId",
     "number": f"{IGOR}::sub::_currentframe",
     "level": f"{GAME}::world::currentId",
+    "head": f"{IGOR}::head",
 }
+A_GAME_FOR_EACH_HEAD = (CITADELLE_DU_JUGEMENT, HAMMERFEST_DELUXE, GROTTE_DES_HEROS)
 GESTURES = {
-    0: "STANDING",
-    1: "WALKING",
-    2: "JUMPING",
-    3: "FALLING",
-    4: "LANDING",
-    5: "KNOCKED_IN_THE_AIR",
-    6: "KICKING",
-    7: "DROPPING_A_BOMB",
-    12: "KNOCKED_ON_THE_GROUND",
-    13: "GETTING_UP",
+    0: "standing",
+    1: "walking",
+    2: "jumping",
+    3: "falling",
+    4: "landing",
+    5: "knocked_in_the_air",
+    6: "kicking",
+    7: "dropping_a_bomb",
+    12: "knocked_on_the_ground",
+    13: "getting_up",
 }
 RUNNING = 16
+PICTURES_OF_A_RUN = 6
 FRAMES_TO_LET_THE_LEVEL_START = 60
 TOP_OF_THE_SCREEN = (30, -200)
 LONG_FALL = Hold("", 90)
@@ -90,30 +103,43 @@ def _during(gesture: int, pictures: Sequence[Picture]) -> Sizes:
     return sizes
 
 
-def describe(sizes: Mapping[str, Sizes], running: Sizes) -> str:
+def measure(contree: Contree) -> tuple[int, Pictures]:
+    """The number of the head that Igor wears in this game, and the size of each of his pictures with it."""
+    scenes: list[list[Picture]] = []
+    for options in (["boost"], []):
+        with RealGame(prepare(options, contree), watched=WATCHED) as game:
+            scenes += act(game)
+    sizes = {name: sizes_of(gesture, scenes) for gesture, name in GESTURES.items()}
+    return int(scenes[0][-1]["head"] or 0), Pictures(sizes, running=sizes_of(RUNNING, scenes))
+
+
+def describe(heads: Mapping[int, Pictures]) -> str:
     lines = [
         "//! Written by `tas/measure_igor.py`: do not edit.",
         "",
         "/// The width and the height of each picture of an animation.",
         "pub type Sizes = &'static [(f64, f64)];",
+        "",
+        "#[derive(Debug)]",
+        "pub struct Pictures {",
+        *(f"    pub {name}: Sizes," for name in GESTURES.values()),
+        "    /// For each picture, the sizes that follow each other while it stays on the screen.",
+        f"    pub running: [Sizes; {PICTURES_OF_A_RUN}],",
+        "}",
     ]
-    for name, pictures in sizes.items():
-        firsts = ", ".join(str(seen[0]) for seen in pictures.values())
-        lines += ["", f"pub const {name}: Sizes = &[{firsts}];"]
-    lines += ["", "/// For each picture, the sizes that follow each other while it stays on the screen."]
-    lines += [f"pub const RUNNING: [Sizes; {len(running)}] = ["]
-    lines += [f"    &[{', '.join(map(str, until_it_repeats(seen)))}]," for seen in running.values()]
-    return "\n".join([*lines, "];"]) + "\n"
+    for head, pictures in sorted(heads.items()):
+        lines += ["", f"pub const WITH_HEAD_{head}: Pictures = Pictures {{"]
+        for name, sizes in pictures.sizes.items():
+            firsts = ", ".join(str(seen[0]) for seen in sizes.values())
+            lines.append(f"    {name}: &[{firsts}],")
+        lines.append("    running: [")
+        lines += [f"        &[{', '.join(map(str, until_it_repeats(seen)))}]," for seen in pictures.running.values()]
+        lines += ["    ],", "};"]
+    return "\n".join(lines) + "\n"
 
 
 def main(table: Path) -> None:
-    with RealGame(prepare(["boost"]), watched=WATCHED) as game:
-        scenes = act(game)
-    with RealGame(prepare([]), watched=WATCHED) as game:
-        scenes += act(game)
-    sizes = {name: sizes_of(gesture, scenes) for gesture, name in GESTURES.items()}
-    table.parent.mkdir(exist_ok=True)
-    table.write_text(describe(sizes, sizes_of(RUNNING, scenes)))
+    table.write_text(describe(dict(map(measure, A_GAME_FOR_EACH_HEAD))))
     subprocess.run(["rustfmt", str(table)], check=True)
 
 
