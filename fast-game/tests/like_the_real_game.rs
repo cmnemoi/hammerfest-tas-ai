@@ -194,6 +194,12 @@ fn a_blue_bomb_makes_the_ball_of_fire_stumble_on_the_platforms() {
     replay_of("a_blue_bomb_near_the_ball_of_fire").is_exactly_like_the_real_game();
 }
 
+/// The sparks fly twice.
+#[test]
+fn a_saw_touches_twice_a_bomb_that_has_just_come_out_of_a_teleporter() {
+    replay_of("a_saw_near_a_teleported_bomb").is_exactly_like_the_real_game();
+}
+
 /// He is then wide enough to touch a saw when he lands. Later a crawler walks onto spears, and slows down as
 /// soon as it dies.
 #[test]
