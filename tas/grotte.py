@@ -3,11 +3,11 @@
 from collections.abc import Sequence
 from pathlib import Path
 
-from contree import Place, tell_contree
-from entrance import Entrance, describe_arrival
-from levels import MAIN_DIMENSION, Level
-from real_game import Picture
-from run import Run
+from contree import Place
+from entrance import Entrance
+from game_files import GROTTE_DES_HEROS as FILES
+from levels import MAIN_DIMENSION, Itinerary, Level
+from superplay import Superplay, describe_arrival_in_a_contree
 
 ROUTE = Path(__file__).with_name("grotte_des_heros.json")
 LEVELS = Path(__file__).resolve().parents[1] / "games/grotte-des-heros/src/levels/adv_puits"
@@ -19,20 +19,26 @@ PLACES = [
     *(Place(MAIN_DIMENSION, level, f"level {level}") for level in range(LAST_LEVEL + 1)),
     *(Place(ASCENSION, room, f"ascension {room}") for room in ROOMS_OF_THE_ASCENSION),
 ]
-BOMBS_AT_ONCE = 3
+RULES = "bombs_at_once 3"
 
 
 def level_file(level: Level) -> Path:
     return LEVELS / f"{level:02}.lvl"
 
 
-def tell_grotte(_: Run, pictures: Sequence[Picture]) -> None:
-    tell_contree(pictures, PLACES)
-
-
 def describe_entrance_of_the_level(entrance: Entrance, options: Sequence[str]) -> str:
     """Empty for the last level: the fast game cannot play it, nor the ascension."""
     if entrance.level == LAST_LEVEL:
         return ""
-    arrival = describe_arrival(entrance, options, level=f"grotte-{entrance.level}", letters=0, rolls=0)
-    return f"{arrival} lives {entrance.just_before_the_level['lives']:.0f} bombs_at_once {BOMBS_AT_ONCE}"
+    return describe_arrival_in_a_contree(entrance, options, level=f"grotte-{entrance.level}", rules=RULES)
+
+
+GROTTE_DES_HEROS = Superplay(
+    ROUTE,
+    FILES,
+    Itinerary(tuple(range(LAST_LEVEL + 1))),
+    PLACES,
+    level_file,
+    describe_entrance_of_the_level,
+    levels_that_need_an_ambush=(12, 16),
+)
