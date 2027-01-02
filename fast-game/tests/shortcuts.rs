@@ -7,8 +7,8 @@ use fast_game::{
 
 const ENTRANCE: &str = "level 10 options nightmare,boost,noeffect igor 200.0 -201.0 speed 0.0 0.0 facing 1.0 \
     falling_from 380.0 shield 0.0 cycles 0.8 friction 0.8 dice 1662076203 letters 0 rolls 0 shake 0 0 0";
-const EFFORT: ShortcutEffort = ShortcutEffort { passes: 1, searches: 2, changes_in_a_search: 2000, seed: 0 };
-const ONLY_THE_KNOWN: ShortcutEffort = ShortcutEffort { passes: 0, ..EFFORT };
+const EFFORT: ShortcutEffort = ShortcutEffort { searches: 2, changes_in_a_search: 2000, seed: 0 };
+const ONLY_THE_KNOWN: ShortcutEffort = ShortcutEffort { searches: 0, ..EFFORT };
 /// Igor waits on the floor, for nothing, before he walks to the hole. He then falls against the border.
 const SLOW: &str = "-*90 R*200";
 const FASTER: &str = "-*60 R*200";
@@ -28,11 +28,11 @@ fn a_shortcut_leads_to_the_same_place_with_the_same_dice() {
 }
 
 #[test]
-fn another_pass_starts_from_the_shorter_run() {
+fn the_next_searches_start_from_the_shorter_run() {
     let level = a_floor_with_a_hole_on_the_right();
-    let frames_after = |passes| -> usize {
+    let frames_after = |searches| -> usize {
         let (slow, next) = two_levels(&level, SLOW);
-        let hurried = ShortcutEffort { passes, searches: 1, changes_in_a_search: 20, seed: 0 };
+        let hurried = ShortcutEffort { searches, changes_in_a_search: 20, seed: 0 };
         let mut frames = [slow.keys.len(), next.keys.len()];
         for shortcut in find_shortcuts(vec![Some(slow), Some(next)], Goal::LeaveTheLastLevel, hurried) {
             frames[shortcut.place] = shortcut.route.frames();
@@ -99,12 +99,12 @@ fn the_quickest_shortcuts_of_several_machines_are_taken_together() {
 }
 
 #[test]
-fn the_shortcuts_of_several_passes_are_all_taken_again() {
+fn the_shortcuts_found_one_after_the_other_are_all_taken_again() {
     let level = a_floor_with_a_hole_on_the_right();
     let (slow, next) = two_levels(&level, SLOW);
     let run = || vec![Some(slow.clone()), Some(next.clone())];
-    let many_passes = ShortcutEffort { passes: 10, searches: 1, changes_in_a_search: 20, seed: 0 };
-    let known = find_shortcuts(run(), Goal::LeaveTheLastLevel, many_passes);
+    let many_short_searches = ShortcutEffort { searches: 10, changes_in_a_search: 20, seed: 0 };
+    let known = find_shortcuts(run(), Goal::LeaveTheLastLevel, many_short_searches);
 
     let again = find_more_shortcuts(run(), Goal::LeaveTheLastLevel, &known, ONLY_THE_KNOWN);
 
@@ -116,7 +116,7 @@ fn a_search_goes_on_from_the_known_shortcuts() {
     let level = a_floor_with_a_hole_on_the_right();
     let (slow, next) = two_levels(&level, SLOW);
     let run = || vec![Some(slow.clone()), Some(next.clone())];
-    let hurried = ShortcutEffort { passes: 1, searches: 1, changes_in_a_search: 20, seed: 0 };
+    let hurried = ShortcutEffort { searches: 1, changes_in_a_search: 20, seed: 0 };
     let known = find_shortcuts(run(), Goal::LeaveTheLastLevel, hurried);
 
     let more = find_more_shortcuts(run(), Goal::LeaveTheLastLevel, &known, EFFORT);

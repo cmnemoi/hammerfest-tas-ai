@@ -7,6 +7,7 @@
 //! The search walks at random around the recorded keys. Once it is quicker, it comes closer and closer to
 //! the recorded exit.
 
+mod attention;
 mod pursuit;
 mod recorded_run;
 mod target;
@@ -18,6 +19,7 @@ use super::{FIRST_DICE, LARGEST_DICE, Route, in_parallel};
 use crate::dice::Dice;
 use crate::inheritance::Inheritance;
 use crate::keys::Keys;
+use attention::Attention;
 pub use pursuit::Goal;
 use pursuit::Pursuit;
 pub use recorded_run::RecordedLevel;
@@ -28,6 +30,9 @@ use target::Target;
 const PATIENCE: usize = 400;
 /// Each walk accepts worse exits more or less easily: 0 never does.
 const TOLERANCES: [f64; 3] = [0.0, 1.0, 4.0];
+/// A round knows what the ones before have found. Larger ones keep more cores busy.
+const FEWEST_SEARCHES_IN_A_ROUND: usize = 4;
+const MOST_SEARCHES_IN_A_ROUND: usize = 64;
 const QUICK_ROUTES_KEPT: usize = 100;
 const PERCENT_FROM_THE_RECORDED_KEYS: i32 = 33;
 /// The dice and the place are easier to choose once the enemies are dead.
@@ -38,9 +43,7 @@ const PRECISION_OF_LUCK: i32 = 10_000;
 
 #[derive(Clone, Copy, Debug)]
 pub struct ShortcutEffort {
-    /// Each one starts from the run that the one before has shortened.
-    pub passes: usize,
-    /// In each level. They know nothing of each other.
+    /// In each level on average: the levels that promise the most get more of them.
     pub searches: usize,
     pub changes_in_a_search: usize,
     /// Another seed finds other shortcuts.
@@ -78,8 +81,14 @@ pub fn find_more_shortcuts(
     let mut shortened = ShortenedRun { run: RecordedRun::of(levels, goal), quickest: BTreeMap::new() };
     shortened.take_known(known);
     let mut dice = Dice::with_state(FIRST_DICE + effort.seed);
-    for _ in 0..effort.passes {
-        let detours = find_detours(&shortened.run, effort, &mut dice);
+    let searched = shortened.run.known_places();
+    let searches_in_a_round = searched.len().clamp(FEWEST_SEARCHES_IN_A_ROUND, MOST_SEARCHES_IN_A_ROUND);
+    let mut searches_left = effort.searches * searched.len();
+    let mut attention = Attention::between(searched);
+    while searches_left > 0 {
+        let chosen = attention.choose(searches_in_a_round.min(searches_left));
+        searches_left -= chosen.len();
+        let detours = find_detours(&shortened.run, &chosen, effort, &mut dice, &mut attention);
         shortened.take(detours);
     }
     let shortcut = |(place, keys)| Shortcut { place, route: Route { keys, bombs_for_nothing: 0 } };
@@ -100,7 +109,7 @@ impl ShortenedRun<'_> {
         }
     }
 
-    /// Some of them only work once others are taken: the search that found them had several passes.
+    /// Some of them only work once others are taken: the search that found them had several rounds.
     fn take_known(&mut self, known: &[Shortcut]) {
         loop {
             let detours = in_parallel(known, |shortcut| detour_along(shortcut, &self.run));
@@ -135,12 +144,17 @@ struct Detour {
     joins_at: usize,
 }
 
-fn find_detours(run: &RecordedRun, effort: ShortcutEffort, dice: &mut Dice) -> Vec<Detour> {
-    let searches: Vec<(usize, Dice)> = (0..run.levels.len())
-        .flat_map(|place| std::iter::repeat_n(place, effort.searches))
-        .map(|place| (place, Dice::with_state(dice.roll(LARGEST_DICE) as u32 + 1)))
-        .collect();
-    let detours = in_parallel(&searches, |&(place, dice)| {
+/// One search in each of these places.
+fn find_detours(
+    run: &RecordedRun,
+    places: &[usize],
+    effort: ShortcutEffort,
+    dice: &mut Dice,
+    attention: &mut Attention,
+) -> Vec<Detour> {
+    let searches: Vec<(usize, Dice)> =
+        places.iter().map(|&place| (place, Dice::with_state(dice.roll(LARGEST_DICE) as u32 + 1))).collect();
+    let findings = in_parallel(&searches, |&(place, dice)| {
         let search = Search {
             run,
             place,
@@ -149,10 +163,27 @@ fn find_detours(run: &RecordedRun, effort: ShortcutEffort, dice: &mut Dice) -> V
             dice,
             changes_left: effort.changes_in_a_search,
             quick_routes: Vec::new(),
+            closest_of_all_walks: Distance::TooManyFrames(usize::MAX),
         };
-        search.quickest_detour()
+        Some(search.findings())
     });
-    without_overlaps(detours)
+    for finding in &findings {
+        if let Distance::InLuckAndPlace(distance) = finding.closest {
+            attention.came_within(finding.place, distance);
+        }
+    }
+    let detours = without_overlaps(findings.into_iter().filter_map(|finding| finding.detour).collect());
+    for detour in &detours {
+        attention.gave_a_shortcut(detour.place);
+    }
+    detours
+}
+
+struct Findings {
+    place: usize,
+    /// The quickest one.
+    detour: Option<Detour>,
+    closest: Distance,
 }
 
 /// Between its level and the one where it joins the recorded run, a detour needs the recorded keys.
@@ -178,6 +209,7 @@ struct Search<'run, 'level> {
     changes_left: usize,
     /// Routes quicker than the recorded one, which do not join it.
     quick_routes: Vec<Vec<Keys>>,
+    closest_of_all_walks: Distance,
 }
 
 /// A way out of the level.
@@ -195,13 +227,13 @@ enum Distance {
 }
 
 impl Search<'_, '_> {
-    fn quickest_detour(mut self) -> Option<Detour> {
+    fn findings(mut self) -> Findings {
         let mut quickest: Option<Detour> = None;
         while self.changes_left > 0 {
             let frames_to_beat = quickest.as_ref().map_or(self.known.keys.len(), |known| known.keys.len());
             quickest = self.walk(frames_to_beat).or(quickest);
         }
-        quickest
+        Findings { place: self.place, detour: quickest, closest: self.closest_of_all_walks }
     }
 
     /// Changes keys at random, as long as it comes closer from time to time. It stops at the first detour that joins
@@ -228,6 +260,9 @@ impl Search<'_, '_> {
                 continue;
             };
             let exit = self.exit([&changed[..frame], &end_of_the_keys].concat(), &end, frames_to_beat);
+            if exit.distance < self.closest_of_all_walks {
+                self.closest_of_all_walks = exit.distance;
+            }
             if let Some(detour) = self.detour_through(&exit) {
                 return Some(detour);
             }

@@ -9,7 +9,7 @@ route is written, with its libTAS movie and its text, only if it reaches its goa
 Several machines can share the work: each one writes the shortcuts of its own seed in a file, and the real game does not
 play. One machine then puts all the files together, and the real game plays once.
 
-Usage: shorten.py RUN [--passes 2] [--searches 4] [--changes 10000] [--seed 0] [--shortcuts FILE...] [--only-write FILE]
+Usage: shorten.py RUN [--searches 8] [--changes 10000] [--seed 0] [--shortcuts FILE...] [--only-write FILE]
 """
 
 import argparse
@@ -62,15 +62,13 @@ class Shortcut:
 
 @dataclass(frozen=True)
 class Effort:
-    passes: int
-    """Each one starts from the run that the one before has shortened."""
     searches: int
-    """In each level."""
+    """In each level on average: the most promising ones get more of them."""
     changes_in_a_search: int
     seed: int
 
 
-ONLY_PUT_TOGETHER = Effort(passes=0, searches=1, changes_in_a_search=1, seed=0)
+ONLY_PUT_TOGETHER = Effort(searches=0, changes_in_a_search=1, seed=0)
 
 type Choice = Callable[[Sequence[Shortcut]], Sequence[Shortcut]]
 """The shortcuts to take, without those that the real game refuses."""
@@ -96,7 +94,7 @@ def find_shortcuts(kept: KeptRun, run: Run, effort: Effort, *, known: Sequence[P
 
 
 def command_of_the_search(effort: Effort, *, known: Sequence[Path], ends_with_a_crystal: bool) -> list[str]:
-    numbers = (effort.passes, effort.searches, effort.changes_in_a_search, effort.seed)
+    numbers = (effort.searches, effort.changes_in_a_search, effort.seed)
     goal = "crystal" if ends_with_a_crystal else "exit"
     return [str(FIND_SHORTCUTS), *map(str, numbers), goal, *map(str, known)]
 
@@ -304,9 +302,8 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("run", choices=RUNS)
     parser.add_argument(
-        "--passes", type=int, default=2, help="how many times the fast game starts again from the shorter run"
+        "--searches", type=int, default=8, help="in each level on average: the most promising ones get more of them"
     )
-    parser.add_argument("--searches", type=int, default=4, help="in each level, for each pass")
     parser.add_argument("--changes", type=int, default=10_000, help="how many changes of the keys a search tries")
     parser.add_argument("--seed", type=int, default=0, help="another one finds other shortcuts")
     parser.add_argument(
@@ -316,7 +313,7 @@ def main() -> None:
         "--only-write", type=Path, help="write the shortcuts in this file, without playing them in the real game"
     )
     arguments = parser.parse_args()
-    effort = Effort(arguments.passes, arguments.searches, arguments.changes, arguments.seed)
+    effort = Effort(arguments.searches, arguments.changes, arguments.seed)
     try:
         if arguments.only_write:
             write_shortcuts(RUNS[arguments.run], effort, arguments.only_write, known=arguments.shortcuts)

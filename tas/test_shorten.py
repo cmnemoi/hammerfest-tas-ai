@@ -141,11 +141,11 @@ def test_the_shortcuts_written_for_another_machine_are_read_again():
 
 
 def test_the_search_starts_from_the_shortcuts_of_the_other_machines():
-    effort = Effort(passes=0, searches=4, changes_in_a_search=100, seed=7)
+    effort = Effort(searches=4, changes_in_a_search=100, seed=7)
 
     command = command_of_the_search(effort, known=[Path("one.txt"), Path("other.txt")], ends_with_a_crystal=True)
 
-    assert command[1:] == ["0", "4", "100", "7", "crystal", "one.txt", "other.txt"]
+    assert command[1:] == ["4", "100", "7", "crystal", "one.txt", "other.txt"]
 
 
 CORRIDORS = Run(

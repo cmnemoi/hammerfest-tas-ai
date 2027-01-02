@@ -115,6 +115,17 @@ The fast game does all of this alone. It knows what a level gives to the next on
 
 An order, or the last level of a run, has nothing after it: any quicker way is then a good one.
 
+## How the search for shortcuts chooses its levels
+
+Most levels of a good run have no quicker way out near the recorded keys. A few levels give nearly all the shortcuts, and they give several in a row. So the search does not treat them alike:
+
+- **A first look:** each level gets one search before any level gets a second one.
+- **Close exits:** some levels have a quicker exit that misses the good dice by a few rolls only. The closer it comes, the more searches the level gets.
+- **Shortcuts:** a level that has just given one is searched again at once, from the shorter keys.
+- **All the others:** they still get a search from time to time, because some shortcuts come without any sign.
+
+The search works in rounds of 64 searches, and learns after each of them. No level gets more than a quarter of a round. The same seed always gives the same shortcuts, whatever the number of cores.
+
 ## The settings of the libTAS movies
 
 libTAS advances the clock when the game draws a frame. Ruffle sometimes waits for the clock before it draws, and both would wait forever. The movies turn on the tracking of `clock_gettime() monotonic`: the clock then advances after 2000 calls.

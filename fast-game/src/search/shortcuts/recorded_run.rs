@@ -62,6 +62,10 @@ impl<'level> RecordedRun<'level> {
         RecordedRun { levels: levels.into_iter().enumerate().map(know).collect() }
     }
 
+    pub fn known_places(&self) -> Vec<usize> {
+        (0..self.levels.len()).filter(|&place| self.levels[place].is_some()).collect()
+    }
+
     /// Where the run is again exactly as it was recorded, when a level is left with this inheritance and all
     /// the keys of the next ones stay the same. Nothing if it never is.
     pub fn level_that_joins(&self, left: usize, inheritance: Inheritance) -> Option<usize> {
