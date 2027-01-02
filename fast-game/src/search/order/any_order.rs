@@ -441,6 +441,7 @@ const POPULATION: usize = 16;
 const PATIENCE: usize = 1_500;
 const LENGTHS: [usize; 3] = [200, 300, 420];
 const SHORTEST_GAME: usize = 30;
+const FRAMES_OF_A_KNOCK: usize = 90;
 const FRAMES_BETWEEN_BEGINNINGS: usize = 40;
 
 impl<'level> Beginning<'level> {
@@ -471,17 +472,44 @@ impl<'level> Beginning<'level> {
         }
     }
 
+    /// When Igor does nothing more.
+    fn those_who_miss_the_void(&self, knocked: &[usize], map: &Map<'level>) -> impl Iterator<Item = usize> {
+        let mut left = knocked.to_vec();
+        let mut game = self.game.clone();
+        for _ in 0..FRAMES_OF_A_KNOCK {
+            if left.is_empty() {
+                break;
+            }
+            game.play(Keys::default());
+            left.retain(|&number| {
+                game.enemies().get(number).is_some_and(|enemy| {
+                    enemy.child().is_some()
+                        || enemy.position().is_some_and(|position| !map.is_under_everything(position))
+                })
+            });
+        }
+        left.into_iter()
+    }
+
     fn merit(&self, map: &Map<'level>) -> f64 {
         let fight = Fight::from(self, map);
         let lost = fight.lost_ones().unwrap_or(0);
-        // A litchi that wakes up before a hole has gained nothing.
-        let vain_knock = self
-            .game
-            .enemies()
-            .get(lost)
-            .filter(|enemy| enemy.has_a_peel() && map.way_of(enemy) == Way::Knocked)
-            .map_or(0.0, |enemy| map.merit_of_the_way(enemy) - 150.0);
-        fight.merit() - vain_knock
+        // A litchi that does not reach a hole by itself has gained nothing.
+        let last_victims = fight.last_victims(lost).map(Enemy::number);
+        let knocked: Vec<usize> = std::iter::once(lost)
+            .chain(last_victims)
+            .filter(|&number| {
+                self.game.enemies().get(number).is_some_and(|enemy| {
+                    enemy.has_a_peel() && matches!(map.way_of(enemy), Way::Knocked | Way::Sliding)
+                })
+            })
+            .collect();
+        let merit_in_vain: f64 = self
+            .those_who_miss_the_void(&knocked, map)
+            .filter_map(|number| self.game.enemies().get(number))
+            .map(|enemy| map.merit_of_the_way(enemy) - 150.0)
+            .sum();
+        fight.merit() - merit_in_vain
     }
 
     fn score_at(&self, cost_of_a_frame: f64) -> f64 {
