@@ -2,7 +2,7 @@
 
 Étude du 2 janvier 2027, sur 4 cœurs Xeon à 2,3 GHz, sans GPU. Le but est de trouver vite une bonne route pour un objectif nouveau, sans TAS de départ.
 
-La répartition du temps entre petites et grandes explorations n'est pas traitée ici : la branche `claude/confident-ride-lgrlac` l'étudie et l'ajoute à la recherche. Les mesures ci-dessous datent d'avant ce changement.
+La répartition du temps entre petites et grandes explorations n'est pas traitée ici : [une autre étude](first-results.md) l'a mesurée et ajoutée à la recherche. Sauf indication contraire, les mesures ci-dessous datent d'avant ce changement.
 
 ## Protocole
 
@@ -45,7 +45,7 @@ Dans la recherche, chaque partie a donc reçu la somme de ses deux rangs. Cela n
 
 Le modèle n'a vu que des parties gardées par l'estimation actuelle. Une recherche complète ne perd pas la bonne partie en médiane, mais à son pire moment : elle y est 134e, et encore 97e avec les deux ordres ensemble.
 
-La branche `claude/confident-ride-lgrlac` a essayé un modèle appris seul : il classe les parties aussi bien que l'estimation actuelle, pas mieux.
+L'autre étude a essayé un modèle appris seul : il classe les parties aussi bien que l'estimation actuelle, pas mieux.
 
 Mettre du hasard dans l'ordre ne rapporte rien non plus : 0,76 et 0,73 avec un peu de hasard, 0,74 avec beaucoup.
 
@@ -100,7 +100,7 @@ L'estimation compte maintenant tous les ennemis à geler. Elle regarde 57 frames
 
 Nos routes gèlent deux ennemis à la fois dans 21 des 30 niveaux, puis sortent : `freeze:2 exit` y est donc possible. Le niveau 59 n'a aucun ennemi. Pour les 8 autres, rien n'est prouvé. Parties gardées : 4, 16 puis 64, avec 4 graines et 1 000 frames au plus.
 
-| Objectif | Prototype | Maintenant |
+| Objectif | Prototype | Estimation corrigée |
 |---|---:|---:|
 | `freeze:2`, graines 1 à 4 | 19 sur 21 | 21 sur 21 |
 | `freeze:2`, graines 11 à 14 | 19 sur 21 | 21 sur 21 |
@@ -109,15 +109,26 @@ Nos routes gèlent deux ennemis à la fois dans 21 des 30 niveaux, puis sortent 
 | `visit` | 59 sur 60 | 60 sur 60 |
 | `portal` | 0 sur 2 | 2 sur 2 |
 
-Le temps reste du même ordre : 38 et 41 s pour les 30 niveaux de `freeze:2 exit`, contre 32 et 24 s. Les routes sont le plus souvent plus courtes, par exemple 272 frames au lieu de 384 au niveau 11.
+Les routes sont aussi le plus souvent plus courtes, par exemple 272 frames au lieu de 384 au niveau 11.
 
-Les échecs qui restent viennent surtout de la sortie. Aux niveaux 47 et 92, `exit` seul échoue aussi. Aux niveaux 62, 65 et 99, garder 200 parties et permettre 1 500 frames suffit.
+### Touches tenues plus longtemps, moitié des choix
+
+La nouvelle recherche de routes tient les touches de 6 à 16 frames au lieu de 3 à 8, et essaie chaque choix une fois sur deux. Ces deux idées aident aussi ici. Mesure de `freeze:2 exit` sur 4 groupes de 4 graines, dont deux neufs :
+
+| | Routes trouvées | Temps, 30 niveaux, 4 groupes |
+|---|---:|---:|
+| Avant | 72 sur 84 | 141 s |
+| Avec les deux idées | 78 sur 84 | 80 s |
+
+`freeze:2`, `visit` et `portal` réussissent toujours partout.
+
+Les 6 échecs sont aux niveaux 47 et 92. C'est la sortie qui bloque : `exit` seul y échouait déjà avec le prototype.
 
 Aucune de ces routes n'a été jouée dans le vrai jeu.
 
 ## Ce qu'il faut en retenir
 
 1. Aucune piste seule ne donne 100 fois.
-2. Les objectifs sans route fonctionnent. Leur point faible est la sortie des niveaux difficiles : les petites explorations de `claude/confident-ride-lgrlac` pourraient y aider.
+2. Les objectifs sans route fonctionnent. Leur point faible est la sortie des niveaux difficiles. Repartir du milieu d'une route, comme la recherche de routes, n'y est pas encore essayé.
 3. Le SIMD ne vaut le coup que si la recherche n'a plus de meilleure idée à essayer.
 4. L'ordre appris et le GPU sont à laisser de côté. Pour reprendre l'ordre appris, il faut d'abord l'entraîner sur des parties que l'estimation actuelle rejette.
