@@ -3,6 +3,7 @@
 import argparse
 import json
 from dataclasses import dataclass
+from functools import partial
 from itertools import batched, groupby
 from pathlib import Path
 from time import perf_counter
@@ -117,7 +118,8 @@ def finish_in_game(game, start, options, candidate, rounds):
     route = candidate.route
     following = level_after(route.level)
     finder = find_routes_with_the_fast_game(rounds)
-    chain = Chain(game, finder, options=options, arrivals_kept=1)
+    describe = partial(describe_entrance, options=options)
+    chain = Chain(game, finder, describe_entrance=describe, arrivals_kept=1)
     moment = game.play(start, keys_of([route])).end
     arrival = Arrival(following, candidate.entrance, moment, route.frames + route.wait, (route,))
     try:

@@ -10,11 +10,12 @@ import math
 import subprocess
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
+from functools import partial
 from itertools import batched
 from pathlib import Path
 from typing import Protocol
 
-from entrance import NeverEntered, describe_entrance, find_entrance
+from entrance import STARTS_THE_GAME, Entrance, NeverEntered, describe_entrance, find_entrance
 from game_files import prepare
 from levels import (
     END_OF_THE_RUN,
@@ -41,10 +42,13 @@ ROUNDS_TO_SCOUT = 1
 FRAMES_OF_THE_ELEVATOR = 540
 LONGEST_TRANSITION = 120
 LONGEST_TRANSITION_THROUGH_A_PORTAL = 240
+LONGEST_START_OF_THE_GAME = 60
 
 type Route = Sequence[Hold]
 type RouteFinder = Callable[[Level, str], Sequence[Route]]
 type RouteFinisher = Callable[[LevelRoute], Sequence[Route]]
+type EntranceDescription = Callable[[Entrance], str]
+"""In the words of the fast game."""
 
 
 class PlaysMoments(Protocol):
@@ -83,6 +87,10 @@ class Scouting:
     """All the ways to enter the level share them: each one keeps a copy of the real game in memory."""
 
 
+def say_nothing(_: Arrival, __: Route) -> None:
+    pass
+
+
 def keep_its_end(route: LevelRoute) -> Sequence[Route]:
     return []
 
@@ -93,19 +101,27 @@ class Chain:
         game: PlaysMoments,
         find_routes: RouteFinder,
         *,
-        options: Sequence[str],
+        describe_entrance: EntranceDescription,
         arrivals_kept: int,
         finish_otherwise: RouteFinisher = keep_its_end,
         itinerary: Itinerary = WITHOUT_OBJECTS,
         scouting: Scouting | None = None,
+        attempts_at_a_level: int = 1,
+        on_refusal: Callable[[Arrival, Route], None] = say_nothing,
     ) -> None:
+        """A search that tries something else each time may deserve several attempts.
+
+        `on_refusal` receives the quickest route of a search when the real game refuses it: the fast game is wrong.
+        """
         self._game = game
         self._find_routes = find_routes
-        self._options = options
+        self._describe_entrance = describe_entrance
         self._arrivals_kept = arrivals_kept
         self._finish_otherwise = finish_otherwise
         self._itinerary = itinerary
         self._scouting = scouting
+        self._attempts_at_a_level = attempts_at_a_level
+        self._on_refusal = on_refusal
 
     def play_until(
         self, level: Level, arrivals: Sequence[Arrival], on_progress: Callable[[Arrival], None] = lambda arrival: None
@@ -120,13 +136,8 @@ class Chain:
     def _play_one_level(self, arrivals: Sequence[Arrival]) -> list[Arrival]:
         scouting = self._scouting_after(arrivals[0].level)
         enough = math.ceil(scouting.arrivals / len(arrivals)) if scouting else self._arrivals_kept
-        reached = [
-            next_arrival
-            for arrival in arrivals
-            for next_arrival in self._confirm(
-                arrival, self._find_routes(arrival.level, arrival.entrance), enough=enough
-            )
-        ]
+        attempts = (self._search_from(arrivals, enough=enough) for _ in range(self._attempts_at_a_level))
+        reached = next(filter(None, attempts), None)
         if not reached:
             raise RouteRefusedByTheRealGame(
                 f"no route of level {arrivals[0].level} works in the real game from {arrivals[0].entrance}"
@@ -138,6 +149,15 @@ class Chain:
         for dropped in [*arrivals, *reached[self._arrivals_kept :]]:
             self._game.forget(dropped.moment)
         return sorted(kept, key=lambda arrival: arrival.frames)
+
+    def _search_from(self, arrivals: Sequence[Arrival], *, enough: int) -> list[Arrival]:
+        return [
+            next_arrival
+            for arrival in arrivals
+            for next_arrival in self._confirm(
+                arrival, self._find_routes(arrival.level, arrival.entrance), enough=enough
+            )
+        ]
 
     def _scouting_after(self, level: Level) -> Scouting | None:
         """Nobody leaves a level sooner than its umbrella comes, so luck does not matter there."""
@@ -164,6 +184,8 @@ class Chain:
             confirmed += self._play_up_to_the_next_level(arrival, next_ones)
             if len(confirmed) >= enough:
                 break
+        if routes and not any(next_arrival.routes[-1].holds == tuple(routes[0]) for next_arrival in confirmed):
+            self._on_refusal(arrival, routes[0])
         return confirmed
 
     def _play_up_to_the_next_level(self, arrival: Arrival, routes: Sequence[Route]) -> list[Arrival]:
@@ -201,7 +223,7 @@ class Chain:
         return [
             Arrival(
                 level=next_level,
-                entrance=describe_entrance(entrance, self._options),
+                entrance=self._describe_entrance(entrance),
                 moment=played.end,
                 frames=arrival.frames + entrance.frames_before_the_level,
                 routes=(
@@ -290,7 +312,9 @@ def luck_wanted_after(level: Level, itinerary: Itinerary) -> list[str]:
     return [str(level_file(next_level)), ",".join(map(str, levels_to_skip))] if levels_to_skip else []
 
 
-def finish_otherwise_with_the_fast_game(finishes: int, *, program: Path = FINISH_OTHERWISE) -> RouteFinisher:
+def finish_otherwise_with_the_fast_game(
+    finishes: int, *, program: Path = FINISH_OTHERWISE, level_file: Callable[[Level], Path | None] = level_file
+) -> RouteFinisher:
     def finish_otherwise(route: LevelRoute) -> list[Route]:
         command = [str(program), str(level_file(route.level)), str(finishes)]
         known = f"{route.entrance}\n{' '.join(f'{hold.keys or "-"}*{hold.frames}' for hold in route.holds)}"
@@ -300,16 +324,33 @@ def finish_otherwise_with_the_fast_game(finishes: int, *, program: Path = FINISH
     return finish_otherwise
 
 
-def arrive_after(game: PlaysFromTheBeginning, known: Sequence[LevelRoute], options: Sequence[str]) -> Arrival:
+def arrive_from_the_menu(
+    game: PlaysFromTheBeginning, *, level: Level, describe_entrance: EntranceDescription
+) -> Arrival:
+    """The game loads its first level, then lets Igor move."""
+    loading = game.play(game.beginning, [Hold("", LONGEST_START_OF_THE_GAME)]).pictures
+    entrance = find_entrance(loading, level=level)
+    frames = entrance.frames_before_the_level
+    moment = game.play(game.beginning, [Hold("", frames)]).end
+    return Arrival(level, describe_entrance(entrance) + STARTS_THE_GAME, moment, frames, routes=())
+
+
+def arrive_after(
+    game: PlaysFromTheBeginning,
+    known: Sequence[LevelRoute],
+    *,
+    describe_entrance: EntranceDescription,
+    itinerary: Itinerary,
+) -> Arrival:
     """Plays the first levels again, in one go."""
     before = game.play(game.beginning, keys_of(known))
     first_frame = game.play(before.end, [Hold("", 1)])
     pictures = [*before.pictures, *first_frame.pictures]
-    level = itinerary_of(options).after(known[-1].level)
+    level = itinerary.after(known[-1].level)
     entrance = find_entrance(pictures, level=level)
     if entrance.frames_before_the_level != len(before.pictures):
         raise RouteRefusedByTheRealGame(f"the known levels do not lead to the first frame of level {level}")
-    return Arrival(level, describe_entrance(entrance, options), before.end, len(before.pictures), tuple(known))
+    return Arrival(level, describe_entrance(entrance), before.end, len(before.pictures), tuple(known))
 
 
 def main(
@@ -325,6 +366,7 @@ def main(
     run = read_run(route_file)
     itinerary = itinerary_of(run.options)
     known = [route for route in run.levels if route.level in itinerary.before(first_level)]
+    describe = partial(describe_entrance, options=run.options)
 
     def tell(arrival: Arrival) -> None:
         last = arrival.routes[-1]
@@ -342,13 +384,14 @@ def main(
                 itinerary=itinerary,
                 routes_wanted=max(ROUTES_WANTED, arrivals_kept, arrivals_scouted),
             ),
-            options=run.options,
+            describe_entrance=describe,
             arrivals_kept=arrivals_kept,
             finish_otherwise=finish_otherwise_with_the_fast_game(other_entrances),
             itinerary=itinerary,
             scouting=Scouting(scout_with_the_fast_game(), arrivals_scouted) if arrivals_scouted else None,
         )
-        chain.play_until(itinerary.after(last_level), [arrive_after(game, known, run.options)], tell)
+        start = arrive_after(game, known, describe_entrance=describe, itinerary=itinerary)
+        chain.play_until(itinerary.after(last_level), [start], tell)
 
 
 if __name__ == "__main__":

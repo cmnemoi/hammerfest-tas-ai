@@ -8,14 +8,20 @@ from chain import (
     RouteRefusedByTheRealGame,
     Scouting,
     arrive_after,
+    arrive_from_the_menu,
     find_routes_with_the_fast_game,
     read_routes,
 )
-from levels import WITH_UMBRELLAS
+from entrance import describe_entrance
+from levels import WITH_UMBRELLAS, WITHOUT_OBJECTS
 from real_game import Hold, Played
 from run import LevelRoute
 
-OPTIONS = ("nightmare", "boost", "noeffect")
+
+def as_in_the_speedrun(entrance):
+    return describe_entrance(entrance, options=("nightmare", "boost", "noeffect"))
+
+
 KEYS_RELEASED = {"is_bomb_key_locked": False, "is_down_key_locked": False}
 
 
@@ -97,7 +103,7 @@ def test_each_level_starts_where_the_real_game_left_the_previous_one():
         asked.append((level, entrance.split()[:2]))
         return [[Hold("L", 5)]]
 
-    chain = Chain(FakeRealGame(), find_routes, options=OPTIONS, arrivals_kept=1)
+    chain = Chain(FakeRealGame(), find_routes, describe_entrance=as_in_the_speedrun, arrivals_kept=1)
     start = Arrival(level=10, entrance="level 10 …", moment=FakeMoment(10), frames=0, routes=())
 
     end = chain.play_until(12, [start])[0]
@@ -107,7 +113,9 @@ def test_each_level_starts_where_the_real_game_left_the_previous_one():
 
 
 def test_the_frames_between_two_levels_count():
-    chain = Chain(FakeRealGame(), lambda level, entrance: [[Hold("L", 5)]], options=OPTIONS, arrivals_kept=1)
+    chain = Chain(
+        FakeRealGame(), lambda level, entrance: [[Hold("L", 5)]], describe_entrance=as_in_the_speedrun, arrivals_kept=1
+    )
     start = Arrival(level=10, entrance="", moment=FakeMoment(10), frames=100, routes=())
 
     end = chain.play_until(11, [start])[0]
@@ -119,7 +127,7 @@ def test_a_route_that_does_not_leave_the_real_game_when_it_says_is_refused():
     chain = Chain(
         FakeRealGame(frames_added_to_leave=1),
         lambda level, entrance: [[Hold("L", 5)]],
-        options=OPTIONS,
+        describe_entrance=as_in_the_speedrun,
         arrivals_kept=1,
     )
     start = Arrival(level=10, entrance="", moment=FakeMoment(10), frames=0, routes=())
@@ -142,7 +150,9 @@ class GameThatFollowsTheKeys:
 def test_the_levels_already_known_are_played_in_one_go():
     known = [LevelRoute(level=10, entrance="level 10 …", holds=(Hold("L", 5),), wait=3)]
 
-    arrival = arrive_after(GameThatFollowsTheKeys(), known, OPTIONS)
+    arrival = arrive_after(
+        GameThatFollowsTheKeys(), known, describe_entrance=as_in_the_speedrun, itinerary=WITHOUT_OBJECTS
+    )
 
     assert (arrival.level, arrival.frames, arrival.moment.frame) == (11, 8, 8)
     assert arrival.entrance.startswith("level 11 ")
@@ -153,13 +163,13 @@ def test_known_levels_that_go_on_after_the_start_of_the_next_one_are_refused():
     known = [LevelRoute(level=10, entrance="level 10 …", holds=(Hold("L", 5),), wait=4)]
 
     with pytest.raises(RouteRefusedByTheRealGame):
-        arrive_after(GameThatFollowsTheKeys(), known, OPTIONS)
+        arrive_after(GameThatFollowsTheKeys(), known, describe_entrance=as_in_the_speedrun, itinerary=WITHOUT_OBJECTS)
 
 
 def test_no_slower_route_is_played_once_enough_of_them_work():
     game = FakeRealGame()
     routes = [[Hold("L", 5)], [Hold("R", 5)], [Hold("D", 5)]]
-    chain = Chain(game, lambda level, entrance: routes, options=OPTIONS, arrivals_kept=2)
+    chain = Chain(game, lambda level, entrance: routes, describe_entrance=as_in_the_speedrun, arrivals_kept=2)
     start = Arrival(level=10, entrance="", moment=FakeMoment(10), frames=0, routes=())
 
     ends = chain.play_until(11, [start])
@@ -170,12 +180,76 @@ def test_no_slower_route_is_played_once_enough_of_them_work():
 
 def test_the_next_route_is_played_when_the_quickest_one_is_refused():
     routes = [[Hold("L", 4)], [Hold("R", 5)]]
-    chain = Chain(FakeRealGame(), lambda level, entrance: routes, options=OPTIONS, arrivals_kept=1)
+    chain = Chain(FakeRealGame(), lambda level, entrance: routes, describe_entrance=as_in_the_speedrun, arrivals_kept=1)
     start = Arrival(level=10, entrance="", moment=FakeMoment(10), frames=0, routes=())
 
     end = chain.play_until(11, [start])[0]
 
     assert end.routes[0].holds == (Hold("R", 5),)
+
+
+def test_a_level_is_searched_again_when_the_real_game_refuses_everything():
+    searches = iter([[], [[Hold("L", 4)]], [[Hold("R", 5)]]])
+    chain = Chain(
+        FakeRealGame(),
+        lambda level, entrance: next(searches),
+        describe_entrance=as_in_the_speedrun,
+        arrivals_kept=1,
+        attempts_at_a_level=3,
+    )
+    start = Arrival(level=10, entrance="", moment=FakeMoment(10), frames=0, routes=())
+
+    end = chain.play_until(11, [start])[0]
+
+    assert end.routes[0].holds == (Hold("R", 5),)
+
+
+def test_the_quickest_route_is_told_when_the_real_game_refuses_it():
+    refused = []
+    routes = [[Hold("L", 3)], [Hold("U", 4)], [Hold("R", 5)]]
+    chain = Chain(
+        FakeRealGame(),
+        lambda level, entrance: routes,
+        describe_entrance=as_in_the_speedrun,
+        arrivals_kept=1,
+        on_refusal=lambda arrival, route: refused.append((arrival.level, route)),
+    )
+    start = Arrival(level=10, entrance="", moment=FakeMoment(10), frames=0, routes=())
+
+    chain.play_until(11, [start])
+
+    assert refused == [(10, [Hold("L", 3)])]
+
+
+def test_nothing_is_told_when_the_quickest_route_works():
+    chain = Chain(
+        FakeRealGame(),
+        lambda level, entrance: [[Hold("R", 5)], [Hold("L", 9)]],
+        describe_entrance=as_in_the_speedrun,
+        arrivals_kept=2,
+        on_refusal=lambda arrival, route: pytest.fail("the quickest route works"),
+    )
+    start = Arrival(level=10, entrance="", moment=FakeMoment(10), frames=0, routes=())
+
+    chain.play_until(11, [start])
+
+
+class GameThatLoadsItsFirstLevel:
+    """It is locked for 16 frames, then level 0 starts."""
+
+    beginning = FakeMoment(0)
+
+    def play(self, start, holds):
+        frames = range(1, 1 + sum(hold.frames for hold in holds))
+        return Played([picture(level=0, is_locked=frame <= 16) for frame in frames], FakeMoment(0, len(frames)))
+
+
+def test_the_first_level_starts_once_the_game_lets_igor_move():
+    arrival = arrive_from_the_menu(GameThatLoadsItsFirstLevel(), level=0, describe_entrance=lambda entrance: "level 0")
+
+    assert (arrival.level, arrival.frames, arrival.moment.frame) == (0, 16, 16)
+    assert arrival.entrance == "level 0 starts_the_game"
+    assert arrival.routes == ()
 
 
 class Portal(FakeRealGame):
@@ -189,7 +263,9 @@ class Portal(FakeRealGame):
 
 
 def test_a_portal_leads_from_level_97_to_the_cave_of_nausea():
-    chain = Chain(Portal(), lambda level, entrance: [[Hold("L", 5)]], options=OPTIONS, arrivals_kept=1)
+    chain = Chain(
+        Portal(), lambda level, entrance: [[Hold("L", 5)]], describe_entrance=as_in_the_speedrun, arrivals_kept=1
+    )
     start = Arrival(level=97, entrance="level 97 …", moment=FakeMoment(97), frames=0, routes=())
 
     end = chain.play_until("97.0", [start])[0]
@@ -207,7 +283,9 @@ class LastLevel(FakeRealGame):
 
 
 def test_the_chain_ends_in_the_elevator_of_the_last_level():
-    chain = Chain(LastLevel(), lambda level, entrance: [[Hold("L", 5)]], options=OPTIONS, arrivals_kept=1)
+    chain = Chain(
+        LastLevel(), lambda level, entrance: [[Hold("L", 5)]], describe_entrance=as_in_the_speedrun, arrivals_kept=1
+    )
     start = Arrival(level=103, entrance="level 103 …", moment=FakeMoment(103), frames=100, routes=())
 
     end = chain.play_until(104, [start])[0]
@@ -273,7 +351,7 @@ def end_on_the_right(route):
 def play_two_levels(**finish_otherwise):
     game, search, igor = LevelsQuickerFromTheRight(), SearchThatRemembersTheEntrances(), WalkingIgor()
     game.saved.append(igor)
-    chain = Chain(game, search, options=OPTIONS, arrivals_kept=1, **finish_otherwise)
+    chain = Chain(game, search, describe_entrance=as_in_the_speedrun, arrivals_kept=1, **finish_otherwise)
     arrivals = chain.play_until(12, [Arrival(10, "level 10 igor 200 0", igor, frames=0, routes=())])
     return arrivals, search, game
 
@@ -306,7 +384,9 @@ def test_another_end_that_is_wrong_changes_nothing():
 
 def test_as_many_arrivals_are_kept_as_asked():
     routes = [[Hold(keys, 5)] for keys in ["L", "R", "U", "D"] * 5]
-    chain = Chain(FakeRealGame(), lambda level, entrance: routes, options=OPTIONS, arrivals_kept=20)
+    chain = Chain(
+        FakeRealGame(), lambda level, entrance: routes, describe_entrance=as_in_the_speedrun, arrivals_kept=20
+    )
     start = Arrival(level=10, entrance="", moment=FakeMoment(10), frames=0, routes=())
 
     assert len(chain.play_until(11, [start])) == 20
@@ -344,7 +424,7 @@ def test_only_the_luckiest_arrivals_are_kept_after_a_quick_look_at_the_next_leve
     chain = Chain(
         LuckAtTheEntrance(),
         lambda level, entrance: [[Hold(keys, 5)] for keys in "LRU"],
-        options=OPTIONS,
+        describe_entrance=as_in_the_speedrun,
         arrivals_kept=2,
         scouting=Scouting(scout, arrivals=3),
     )
@@ -367,7 +447,7 @@ def test_the_arrivals_looked_at_are_shared_between_the_ways_to_enter_the_level()
     chain = Chain(
         LuckAtTheEntrance(),
         lambda level, entrance: [[Hold(keys, 5)] for keys in "LRUD"],
-        options=OPTIONS,
+        describe_entrance=as_in_the_speedrun,
         arrivals_kept=2,
         scouting=Scouting(scout, arrivals=4),
     )
@@ -391,7 +471,7 @@ def test_an_umbrella_leads_three_levels_further():
     chain = Chain(
         Umbrella(),
         lambda level, entrance: [[Hold("L", 5)]],
-        options=("nightmare", "boost"),
+        describe_entrance=as_in_the_speedrun,
         arrivals_kept=1,
         itinerary=WITH_UMBRELLAS,
     )

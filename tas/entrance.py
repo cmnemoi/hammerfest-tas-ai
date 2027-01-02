@@ -21,6 +21,7 @@ LEVEL_AFTER_THE_WARP = 10
 LIVES_OF_THE_OFFICIAL_GAME = 6
 LEAVES_WITH_AN_UMBRELLA = " leaves_by umbrella"
 LEAVES_THROUGH_A_PORTAL = " leaves_by portal"
+STARTS_THE_GAME = " starts_the_game"
 
 
 class NeverEntered(Exception):

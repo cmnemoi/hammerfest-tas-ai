@@ -3,6 +3,7 @@ from unittest import TestCase
 
 from chain import Arrival, Chain, RouteRefusedByTheRealGame
 from real_game import Hold, Played
+from test_chain import as_in_the_speedrun
 
 
 class RecordingGame:
@@ -39,7 +40,9 @@ class RecordingGame:
 
 
 def confirm(game, frames=305):
-    chain = Chain(game, lambda level, entrance: [[Hold("L", frames)]], options=("boost",), arrivals_kept=1)
+    chain = Chain(
+        game, lambda level, entrance: [[Hold("L", frames)]], describe_entrance=as_in_the_speedrun, arrivals_kept=1
+    )
     return chain.play_until(13, [Arrival(12, "", 0, 0, ())])[0]
 
 
