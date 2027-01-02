@@ -4,12 +4,14 @@
 //! A new contrée gets its own file, and a line in `ALL`.
 
 mod cenotaph;
+mod citadelle;
 mod derniers_ordres;
 mod grotte;
 
 use std::path::Path;
 
-const ALL: [&Contree; 3] = [&cenotaph::CENOTAPH, &derniers_ordres::DERNIERS_ORDRES, &grotte::GROTTE];
+const ALL: [&Contree; 4] =
+    [&cenotaph::CENOTAPH, &citadelle::CITADELLE, &derniers_ordres::DERNIERS_ORDRES, &grotte::GROTTE];
 
 /// The run is played in its deluxe mode, which corrects them all.
 pub const OFFICIAL_GAME: Contree = Contree {

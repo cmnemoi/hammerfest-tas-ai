@@ -325,6 +325,32 @@ fn nobody_knows_what_happens_where_the_script_hides_an_enemy() {
     assert!(!level.has_a_secret_near(Cell { column: 4, row: 14 }));
 }
 
+/// Of the contrée « La Citadelle du Jugement ».
+fn level_of_the_citadelle(number: u32) -> Level {
+    Level::load(Path::new(&format!("../games/citadelle-du-jugement/src/levels/adv_puits/{number:02}.lvl")))
+        .unwrap()
+}
+
+#[test]
+fn every_level_of_the_citadelle_can_be_played() {
+    assert_eq!((0..=20).map(|number| level_of_the_citadelle(number).enemies().len()).min(), Some(7));
+}
+
+/// It only closes the bottom of the level with the option Ninjutsu, which the contrée does not offer.
+#[test]
+fn the_script_for_ninjutsu_changes_nothing_without_the_option() {
+    assert_eq!(level_of_the_citadelle(0).tile_at(Cell { column: 8, row: 24 }), Tile::Open);
+}
+
+#[test]
+fn the_script_of_a_contree_opens_a_portal_once_the_enemies_are_dead() {
+    let portal = level_of_the_citadelle(20).floating_portal().unwrap();
+
+    assert_eq!(portal.place, Cell { column: 1, row: 14 });
+    assert!(!portal.is_opened_by(Cell { column: 1, row: 14 }, false));
+    assert!(portal.is_opened_by(Cell { column: 9, row: 2 }, true));
+}
+
 /// The scripts of the contrées can do anything: what nobody has compared with the real game is not played.
 #[test]
 fn a_level_whose_script_does_something_unknown_is_refused() {

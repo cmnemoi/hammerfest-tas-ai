@@ -15,6 +15,7 @@ const TOLERANCE: f64 = 1e-6;
 const GAMES: &str = "../hammerfest-tas/games";
 const CENOTAPH: &str = "../games/cenotaphe/src/levels/deepnight/Dimension 10 - Le Cénotaphe de Byakuren";
 const GROTTE: &str = "../games/grotte-des-heros/src/levels";
+const CITADELLE: &str = "../games/citadelle-du-jugement/src/levels";
 const LONGEST_FALL_IN_FRAMES: usize = 200;
 
 /// A scene of the real game, played again by the fast game with the same keys.
@@ -65,6 +66,10 @@ fn level(name: &str) -> Level {
         Err(_) if name.starts_with("grotte-") => {
             let number: u32 = name.trim_start_matches("grotte-").parse().expect("no such level");
             format!("{GROTTE}/adv_puits/{number:02}.lvl")
+        }
+        Err(_) if name.starts_with("citadelle-") => {
+            let number: u32 = name.trim_start_matches("citadelle-").parse().expect("no such level");
+            format!("{CITADELLE}/adv_puits/{number:02}.lvl")
         }
         Err(_) => format!("{GAMES}/derniers-ordres/src/levels/deepnight/{name}/01.lvl"),
     });

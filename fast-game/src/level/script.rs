@@ -129,7 +129,7 @@ impl Script {
 
     fn follow_call(&mut self, call: &Call, contree: &Contree) -> Result<(), LevelError> {
         match call.name {
-            "death" => Ok(()),
+            "death" | "ninja" => Ok(()),
             "attach" | "if" => self.follow_calls(call.inside.iter(), contree),
             "birth" => {
                 let (objects, others): (Vec<&Call>, Vec<&Call>) =
@@ -155,12 +155,15 @@ impl Script {
                 Ok(())
             }
             "end" => {
-                let (holes, others): (Vec<&Call>, Vec<&Call>) =
-                    call.inside.iter().partition(|action| action.name == "rem");
-                for hole in holes {
+                let has_been_read = |action: &&Call| matches!(action.name, "rem" | "openPortal");
+                for hole in call.inside.iter().filter(|action| action.name == "rem") {
                     self.changes_at_the_end.extend(read_hole(hole)?);
                 }
-                self.follow_calls(others.into_iter(), contree)
+                if let Some(portal) = call.inside.iter().find(|action| action.name == "openPortal") {
+                    self.floating_portal =
+                        Some(FloatingPortal { place: portal.cell()?, opening: Opening::AfterTheLastEnemy });
+                }
+                self.follow_calls(call.inside.iter().filter(|action| !has_been_read(action)), contree)
             }
             _ if is_only_to_be_seen(call, contree) => Ok(()),
             unknown => Err(LevelError::NotSupported(format!("script {unknown}"))),
