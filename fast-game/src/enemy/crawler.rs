@@ -332,6 +332,7 @@ impl Enemy {
             if wants_to_attack && crawl.course.is_supported_in(position.cell(), stage.level) {
                 self.body.velocity = Velocity::NONE;
                 crawl.attack = Some(Attack::TakingAim { left: TAKING_AIM });
+                self.look.change_to(Gesture::TakingAim);
             }
         }
         if let Some(Attack::TakingAim { left }) = &mut crawl.attack {
@@ -340,6 +341,7 @@ impl Enemy {
                 crawl.attack = Some(Attack::Recovering { left: RECOVERY });
                 crawl.cycles_before_attacking = CYCLES_BETWEEN_ATTACKS;
                 crawl.stretch.become_long(crawl.course.support);
+                self.look.change_to(Gesture::Shooting);
                 let away_from_the_platform = crawl.course.support.opposite();
                 let drops = stage.dice.roll(3) as usize + 2;
                 scatter_towards(away_from_the_platform.side(), Splinters::Blob, position, drops, stage);

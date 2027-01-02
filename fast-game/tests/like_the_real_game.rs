@@ -172,6 +172,12 @@ fn a_crawler_goes_round_the_platforms_and_spits_fire() {
     replay_of("a_crawler_spitting_fire").is_exactly_like_the_real_game();
 }
 
+/// It keeps the last picture of its attack, which is a bit wider.
+#[test]
+fn a_crawler_reaches_further_after_it_spat_fire() {
+    replay_of("a_crawler_kills_after_it_spat_fire").is_exactly_like_the_real_game();
+}
+
 #[test]
 fn a_frozen_crawler_lets_its_platform_go() {
     replay_of("a_frozen_crawler_falling").is_exactly_like_the_real_game_until_an_unknown_rule();
