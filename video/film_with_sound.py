@@ -44,7 +44,7 @@ from libtas_movie import (
 from PIL import Image
 from play import RUNS
 from real_game import MILLISECONDS_PER_FRAME, MILLISECONDS_PER_SECOND
-from run import Run, read_run
+from run import Run, frames_until_the_last_exit, read_run
 from setup import RUFFLE_WITH_A_WINDOW
 
 BUILD = Path(__file__).resolve().parents[1] / "build"
@@ -322,7 +322,9 @@ def pictures_of_the_film(run: Run) -> dict[int, int]:
     """The picture of the film that shows each frame of the game, except the last two.
 
     The film starts one frame before the run, and the recording sometimes misses its last picture. The film never shows the frames that Ruffle plays at once with the next one.
+    Nothing counts after the last exit: when a contrée ends, the loader of Eternalfest comes back, at the speed of its downloads.
     """
+    last_exit = frames_until_the_last_exit(run.levels)
     shown, frame, milliseconds, added_pictures = {}, 0, 0, 0
     added_at = {wait.picture: wait.added_pictures for wait in waits_of_the_run(run)}
     recorded = zip(ticks_of_the_keys(run), milliseconds_recorded(run), strict=True)
@@ -330,6 +332,8 @@ def pictures_of_the_film(run: Run) -> dict[int, int]:
         frame += tick.frames_of_the_game
         milliseconds += length
         added_pictures += added_at.get(number, 0)
+        if frame > last_exit:
+            break
         shown[frame] = milliseconds * FRAMES_PER_SECOND // MILLISECONDS_PER_SECOND + added_pictures
     return shown
 

@@ -29,11 +29,16 @@ from real_game import Hold
 from run import LevelRoute, Run
 
 THREE_SECONDS = 120
+FRAMES_UNTIL_THE_EXIT = 100
 FIFTY_DAYS = 50 * 24 * 3600 * 1000
 RUN = Run(
     options=("boost",),
     time_of_the_first_roll=1791142419001000,
-    levels=(LevelRoute(level=0, entrance="", holds=(Hold("L", THREE_SECONDS - 20),), wait=20),),
+    levels=(
+        LevelRoute(
+            level=0, entrance="", holds=(Hold("L", FRAMES_UNTIL_THE_EXIT),), wait=THREE_SECONDS - FRAMES_UNTIL_THE_EXIT
+        ),
+    ),
 )
 
 
@@ -211,12 +216,19 @@ def picture(color, *, corner=None):
     return drawn
 
 
-def test_the_film_is_compared_with_the_real_game_up_to_its_last_frame():
-    assert list(chosen_among(pictures_of_the_film(RUN), count=4)) == [30, 59, 88, 118]
+def test_the_film_is_compared_with_the_real_game_up_to_its_last_exit():
+    assert list(chosen_among(pictures_of_the_film(RUN), count=4)) == [25, 50, 75, 100]
+
+
+def test_nothing_is_compared_after_the_last_exit_because_the_loader_of_eternalfest_depends_on_the_network():
+    last_keys = (Hold("R", 30),)
+    run = replace(RUN, levels=(LevelRoute(level=0, entrance="", holds=last_keys, wait=24),))
+
+    assert max(pictures_of_the_film(run)) == 30
 
 
 def test_each_frame_of_a_usual_run_has_its_picture():
-    assert pictures_of_the_film(RUN) == {frame: frame for frame in range(1, THREE_SECONDS - 1)}
+    assert pictures_of_the_film(RUN) == {frame: frame for frame in range(1, FRAMES_UNTIL_THE_EXIT + 1)}
 
 
 def test_a_long_frame_stays_on_many_pictures():
