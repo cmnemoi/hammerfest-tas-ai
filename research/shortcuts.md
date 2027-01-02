@@ -113,4 +113,9 @@ Une fois ces règles ajoutées, le jeu rapide écarte lui-même les raccourcis r
 
 Deux nouvelles graines, 501 et 502, ont donné cinq raccourcis au jeu rapide corrigé. Ruffle en accepte quatre, dans les niveaux 33, 46, 53 et 97 : la speedrun passe de 36259 à 36251 frames. Il refuse celui en 387 frames du niveau 86, que le jeu rapide acceptait encore : les torches et le reflet du niveau quitté ont droit à une image de plus, la 17e. Une torche lance parfois un dé sur cette image. Le jeu rapide connaît maintenant cette règle et écarte ce raccourci.
 
-Un autre écart reste inexpliqué. Quand une lettre de CRYSTAL apparaît, 400 frames après l'entrée, le jeu rapide lance toujours trois dés. Ruffle en a lancé quatre dans une variante du niveau 86 en 403 frames.
+Une variante du niveau 86 en 403 frames s'écartait encore à la frame 400, quand arrive la première lettre de CRYSTAL. Une lettre lance toujours trois dés, mais le vrai jeu n'en donnait pas : le niveau était déjà vide. Le niveau 86 commence sans ennemis, puis un script les amène. Le jeu rapide croyait donc qu'il pouvait encore donner des objets. Il connaît maintenant ces règles :
+
+- **Lettre** : toutes les 400 frames, seulement si un ennemi est en vie. Une lettre manquée ne vient pas plus tard.
+- **Objet à effet** : à la frame 320, si un ennemi est en vie ou si aucun n'est encore venu.
+
+Sur 90 parties au hasard qui durent au moins 400 frames, dans les niveaux 62, 71, 83, 86 et 95, le jeu rapide lance maintenant les mêmes dés que Ruffle dans toutes. Avant, il se trompait dans 46, toutes au niveau 86.
