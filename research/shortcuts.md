@@ -111,4 +111,6 @@ Chaque refus venait d'une règle que le jeu rapide ne connaissait pas. Le premie
 
 Une fois ces règles ajoutées, le jeu rapide écarte lui-même les raccourcis refusés. Il l'a aussi prédit pour un essai nouveau : sur la speedrun de 36269 frames, il gardait la route en 205 frames du niveau 64 et écartait celle en 386 du niveau 86. Ruffle a fait le même choix.
 
-Il reste au moins une règle inconnue. Deux nouvelles graines, 501 et 502, ont donné cinq raccourcis au jeu rapide corrigé. Ruffle en accepte quatre, dans les niveaux 33, 46, 53 et 97 : la speedrun passe de 36259 à 36251 frames. Il refuse celui en 387 frames du niveau 86, que le jeu rapide accepte toujours.
+Deux nouvelles graines, 501 et 502, ont donné cinq raccourcis au jeu rapide corrigé. Ruffle en accepte quatre, dans les niveaux 33, 46, 53 et 97 : la speedrun passe de 36259 à 36251 frames. Il refuse celui en 387 frames du niveau 86, que le jeu rapide acceptait encore : les torches et le reflet du niveau quitté ont droit à une image de plus, la 17e. Une torche lance parfois un dé sur cette image. Le jeu rapide connaît maintenant cette règle et écarte ce raccourci.
+
+Un autre écart reste inexpliqué. Quand une lettre de CRYSTAL apparaît, 400 frames après l'entrée, le jeu rapide lance toujours trois dés. Ruffle en a lancé quatre dans une variante du niveau 86 en 403 frames.
