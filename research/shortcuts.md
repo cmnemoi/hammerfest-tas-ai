@@ -110,3 +110,5 @@ Chaque refus venait d'une règle que le jeu rapide ne connaissait pas. Le premie
 - **Niveau 97.0** : le portail attire Igor vers son milieu. Il garde cette vitesse et son orientation dans le niveau 99.
 
 Une fois ces règles ajoutées, le jeu rapide écarte lui-même les raccourcis refusés. Il l'a aussi prédit pour un essai nouveau : sur la speedrun de 36269 frames, il gardait la route en 205 frames du niveau 64 et écartait celle en 386 du niveau 86. Ruffle a fait le même choix.
+
+Il reste au moins une règle inconnue. Deux nouvelles graines, 501 et 502, ont donné cinq raccourcis au jeu rapide corrigé. Ruffle en accepte quatre, dans les niveaux 33, 46, 53 et 97 : la speedrun passe de 36259 à 36251 frames. Il refuse celui en 387 frames du niveau 86, que le jeu rapide accepte toujours.
