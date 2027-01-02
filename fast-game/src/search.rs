@@ -20,6 +20,7 @@ mod lineages;
 mod luck;
 mod one_by_one;
 mod order;
+mod pace;
 mod paths;
 mod polish;
 mod shortcuts;
@@ -48,6 +49,7 @@ use lineages::{Lineages, Place};
 pub use luck::{LuckEffort, make_a_wish_come_true};
 pub use one_by_one::{HuntEffort, Tricks, kill_one_by_one};
 pub use order::{KnownOrder, OrderEffort, UnknownOrder, find_order_routes};
+use pace::{frames_between_choices, games_kept, other_dice};
 use paths::Paths;
 pub use shortcuts::{Goal, RecordedLevel, Shortcut, ShortcutEffort, find_shortcuts};
 use taste::{Taste, resemblance};
@@ -57,13 +59,7 @@ pub use umbrella::{UmbrellaEffort, Wish, find_umbrella_routes};
 const CHOICES: [&str; 14] = ["-", "L", "R", "U", "LU", "RU", "S", "LS", "RS", "LUS", "RUS", "D", "LD", "RD"];
 const FIRST_DICE: u32 = 20_190_610;
 const LARGEST_DICE: i32 = i32::MAX;
-/// Each size gets about as much time as the others: see `games_kept`.
-const MOST_GAMES_KEPT: usize = 64;
-const FEWEST_GAMES_KEPT: usize = 2;
 const FEWEST_GAMES_KEPT_FROM_THE_ENTRANCE: usize = 4;
-/// Longer holds than in a fight: the routes are as good, and the explorations are quicker.
-const SHORTEST_HOLD: i32 = 6;
-const LONGEST_HOLD: i32 = 16;
 /// Out of 100 tasks, once a route is known. The other ones go on from the middle of a route.
 const NEW_BEGINNINGS: i32 = 5;
 const POLISHINGS: i32 = 5;
@@ -233,11 +229,11 @@ impl<'level> Search<'level> {
             return Task::Begin(self.new_beginning(deadline));
         };
         if drawn < NEW_BEGINNINGS + POLISHINGS {
-            let dice = self.other_dice();
+            let dice = other_dice(&mut self.dice);
             return Task::Polish { lineage, route, dice };
         }
         let beginning = route.keys[..self.dice.roll(route.frames() as i32) as usize].to_vec();
-        let games_kept = self.games_kept();
+        let games_kept = games_kept(&mut self.dice);
         Task::GoOn { lineage, exploration: self.explore(beginning, games_kept, route.frames(), deadline) }
     }
 
@@ -246,7 +242,7 @@ impl<'level> Search<'level> {
             self.effort.longest_route.min(SLOWNESS_OF_A_NEW_LINEAGE * route.frames())
         });
         let first_keys = self.beginning_from_the_archive().unwrap_or_default();
-        let games_kept = self.games_kept().max(FEWEST_GAMES_KEPT_FROM_THE_ENTRANCE);
+        let games_kept = games_kept(&mut self.dice).max(FEWEST_GAMES_KEPT_FROM_THE_ENTRANCE);
         Exploration {
             fills_the_archive: self.lineages.is_empty() && self.effort.heuristics.archive != Share::NONE,
             ..self.explore(first_keys, games_kept, longest_route, deadline)
@@ -260,30 +256,18 @@ impl<'level> Search<'level> {
         longest_route: usize,
         deadline: Deadline,
     ) -> Exploration<'level> {
-        let frames_between_choices = SHORTEST_HOLD + self.dice.roll(LONGEST_HOLD - SHORTEST_HOLD + 1);
+        let frames_between_choices = frames_between_choices(&mut self.dice);
         Exploration {
             paths: &self.paths[usize::from(self.jumps_only_from_the_ground())],
-            taste: Taste::pick(self.effort.heuristics, &mut self.dice)
-                .choosing_every(frames_between_choices as usize),
+            taste: Taste::pick(self.effort.heuristics, &mut self.dice).choosing_every(frames_between_choices),
             games_kept,
             longest_route,
             first_keys,
             deadline,
             fills_the_archive: false,
-            coin: Some(self.other_dice()),
+            coin: Some(other_dice(&mut self.dice)),
             resemblance,
         }
-    }
-
-    /// Keeping twice as many games takes twice the time, so it happens half as often.
-    fn games_kept(&mut self) -> usize {
-        let sizes_weighted = (MOST_GAMES_KEPT / FEWEST_GAMES_KEPT * 2) as i32;
-        let drawn = 1 + self.dice.roll(sizes_weighted - 1);
-        MOST_GAMES_KEPT >> drawn.ilog2()
-    }
-
-    fn other_dice(&mut self) -> Dice {
-        Dice::with_state(self.dice.roll(LARGEST_DICE) as u32)
     }
 
     fn jumps_only_from_the_ground(&mut self) -> bool {
@@ -388,18 +372,5 @@ mod tests {
         let count = |is_wanted: fn(&Task) -> bool| tasks.iter().filter(|task| is_wanted(task)).count();
         assert!((20..100).contains(&count(|task| matches!(task, Task::Begin(_)))));
         assert!((20..100).contains(&count(|task| matches!(task, Task::Polish { .. }))));
-    }
-
-    #[test]
-    fn each_size_of_exploration_keeps_about_as_many_games_as_the_others_in_all() {
-        let level = Level::load(Path::new(LEVEL_10)).unwrap();
-        let paths = all_paths(&level, ENTRANCE.parse().unwrap());
-        let mut search = Search::starting(&paths, EFFORT);
-        let sizes: Vec<usize> = (0..6400).map(|_| search.games_kept()).collect();
-
-        for size in [2, 4, 8, 16, 32, 64] {
-            let games: usize = sizes.iter().filter(|&&other| other == size).sum();
-            assert!((3200..12_800).contains(&games), "{games} games in the explorations of {size}");
-        }
     }
 }
