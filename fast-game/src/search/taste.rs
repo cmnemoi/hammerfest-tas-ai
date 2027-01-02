@@ -106,11 +106,11 @@ impl Taste {
         self.weight_of_the_future > 0.0
     }
 
-    /// The same as `frames_to_go`, corrected by what is about to happen.
-    pub fn frames_to_go_foreseen(&self, game: &Game, paths: &Paths) -> f64 {
+    /// An estimate of the frames to go, corrected by what is about to happen.
+    pub fn foreseen(&self, game: &Game, frames_to_go: impl Fn(&Game) -> f64) -> f64 {
         let Foresight { later, enemies_that_come_to_igor } = Foresight::of(game, FRAMES_FORESEEN);
-        let now = self.frames_to_go(game, paths);
-        let frames_saved_by_the_burning_bombs = now - self.frames_to_go(&later, paths);
+        let now = frames_to_go(game);
+        let frames_saved_by_the_burning_bombs = now - frames_to_go(&later);
         let frames_saved_by_a_bomb_dropped_now = enemies_that_come_to_igor as f64 * self.frames_to_freeze;
         let frames_saved = frames_saved_by_the_burning_bombs + frames_saved_by_a_bomb_dropped_now;
         now - self.weight_of_the_future * frames_saved
