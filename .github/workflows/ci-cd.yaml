@@ -82,6 +82,8 @@ jobs:
             route: tas/order_54.12.1G.8
           - run: cenotaphe_de_byakuren
             route: tas/cenotaphe_de_byakuren
+          - run: grotte_des_heros
+            route: tas/grotte_des_heros
     env:
       RUN: ${{ matrix.run }}
       LIBTAS_VERSION: 1.4.8

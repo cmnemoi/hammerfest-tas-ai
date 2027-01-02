@@ -135,6 +135,7 @@ def test_each_run_has_its_movie():
         "order_54.6.ltm",
         "order_54.12.1G.8.ltm",
         "cenotaphe_de_byakuren.ltm",
+        "grotte_des_heros.ltm",
     ]
 
 
