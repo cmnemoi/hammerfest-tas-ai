@@ -208,9 +208,9 @@ Igor loses no life. [How the order is done](order-54.12.1G.8.md) tells the rest.
 
 | | Frames | Seconds |
 |---|---|---|
-| Last portal taken, from the menu | 19127 | 478.2 |
+| Last portal taken, from the menu | 17454 | 436.4 |
 
-Igor has no life to lose. [How the contrée is finished](cenotaphe-de-byakuren.md) tells the rest.
+The run has the option `boost`. Without it, the first one took 478.2 seconds. Igor has no life to lose. [How the contrée is finished](cenotaphe-de-byakuren.md) tells the rest.
 
 ## La Grotte des Héros
 

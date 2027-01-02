@@ -22,7 +22,7 @@ Most movies need this one. The table gives it for each of them. The clock writte
 | `speedrun_rng.ltm` | `hammerfest-deluxe` | `nightmare`, `boost` | `2026-10-04T19:33:38.997Z` |
 | `speedrun_any.ltm` | `hammerfest-deluxe` | `nightmare`, `boost`, `bombexpert`, `ninja` | `2026-10-04T19:33:38.950Z` |
 | `order_15.11.1.ltm`, `order_82.1.ltm`, `order_82.2.ltm`, `order_82.3.ltm`, `order_54.6.ltm`, `order_54.12.1G.8.ltm` | `derniers-ordres` | `boost`, `insight` | `2026-10-04T19:33:38.901Z` |
-| `cenotaphe_de_byakuren.ltm` | Le Cénotaphe de Byakuren | none | `2026-10-04T19:33:38.901Z` |
+| `cenotaphe_de_byakuren.ltm` | Le Cénotaphe de Byakuren | `boost` | `2026-10-04T19:33:38.901Z` |
 | `grotte_des_heros.ltm` | La Grotte des Héros | none | `2026-10-04T19:33:38.901Z` |
 
 The presets `order-15.11.1` and `order-82.2` of `hammerfest-tas` have everything that these orders need. The orders 82.1, 82.3, 54.6 and 54.12.1G.8 have no preset yet. They need the same clock and options, so launch `order-82.2`. `hammerfest-tas` does not know Le Cénotaphe de Byakuren and La Grotte des Héros yet: give it the contrée first.
