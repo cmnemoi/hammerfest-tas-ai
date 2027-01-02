@@ -473,6 +473,8 @@ const LENGTHS: [usize; 3] = [200, 300, 420];
 const SHORTEST_GAME: usize = 30;
 const FRAMES_OF_A_KNOCK: usize = 90;
 const FRAMES_OF_A_FALL: usize = 50;
+const SHORTEST_REWIND: i32 = 40;
+const LONGEST_REWIND: i32 = 240;
 const FRAMES_BETWEEN_BEGINNINGS: usize = 40;
 
 impl<'level> Beginning<'level> {
@@ -584,7 +586,32 @@ impl<'level> Beginning<'level> {
         count_the_frames_since_the_last_death(&mut self.frames_since_the_last_death, &self.game);
     }
 
+    /// What has just happened happens again in many other ways: a throw that almost works is worth it.
+    fn others_by_rewinding(
+        &self,
+        start: &Game<'level>,
+        map: &Map<'level>,
+        dice: &mut Dice,
+    ) -> Vec<Beginning<'level>> {
+        let back = (SHORTEST_REWIND + dice.roll(LONGEST_REWIND - SHORTEST_REWIND)) as usize;
+        let (way, again) = self.keys.split_at(self.keys.len().saturating_sub(back));
+        let mut earlier = Beginning::after(start.clone(), Vec::new());
+        for &keys in way {
+            earlier.play(keys);
+        }
+        earlier.goes_on_from(&[again.to_vec()], map, dice)
+    }
+
     fn next_ones(&self, map: &Map<'level>, dice: &mut Dice) -> Vec<Beginning<'level>> {
+        self.goes_on_from(&[], map, dice)
+    }
+
+    fn goes_on_from(
+        &self,
+        known: &[Vec<Keys>],
+        map: &Map<'level>,
+        dice: &mut Dice,
+    ) -> Vec<Beginning<'level>> {
         let length = pick(&LENGTHS, dice).copied().unwrap_or_default();
         let longest = length.min(LONGEST_ORDER.saturating_sub(self.keys.len()));
         if longest < SHORTEST_GAME {
@@ -598,7 +625,7 @@ impl<'level> Beginning<'level> {
         };
         let cost_of_a_frame =
             if dice.roll(100) < knob("PATIENT", 50.0) as i32 { 0.02 } else { COST_OF_A_FRAME };
-        let best = evolution.run(&Fight { cost_of_a_frame, ..Fight::from(self, map) }, &[], dice);
+        let best = evolution.run(&Fight { cost_of_a_frame, ..Fight::from(self, map) }, known, dice);
         self.beginnings_on_the_way(best.keys_until_the_peak(), map)
     }
 
@@ -712,7 +739,14 @@ pub fn find_orders<'level>(
         let appeals = [1.0, 0.3, 0.0].map(|cost| beginnings.appeals(cost));
         let found = in_every_search(dice, |mut dice| {
             let place = pick_a_place(&appeals[dice.roll(3) as usize], &mut dice)?;
-            Some((place, beginnings.0[&place.0][place.1].next_ones(&map, &mut dice)))
+            let chosen = &beginnings.0[&place.0][place.1];
+            let rewinds = f64::from(dice.roll(100)) < knob("REWIND", 50.0);
+            let found = if rewinds {
+                chosen.others_by_rewinding(start, &map, &mut dice)
+            } else {
+                chosen.next_ones(&map, &mut dice)
+            };
+            Some((place, found))
         });
         for &((progress, rank), _) in &found {
             if let Some(beginning) = beginnings.0.get_mut(&progress).and_then(|peers| peers.get_mut(rank)) {
