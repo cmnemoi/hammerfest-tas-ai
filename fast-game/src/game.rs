@@ -226,6 +226,10 @@ impl<'level> Game<'level> {
         self.stage.levels_skipped
     }
 
+    pub fn frozen_enemies(&self) -> usize {
+        self.enemies().iter().filter(|enemy| matches!(enemy.condition(), Condition::Frozen { .. })).count()
+    }
+
     pub fn is_portal_open(&self) -> bool {
         self.stage.is_portal_open
     }

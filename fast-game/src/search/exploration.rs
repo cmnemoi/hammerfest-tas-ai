@@ -1,3 +1,5 @@
+pub mod mission;
+
 use std::collections::HashMap;
 
 use super::archive::{Archive, Situation};
@@ -133,17 +135,22 @@ impl Exploration<'_> {
         attempts: Vec<Attempt<'game>>,
         choices_made: usize,
     ) -> Vec<Attempt<'game>> {
-        self.keep_the_closest(attempts, choices_made, |game| self.taste.frames_to_go(game, self.paths))
+        self.keep_the_closest(attempts, self.looks_ahead_after(choices_made), |game| {
+            self.taste.frames_to_go(game, self.paths)
+        })
+    }
+
+    fn looks_ahead_after(&self, choices_made: usize) -> bool {
+        self.taste.looks_ahead() && choices_made.is_multiple_of(CHOICES_BETWEEN_FORESIGHTS)
     }
 
     /// The closest to a goal that may not be the exit.
     fn keep_the_closest<'game>(
         &self,
         attempts: Vec<Attempt<'game>>,
-        choices_made: usize,
+        looks_ahead: bool,
         frames_to_go: impl Fn(&Game) -> f64,
     ) -> Vec<Attempt<'game>> {
-        let looks_ahead = self.taste.looks_ahead() && choices_made.is_multiple_of(CHOICES_BETWEEN_FORESIGHTS);
         let ranked = from_the_least(attempts, |attempt| frames_to_go(&attempt.game));
         let mut already_kept: HashMap<Resemblance, usize> = HashMap::new();
         let promising = ranked

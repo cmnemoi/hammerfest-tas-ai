@@ -122,6 +122,10 @@ impl BombKind {
         }
     }
 
+    pub fn freezes(self) -> bool {
+        matches!(self, BombKind::Classic | BombKind::Green | BombKind::Red)
+    }
+
     fn power(self) -> f64 {
         match self {
             BombKind::Classic | BombKind::Red => 30.0,

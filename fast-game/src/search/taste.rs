@@ -1,6 +1,8 @@
 //! How good a game looks before it is over. These guesses only guide the search: a route counts
 //! only once it has left the level.
 
+use std::iter;
+
 use super::foresight::Foresight;
 use super::heuristics::Heuristics;
 use super::hunt::Hunt;
@@ -9,7 +11,7 @@ use super::surf::Surf;
 use crate::bat::{Bat, Guard};
 use crate::bomb::BombKind;
 use crate::dice::Dice;
-use crate::enemy::Condition;
+use crate::enemy::{Condition, Enemy};
 use crate::game::{Game, Outcome};
 use crate::geometry::{CELL_SIZE, Cell, Position, ROWS};
 use crate::keys::Keys;
@@ -146,6 +148,34 @@ impl Taste {
         } else {
             work + last_fall + mistakes
         }
+    }
+
+    /// The enemies have to be frozen at the same time, so each of them counts.
+    pub fn frames_to_freeze_together(&self, wanted: usize, game: &Game, paths: &Paths) -> f64 {
+        let igor = game.igor_position().cell();
+        if let Some(way) = paths.frames_to_the_ambush(igor, game.level()) {
+            return AFTER_AN_AMBUSH + way;
+        }
+        let paths = paths.as_it_is_now(game.level());
+        let left = wanted.saturating_sub(game.frozen_enemies());
+        let standing = game
+            .enemies()
+            .iter()
+            .filter(|enemy| matches!(enemy.condition(), Condition::Healthy | Condition::Knocked { .. }));
+        let mut frames: Vec<f64> = standing
+            .filter_map(Enemy::position)
+            .map(|place| {
+                self.frames_to_freeze + self.nearest_threat(place, igor, game, paths) * self.part_of_the_walk
+            })
+            .chain(iter::repeat_n(FATAL, left))
+            .collect();
+        frames.sort_by(f64::total_cmp);
+        let work: f64 = frames.iter().take(left).sum();
+        if left == 0 || game.igor_bombs().freezes() {
+            return work;
+        }
+        let detours = paths.detours(igor).filter(|detour| detour.bombs.freezes());
+        work + detours.map(|detour| detour.frames).fold(FATAL, f64::min)
     }
 
     /// The walk counts in full, or else Igor would first go to the enemies.
@@ -461,6 +491,23 @@ mod tests {
         let frames_with_the_bombs = taste.frames_to_go(&game, &paths);
         assert!(frames_while_throwing < frames_before, "{frames_while_throwing} {frames_before}");
         assert!(frames_with_the_bombs < frames_before, "{frames_with_the_bombs} {frames_before}");
+    }
+
+    fn frames_to_freeze_one_with(bombs: &str) -> f64 {
+        let level = level_with_a_pit_and_a_ray();
+        let place = Cell { column: 9, row: FLOOR - 1 }.standing_position();
+        let entrance = format!(
+            "level 10 options nightmare,boost,noeffect igor {} {} speed 0.0 0.0 facing 1.0 falling_from - shield 0.0 cycles 0.8 friction 0.8 dice 1 letters 1 rolls 0 shake 0 0 0 {bombs}",
+            place.x, place.y
+        );
+        let game = Game::start(&level, entrance.trim().parse().unwrap());
+        let taste = Taste::pick(Heuristics::NONE, &mut Dice::with_state(1));
+        taste.frames_to_freeze_together(1, &game, &Paths::of(&level, WayOut::Bottom, true))
+    }
+
+    #[test]
+    fn igor_keeps_the_bombs_that_freeze() {
+        assert!(frames_to_freeze_one_with("bombs black") > frames_to_freeze_one_with(""));
     }
 
     #[test]

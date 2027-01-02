@@ -39,6 +39,7 @@ use crate::level::Level;
 use archive::Archive;
 pub use boss_fight::{FightEffort, find_fights};
 use deadline::Deadline;
+pub use exploration::mission::{Milestone, Mission, MissionEffort, NoPortalOpens};
 use exploration::{Exploration, Findings};
 pub use finishes::finish_otherwise;
 pub use heuristics::Heuristics;
