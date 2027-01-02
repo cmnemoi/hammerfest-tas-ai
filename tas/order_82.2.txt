@@ -13,161 +13,167 @@ level 43, then 87 frames without keys
   116    2.90    55  -
   171    4.28    22  Left
 
-# 1027 frames, 25.7 s
+# 744 frames, 18.6 s
 level 44, then 80 frames without keys
 # at  second   for  keys
-    0    0.00     8  -
-    8    0.20    21  Right+Jump+Bomb
-   29    0.72     3  Left+Jump
-   32    0.80    16  -
-   48    1.20     8  Right+Jump
-   56    1.40     8  Right
-   64    1.60     8  Bomb              # throws a bomb from (6, 5)
-   72    1.80     8  Right+Down
-   80    2.00    10  -
-   90    2.25     6  Down
-   96    2.40    16  -
-  112    2.80     8  Right+Bomb        # kicks a bomb
-  120    3.00     8  Right             # a bomb explodes
-  128    3.20     8  Right+Jump+Bomb   # throws a bomb from (12, 9)
-  136    3.40     8  -
-  144    3.60     8  Right+Jump+Bomb   # kicks a bomb
-  152    3.80    16  -
-  168    4.20     8  Bomb              # drops a bomb at (15, 5)
-  176    4.40     8  Right+Bomb
-  184    4.60     8  Right+Down        # a bomb explodes
-  192    4.80    16  Left+Jump
-  208    5.20     8  Left
-  216    5.40     8  Left+Bomb         # throws a bomb from (15, 11)
-  224    5.60     8  -                 # a bomb explodes
-  232    5.80     8  Right+Down
-  240    6.00     8  Left
-  248    6.20     8  Bomb              # kicks a bomb
-  256    6.40     8  Left+Bomb
-  264    6.60     8  -
-  272    6.80     8  Right+Jump+Bomb   # a bomb explodes
-  280    7.00     8  Bomb
-  288    7.20    16  Down
-  304    7.60    32  -
-  336    8.40     8  Right+Down
-  344    8.60    16  Left+Down
-  360    9.00    32  -
-  392    9.80     8  Right
-  400   10.00    20  Right+Down
-  420   10.50     3  Left+Bomb         # throws a bomb from (15, 19)
-  423   10.57    27  Right+Jump
-  450   11.25     5  Right+Down
-  455   11.38     1  Left+Down
-  456   11.40     3  -
-  459   11.47     3  Left+Down
-  462   11.55     2  -
-  464   11.60     1  Down
-  465   11.62     2  Bomb              # kicks a bomb
-  467   11.68     2  Down
-  469   11.72     1  Right+Bomb
-  470   11.75     1  Left+Down
-  471   11.78     2  -
-  473   11.82     3  Left+Down
-  476   11.90     6  Down              # a bomb explodes; frozen: kiwi
-  482   12.05     3  -
-  485   12.12     1  Left+Jump         # knocked: litchi 1
-  486   12.15     5  -
-  491   12.28     3  Left+Jump
-  494   12.35     7  Jump
-  501   12.53     4  -
-  505   12.62     1  Left+Jump+Bomb    # drops a bomb at (11, 17)
-  506   12.65     5  Right+Bomb        # a bomb explodes
-  511   12.78     9  -                 # dead: litchi 1
-  520   13.00     8  Down
-  528   13.20     8  Right+Down
-  536   13.40     8  Left+Down
-  544   13.60     8  -
-  552   13.80     8  Left+Jump
-  560   14.00     8  -
-                                       # 561: a bomb explodes
-  568   14.20     8  Down
-  576   14.40    24  -
-  600   15.00     8  Left
-  608   15.20     8  -
+    0    0.00     4  Left+Jump+Bomb
+    4    0.10     1  Left+Jump
+    5    0.12     3  Left+Jump+Bomb
+    8    0.20     1  -
+    9    0.23     1  Right+Bomb
+   10    0.25     7  -
+   17    0.42     5  Left+Bomb
+   22    0.55     4  -
+   26    0.65     7  Bomb
+   33    0.82    14  Left
+   47    1.18     1  -
+   48    1.20     8  Right
+   56    1.40     8  -
+   64    1.60     8  Right+Down
+   72    1.80     8  Right+Bomb        # drops a bomb at (6, 5)
+   80    2.00    16  -
+   96    2.40     8  Right
+  104    2.60     8  -
+  112    2.80     8  Right+Jump
+  120    3.00    16  -
+                                       # 128: a bomb explodes
+  136    3.40    15  Right
+  151    3.77     1  Right+Down
+  152    3.80     9  Left+Bomb         # throws a bomb from (14, 7)
+  161    4.03     1  Left+Jump
+  162    4.05     6  Left+Down
+  168    4.20     7  Right+Jump+Bomb
+  175    4.38     1  Right+Jump
+  176    4.40     8  Right+Bomb        # throws a bomb from (14, 6)
+  184    4.60     8  -
+  192    4.80     8  Right
+  200    5.00     8  Bomb
+  208    5.20     8  Jump              # a bomb explodes
+  216    5.40     9  Left+Bomb         # throws a bomb from (18, 8)
+  225    5.62     6  Left+Down
+  231    5.78     1  Right+Jump
+  232    5.80     2  Left+Bomb         # a bomb explodes
+  234    5.85     4  Jump
+  238    5.95     2  Left+Bomb
+  240    6.00     8  Right
+  248    6.20     4  Right+Bomb        # drops a bomb at (18, 11)
+  252    6.30     2  Left+Jump+Bomb
+  254    6.35     2  Right+Bomb
+  256    6.40     2  Left+Down         # kicks a bomb up
+  258    6.45    10  Left+Bomb
+  268    6.70     4  Left+Jump
+  272    6.80     8  Left+Bomb         # kicks a bomb; a bomb explodes
+  280    7.00    12  Left+Down
+  292    7.30     4  Left
+  296    7.40     8  Jump
+  304    7.60     8  Right             # a bomb explodes
+  312    7.80    18  Left
+  330    8.25     2  Left+Down
+  332    8.30     1  Right+Down
+  333    8.32     2  Left+Down
+  335    8.38     2  -
+  337    8.43     2  Left+Down
+                                       # 338: knocked: litchi 4
+  339    8.47     1  Right+Down
+  340    8.50     1  -
+  341    8.53     3  Left+Down
+  344    8.60     2  Left+Bomb         # drops a bomb at (7, 17)
+  346    8.65     1  Right
+  347    8.68     3  -
+  350    8.75     2  Right+Bomb        # kicks a bomb
+  352    8.80    11  -
+  363    9.07     1  Down              # kicks a bomb up
+  364    9.10     2  Right+Down
+  366    9.15     3  -
+  369    9.22    10  Left+Bomb         # drops a bomb at (8, 17)
+  379    9.47     3  -
+  382    9.55     1  Left+Bomb
+  383    9.57     1  Down
+  384    9.60     8  Left+Bomb
+  392    9.80     1  Bomb
+  393    9.82     4  Right+Down
+  397    9.93     2  Left+Jump
+  399    9.97     2  Down
+                                       # 400: a bomb explodes; frozen: kiwi
+  401   10.03     2  Right+Down        # knocked: litchi 1
+  403   10.07     1  Left+Down
+  404   10.10     7  -
+  411   10.28     1  Left+Down
+  412   10.30     3  -
+  415   10.38     2  Left+Down
+  417   10.43     2  Right+Down
+  419   10.47     1  Left+Jump+Bomb    # drops a bomb at (6, 14)
+  420   10.50     4  Left+Jump
+  424   10.60     6  Left+Jump+Bomb
+                                       # 425: a bomb explodes
+  430   10.75    12  -
+                                       # 433: dead: litchi 1
+  442   11.05     8  Left+Jump
+  450   11.25     8  Left+Bomb         # throws a bomb from (2, 8)
+  458   11.45     8  Jump
+  466   11.65     3  Right+Bomb
+  469   11.72     9  Right+Jump+Bomb
+                                       # 475: a bomb explodes
+  478   11.95     1  Right+Bomb
+  479   11.97     3  Bomb
+  482   12.05     2  Right+Jump+Bomb
+  484   12.10     4  Left
+  488   12.20    16  Right+Jump+Bomb   # awake: litchi 4
+  504   12.60    18  -
+                                       # 506: a bomb explodes
+  522   13.05     5  Bomb              # drops a bomb at (4, 20)
+  527   13.18     1  Right+Jump+Bomb
+  528   13.20     1  -
+  529   13.22     4  Bomb              # kicks a bomb
+  533   13.32     2  Left+Jump
+  535   13.38    16  Bomb              # throws a bomb from (4, 17)
+  551   13.78     2  Right+Down
+  553   13.82     6  -
+  559   13.97     1  Down
+  560   14.00     2  -
+  562   14.05     1  Down
+  563   14.07     2  Bomb
+  565   14.12     2  Left+Bomb
+  567   14.18     2  Left+Down
+  569   14.22    27  Right+Down
+                                       # 578: a bomb explodes
+                                       # 584: knocked: litchi 2
+                                       # 591: a bomb explodes
+  596   14.90     3  Right+Jump+Bomb   # throws a bomb from (9, 20)
+  599   14.97    12  Right
+  611   15.28     4  Right+Jump+Bomb   # kicks a bomb
+  615   15.38     1  Right
   616   15.40     8  Left+Down
-  624   15.60     8  -
-  632   15.80     8  Left+Down
-  640   16.00    16  -
-  656   16.40     8  Left+Jump
-  664   16.60    16  -
-                                       # 676: thawed: kiwi
-  680   17.00     8  Left
-  688   17.20     8  -
-  696   17.40     8  Left+Down
-  704   17.60     8  Right+Bomb        # drops a bomb at (1, 17)
-  712   17.80     8  Left+Down
-  720   18.00     8  Bomb              # kicks a bomb
-  728   18.20    24  -
-  752   18.80    17  Down              # kicks a bomb up
-                                       # 760: a bomb explodes
-  769   19.23     7  Left+Bomb         # drops a bomb at (1, 17)
-  776   19.40     8  -
-  784   19.60     8  Bomb              # kicks a bomb
-  792   19.80     8  Left+Bomb
-  800   20.00     8  -
-  808   20.20     8  Right+Bomb        # kicks a bomb
-  816   20.40    24  -
-                                       # 825: a bomb explodes
-  840   21.00     1  Right+Jump
-  841   21.02     1  Down
-  842   21.05     2  Right+Jump
-  844   21.10     5  Left+Down
-  849   21.23     7  Left+Jump+Bomb    # throws a bomb from (2, 14)
-  856   21.40     2  -
-  858   21.45    14  Bomb
-  872   21.80     1  Right
-  873   21.82     6  Left+Jump+Bomb
-  879   21.98     2  Right+Jump+Bomb
-  881   22.02     4  Left+Jump+Bomb
-  885   22.12    17  Right+Jump+Bomb
-  902   22.55     1  Down
-  903   22.57     1  Right+Jump
-  904   22.60     2  Right+Jump+Bomb   # throws a bomb from (4, 16)
-                                       # 905: a bomb explodes; frozen: kiwi
-  906   22.65     2  Right
-  908   22.70     1  -
-  909   22.73     2  Left+Jump
-  911   22.77     4  Right+Jump
-  915   22.88     3  Left+Jump
-  918   22.95     7  -
-  925   23.12     2  Left+Jump
-  927   23.18     7  Right+Jump
-  934   23.35     1  Left+Jump
-  935   23.38     1  -
-  936   23.40     1  Jump
-  937   23.43     2  Left+Jump+Bomb    # throws a bomb from (4, 18)
-  939   23.48     2  Left+Down
-  941   23.52     1  Right+Bomb
-  942   23.55     3  Left+Down
-  945   23.62     1  Right+Bomb
-  946   23.65     1  Left+Down
-  947   23.68     6  Left+Jump
-  953   23.82     4  Right+Jump
-  957   23.93     1  Bomb
-  958   23.95    12  Right+Jump
-                                       # 960: a bomb explodes
-                                       # 967: knocked: litchi 2
-                                       # 968: a bomb explodes
-  970   24.25     1  Left+Jump+Bomb    # throws a bomb from (5, 13)
-  971   24.27     1  Right             # knocked: litchi 3
-  972   24.30     7  -
-  979   24.48     2  Left+Jump+Bomb
-  981   24.52     9  Right+Jump
-  990   24.75    13  -
-                                       # 992: dead: litchi 2; knocked: litchi 4
-                                       # 993: a bomb explodes
- 1003   25.07     1  Right+Jump
- 1004   25.10     4  -
- 1008   25.20    16  Right+Jump+Bomb   # throws a bomb from (6, 6)
-                                       # 1014: dead: kiwi
-                                       # 1016: dead: litchi 3
-                                       # 1018: dead: litchi 4
- 1024   25.60     3  Left+Down
-                                       # 1026: a bomb explodes
-                                       # 1027: earns 62,500 points
-                                       # 1064: a bomb explodes
+  624   15.60     2  Right
+  626   15.65     7  -
+                                       # 627: dead: litchi 2
+  633   15.82     4  Jump
+  637   15.93     4  Right+Jump
+                                       # 638: a bomb explodes
+  641   16.02     2  Left+Down
+  643   16.07    10  Left+Bomb         # throws a bomb from (13, 14)
+                                       # 652: a bomb explodes
+  653   16.32     2  Right+Down
+  655   16.38     4  Left+Jump         # knocked: litchi 3
+  659   16.48    13  -
+                                       # 670: knocked: litchi 4
+  672   16.80     3  Left+Down
+  675   16.88     1  -
+  676   16.90    27  Right+Jump
+                                       # 695: dead: kiwi, litchi 3
+                                       # 699: a bomb explodes
+  703   17.57     4  -
+  707   17.68     2  Left+Down
+  709   17.73     7  Jump
+  716   17.90     2  Right+Jump+Bomb   # throws a bomb from (14, 5)
+  718   17.95     1  -
+  719   17.98     2  Left+Down
+  721   18.02     8  Left+Bomb
+  729   18.23     2  Right+Jump+Bomb
+  731   18.27     6  Left+Down
+  737   18.43     2  Left
+  739   18.48     1  Left+Down
+  740   18.50     4  Bomb              # throws a bomb from (10, 2); dead: litchi 4
+                                       # 744: earns 62,500 points
+                                       # 772: a bomb explodes
+                                       # 796: a bomb explodes
