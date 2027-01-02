@@ -6022,49 +6022,51 @@ level 97, then 48 frames without keys
   508   12.70    23  Jump
                                        # 554: earns 202,500 points
 
-# 181 frames, 4.5 s
+# 180 frames, 4.5 s
 level 97.0, then 52 frames without keys
 # at  second   for  keys
     0    0.00     2  Right
-    2    0.05    11  Down
-   13    0.33     1  Right+Jump
-   14    0.35     3  -
-   17    0.42     1  Left+Jump
-   18    0.45    10  Left+Down
-   28    0.70     1  -
-   29    0.72     5  Right
-   34    0.85     1  -
-   35    0.88     1  Right+Jump
-   36    0.90     1  Right+Down
-   37    0.93     3  Left+Down
-   40    1.00     7  Bomb              # drops a bomb at (9, 11)
+    2    0.05     1  Down
+    3    0.07     4  Bomb
+    7    0.17     1  -
+    8    0.20    12  Left+Down
+   20    0.50     1  Bomb
+   21    0.53     3  Left+Down
+   24    0.60     1  Bomb
+   25    0.62     5  Left+Bomb
+   30    0.75    10  Left+Down
+   40    1.00     1  Bomb              # drops a bomb at (9, 11)
+   41    1.02     2  Down              # kicks a bomb up
+   43    1.07     4  Bomb              # drops a bomb at (9, 11)
    47    1.18     2  Left+Down         # kicks a bomb up
    49    1.23     1  Left
-   50    1.25     5  Left+Bomb         # drops a bomb at (8, 11)
+   50    1.25     3  Left+Bomb
+   53    1.32     2  Left+Down
    55    1.38     1  -
-   56    1.40     3  Down
-   59    1.48    15  Left
-   74    1.85     1  Right
-   75    1.88    14  Right+Down
+   56    1.40     4  Down
+   60    1.50    10  Left
+   70    1.75     1  Right
+   71    1.77     8  Left+Jump+Bomb
+   79    1.98     7  Jump
+   86    2.15     1  Right+Bomb
+   87    2.17     2  Right+Down
    89    2.23     8  -
                                        # 96: a bomb explodes
    97    2.42     4  Right
+                                       # 99: a bomb explodes
   101    2.52     1  Right+Jump
-  102    2.55     3  Right+Down
-  105    2.62     2  Right+Jump
-                                       # 106: a bomb explodes
-  107    2.67    10  Right+Jump+Bomb   # throws a bomb from (7, 14)
-  117    2.92     8  Right
-  125    3.12     3  Right+Jump
-  128    3.20     1  Left+Down
-  129    3.23     7  Right+Jump
+  102    2.55     4  Right+Down
+  106    2.65     1  Right+Jump
+  107    2.67     3  Right+Jump+Bomb   # throws a bomb from (7, 14)
+  110    2.75     1  Down
+  111    2.77     9  Right+Jump+Bomb
+  120    3.00     1  Right+Down
+  121    3.02     6  Right
+  127    3.17     3  Right+Jump
+  130    3.25     1  Left+Down
+  131    3.27     8  Right+Jump
                                        # 134: a bomb explodes; dead: kiwi, pear
-  136    3.40    11  Jump
-  147    3.67     2  Down
-  149    3.73    12  -
-  161    4.03     4  Jump
-  165    4.12     1  Left
-  166    4.15    15  Jump
+  139    3.48    41  Jump
 
 # 238 frames, 6.0 s
 level 99, then 66 frames without keys
