@@ -8,12 +8,15 @@ from real_game import Hold
 from run import BrokenRun, LevelRoute, Run
 from shorten import (
     ConfirmedRun,
+    Effort,
     Shortcut,
+    command_of_the_search,
     described_to_the_fast_game,
     keep_what_works,
     read_shortcuts,
     with_its_entrances,
     with_shortcuts,
+    written_shortcuts,
 )
 from test_convert_inputs import Corridor
 
@@ -105,6 +108,20 @@ def test_the_lines_are_empty_when_the_fast_game_cannot_play_the_level(unknown):
 
 def test_the_shortcuts_are_read_from_the_answer_of_the_fast_game():
     assert read_shortcuts("2 5 R*3 -*2\n") == [Shortcut(2, (Hold("R", 3), Hold("", 2)))]
+
+
+def test_the_shortcuts_written_for_another_machine_are_read_again():
+    found = [Shortcut(2, (Hold("R", 3), Hold("", 2))), Shortcut(5, (Hold("LU", 1),))]
+
+    assert read_shortcuts(written_shortcuts(found)) == found
+
+
+def test_the_search_starts_from_the_shortcuts_of_the_other_machines():
+    effort = Effort(passes=0, searches=4, changes_in_a_search=100, seed=7)
+
+    command = command_of_the_search(effort, known=[Path("one.txt"), Path("other.txt")], ends_with_a_crystal=True)
+
+    assert command[1:] == ["0", "4", "100", "7", "crystal", "one.txt", "other.txt"]
 
 
 CORRIDORS = Run(

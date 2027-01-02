@@ -64,17 +64,65 @@ pub fn find_shortcuts(
     goal: Goal,
     effort: ShortcutEffort,
 ) -> Vec<Shortcut> {
-    let mut run = RecordedRun::of(levels, goal);
+    find_more_shortcuts(levels, goal, &[], effort)
+}
+
+/// The same search from a run that takes first the shortcuts that other searches have found, on other machines
+/// for example. Those that do not work in this run are left out.
+pub fn find_more_shortcuts(
+    levels: Vec<Option<RecordedLevel>>,
+    goal: Goal,
+    known: &[Shortcut],
+    effort: ShortcutEffort,
+) -> Vec<Shortcut> {
+    let mut shortened = ShortenedRun { run: RecordedRun::of(levels, goal), quickest: BTreeMap::new() };
+    shortened.take_known(known);
     let mut dice = Dice::with_state(FIRST_DICE + effort.seed);
-    let mut quickest: BTreeMap<usize, Vec<Keys>> = BTreeMap::new();
     for _ in 0..effort.passes {
-        for Detour { place, keys, .. } in find_detours(&run, effort, &mut dice) {
-            run.take(place, keys.clone());
-            quickest.insert(place, keys);
-        }
+        let detours = find_detours(&shortened.run, effort, &mut dice);
+        shortened.take(detours);
     }
     let shortcut = |(place, keys)| Shortcut { place, route: Route { keys, bombs_for_nothing: 0 } };
-    quickest.into_iter().map(shortcut).collect()
+    shortened.quickest.into_iter().map(shortcut).collect()
+}
+
+struct ShortenedRun<'level> {
+    run: RecordedRun<'level>,
+    /// By the place of their level.
+    quickest: BTreeMap<usize, Vec<Keys>>,
+}
+
+impl ShortenedRun<'_> {
+    fn take(&mut self, detours: Vec<Detour>) {
+        for Detour { place, keys, .. } in detours {
+            self.run.take(place, keys.clone());
+            self.quickest.insert(place, keys);
+        }
+    }
+
+    /// Some of them only work once others are taken: the search that found them had several passes.
+    fn take_known(&mut self, known: &[Shortcut]) {
+        loop {
+            let detours = in_parallel(known, |shortcut| detour_along(shortcut, &self.run));
+            if detours.is_empty() {
+                return;
+            }
+            self.take(without_overlaps(detours));
+        }
+    }
+}
+
+/// Nothing if the shortcut is not quicker than the run, or if it does not join it.
+fn detour_along(shortcut: &Shortcut, run: &RecordedRun) -> Option<Detour> {
+    let place = shortcut.place;
+    let known = run.levels.get(place)?.as_ref()?;
+    let (keys, end) = known.start.follow(&shortcut.route.keys, known.keys.len() - 1)?;
+    Some(Detour {
+        place,
+        joins_at: run.level_that_joins(place, end.game().inheritance())?,
+        frames_saved: known.keys.len() - keys.len(),
+        keys,
+    })
 }
 
 /// A shortcut, and the levels that it needs.

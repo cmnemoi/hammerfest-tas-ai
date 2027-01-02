@@ -49,7 +49,7 @@ pub use luck::{LuckEffort, make_a_wish_come_true};
 pub use one_by_one::{HuntEffort, Tricks, kill_one_by_one};
 pub use order::{KnownOrder, OrderEffort, UnknownOrder, find_order_routes};
 use paths::Paths;
-pub use shortcuts::{Goal, RecordedLevel, Shortcut, ShortcutEffort, find_shortcuts};
+pub use shortcuts::{Goal, RecordedLevel, Shortcut, ShortcutEffort, find_more_shortcuts, find_shortcuts};
 use taste::{Taste, resemblance};
 pub use umbrella::{UmbrellaEffort, Wish, find_umbrella_routes};
 

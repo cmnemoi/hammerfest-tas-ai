@@ -62,8 +62,8 @@ pub use portal::WayOut;
 pub use search::{
     Effort, FightEffort, Goal, Heuristics, HuntEffort, KnownOrder, LuckEffort, OrderEffort, RecordedLevel,
     Route, Shortcut, ShortcutEffort, Tricks, UmbrellaEffort, UnknownOrder, Wish, find_fights,
-    find_order_routes, find_routes, find_routes_within, find_shortcuts, find_umbrella_routes,
-    finish_otherwise, kill_one_by_one, make_a_wish_come_true,
+    find_more_shortcuts, find_order_routes, find_routes, find_routes_within, find_shortcuts,
+    find_umbrella_routes, finish_otherwise, kill_one_by_one, make_a_wish_come_true,
 };
 pub use shaking::Shaking;
 pub use treasure::{ODDS, Treasure, treasure_of};
