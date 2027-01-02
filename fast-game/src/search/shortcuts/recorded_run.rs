@@ -37,6 +37,10 @@ impl<'level> KnownLevel<'level> {
         self.recorded.entrance
     }
 
+    pub fn level(&self) -> &'level Level {
+        self.recorded.level
+    }
+
     fn played_again(&self, entrance: Entrance, keys: Vec<Keys>) -> Option<KnownLevel<'level>> {
         KnownLevel::of(RecordedLevel { level: self.recorded.level, entrance, keys }, self.goal)
     }
@@ -77,7 +81,7 @@ impl<'level> RecordedRun<'level> {
                 return Some(place);
             }
             let Some(next) = &self.levels[place] else { return (inheritance == usual).then_some(place) };
-            let entrance = inheritance.entrance_instead_of(usual, next.entrance());
+            let entrance = inheritance.entrance_instead_of(usual, next.entrance(), next.level());
             if are_alike(&entrance, &next.entrance()) {
                 return Some(place);
             }
@@ -94,7 +98,7 @@ impl<'level> RecordedRun<'level> {
         while let Some(Some(left)) = self.levels.get(place)
             && let Some(Some(next)) = self.levels.get(place + 1)
         {
-            let entrance = left.inheritance.entrance_instead_of(usual, next.entrance());
+            let entrance = left.inheritance.entrance_instead_of(usual, next.entrance(), next.level());
             if are_alike(&entrance, &next.entrance()) {
                 return;
             }

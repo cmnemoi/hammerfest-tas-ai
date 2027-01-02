@@ -18,7 +18,7 @@ use crate::ninjutsu::{self, Ninjutsu};
 use crate::options::Options;
 use crate::particle::{self, Particles};
 use crate::piece::Piece;
-use crate::portal::{Gateway, WayOut};
+use crate::portal::{self, Gateway, WayOut};
 use crate::saw::Saw;
 use crate::scripted_objects::{self, ScriptedObjects};
 use crate::shaking::Shaking;
@@ -96,6 +96,9 @@ pub struct Stage<'level> {
     pub breaks_an_unknown_rule: bool,
 }
 
+/// The level that Igor leaves by the bottom stays on the screen until the next one pushes it away.
+const FRAMES_BEFORE_THE_LEVEL_GOES_AWAY: usize = 16;
+
 /// Whoever appeared first moves first.
 #[derive(Clone, Copy)]
 enum Turn {
@@ -108,6 +111,32 @@ enum Turn {
 }
 
 impl<'level> Stage<'level> {
+    /// Nobody touches the pictures of the walls, but they roll dice.
+    pub fn burn_the_lights(&mut self) {
+        if let Some(glint) = &mut self.glint {
+            glint.burn(&mut self.dice);
+        }
+        for torch in &mut self.torches {
+            torch.burn(&mut self.dice);
+        }
+    }
+
+    pub fn wait_in_the_dark(&mut self) {
+        if let Some(glint) = &mut self.glint {
+            glint.wait_in_the_dark(&mut self.dice);
+        }
+    }
+
+    /// Igor has left by the bottom, and nobody moves any more. A portal that a script has opened stops too.
+    pub fn animate_the_pictures_while_the_level_goes_away(&mut self) {
+        self.wait_in_the_dark();
+        for _ in 0..FRAMES_BEFORE_THE_LEVEL_GOES_AWAY {
+            self.burn_the_lights();
+            portal::sparkle(self.level.portals(), &mut self.dice);
+            self.wait_in_the_dark();
+        }
+    }
+
     /// Enemies choose their target among the players at random, even when Igor is alone.
     pub fn choose_igor(&mut self) -> Position {
         let _only_player = self.dice.roll(1);

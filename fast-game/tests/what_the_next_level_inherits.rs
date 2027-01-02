@@ -12,8 +12,7 @@ const LEVELS_AROUND_THE_CAVE_OF_NAUSEA: [&str; 3] = ["97", "\"97.0\"", "99"];
 /// The same run, where objects work.
 const SPEEDRUN_WITH_OBJECTS: &str = "../tas/route_rng.json";
 const STRAWBERRIES_LEFT_WITH_THEIR_BALL: &str = "tests/recordings/strawberries_left_with_their_ball.json";
-/// Something was still moving when Igor left them, and rolled the dice once more.
-const LEVELS_LEFT_TOO_EARLY: [&str; 5] = ["32", "33", "39", "54", "86"];
+const TORCHES_BURNING_WHILE_IGOR_LEAVES: &str = "tests/recordings/torches_burning_while_igor_leaves.json";
 /// Igor leaves Tuberculoz, then the prison, by a door.
 const LEVELS_LEFT_BY_A_DOOR: [&str; 2] = ["101", "102"];
 
@@ -35,10 +34,9 @@ fn the_best_combo_of_each_level_is_the_one_of_the_real_game() {
 fn the_dice_go_from_one_level_to_the_next_one() {
     let mut compared = 0;
     for (played, next) in levels_and_their_next_ones() {
-        let is_an_exception =
-            [&LEVELS_LEFT_TOO_EARLY[..], &LEVELS_LEFT_BY_A_DOOR].concat().contains(&played.name.as_str());
-        if !is_an_exception {
-            let dice = played.play_again(&level(&played.name)).dice();
+        if !LEVELS_LEFT_BY_A_DOOR.contains(&played.name.as_str()) {
+            let inheritance = played.play_again(&level(&played.name)).inheritance();
+            let dice = inheritance.dice_at_the_start_of(&level(&next.name));
             assert_eq!(dice, read::<u32>(&next, "dice"), "after level {}", played.name);
             compared += 1;
         }
@@ -56,10 +54,16 @@ fn strawberries_pass_their_ball_around_when_igor_leaves_them() {
     the_dice_go_on_after_each_level_of(STRAWBERRIES_LEFT_WITH_THEIR_BALL);
 }
 
+#[test]
+fn torches_still_burn_when_igor_leaves_them() {
+    the_dice_go_on_after_each_level_of(TORCHES_BURNING_WHILE_IGOR_LEAVES);
+}
+
 fn the_dice_go_on_after_each_level_of(file: &str) {
     for (played, next) in played_levels_of(file).iter().zip(&played_levels_of(file)[1..]) {
         if !played.entrance.is_empty() && !LEVELS_LEFT_BY_A_DOOR.contains(&played.name.as_str()) {
-            let dice = played.play_again(&level(&played.name)).dice();
+            let inheritance = played.play_again(&level(&played.name)).inheritance();
+            let dice = inheritance.dice_at_the_start_of(&level(&next.name));
             assert_eq!(dice, read::<u32>(next, "dice"), "after level {}", played.name);
         }
     }
@@ -103,10 +107,23 @@ fn another_inheritance_only_changes_what_is_different() {
     let usual = played.play_again(&level(&played.name)).inheritance();
     let other = Inheritance { dice: usual.dice + 1, x: usual.x - 20.0, ..usual };
 
-    let entrance = other.entrance_instead_of(usual, recorded);
+    let entrance = other.entrance_instead_of(usual, recorded, &level(&next.name));
 
     assert_eq!(entrance.dice, recorded.dice + 1);
     assert!((entrance.position.x - (recorded.position.x - 20.0)).abs() < 1e-6);
     assert_eq!(entrance.shaking, recorded.shaking);
     assert!((entrance.shield_left - recorded.shield_left).abs() < f64::EPSILON);
+}
+
+#[test]
+fn the_portals_of_the_next_level_change_the_dice_of_another_inheritance() {
+    let (played, next) = levels_and_their_next_ones().find(|(_, next)| next.name == "33").unwrap();
+    let recorded: Entrance = next.entrance.parse().unwrap();
+    let inheritance = played.play_again(&level(&played.name)).inheritance();
+    let usual = Inheritance { dice: inheritance.dice + 1, ..inheritance };
+    let with_other_dice = Entrance { dice: recorded.dice + 1, ..recorded };
+
+    let entrance = inheritance.entrance_instead_of(usual, with_other_dice, &level(&next.name));
+
+    assert_eq!(entrance.dice, recorded.dice);
 }

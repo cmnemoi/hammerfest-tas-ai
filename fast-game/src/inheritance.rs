@@ -1,8 +1,12 @@
+use crate::dice::Dice;
 use crate::entrance::{Entrance, LockedKeys};
 use crate::geometry::Position;
 use crate::keys::Direction;
+use crate::level::Level;
+use crate::portal;
 use crate::shaking::Shaking;
 
+const FRAMES_WHILE_A_LEVEL_COMES: usize = 50;
 const LAST_CYCLE_OF_A_SHIELD: f64 = 1.0;
 /// The real game writes fewer digits than it uses.
 const ROUNDING: f64 = 1e-6;
@@ -24,10 +28,10 @@ pub struct Inheritance {
 impl Inheritance {
     /// How Igor enters the next level with this inheritance, from the entrance that the real game recorded
     /// after the usual one. What is the same in both stays as it was recorded.
-    pub fn entrance_instead_of(self, usual: Inheritance, recorded: Entrance) -> Entrance {
+    pub fn entrance_instead_of(self, usual: Inheritance, recorded: Entrance, next: &Level) -> Entrance {
         let mut entrance = recorded;
         if self.dice != usual.dice {
-            entrance.dice = self.dice;
+            entrance.dice = self.dice_at_the_start_of(next);
         }
         if recorded.letters_to_draw > 0 {
             entrance.letters_to_draw = self.letters;
@@ -45,6 +49,15 @@ impl Inheritance {
             }
         }
         entrance
+    }
+
+    /// The portals of the next level already sparkle while it comes on the screen.
+    pub fn dice_at_the_start_of(&self, next: &Level) -> u32 {
+        let mut dice = Dice::with_state(self.dice);
+        for _ in 0..FRAMES_WHILE_A_LEVEL_COMES {
+            portal::sparkle(next.portals(), &mut dice);
+        }
+        dice.state()
     }
 
     /// An umbrella or a door takes him to a place that does not depend on where he was.

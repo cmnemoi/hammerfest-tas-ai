@@ -110,12 +110,7 @@ impl<'level> Game<'level> {
     pub fn play(&mut self, keys: Keys) {
         let stage = &mut self.stage;
         stage.clock.tick();
-        if let Some(glint) = &mut stage.glint {
-            glint.burn(&mut stage.dice);
-        }
-        for torch in &mut stage.torches {
-            torch.burn(&mut stage.dice);
-        }
+        stage.burn_the_lights();
         stage.move_the_platforms();
         if tuberculoz::lets_igor_out(stage) || elevator::takes_igor(stage) || portal::takes_igor(stage) {
             self.outcome = Outcome::Left;
@@ -148,6 +143,7 @@ impl<'level> Game<'level> {
                 (false, _) => Outcome::Died,
             };
             stage.shaking.shake(stage.clock.cycles_per_frame(), &mut stage.dice);
+            stage.animate_the_pictures_while_the_level_goes_away();
             return;
         }
         stage.update_everyone_from_the_eldest();
@@ -159,9 +155,7 @@ impl<'level> Game<'level> {
         shot::clean_up(&mut stage.shots);
         stage.shaking.shake(stage.clock.cycles_per_frame(), &mut stage.dice);
         stage.particles.draw_the_new_drops(&mut stage.dice);
-        if let Some(glint) = &mut stage.glint {
-            glint.wait_in_the_dark(&mut stage.dice);
-        }
+        stage.wait_in_the_dark();
         stage.dice.skip(stage.rolls_of_the_contree);
         if stage.igor.is_dead {
             self.outcome = Outcome::Died;

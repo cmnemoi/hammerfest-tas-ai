@@ -204,7 +204,7 @@ struct Search<'run, 'level> {
     place: usize,
     known: &'run KnownLevel<'level>,
     /// Nothing in the last level: any end is a good one.
-    target: Option<Target>,
+    target: Option<Target<'level>>,
     dice: Dice,
     changes_left: usize,
     /// Routes quicker than the recorded one, which do not join it.
