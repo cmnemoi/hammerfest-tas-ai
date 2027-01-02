@@ -45,6 +45,16 @@ These guesses are often wrong: two explorations from the same place rarely end a
 
 The search chooses 64 tasks at once, plays them on all the cores, then learns from them. So the same seed always gives the same routes, whatever the number of cores.
 
+## How the fast game finishes a hard level
+
+In a hard level, the last fruits may be so hard to reach that no exploration ever kills them all. So the search hunts one fruit after the other:
+
+- **Steps:** it keeps the best beginnings for each number of fruits left. It goes on from them until another fruit dies, more often from those that led to a quick death.
+- **Explorations:** they keep 2 to 64 games, as in the search of a route. But they hold the keys for 2 to 16 frames, because some fruits only die by a quick dodge.
+- **Errands:** Igor sometimes needs the bombs of a ray, or some bombs after he has lost his own. Each errand has its own search, that goes straight to the ray: the way matters less than what comes next.
+
+It stops as soon as the fruits are all dead and Igor has left. The route is then long, because nothing has made it shorter yet.
+
 ## How Igor always finds an umbrella
 
 Without the option `noeffect`, each level that is not a boss hides an object. It appears after 256 cycles, which is 320 frames. The game draws it with the dice, in the first frame of the level. Most objects help little. Three of them skip levels:
