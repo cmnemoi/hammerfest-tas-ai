@@ -1,6 +1,7 @@
 """Records games of a level in the real game, to compare the fast game with them.
 
 Usage: record_scenes.py LEVEL GAMES OUTPUT_FOLDER [--bombs classic|black|blue|green|red] [--options nightmare,boost,noeffect]
+                        [--superplay grotte_des_heros]
                         [--routes-of FIND_ROUTES] [--rest FRAMES] [--frames FRAMES] [--shield CYCLES]
 
 Igor has these bombs from the beginning, as if a ray had given them. He plays at random, or
@@ -13,15 +14,18 @@ import re
 from collections.abc import Iterator, Sequence
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import replace
+from functools import partial
 from pathlib import Path
 
-from chain import Route, find_routes_with_the_fast_game
+from chain import EntranceDescription, Route, find_routes_with_the_fast_game
 from entrance import describe_entrance, find_entrance
-from game_files import prepare
+from game_files import HAMMERFEST_DELUXE, prepare
 from levels import Level, is_in_another_dimension, place_in_the_game, read_level
 from real_game import Continuation, Hold, Moment, RealGame
 from run import ROUTE, keys_of, read_run
 from scene import GAME, IGOR, WATCHED, describe
+from superplay import Superplay
+from superplays import SUPERPLAYS
 
 SEARCHES_AT_THE_SAME_TIME = 2
 LEVEL_REACHED_BY_THE_WARP = 10
@@ -50,7 +54,7 @@ def enter_level_10(game: RealGame, options: Sequence[str]) -> tuple[Moment, str]
 
 
 def enter_another_level(
-    game: RealGame, start: Moment, level: Level, dice: random.Random, options: Sequence[str]
+    game: RealGame, start: Moment, level: Level, dice: random.Random, describe_entrance: EntranceDescription
 ) -> tuple[Moment, str]:
     """Jumps to a level from level 0, at a random place and with random dice."""
     walking = Hold(dice.choice("LR"), dice.choice(FRAMES_BEFORE_THE_JUMP))
@@ -62,7 +66,7 @@ def enter_another_level(
     arrived = _send(moved, level, game)
     pictures = [arrived.picture, *game.play(arrived, [Hold("", LONGEST_TRANSITION)]).pictures]
     entrance = replace(find_entrance(pictures, level=level), is_through_a_portal=is_in_another_dimension(level))
-    return game.play(arrived, [Hold("", entrance.frames_before_the_level)]).end, describe_entrance(entrance, options)
+    return game.play(arrived, [Hold("", entrance.frames_before_the_level)]).end, describe_entrance(entrance)
 
 
 def _send(start: Moment, level: Level, game: RealGame) -> Moment:
@@ -123,17 +127,20 @@ def record(
     frames_of_rest: int,
     frames_at_random: int,
     cycles_of_shield: float,
+    superplay: Superplay | None,
 ) -> None:
     folder.mkdir(parents=True, exist_ok=True)
-    with RealGame(prepare(options), watched=WATCHED) as game:
+    contree = superplay.contree if superplay else HAMMERFEST_DELUXE
+    describe_arrival = partial(superplay.describe_entrance if superplay else describe_entrance, options=options)
+    with RealGame(prepare(options, contree), watched=WATCHED) as game:
         level_0 = game.play(game.beginning, [Hold("", FRAMES_TO_LET_LEVEL_0_START)]).end
         starts, scripts = [], []
         for number in range(games):
             dice = random.Random(f"{level} {number}" if bombs == "classic" else f"{level} {number} {bombs}")
-            if level == LEVEL_REACHED_BY_THE_WARP:
+            if level == LEVEL_REACHED_BY_THE_WARP and not superplay:
                 moment, entrance = enter_level_10(game, options)
             else:
-                moment, entrance = enter_another_level(game, level_0, level, dice, options)
+                moment, entrance = enter_another_level(game, level_0, level, dice, describe_arrival)
             moment, entrance = give_a_shield(game, moment, entrance, cycles_of_shield)
             starts.append((give_bombs(game, moment, bombs), f"{entrance} bombs {bombs}"))
             scripts.append(list(random_holds(dice, frames_of_rest, frames_at_random)))
@@ -149,7 +156,17 @@ def record(
             )
             shield = ["shielded"] if cycles_of_shield else []
             player = ["skilled"] if find_routes else [f"rest{frames_of_rest}"] if frames_of_rest else []
-            name = "_".join(["level", str(level), bombs, *options, *shield, *player, f"{number:02}"])
+            name = "_".join(
+                [
+                    superplay.route.stem if superplay else "level",
+                    str(level),
+                    bombs,
+                    *options,
+                    *shield,
+                    *player,
+                    f"{number:02}",
+                ]
+            )
             (folder / f"{name}.txt").write_text("\n".join([entrance, *lines]) + "\n")
 
 
@@ -160,6 +177,7 @@ def main() -> None:
     parser.add_argument("folder", type=Path)
     parser.add_argument("--bombs", choices=BOMBS, default="classic")
     parser.add_argument("--options", default="", help="separated by commas")
+    parser.add_argument("--superplay", choices=SUPERPLAYS, help="the level belongs to this contrée of the players")
     parser.add_argument("--rest", type=int, default=0, metavar="FRAMES", help="almost do nothing first")
     parser.add_argument("--frames", type=int, default=FRAMES_IN_A_SCENE, help="how long he then plays at random")
     parser.add_argument("--shield", type=float, default=0.0, metavar="CYCLES")
@@ -176,6 +194,7 @@ def main() -> None:
         frames_of_rest=chosen.rest,
         frames_at_random=chosen.frames,
         cycles_of_shield=chosen.shield,
+        superplay=SUPERPLAYS.get(chosen.superplay),
     )
 
 
