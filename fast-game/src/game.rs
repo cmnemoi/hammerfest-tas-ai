@@ -3,6 +3,7 @@ use crate::bomb::BombKind;
 use crate::clock::Clock;
 use crate::combos::Combos;
 use crate::crowd::{self, Crowd};
+use crate::crystal::Crystal;
 use crate::dice::Dice;
 use crate::elevator::{self, Elevator};
 use crate::enemy::{Condition, Enemy, ball_game};
@@ -71,6 +72,7 @@ impl<'level> Game<'level> {
             bat: entrance.has_the_bat.then(Bat::arriving),
             tuberculoz,
             trophies: Trophies::default(),
+            crystal: Crystal::Deserved,
             glasses: level
                 .glasses()
                 .iter()
@@ -267,6 +269,11 @@ impl<'level> Game<'level> {
 
     pub fn has_called_the_elevator(&self) -> bool {
         self.stage.elevator != Elevator::Away
+    }
+
+    /// Even if Igor has already touched it.
+    pub fn has_given_a_crystal(&self) -> bool {
+        matches!(self.stage.crystal, Crystal::Falling(_) | Crystal::Taken)
     }
 
     /// How many bombs have exploded without touching any enemy.

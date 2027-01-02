@@ -18,8 +18,8 @@ const PORTALS_TAKING_IGOR: &str = "tests/recordings/portals_taking_igor.json";
 /// The run that goes through a portal to a bonus room, where there is another one.
 const ANY_PERCENT: &str = "../tas/route_any.json";
 const LEVELS_LEFT_BY_A_PORTAL: [&str; 2] = ["97", CAVE_OF_NAUSEA];
-/// Igor touches it in the portal.
-const LEVEL_WITH_A_CRYSTAL: &str = "97";
+/// Their enemies die in the order in which they appear.
+const LEVELS_WITH_A_CRYSTAL: [&str; 7] = ["35", "50", "52", "53", "79", "97", CAVE_OF_NAUSEA];
 /// Igor leaves Tuberculoz, then the prison, by a door.
 const LEVELS_LEFT_BY_A_DOOR: [&str; 2] = ["101", "102"];
 
@@ -160,10 +160,8 @@ fn igor_enters_as_in_the_real_game(played: &PlayedLevel, next: &PlayedLevel) {
 
     let real: Entrance = next.entrance.parse().unwrap();
     assert_eq!(entrance.shaking, real.shaking, "after level {}", played.name);
-    if played.name != LEVEL_WITH_A_CRYSTAL {
-        let dice = inheritance.dice_at_the_start_of(&level(&next.name));
-        assert_eq!(dice, real.dice, "after level {}", played.name);
-    }
+    let dice = inheritance.dice_at_the_start_of(&level(&next.name));
+    assert_eq!(dice, real.dice, "after level {}", played.name);
     assert_eq!(entrance.facing, real.facing, "after level {}", played.name);
     assert_eq!(entrance.locked_keys, real.locked_keys, "after level {}", played.name);
     let is_as_fast = (entrance.velocity.y - real.velocity.y).abs() < 1e-6;
@@ -182,4 +180,12 @@ fn the_portals_of_a_bonus_room_sparkle_before_igor_comes_out_of_one() {
     let inheritance = played.play_again(&level(&played.name)).inheritance();
 
     assert_eq!(inheritance.dice_at_the_start_of(&level(&next.name)), read::<u32>(next, "dice"));
+}
+
+#[test]
+fn a_level_gives_a_crystal_when_its_enemies_die_in_order() {
+    for played in played_levels().iter().filter(|played| !played.entrance.is_empty()) {
+        let gives_one = played.play_again(&level(&played.name)).has_given_a_crystal();
+        assert_eq!(gives_one, LEVELS_WITH_A_CRYSTAL.contains(&played.name.as_str()), "level {}", played.name);
+    }
 }

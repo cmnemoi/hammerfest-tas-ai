@@ -17,6 +17,7 @@ mod combos;
 mod contrees;
 mod course;
 mod crowd;
+mod crystal;
 mod dice;
 mod elevator;
 mod enemy;

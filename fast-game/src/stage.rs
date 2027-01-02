@@ -4,6 +4,7 @@ use crate::bomb::{self, Bomb};
 use crate::clock::Clock;
 use crate::combos::Combos;
 use crate::crowd::{self, LoneLook};
+use crate::crystal::{self, Crystal};
 use crate::dice::Dice;
 use crate::elevator::Elevator;
 use crate::enemy::{self, Enemy, ball_game};
@@ -68,6 +69,7 @@ pub struct Stage<'level> {
     pub bat: Option<Bat>,
     pub tuberculoz: Option<Tuberculoz>,
     pub trophies: Trophies,
+    pub crystal: Crystal,
     /// The script gives them before the enemies appear.
     pub glasses: Vec<Glasses>,
     pub special_objects: Vec<SpecialObject>,
@@ -132,6 +134,7 @@ impl<'level> Stage<'level> {
     /// Once Igor has moved.
     pub fn finish_the_frame(&mut self) {
         self.update_everyone_from_the_eldest();
+        crystal::update(self);
         piece::update_all(self);
         ball_game::forget_those_who_left(&mut self.enemies);
         special_object::clean_up(&mut self.special_objects);

@@ -295,6 +295,12 @@ impl Enemy {
         self.condition == Condition::Dying
     }
 
+    /// The shell of a litchi vanishes when it comes out of it: another enemy takes its place.
+    pub fn is_dead(&self) -> bool {
+        let has_left_its_shell = self.child.is_some();
+        self.is_dying() || self.is_gone && !has_left_its_shell
+    }
+
     /// Once dying, only the bomb that killed it counts.
     pub fn join_the_combo_of(&mut self, bomb: Option<Birth>) {
         if !self.is_dying() {

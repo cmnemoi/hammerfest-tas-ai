@@ -1,4 +1,3 @@
-use crate::enemy::{Condition, Enemy};
 use crate::game::Game;
 
 /// The enemies that have died, from the first one. Their order must be the one in which they appear.
@@ -8,7 +7,7 @@ pub struct Deaths(Vec<usize>);
 impl Deaths {
     pub fn look_at(&mut self, game: &Game) {
         for (number, enemy) in game.enemies().iter().enumerate() {
-            if is_dead(enemy) && !self.0.contains(&number) {
+            if enemy.is_dead() && !self.0.contains(&number) {
                 self.0.push(number);
             }
         }
@@ -21,13 +20,6 @@ impl Deaths {
     pub fn are_in_order(&self) -> bool {
         self.0.iter().enumerate().all(|(rank, &number)| rank == number)
     }
-}
-
-/// The shell of a litchi vanishes when it comes out of it: another enemy takes its place.
-fn is_dead(enemy: &Enemy) -> bool {
-    let has_left_its_shell = enemy.child().is_some();
-    let has_vanished = enemy.position().is_none() && !has_left_its_shell;
-    has_vanished || enemy.condition() == Condition::Dying
 }
 
 #[cfg(test)]
