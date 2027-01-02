@@ -1,5 +1,3 @@
-pub mod mission;
-
 use std::collections::HashMap;
 
 use super::archive::{Archive, Situation};
@@ -143,23 +141,8 @@ impl Exploration<'_> {
         attempts: Vec<Attempt<'game>>,
         choices_made: usize,
     ) -> Vec<Attempt<'game>> {
-        self.keep_the_closest(attempts, self.looks_ahead_after(choices_made), |game| {
-            self.taste.frames_to_go(game, self.paths)
-        })
-    }
-
-    fn looks_ahead_after(&self, choices_made: usize) -> bool {
-        self.taste.looks_ahead() && choices_made.is_multiple_of(CHOICES_BETWEEN_FORESIGHTS)
-    }
-
-    /// The closest to a goal that may not be the exit.
-    fn keep_the_closest<'game>(
-        &self,
-        attempts: Vec<Attempt<'game>>,
-        looks_ahead: bool,
-        frames_to_go: impl Fn(&Game) -> f64,
-    ) -> Vec<Attempt<'game>> {
-        let ranked = from_the_least(attempts, |attempt| frames_to_go(&attempt.game));
+        let looks_ahead = self.taste.looks_ahead() && choices_made.is_multiple_of(CHOICES_BETWEEN_FORESIGHTS);
+        let ranked = from_the_least(attempts, |attempt| self.taste.frames_to_go(&attempt.game, self.paths));
         let mut already_kept: HashMap<Resemblance, usize> = HashMap::new();
         let promising = ranked
             .filter(|attempt| {
@@ -169,15 +152,12 @@ impl Exploration<'_> {
             })
             .take(if looks_ahead { GAMES_FORESEEN_FOR_ONE_KEPT * self.games_kept } else { self.games_kept })
             .collect();
-        if looks_ahead { self.keep_those_with_the_best_future(promising, frames_to_go) } else { promising }
+        if looks_ahead { self.keep_those_with_the_best_future(promising) } else { promising }
     }
 
-    fn keep_those_with_the_best_future<'game>(
-        &self,
-        attempts: Vec<Attempt<'game>>,
-        frames_to_go: impl Fn(&Game) -> f64,
-    ) -> Vec<Attempt<'game>> {
-        let ranked = from_the_least(attempts, |attempt| self.taste.foreseen(&attempt.game, &frames_to_go));
+    fn keep_those_with_the_best_future<'game>(&self, attempts: Vec<Attempt<'game>>) -> Vec<Attempt<'game>> {
+        let ranked =
+            from_the_least(attempts, |attempt| self.taste.frames_to_go_foreseen(&attempt.game, self.paths));
         ranked.take(self.games_kept).collect()
     }
 }

@@ -74,9 +74,9 @@ Aucun GPU n'est disponible ici. Ces chiffres ne sont donc pas des mesures de not
 
 Un gain de 100 fois n'est donc pas attesté pour ce type de jeu. Il faudrait réécrire tout le jeu rapide pour le savoir.
 
-## Objectifs sans route : la piste la plus utile
+## Petits objectifs sans route : ça marche, mais rien ne s'en sert
 
-La branche `recherche/objectifs-sans-route` cherche des objectifs composables : atteindre une case, geler des ennemis, ouvrir un portail, sortir. Ce prototype a été mesuré, corrigé, puis intégré : voir [le guide](../docs/reach-a-goal.md).
+La branche `recherche/objectifs-sans-route` cherche des objectifs composables : atteindre une case, geler des ennemis, ouvrir un portail, sortir. Ce prototype a été mesuré et corrigé, puis retiré : ces objectifs sont trop petits. Aucune recherche de speedrun, d'ordre ou de niveau difficile ne s'en sert. Le code corrigé est dans le commit `ba7a6ac`.
 
 ### Commencer étroit
 
@@ -129,6 +129,6 @@ Aucune de ces routes n'a été jouée dans le vrai jeu.
 ## Ce qu'il faut en retenir
 
 1. Aucune piste seule ne donne 100 fois.
-2. Les objectifs sans route fonctionnent. Leur point faible est la sortie des niveaux difficiles. Repartir du milieu d'une route, comme la recherche de routes, n'y est pas encore essayé.
+2. Les petits objectifs sans route fonctionnent, mais ne valent pas leur complexité tant que rien ne s'en sert.
 3. Le SIMD ne vaut le coup que si la recherche n'a plus de meilleure idée à essayer.
 4. L'ordre appris et le GPU sont à laisser de côté. Pour reprendre l'ordre appris, il faut d'abord l'entraîner sur des parties que l'estimation actuelle rejette.
