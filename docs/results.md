@@ -4,7 +4,7 @@ A second is 40 frames, except while the map is open in the orders 82.1 and 82.3.
 
 ## The speedrun
 
-The category is [any% no wrong warp, no RNG](https://www.speedrun.com/hammerfest?h=any-noww-no-rng&x=wk61ryxd-ylqdwpmn.1gn636ol). The route goes through level 0, then the levels 10 to 103, through the cave of nausea (97.0) instead of level 98: 36336 frames from the menu, or 15 minutes and 8.4 seconds. It ends when Igor takes the elevator of the last level.
+The category is [any% no wrong warp, no RNG](https://www.speedrun.com/hammerfest?h=any-noww-no-rng&x=wk61ryxd-ylqdwpmn.1gn636ol). The route goes through level 0, then the levels 10 to 103, through the cave of nausea (97.0) instead of level 98: 36293 frames from the menu, or 15 minutes and 7.3 seconds. It ends when Igor takes the elevator of the last level.
 
 Igor leaves level 81 by the left. He then falls next to the umbrella of level 82, which takes him to level 83. This umbrella works although the objects have no effect.
 
@@ -22,7 +22,7 @@ Igor leaves level 81 by the left. He then falls next to the umbrella of level 82
 | 19 | 215 | 485 |
 | 20 | 216 | 355 |
 | 21 | 224 | 654 |
-| 22 | 214 | 389 |
+| 22 | 213 | 389 |
 | 23 | 250 | 327 |
 | 24 | 257 | 311 |
 | 25 | 212 | 321 |
@@ -43,17 +43,17 @@ Igor leaves level 81 by the left. He then falls next to the umbrella of level 82
 | 40 | 289 | 455 |
 | 41 | 327 | 461 |
 | 42 | 240 | 335 |
-| 43 | 312 | 939 |
+| 43 | 311 | 939 |
 | 44 | 238 | 854 |
-| 45 | 226 | 445 |
-| 46 | 214 | 477 |
+| 45 | 225 | 445 |
+| 46 | 213 | 477 |
 | 47 | 282 | 865 |
 | 48 | 231 | 559 |
-| 49 | 359 | 573 |
+| 49 | 358 | 573 |
 | 50 | 276 | 430 |
 | 51 | 193 | 374 |
 | 52 | 433 | 706 |
-| 53 | 360 | 601 |
+| 53 | 357 | 601 |
 | 54 | 261 | 331 |
 | 55 | 255 | 389 |
 | 56 | 340 | 435 |
@@ -71,19 +71,19 @@ Igor leaves level 81 by the left. He then falls next to the umbrella of level 82
 | 68 | 375 | 594 |
 | 69 | 249 | 663 |
 | 70 | 318 | 595 |
-| 71 | 463 | 593 |
+| 71 | 462 | 593 |
 | 72 | 295 | 671 |
 | 73 | 498 | 531 |
 | 74 | 223 | 515 |
-| 75 | 233 | 374 |
+| 75 | 232 | 374 |
 | 76 | 469 | 657 |
-| 77 | 344 | 510 |
+| 77 | 343 | 510 |
 | 78 | 220 | 254 |
 | 79 | 208 | 333 |
 | 80 | 294 | 534 |
-| 81 | 541 | 987 |
+| 81 | 539 | 987 |
 | 82 | 135 | 83 |
-| 83 | 566 | 623 |
+| 83 | 540 | 623 |
 | 84 | 491 | 835 |
 | 85 | 417 | 985 |
 | 86 | 388 | 769 |
@@ -95,7 +95,7 @@ Igor leaves level 81 by the left. He then falls next to the umbrella of level 82
 | 92 | 517 | 1310 |
 | 93 | 243 | 422 |
 | 94 | 293 | 667 |
-| 95 | 684 | 650 |
+| 95 | 680 | 650 |
 | 96 | 817 | 1667 |
 | 97 | 531 | 909 |
 | 97.0 | 181 | 462 |
