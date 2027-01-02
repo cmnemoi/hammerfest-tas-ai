@@ -8,7 +8,7 @@ mod ambush;
 mod errand;
 mod footsteps;
 mod leap;
-mod scouting;
+pub(super) mod scouting;
 
 use std::cmp::Reverse;
 use std::collections::{HashMap, HashSet};

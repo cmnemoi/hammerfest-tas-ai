@@ -282,6 +282,16 @@ impl Enemy {
     }
 
     /// Called before anyone moves.
+    /// A blast takes its peel off.
+    pub fn has_a_peel(&self) -> bool {
+        self.habits.end == End::NewSkin
+    }
+
+    /// Even under the last platform, as long as nothing hits it.
+    pub fn holds_on_to_the_platforms(&self) -> bool {
+        self.crawl.is_some() && self.is_healthy()
+    }
+
     pub fn start_a_frame(&mut self) {
         self.look.start_a_frame();
     }

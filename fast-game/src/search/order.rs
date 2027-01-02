@@ -3,6 +3,7 @@
 //! Each order needs its own strategy: `strawberry_throw` does 15.11.1, `kiwi_throws` does 82.2, `black_bombs`
 //! does 54.6, and `frozen_falls` does 54.12.1G.8. The rest is the same for every order.
 
+mod any_order;
 mod black_bombs;
 mod crystal;
 mod deaths;
@@ -109,7 +110,17 @@ pub fn find_order_routes(
 ) -> Vec<Route> {
     let start = Game::start(level, entrance);
     let mut dice = Dice::with_state(FIRST_DICE + effort.seed);
+    if let Ok(path) = std::env::var("TELL_MERIT") {
+        let text = std::fs::read_to_string(path).unwrap();
+        let keys: Vec<Keys> =
+            text.lines().skip(1).map(|frame| frame.split(' ').next().unwrap().parse().unwrap()).collect();
+        any_order::tell_the_merit(level, entrance, &start, &keys);
+        return Vec::new();
+    }
     let mut orders = match order {
+        _ if std::env::var("ANY").is_ok() => {
+            any_order::find_orders(level, entrance, &start, effort.rounds, &mut dice)
+        }
         KnownOrder::StrawberryThenLitchis => {
             let throws = find_throws(&start, effort.rounds, &mut dice);
             find_orders(&start, throws, &mut dice)
