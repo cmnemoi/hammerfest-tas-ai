@@ -1,11 +1,12 @@
 """The contrée « La Grotte des Héros »: where Igor goes, and who he meets there."""
 
-from contree import check_contree
+import pytest
+from contree import ContreeMissed, check_contree
 from entrance import Entrance
 from grotte import PLACES, describe_entrance_of_the_level, level_file
 from levels import enemies_of
 
-PITS, ASCENSION, NOWHERE = 0, 1, 666
+PITS, ASCENSION = 0, 1
 
 
 def seen(level, dimension=PITS):
@@ -14,11 +15,20 @@ def seen(level, dimension=PITS):
 
 def test_igor_goes_through_22_levels_then_climbs_to_the_throne():
     levels, rooms = [seen(level) for level in range(22)], [seen(room, ASCENSION) for room in range(1, 5)]
+    end_of_the_game = [seen(21)] * 24
 
-    frames = check_contree([*levels, *rooms, seen(NOWHERE)], PLACES)
+    frames = check_contree([*levels, *rooms, *end_of_the_game], PLACES)
 
     assert len(frames) == 26
     assert list(frames)[-5:] == ["level 21", "ascension 1", "ascension 2", "ascension 3", "ascension 4"]
+    assert frames["level 21"] == 1
+
+
+def test_igor_who_waits_on_the_throne_has_not_finished():
+    levels, rooms = [seen(level) for level in range(22)], [seen(room, ASCENSION) for room in range(1, 5)]
+
+    with pytest.raises(ContreeMissed, match="stays in ascension 4"):
+        check_contree([*levels, *rooms], PLACES)
 
 
 def test_the_enemies_of_a_level_have_english_names():

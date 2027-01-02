@@ -79,6 +79,14 @@ impl Look {
         }
     }
 
+    /// Nothing interrupts a run, nor someone who is knocked.
+    pub fn start_again(&mut self) {
+        if !matches!(self.gesture, Gesture::Running | Gesture::KnockedInTheAir | Gesture::KnockedOnTheGround)
+        {
+            self.begin(self.gesture);
+        }
+    }
+
     fn keep(&mut self, gesture: Gesture) {
         if self.gesture != gesture {
             self.begin(gesture);

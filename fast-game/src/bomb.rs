@@ -455,6 +455,11 @@ impl Bomb {
         for _ in spears.chain(ball_of_fire).filter(|&place| self.blows(place)) {
             kind.roll_for_the_leap_of_someone_who_stays(&mut stage.dice);
         }
+        if kind == BombKind::Blue
+            && let Some(ball) = stage.ball_of_fire.as_mut().filter(|ball| self.blows(ball.position()))
+        {
+            ball.feel_the_platforms_below();
+        }
         elevator::undergo_a_blast(self.body.position, BLAST_RADIUS, stage);
         stage.breaks_an_unknown_rule |= stage.level.has_a_secret_to_blow_up(self.body.position, BLAST_RADIUS);
         if kind.scatters_ice() {

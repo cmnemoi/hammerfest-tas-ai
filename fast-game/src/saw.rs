@@ -156,7 +156,9 @@ impl Saw {
         self.meet_bombs(cell, |bomb| bomb.body.last_arrival_in_a_cell < igor_arrived, stage);
         if stage.igor.occupies(cell) {
             let mut igor = stage.igor;
-            self.meet_igor(&mut igor, stage);
+            for _ in 0..igor.body.meetings() {
+                self.meet_igor(&mut igor, stage);
+            }
             stage.igor = igor;
         }
         self.meet_bombs(cell, |bomb| bomb.body.last_arrival_in_a_cell >= igor_arrived, stage);
@@ -171,7 +173,10 @@ impl Saw {
     fn meet_bombs(&mut self, cell: Cell, are_met_now: impl Fn(&Bomb) -> bool, stage: &mut Stage) {
         for index in 0..stage.bombs.len() {
             let mut bomb = stage.bombs[index];
-            if bomb.occupies(cell) && are_met_now(&bomb) {
+            if !bomb.occupies(cell) || !are_met_now(&bomb) {
+                continue;
+            }
+            for _ in 0..bomb.body.meetings() {
                 self.meet_bomb(&mut bomb, stage);
                 stage.saws[self.number] = *self;
                 if bomb.contact_with(self.position, self.size()) == Contact::Certain {

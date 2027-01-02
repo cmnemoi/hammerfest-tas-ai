@@ -2,8 +2,9 @@
 //! and sets off the bombs.
 
 use crate::bomb::{self, Bomb, Contact};
-use crate::geometry::{Cell, Position, Size};
+use crate::geometry::{CELL_SIZE, Cell, Position, Size};
 use crate::igor::Igor;
+use crate::level::Level;
 use crate::stage::{Birth, Stage};
 
 const SPEED: f64 = 2.5;
@@ -40,7 +41,16 @@ pub struct BallOfFire {
     cycles_since_the_last_anger: f64,
     cycles_before_it_burns: f64,
     age_in_frames: usize,
+    platforms: Platforms,
     pub birth: Birth,
+}
+
+/// It goes through them until a blue bomb hits it.
+#[derive(Clone, Copy, Debug)]
+enum Platforms {
+    Crossed,
+    CrossedDownTo(f64),
+    Felt,
 }
 
 impl BallOfFire {
@@ -53,6 +63,7 @@ impl BallOfFire {
             cycles_since_the_last_anger: 0.0,
             cycles_before_it_burns: CYCLES_TO_LIGHT_UP,
             age_in_frames: 0,
+            platforms: Platforms::Crossed,
             birth,
         }
     }
@@ -74,6 +85,37 @@ impl BallOfFire {
         let stride = SPEED * speed_factor * cycles;
         self.position.x += self.angle.to_radians().cos() * stride;
         self.position.y += self.angle.to_radians().sin() * stride;
+    }
+
+    pub fn feel_the_platforms_below(&mut self) {
+        self.platforms = Platforms::CrossedDownTo(self.position.y + CELL_SIZE * 1.5);
+    }
+
+    /// Each platform it feels only stops it for one frame.
+    fn stumble(&mut self, origin: Position, level: &Level) {
+        let under_the_origin = origin.cell_under_feet();
+        let goes_down = self.position.y >= origin.y;
+        let (left, entered) = (origin.cell(), self.position.cell());
+        let goes_through_a_corner = left.column != entered.column
+            && left.row != entered.row
+            && !level.is_solid(left)
+            && level.is_ground(entered);
+        if !matches!(self.platforms, Platforms::Felt) || !goes_down {
+            return;
+        }
+        if !level.is_ground(under_the_origin)
+            && level.spot(self.position.cell_under_feet()).is_top_of_a_platform
+        {
+            self.position.y = level.first_free_cell_from(entered).standing_position().y;
+        } else if goes_through_a_corner {
+            self.position = left.standing_position();
+        }
+    }
+
+    fn remember_the_platforms(&mut self) {
+        if matches!(self.platforms, Platforms::CrossedDownTo(height) if self.position.y >= height) {
+            self.platforms = Platforms::Felt;
+        }
     }
 
     fn turn_towards(&mut self, igor: Position, most: f64) {
@@ -104,9 +146,11 @@ impl BallOfFire {
 pub fn update(stage: &mut Stage) {
     let Some(mut ball) = stage.ball_of_fire else { return };
     let size = ball.size();
-    let left = ball.position.cell();
+    let origin = ball.position;
+    let left = origin.cell();
     let difficulty = stage.options.difficulty(stage.lives);
     ball.hunt(stage.igor.body.position, stage.clock.cycles_per_frame(), difficulty);
+    ball.stumble(origin, stage.level);
     let entered = ball.position.cell();
     if ball.burns() && entered != left && entered.is_on_the_screen() {
         if stage.igor.occupies(entered) && stage.igor.overlaps(ball.position, size) {
@@ -117,6 +161,7 @@ pub fn update(stage: &mut Stage) {
     if entered != left {
         bomb::graze(stage, |bomb| bomb.contact_with_the_ball_of_fire(entered, ball.position, size));
     }
+    ball.remember_the_platforms();
     ball.age_in_frames += 1;
     stage.ball_of_fire = Some(ball);
 }

@@ -12,13 +12,14 @@ Programs, written with an AI agent, that look for tool-assisted runs of
 
 - A copy of the game in Rust tries thousands of routes per second. The real game
   then plays the best ones, and only those it confirms are kept.
-- Nine runs are ready: a [speedrun](docs/results.md#the-speedrun) of levels 10 to
+- Ten runs are ready: a [speedrun](docs/results.md#the-speedrun) of levels 10 to
   103, [another one](docs/results.md#the-speedrun-with-objects) where Igor may take
   the objects, six orders of Les derniers ordres:
   [15.11.1](docs/order-15.11.1.md), in the picture above,
   [82.1](docs/order-82.1.md), [82.2](docs/order-82.2.md), [82.3](docs/order-82.3.md),
-  [54.6](docs/order-54.6.md) and [54.12.1G.8](docs/order-54.12.1G.8.md), and a whole
-  contrée about the black lamp, [Le Cénotaphe de Byakuren](docs/cenotaphe-de-byakuren.md).
+  [54.6](docs/order-54.6.md) and [54.12.1G.8](docs/order-54.12.1G.8.md), and two whole
+  contrées: [Le Cénotaphe de Byakuren](docs/cenotaphe-de-byakuren.md), about the black
+  lamp, and [La Grotte des Héros](docs/grotte-des-heros.md), 22 levels full of fruits.
 - Each [release](https://github.com/cmnemoi/hammerfest-tas-ai/releases) holds the
   films with their sound, and the movies for
   [libTAS](https://github.com/clementgallet/libTAS). Take a movie and
@@ -50,6 +51,7 @@ To make a TAS by hand, use [hammerfest-tas](https://github.com/cmnemoi/hammerfes
 - [How the order 54.6 is done](docs/order-54.6.md)
 - [How the order 54.12.1G.8 is done](docs/order-54.12.1G.8.md)
 - [How Le Cénotaphe de Byakuren is finished](docs/cenotaphe-de-byakuren.md), with no hint about it
+- [How La Grotte des Héros is finished](docs/grotte-des-heros.md), with no hint either
 
 ## How to contribute
 
