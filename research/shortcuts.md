@@ -53,4 +53,43 @@ Essai du 2 janvier 2027, à partir de la speedrun de 36336 frames. Chaque machin
 
 Ruffle accepte 43 de ces 47 frames : la speedrun passe à 36293. Il refuse la route la plus rapide du niveau 83, puis accepte celle d'une autre machine. Il refuse aussi celles des niveaux 97 et 97.0.
 
-Cinq fois plus de calcul donne donc environ un quart de frames en plus que la meilleure machine seule. Les gains sont concentrés : 14 niveaux sur 95, et le niveau 83 fait plus de la moitié du total. Mieux choisir les niveaux semble plus utile que d'ajouter des machines. Ce n'est pas encore essayé.
+Cinq fois plus de calcul donne donc environ un quart de frames en plus que la meilleure machine seule. Les gains sont concentrés : 14 niveaux sur 95, et le niveau 83 fait plus de la moitié du total. Mieux choisir les niveaux semble plus utile que d'ajouter des machines : voir la suite.
+
+## Insister sur les niveaux prometteurs
+
+### Où passe le temps
+
+24 recherches de 10 000 changements dans chaque niveau, sur la speedrun de 36336 frames :
+
+- Dans 55 niveaux sur 94, aucune sortie plus rapide. Ces niveaux prennent 59 % du temps.
+- Presque tous les raccourcis viennent de niveaux où une sortie plus rapide passe à moins de deux tirages de dés de la bonne.
+- Un raccourci trouvé en annonce d'autres. Le niveau 83 gagne 2 ou 3 frames à la fois, mais 28 au total.
+
+La recherche fait maintenant un essai par niveau, puis insiste sur les sorties proches et sur les niveaux qui viennent de payer. Elle apprend après chaque tour de 64 recherches, au lieu d'attendre la fin d'une passe.
+
+### À budget égal
+
+12 recherches par niveau en moyenne, sur 2 cœurs. Frames gagnées dans le jeu rapide, sur la speedrun de 36336 frames :
+
+| Graine | Même effort partout | Niveaux prometteurs |
+|---|---:|---:|
+| 201 | 2 | 32 |
+| 202 | 6 | 21 |
+| 203 | 34 | 31 |
+| Total | 42 | 84 |
+
+Le résultat dépend beaucoup de la graine : trois graines ne donnent qu'un ordre de grandeur. Les deux méthodes essaient le même nombre de changements. La nouvelle prend à peu près le même temps.
+
+### Combien insister
+
+6 recherches par niveau en moyenne, 4 graines (204 à 207), environ 4 minutes chacune sur 2 cœurs. Un niveau sans aucun signe a une promesse de 1 :
+
+| Promesse d'une sortie proche | Promesse d'un raccourci récent | Frames gagnées en tout |
+|---:|---:|---:|
+| 10 | 0 | 90 |
+| 3 | 10 | 84 |
+| 10 | 10 | 108 |
+| 30 | 10 | 105 |
+| 10 | 40 | 141 |
+
+Le programme garde 10 et 40. Insister sur ce qui vient de payer aide le plus. Le reste de l'écart peut venir du hasard.

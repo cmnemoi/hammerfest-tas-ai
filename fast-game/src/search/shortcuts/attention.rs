@@ -9,7 +9,7 @@ use std::iter;
 const USUAL_PROMISE: f64 = 1.0;
 /// Of an exit that only misses the luck of a few rolls. It falls with the distance.
 const PROMISE_OF_A_CLOSE_EXIT: f64 = 10.0;
-const PROMISE_OF_A_SHORTCUT: f64 = 10.0;
+const PROMISE_OF_A_SHORTCUT: f64 = 40.0;
 /// The next rounds know more, so no level takes a whole one when there are others.
 const LARGEST_SHARE_OF_A_ROUND: usize = 4;
 
