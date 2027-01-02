@@ -13,7 +13,7 @@ const LEVELS_AROUND_THE_CAVE_OF_NAUSEA: [&str; 3] = ["97", "\"97.0\"", "99"];
 const SPEEDRUN_WITH_OBJECTS: &str = "../tas/route_rng.json";
 const STRAWBERRIES_LEFT_WITH_THEIR_BALL: &str = "tests/recordings/strawberries_left_with_their_ball.json";
 /// Something was still moving when Igor left them, and rolled the dice once more.
-const LEVELS_LEFT_TOO_EARLY: [&str; 7] = ["32", "33", "39", "54", "83", "86", "87"];
+const LEVELS_LEFT_TOO_EARLY: [&str; 5] = ["32", "33", "39", "54", "86"];
 /// Igor leaves Tuberculoz, then the prison, by a door.
 const LEVELS_LEFT_BY_A_DOOR: [&str; 2] = ["101", "102"];
 

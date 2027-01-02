@@ -42,12 +42,16 @@ pub fn begin(enemies: &mut [Enemy]) {
     }
 }
 
+/// Those who have just left still play until the end of the frame: the ball may go back to them.
 fn players(stage: &Stage) -> Vec<usize> {
-    let is_playing = |number: &usize| {
-        let enemy = &stage.enemies[*number];
-        enemy.ball_player.is_some() && !enemy.is_gone
-    };
-    (0..stage.enemies.len()).filter(is_playing).collect()
+    (0..stage.enemies.len()).filter(|&number| stage.enemies[number].ball_player.is_some()).collect()
+}
+
+/// Called once everybody has moved.
+pub fn forget_those_who_left(enemies: &mut [Enemy]) {
+    for enemy in enemies.iter_mut().filter(|enemy| enemy.is_gone) {
+        enemy.ball_player = None;
+    }
 }
 
 /// The ball has not found its catcher.
@@ -74,6 +78,10 @@ fn give_the_ball_to(number: usize, stage: &mut Stage) {
 }
 
 impl Enemy {
+    pub fn has_the_ball(&self) -> bool {
+        self.ball_player.is_some_and(|player| player.has_the_ball)
+    }
+
     pub fn finds_a_target(&mut self, stage: &mut Stage) -> bool {
         let target = self.choose_a_target(stage);
         if let Some(player) = &mut self.ball_player {
@@ -140,17 +148,16 @@ impl Enemy {
     pub fn get_ready_to_throw(&mut self, cycles: f64, stage: &Stage) {
         let Some(player) = &mut self.ball_player else { return };
         player.cycles_before_throwing = (player.cycles_before_throwing - cycles).max(0.0);
-        let others = stage.enemies.iter().filter(|enemy| enemy.number != self.number && !enemy.is_gone);
-        let somebody_has_the_ball = shot::is_a_ball_in_the_air(stage)
-            || player.has_the_ball
-            || others.filter_map(|enemy| enemy.ball_player).any(|other| other.has_the_ball);
+        let mut others = stage.enemies.iter().filter(|enemy| enemy.number != self.number);
+        let somebody_has_the_ball =
+            shot::is_a_ball_in_the_air(stage) || player.has_the_ball || others.any(Enemy::has_the_ball);
         if !somebody_has_the_ball {
             player.take_the_ball();
         }
     }
 
     pub fn leave_the_ball_to_another(&self, stage: &mut Stage) {
-        if !self.ball_player.is_some_and(|player| player.has_the_ball) {
+        if !self.has_the_ball() {
             return;
         }
         let players = players(stage);

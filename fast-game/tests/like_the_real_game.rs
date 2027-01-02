@@ -465,6 +465,12 @@ fn a_killed_strawberry_keeps_its_ball_until_it_leaves_the_screen() {
     replay_of("a_killed_strawberry_keeping_its_ball").is_exactly_like_the_real_game();
 }
 
+/// The second one looks for another player until the dice no longer choose itself.
+#[test]
+fn a_strawberry_may_give_its_ball_to_the_one_that_has_just_left() {
+    replay_of("two_strawberries_leaving_together").is_exactly_like_the_real_game();
+}
+
 #[test]
 fn a_block_of_ice_does_not_slide_any_more_once_dead() {
     replay_of("a_block_of_ice_dying_as_it_lands").is_exactly_like_the_real_game();

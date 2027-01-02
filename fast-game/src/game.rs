@@ -152,6 +152,7 @@ impl<'level> Game<'level> {
         }
         stage.update_everyone_from_the_eldest();
         piece::update_all(stage);
+        ball_game::forget_those_who_left(&mut stage.enemies);
         special_object::clean_up(&mut stage.special_objects);
         stage.particles.wait_one_frame();
         bomb::clean_up(&mut stage.bombs);
@@ -322,6 +323,11 @@ mod tests {
     const LEVEL_53: &str = "../hammerfest-tas/games/hammerfest-deluxe/src/levels/adventure/level053.lvl";
     const ENTRANCE: &str = "level 53 options nightmare,boost,noeffect igor 70.0 139.0 speed 0.0 0.0 facing 1.0 falling_from 380.0 shield 208.0 cycles 0.8 friction 0.8 dice 1662076203 letters 1 rolls 5 shake 0.0 0.0 0.0";
     const ABOVE_THE_FLOOR_THAT_OPENS_AT_THE_END: Cell = Cell { column: 9, row: 20 };
+    const LEVEL_83: &str = "../hammerfest-tas/games/hammerfest-deluxe/src/levels/adventure/level083.lvl";
+    const ENTRANCE_OF_LEVEL_83: &str = "level 83 options nightmare,boost,noeffect igor 300.0 -201.0 speed 0.0 0.0 facing -1.0 falling_from - shield 0.0 cycles 0.800049232745189 friction 0.801453771341922 dice 821939099 letters 1 rolls 4 shake 0.0 0.0 0.0";
+    const FRAMES_BEFORE_THEY_LEAVE: usize = 26;
+    const DICE_BEFORE_THEY_LEAVE: u32 = 1_331_983_423;
+    const DICE_ONCE_THEY_LEFT: u32 = 473_916_532;
 
     fn splinters_left_after(frames: usize, stage: &mut Stage) -> usize {
         for _ in 0..frames {
@@ -346,5 +352,25 @@ mod tests {
         open.enemies.clear();
 
         assert!(splinters_left_after(40, &mut open) < splinters_left_after(40, &mut closed));
+    }
+
+    /// Measured in the real game, where two strawberries were moved below the screen in the same frame. The first one
+    /// gives its ball to the second one, which gives it back. Another strawberry only takes it in the next frame.
+    #[test]
+    fn nobody_takes_the_ball_in_the_frame_where_it_leaves_with_a_strawberry() {
+        let level = Level::load(Path::new(LEVEL_83)).unwrap();
+        let mut game = Game::start(&level, ENTRANCE_OF_LEVEL_83.parse().unwrap());
+        (0..FRAMES_BEFORE_THEY_LEAVE).for_each(|_| game.play(Keys::default()));
+        for strawberry in &mut game.stage.enemies[..2] {
+            strawberry.body.position.y = 559.0;
+        }
+        game.stage.dice = Dice::with_state(DICE_BEFORE_THEY_LEAVE);
+
+        game.play(Keys::default());
+        assert_eq!(game.dice(), DICE_ONCE_THEY_LEFT);
+        assert!(!game.enemies()[2..].iter().any(Enemy::has_the_ball));
+
+        game.play(Keys::default());
+        assert!(game.enemies()[2].has_the_ball());
     }
 }
