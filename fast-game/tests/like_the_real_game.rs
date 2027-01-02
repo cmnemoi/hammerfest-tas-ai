@@ -194,7 +194,8 @@ fn a_blue_bomb_makes_the_ball_of_fire_stumble_on_the_platforms() {
     replay_of("a_blue_bomb_near_the_ball_of_fire").is_exactly_like_the_real_game();
 }
 
-/// He is then wide enough to touch a saw when he lands.
+/// He is then wide enough to touch a saw when he lands. Later a crawler walks onto spears, and slows down as
+/// soon as it dies.
 #[test]
 fn a_ray_of_bombs_makes_igor_start_his_kick_again() {
     replay_of("a_ray_of_bombs_during_a_kick").is_exactly_like_the_real_game();
