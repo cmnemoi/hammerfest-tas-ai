@@ -626,6 +626,11 @@ fn another_dimension_has_as_many_hearts_as_the_level_that_igor_left() {
 }
 
 #[test]
+fn igor_stands_where_a_wall_has_gone_away() {
+    replay_of("a_wall_going_away_from_its_platform").is_exactly_like_the_real_game();
+}
+
+#[test]
 #[ignore = "needs the recordings made by tas/record_scenes.py in build/recordings"]
 fn random_games_are_all_the_same() {
     let has_failed = |name: &String| {

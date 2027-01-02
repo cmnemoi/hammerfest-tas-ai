@@ -193,9 +193,22 @@ impl Level {
 
     fn change(&mut self, changes: &[TileChange]) {
         for &TileChange { cell, tile } in changes {
-            self.tiles.0[cell.column as usize][cell.row as usize] = tile;
-            self.terrain.change_platform(cell, tile == Tile::Ground);
+            if !tile.is_solid() && self.tile_at(cell).is_solid() {
+                self.uncover_the_platform_under(cell);
+            }
+            self.put(tile, cell);
         }
+    }
+
+    fn uncover_the_platform_under(&mut self, cell: Cell) {
+        if self.tile_at(cell.below()) == Tile::Wall {
+            self.put(Tile::Ground, cell.below());
+        }
+    }
+
+    fn put(&mut self, tile: Tile, cell: Cell) {
+        self.tiles.0[cell.column as usize][cell.row as usize] = tile;
+        self.terrain.change_platform(cell, tile == Tile::Ground);
     }
 
     pub fn teleporter_at(&self, cell: Cell) -> Option<Teleporter> {
