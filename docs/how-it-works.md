@@ -55,6 +55,28 @@ In a hard level, the last fruits may be so hard to reach that no exploration eve
 
 It stops as soon as the fruits are all dead and Igor has left. The route is then long, because nothing has made it shorter yet.
 
+A hunt that wants to be quick does not stop there. It goes through the level several times from the entrance, and only the quickest way out counts.
+
+### Three styles of hunts
+
+- **In crowds:** each of the 96 explorations from a step keeps 80 games and tries all the keys. A pass through the level takes 5 minutes or more on one core.
+- **Thorough:** 96 explorations too, but of all sizes, and most of them are small.
+- **Swift:** only 16 small explorations from a step, so many passes.
+
+None is the best everywhere. This is the quickest way out of four hunts on levels of La Grotte des Héros, in frames. Each hunt had 2 to 8 minutes of computing time, about the same for all the styles on a level. "—" was not measured.
+
+| Level | In crowds | Thorough | Swift |
+|---|---|---|---|
+| 0 | 939 | 1838 | None |
+| 5 | — | 560 | 598 |
+| 9 | — | 877 | None |
+| 9, from another place | — | None | 654 |
+| 13 | None | 1588 | 1402 |
+| 14 | — | 1104 | 1353 |
+| 17 | — | None | 2437 |
+
+So [the command that finishes a contrée](finish-a-hard-contree.md) runs all of them at the same time. One hunt alone leaves half of the cores idle: on the level 5, three of them took 36 seconds one after the other, and 21 seconds together.
+
 ## How Igor always finds an umbrella
 
 Without the option `noeffect`, each level that is not a boss hides an object. It appears after 256 cycles, which is 320 frames. The game draws it with the dice, in the first frame of the level. Most objects help little. Three of them skip levels:

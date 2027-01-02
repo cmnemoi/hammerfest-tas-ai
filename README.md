@@ -41,6 +41,7 @@ To make a TAS by hand, use [hammerfest-tas](https://github.com/cmnemoi/hammerfes
 - [Film a run with its sound](docs/film-a-run.md)
 - [Release the films](docs/release.md)
 - [Look for a quicker route](docs/find-a-route.md)
+- [Finish a hard contrée of the players](docs/finish-a-hard-contree.md)
 - [Test an idea for the search](docs/test-a-search-idea.md)
 - [Results](docs/results.md), level by level
 - [Commands and files](docs/commands-and-files.md)

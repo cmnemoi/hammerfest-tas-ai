@@ -67,6 +67,14 @@ run = [
   "uv run --locked python tas/shorten.py",
 ]
 
+[tasks.finish-contree]
+description = "Look for a way through hard levels: mise run finish-contree grotte_des_heros 0 20 build/grotte.json (needs setup)"
+dir = "{{config_root}}"
+run = [
+  "cargo build --quiet --release --manifest-path fast-game/Cargo.toml --bins",
+  "uv run --locked python tas/finish_contree.py",
+]
+
 [tasks.film]
 description = "Write the libTAS movie and the text of runs, and film them with their sound: mise run film speedrun order_15.11.1 (needs setup)"
 dir = "{{config_root}}"
