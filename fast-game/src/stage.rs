@@ -186,6 +186,8 @@ impl<'level> Stage<'level> {
             portal::sparkle(self.level.portals(), &mut self.dice);
             self.wait_in_the_dark();
         }
+        // The Flash player shows the next picture of each light before the game takes them away.
+        self.burn_the_lights();
     }
 
     /// Enemies choose their target among the players at random, even when Igor is alone.

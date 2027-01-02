@@ -13,6 +13,10 @@ const LEVELS_AROUND_THE_CAVE_OF_NAUSEA: [&str; 3] = ["97", CAVE_OF_NAUSEA, "99"]
 const SPEEDRUN_WITH_OBJECTS: &str = "../tas/route_rng.json";
 const STRAWBERRIES_LEFT_WITH_THEIR_BALL: &str = "tests/recordings/strawberries_left_with_their_ball.json";
 const TORCHES_BURNING_WHILE_IGOR_LEAVES: &str = "tests/recordings/torches_burning_while_igor_leaves.json";
+const A_GLINT_GOING_OUT_AS_ITS_LEVEL_GOES_AWAY: &str =
+    "tests/recordings/a_glint_going_out_as_its_level_goes_away.json";
+const A_TORCH_BURNING_AS_ITS_LEVEL_GOES_AWAY: &str =
+    "tests/recordings/a_torch_burning_as_its_level_goes_away.json";
 /// Each level left another way than in the speedrun, then how Igor enters the next one.
 const PORTALS_TAKING_IGOR: &str = "tests/recordings/portals_taking_igor.json";
 /// The run that goes through a portal to a bonus room, where there is another one.
@@ -64,6 +68,16 @@ fn strawberries_pass_their_ball_around_when_igor_leaves_them() {
 #[test]
 fn torches_still_burn_when_igor_leaves_them() {
     the_dice_go_on_after_each_level_of(TORCHES_BURNING_WHILE_IGOR_LEAVES);
+}
+
+#[test]
+fn a_torch_may_burn_once_more_as_its_level_goes_away() {
+    the_dice_go_on_after_each_level_of(A_TORCH_BURNING_AS_ITS_LEVEL_GOES_AWAY);
+}
+
+#[test]
+fn a_glint_may_go_out_as_its_level_goes_away() {
+    the_dice_go_on_after_each_level_of(A_GLINT_GOING_OUT_AS_ITS_LEVEL_GOES_AWAY);
 }
 
 fn the_dice_go_on_after_each_level_of(file: &str) {
