@@ -7,6 +7,8 @@ use fast_game::{Entrance, Game, Keys, Level, Outcome};
 
 const SPEEDRUN: &str = "../tas/route.json";
 const LEVELS: &str = "../hammerfest-tas/games/hammerfest-deluxe/src/levels/adventure/level";
+pub const CAVE_OF_NAUSEA: &str = "\"97.0\"";
+const LEVEL_OF_THE_CAVE_OF_NAUSEA: &str = "../hammerfest-tas/games/hammerfest-deluxe/src/levels/deepnight/Dimension 97 - Caverne de la nausee/level125.lvl";
 
 pub struct PlayedLevel {
     /// As in the file: the cave of nausea is `"97.0"`.
@@ -41,6 +43,9 @@ pub fn leave<'level>(level: &'level Level, entrance: Entrance, keys: &[Keys]) ->
 }
 
 pub fn level(name: &str) -> Level {
+    if name == CAVE_OF_NAUSEA {
+        return Level::load(Path::new(LEVEL_OF_THE_CAVE_OF_NAUSEA)).unwrap();
+    }
     Level::load(Path::new(&format!("{LEVELS}{name:0>3}.lvl"))).unwrap()
 }
 

@@ -194,7 +194,12 @@ impl<'level> Game<'level> {
             dice: self.dice(),
             letters: self.letters_of_the_next_level(),
             shaking: self.stage.shaking,
+            pull_of_the_portal: self.takes_a_portal().then_some(igor.body.velocity.y),
         }
+    }
+
+    fn takes_a_portal(&self) -> bool {
+        self.outcome == Outcome::Left && self.stage.way_out == WayOut::Portal
     }
 
     pub fn level(&self) -> &Level {

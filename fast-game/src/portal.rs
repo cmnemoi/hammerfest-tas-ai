@@ -1,11 +1,14 @@
 //! A portal that floats in the level. Something opens it, then it takes Igor away once every enemy is dead.
 
+use crate::body::stop_if_slow;
 use crate::dice::Dice;
-use crate::geometry::{CELL_SIZE, Cell, Position};
+use crate::geometry::{CELL_SIZE, Cell, Position, Velocity};
 use crate::particle::{Splinters, scatter};
 use crate::stage::Stage;
 
 const REACH: f64 = 1.0;
+/// Each pixel between Igor and the middle of the portal adds as much to his speed.
+const PULL: f64 = 0.018;
 const SPARKS_OF_ITS_OPENING: usize = 5;
 const ROLLS_OF_THE_SHINE: usize = 1;
 const ROLLS_OF_A_STAR: usize = 5;
@@ -51,6 +54,15 @@ impl FloatingPortal {
     pub fn is_near(&self, cell: Cell) -> bool {
         self.place.distance_to(cell) <= REACH
     }
+
+    fn middle(&self) -> Position {
+        self.place.standing_position().lowered(-CELL_SIZE / 2.0)
+    }
+
+    fn pull_on(&self, igor: Position) -> Velocity {
+        let middle = self.middle();
+        Velocity { x: stop_if_slow((middle.x - igor.x) * PULL), y: stop_if_slow((middle.y - igor.y) * PULL) }
+    }
 }
 
 /// Which way Igor leaves the level. The other ones lead elsewhere than where he wants to go.
@@ -86,13 +98,16 @@ pub fn takes_igor(stage: &mut Stage) -> bool {
     }
     let is_taken = stage.gateway == Gateway::Open && stage.is_clear() && portal.is_near(igor);
     stage.breaks_an_unknown_rule |= is_taken && stage.way_out != WayOut::Portal;
-    is_taken && stage.way_out == WayOut::Portal
+    let takes_him_where_he_wants_to_go = is_taken && stage.way_out == WayOut::Portal;
+    if takes_him_where_he_wants_to_go {
+        stage.igor.body.velocity = portal.pull_on(stage.igor.body.position);
+    }
+    takes_him_where_he_wants_to_go
 }
 
 fn open(portal: FloatingPortal, stage: &mut Stage) {
     stage.gateway = Gateway::Open;
-    let center = portal.place.standing_position().lowered(-CELL_SIZE / 2.0);
-    scatter(Splinters::Fire, center, SPARKS_OF_ITS_OPENING, stage);
+    scatter(Splinters::Fire, portal.middle(), SPARKS_OF_ITS_OPENING, stage);
     stage.dice.skip(ROLLS_OF_THE_SHINE);
 }
 

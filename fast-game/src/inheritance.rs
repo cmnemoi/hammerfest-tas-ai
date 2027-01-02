@@ -23,6 +23,8 @@ pub struct Inheritance {
     /// How many letters of CRYSTAL the next level draws, if it has a place for its objects.
     pub letters: usize,
     pub shaking: Shaking,
+    /// How fast the portal that takes Igor pulls him up or down. He keeps this speed in the next level.
+    pub pull_of_the_portal: Option<f64>,
 }
 
 impl Inheritance {
@@ -47,6 +49,10 @@ impl Inheritance {
             if self.is_shielded != usual.is_shielded {
                 entrance.shield_left = if self.is_shielded { LAST_CYCLE_OF_A_SHIELD } else { 0.0 };
             }
+        }
+        if let Some(pull) = self.pull_of_the_portal {
+            entrance.velocity.y = pull;
+            entrance.facing = self.facing;
         }
         entrance
     }

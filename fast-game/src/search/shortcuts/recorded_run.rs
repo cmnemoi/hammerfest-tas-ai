@@ -117,6 +117,7 @@ fn are_alike(one: &Entrance, other: &Entrance) -> bool {
     };
     fall_alike
         && are_close(one.position.x, other.position.x)
+        && are_close(one.velocity.y, other.velocity.y)
         && are_close(one.shaking.left, other.shaking.left)
         && are_close(one.shaking.power, other.shaking.power)
         && are_close(one.shield_left, other.shield_left)

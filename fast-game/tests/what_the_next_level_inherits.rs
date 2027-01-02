@@ -5,14 +5,17 @@
 mod speedrun;
 
 use fast_game::{Entrance, Inheritance};
-use speedrun::{PlayedLevel, level, played_levels, played_levels_of};
+use speedrun::{CAVE_OF_NAUSEA, PlayedLevel, level, played_levels, played_levels_of};
 
 /// The run goes through another dimension there.
-const LEVELS_AROUND_THE_CAVE_OF_NAUSEA: [&str; 3] = ["97", "\"97.0\"", "99"];
+const LEVELS_AROUND_THE_CAVE_OF_NAUSEA: [&str; 3] = ["97", CAVE_OF_NAUSEA, "99"];
 /// The same run, where objects work.
 const SPEEDRUN_WITH_OBJECTS: &str = "../tas/route_rng.json";
 const STRAWBERRIES_LEFT_WITH_THEIR_BALL: &str = "tests/recordings/strawberries_left_with_their_ball.json";
 const TORCHES_BURNING_WHILE_IGOR_LEAVES: &str = "tests/recordings/torches_burning_while_igor_leaves.json";
+/// Each level left another way than in the speedrun, then how Igor enters the next one.
+const PORTALS_TAKING_IGOR: &str = "tests/recordings/portals_taking_igor.json";
+const LEVELS_LEFT_BY_A_PORTAL: [&str; 2] = ["97", CAVE_OF_NAUSEA];
 /// Igor leaves Tuberculoz, then the prison, by a door.
 const LEVELS_LEFT_BY_A_DOOR: [&str; 2] = ["101", "102"];
 
@@ -126,4 +129,38 @@ fn the_portals_of_the_next_level_change_the_dice_of_another_inheritance() {
     let entrance = inheritance.entrance_instead_of(usual, with_other_dice, &level(&next.name));
 
     assert_eq!(entrance.dice, recorded.dice);
+}
+
+#[test]
+fn a_portal_pulls_igor_into_the_next_level() {
+    for left in played_levels_of(PORTALS_TAKING_IGOR).chunks(2) {
+        let [played, next] = left else { panic!("a level without the next one") };
+        igor_enters_as_in_the_real_game(played, next);
+    }
+    let speedrun = played_levels();
+    for (played, next) in speedrun.iter().zip(&speedrun[1..]) {
+        if LEVELS_LEFT_BY_A_PORTAL.contains(&played.name.as_str()) {
+            igor_enters_as_in_the_real_game(played, next);
+        }
+    }
+}
+
+fn igor_enters_as_in_the_real_game(played: &PlayedLevel, next: &PlayedLevel) {
+    let speedrun = played_levels();
+    let place = speedrun.iter().position(|level| level.name == played.name).unwrap();
+    let usual = speedrun[place].play_again(&level(&played.name)).inheritance();
+    let usual_entrance: Entrance = speedrun[place + 1].entrance.parse().unwrap();
+    let inheritance = played.play_again(&level(&played.name)).inheritance();
+
+    let entrance = inheritance.entrance_instead_of(usual, usual_entrance, &level(&next.name));
+
+    let real: Entrance = next.entrance.parse().unwrap();
+    assert_eq!(entrance.facing, real.facing, "after level {}", played.name);
+    assert_eq!(entrance.locked_keys, real.locked_keys, "after level {}", played.name);
+    let is_as_fast = (entrance.velocity.y - real.velocity.y).abs() < 1e-6;
+    assert!(
+        is_as_fast,
+        "after level {}: {:?} instead of {:?}",
+        played.name, entrance.velocity, real.velocity
+    );
 }
