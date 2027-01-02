@@ -8,8 +8,8 @@ from real_game import Picture, Value
 GAME = "#0::#0::GameManager::SELF::current"
 IGOR = f"{GAME}::lists::4::0"
 BOSS = f"{GAME}::lists::14::0"
-MOST_ENEMIES = 16
-MOST_BOMBS = 12
+MOST_ENEMIES = 32
+MOST_BOMBS = 24
 
 
 def _enemy(place: int) -> dict[str, str]:
