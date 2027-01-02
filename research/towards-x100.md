@@ -162,6 +162,30 @@ Une de ces mesures a quand même trouvé l'ordre 82.2 en 746 frames au lieu de 1
 
 Le hasard domine : d'une graine à l'autre, le même ordre sort en 37 s, en 450 s ou jamais. Pour mesurer un petit gain, il faudrait des dizaines de graines.
 
+### Faire un ordre sans stratégie écrite pour lui
+
+Essai d'une recherche générale, `any_order.rs`, qui remplace les stratégies. Elle reçoit la liste des morts et les règles du jeu. Elle trouve les trous, les murs et les bombes elle-même, à partir de la carte. Elle change des touches au hasard, puis garde les meilleurs débuts. Si un début a presque marché, elle revient 40 à 240 frames en arrière et refait la suite.
+
+Le test : les quatre ordres connus, sans leur stratégie, avec des graines neuves.
+
+| Ordre | Temps par essai | Retrouvé | Meilleure route | Record |
+|---|---|---:|---:|---:|
+| 15.11.1 | 12 min, 4 cœurs | 2 sur 2 | 635 | 632 |
+| 82.2 | 10 min, 1 cœur | 2 sur 4 | 1080 | 744 |
+| 54.6 | 10 min, 1 cœur | 2 sur 4 | 900 | 794 |
+| 54.12.1G.8 | 20 min, 4 cœurs | 0 sur 1 | 8 morts sur 18 | 1905 |
+
+Les stratégies restent plus sûres, à calcul égal : 3 graines sur 4 pour le 82.2, et 4 sur 4 pour le 54.6. Le vrai jeu confirme la meilleure route de chacun des trois ordres retrouvés.
+
+Ces règles ont été mises au point sur ces quatre ordres. Le tableau ne dit donc pas ce qu'elles valent sur un autre.
+
+Essayé sans gain net :
+
+| Idée | Résultat |
+|---|---|
+| Ne rien attendre de ce qui est sous la plateforme la plus basse | 54.12.1G.8 : 8 et 4 morts sur 18, avec deux graines |
+| Jeter les parties où l'ordre se casse tout seul en 25 frames | 54.12.1G.8 : 4 et 8 morts sur 18. 82.2 : 1 graine sur 4. 54.6 : 2 sur 4 |
+
 ## Ce qu'il faut en retenir
 
 1. Aucune piste seule ne donne 100 fois.
