@@ -11,7 +11,7 @@ mod frozen_falls;
 mod kiwi_throws;
 mod strawberry_throw;
 #[cfg(test)]
-mod the_order_in_the_real_game;
+pub mod the_order_in_the_real_game;
 
 use std::fmt;
 use std::iter::repeat_n;
@@ -23,8 +23,9 @@ use crate::entrance::Entrance;
 use crate::game::Game;
 use crate::keys::Keys;
 use crate::level::Level;
-use crystal::CrystalCatch;
-use evolution::{Attempt, Candidate, Evolution, change_after, pick};
+pub use crystal::CrystalCatch;
+pub use evolution::Attempt;
+use evolution::{Candidate, Evolution, change_after, pick};
 use strawberry_throw::{StrawberryThrow, set_up};
 
 const SEARCHES_IN_A_ROUND: usize = 16;

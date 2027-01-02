@@ -14,6 +14,16 @@ The real game is a Flash program. We run it in [Ruffle](https://ruffle.rs), patc
 
 So we wrote the rules again in Rust, in `fast-game/`. This copy plays thousands of games per second, but we can get a rule wrong. The tests compare it with recordings of the real game, frame by frame: the places, the speeds, and the state of the dice. When the copy meets a rule that we have not written, it stops there, and the search drops that game.
 
+### The rules of each contrée
+
+A contrée can have rules that the official game does not have. They are apart from the others, in `fast-game/src/contrees/`: one file per contrée. It says:
+
+- which bugs of the first version of the game it corrects: each game has its own list, in a file named `BugFix`. The official game corrects them all in its deluxe mode, « La Grotte des Héros » only some of them;
+- which actions of its scripts are only there to be seen;
+- which actions change how Igor plays, and are not written yet.
+
+The fast game refuses a level whose script does something that it does not know. So a new contrée needs a new file and a line in `fast-game/src/contrees.rs`. The rules of the other contrées do not move.
+
 The real game has the last word. A route is kept if the real game leaves the level at the frame that the search announced.
 
 ## Why the dice matter
@@ -68,6 +78,18 @@ A level ends when Igor crosses the bottom of the screen, one frame after the las
 The quickest way out of a level is not always the best for the run. Igor keeps his column from one level to the next, and a level can be longer from one column than from another. So the chain can also change the last 40 frames of a route, to make Igor leave elsewhere. The fast game tries these ends in a few milliseconds, the real game confirms some of them, and the next level is searched from each. The chain keeps the shortest total.
 
 An order has another goal: the enemies must die in the order in which they appear, and Igor must then take the crystal. Each order has its own strategy: see how the orders [15.11.1](order-15.11.1.md), [82.1](order-82.1.md), [82.2](order-82.2.md), [82.3](order-82.3.md), [54.6](order-54.6.md) and [54.12.1G.8](order-54.12.1G.8.md) are done.
+
+## How a shortcut keeps the rest of the run
+
+A level left one frame sooner usually leaves other dice, and the rest of the run is lost. A new search of all the next levels takes hours.
+
+A shortcut is a quicker way through a level that leaves the same dice. Igor also leaves close enough to the same place for the recorded keys of the next levels to work. They bring him back to the recorded run one or two levels later, and nothing changes after that.
+
+Chance alone seldom gives the same dice. But each roll leads from one state of the dice to the next one, in an order that never changes. So the search counts how many rolls are missing. It changes the keys at random, a few frames at a time. It first looks for a quicker way out, then comes closer to the right number of rolls and to the right place. Most of its changes are near the end of the level, where the enemies are dead: a jump or a bomb there only adds some rolls.
+
+The fast game does all of this alone. It knows what a level gives to the next one, so it plays the next levels with their recorded keys to see whether they still work. The real game plays the whole run once, at the end. It sometimes refuses a shortcut, because the fast game is not perfect away from the recorded keys. The last shortcut before the place where the run breaks is then given up, and the real game plays again. When nothing tells that place, each half of the shortcuts is tried on its own.
+
+An order, or the last level of a run, has nothing after it: any quicker way is then a good one.
 
 ## The settings of the libTAS movies
 

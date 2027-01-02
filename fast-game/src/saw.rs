@@ -1,4 +1,5 @@
 use crate::bomb::{Bomb, BombKind, Contact};
+use crate::course::Course;
 use crate::dice::Dice;
 use crate::enemy::{DEADLY_REACH, Enemy};
 use crate::geometry::{Cell, Position, Size, Velocity};
@@ -29,6 +30,7 @@ const ROLLS_FOR_THE_SHAKING_PICTURE: usize = 4;
 /// Goes round the platforms and kills Igor. The level can end without it.
 #[derive(Clone, Copy, Debug)]
 pub struct Saw {
+    number: usize,
     /// It acts just after them.
     enemies_before_it: usize,
     pub position: Position,
@@ -44,74 +46,30 @@ pub struct Saw {
 }
 
 #[derive(Clone, Copy, Debug)]
-struct Course {
-    way: Way,
-    /// Where the platform is.
-    support: Way,
-}
-
-#[derive(Clone, Copy, Debug)]
 struct Supported {
     position: Position,
     course: Course,
 }
 
-/// One cell further, in one of the four directions.
-#[derive(Clone, Copy, Debug)]
-struct Way {
-    columns: i32,
-    rows: i32,
-}
-
-const UP: Way = Way { columns: 0, rows: -1 };
-const DOWN: Way = Way { columns: 0, rows: 1 };
-const LEFT: Way = Way { columns: -1, rows: 0 };
-const RIGHT: Way = Way { columns: 1, rows: 0 };
-
-/// The way and the support, in the order in which the game considers them.
-const POSSIBLE_STARTS: [(Way, Way); 8] = [
-    (RIGHT, DOWN),
-    (LEFT, DOWN),
-    (RIGHT, UP),
-    (LEFT, UP),
-    (DOWN, RIGHT),
-    (UP, RIGHT),
-    (DOWN, LEFT),
-    (UP, LEFT),
-];
-
-impl Way {
-    fn from(self, cell: Cell) -> Cell {
-        cell.shifted(self.columns, self.rows)
-    }
-
-    fn opposite(self) -> Way {
-        Way { columns: -self.columns, rows: -self.rows }
-    }
-
-    /// Of whoever has the feet there, in degrees.
-    fn tilt(self) -> f64 {
-        f64::from(self.rows).atan2(f64::from(self.columns)).to_degrees() - 90.0
-    }
-}
-
 impl Saw {
     /// Nothing when there is no platform to go round.
-    pub fn appear(cell: Cell, enemies_before_it: usize, level: &Level, dice: &mut Dice) -> Option<Saw> {
-        let is_possible = |(way, support): &(Way, Way)| {
-            !level.is_solid(way.from(cell)) && level.is_solid(support.from(cell))
-        };
-        let starts: Vec<(Way, Way)> = POSSIBLE_STARTS.into_iter().filter(is_possible).collect();
-        let &(way, support) = starts.get(dice.roll(starts.len() as i32) as usize)?;
+    pub fn appear(
+        cell: Cell,
+        number: usize,
+        enemies_before_it: usize,
+        level: &Level,
+        dice: &mut Dice,
+    ) -> Option<Saw> {
+        let course = Course::start(cell, level, dice)?;
         let position = cell.standing_position();
-        let course = Course { way, support };
         Some(Saw {
+            number,
             enemies_before_it,
             position,
             course,
             last_supported: Supported { position, course },
             reach: DEADLY_REACH,
-            tilt: PROMPTNESS * support.tilt(),
+            tilt: PROMPTNESS * course.support.tilt(),
             has_looked_for_igor: false,
             stun_left: 0.0,
         })
@@ -188,7 +146,7 @@ impl Saw {
                 self.follow_the_platform(entered, stage.level);
             }
         }
-        if stage.level.is_solid(self.course.support.from(entered)) {
+        if self.course.is_supported_in(entered, stage.level) {
             self.last_supported = Supported { position: self.position, course: self.course };
         }
     }
@@ -210,11 +168,16 @@ impl Saw {
         }
     }
 
-    fn meet_bombs(&self, cell: Cell, are_met_now: impl Fn(&Bomb) -> bool, stage: &mut Stage) {
+    fn meet_bombs(&mut self, cell: Cell, are_met_now: impl Fn(&Bomb) -> bool, stage: &mut Stage) {
         for index in 0..stage.bombs.len() {
             let mut bomb = stage.bombs[index];
             if bomb.occupies(cell) && are_met_now(&bomb) {
                 self.meet_bomb(&mut bomb, stage);
+                stage.saws[self.number] = *self;
+                if bomb.contact_with(self.position, self.size()) == Contact::Certain {
+                    bomb.feel_a_touch(stage);
+                }
+                *self = stage.saws[self.number];
                 stage.bombs[index] = bomb;
             }
         }
@@ -242,7 +205,7 @@ impl Saw {
         match bomb.contact_with(self.position, self.size()) {
             Contact::Certain => {
                 let push = self.push();
-                bomb.be_pushed_by_a_saw(push, stage);
+                bomb.be_pushed_by_a_saw(push);
                 let side = if push.x < 0.0 { Direction::Left } else { Direction::Right };
                 scatter_towards(
                     Some(side),
@@ -282,22 +245,10 @@ impl Saw {
     }
 
     fn follow_the_platform(&mut self, cell: Cell, level: &Level) {
-        let Course { way, support } = self.course;
-        if !level.is_solid(support.from(cell)) {
-            self.turn(Course { way: support, support: way.opposite() }, cell);
+        if let Some(course) = self.course.turn_in(cell, level) {
+            self.course = course;
+            self.position = cell.standing_position();
         }
-        for _ in 0..4 {
-            let Course { way, support } = self.course;
-            if !level.is_solid(way.from(cell)) {
-                return;
-            }
-            self.turn(Course { way: support.opposite(), support: way }, cell);
-        }
-    }
-
-    fn turn(&mut self, course: Course, cell: Cell) {
-        self.course = course;
-        self.position = cell.standing_position();
     }
 
     pub fn is_deadly_at(&self, position: Position) -> bool {
@@ -350,6 +301,14 @@ fn change_those(are_chosen: impl Fn(&Saw) -> bool, stage: &mut Stage, change: im
             stage.saws[index] = saw;
         }
     }
+}
+
+pub fn touches(bomb: &Bomb, stage: &Stage) -> bool {
+    let cell = bomb.position().cell();
+    stage
+        .saws
+        .iter()
+        .any(|saw| saw.occupies(cell) && bomb.contact_with(saw.position, saw.size()) == Contact::Certain)
 }
 
 pub fn meet_bomb(bomb: &mut Bomb, stage: &mut Stage) {

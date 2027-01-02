@@ -227,6 +227,7 @@ fn explore_from<'level>(
         deadline: Deadline::NEVER,
         fills_the_archive: false,
         coin: None,
+        resemblance,
     }
 }
 

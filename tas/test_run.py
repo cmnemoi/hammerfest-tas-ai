@@ -1,6 +1,16 @@
 import pytest
 from real_game import Hold
-from run import BrokenRun, LevelRoute, Run, check_run, first_frames, keys_of, read_run, write_run
+from run import (
+    BrokenRun,
+    LevelRoute,
+    Run,
+    check_run,
+    first_frames,
+    frames_until_the_last_exit,
+    keys_of,
+    read_run,
+    write_run,
+)
 
 LEVEL_0 = LevelRoute(level=0, entrance="", holds=(Hold("", 2), Hold("R", 1)), wait=2)
 LEVEL_10 = LevelRoute(level=10, entrance="level 10 igor 20.0 …", holds=(Hold("LU", 2),), wait=1)
@@ -54,6 +64,13 @@ def test_arriving_in_another_level_breaks_the_run():
 
     with pytest.raises(BrokenRun, match="level 0 leads to level 1, not to level 10"):
         check_run(LEVELS, pictures)
+
+
+def test_a_broken_run_tells_the_first_level_that_goes_wrong():
+    with pytest.raises(BrokenRun) as broken:
+        check_run(LEVELS, [*GOOD_PICTURES[:5], *[igor_in(10)] * 3])
+
+    assert broken.value.place == 1
 
 
 def test_entering_a_level_elsewhere_than_where_igor_left_breaks_the_run():
@@ -114,3 +131,9 @@ def test_an_umbrella_moves_igor():
     pictures = [igor_in(10, x=110.0), igor_in(13, x=110.0), igor_in(13, x=250.0), igor_in(14, x=250.0)]
 
     check_run([by_umbrella, level_13], pictures)
+
+
+def test_the_goal_of_a_run_is_its_last_exit():
+    levels = [LevelRoute(102, "", (Hold("R", 10),), wait=66), LevelRoute(103, "", (Hold("L", 20),), wait=540)]
+
+    assert frames_until_the_last_exit(levels) == 96

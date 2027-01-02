@@ -1,12 +1,14 @@
 use crate::ball_of_fire;
 use crate::bat::fireball;
 use crate::body::{Body, Traveller, advance};
+use crate::bomb_pictures::{self, Picture};
 use crate::dice::Dice;
 use crate::enemy::{Enemy, MOST_EXTRA_LEAP};
 use crate::geometry::{CELL_SIZE, Cell, Position, Size, Velocity};
 use crate::keys::Direction;
 use crate::particle::{Splinters, scatter};
 use crate::saw;
+use crate::spear::Spear;
 use crate::stage::{Birth, Stage};
 use crate::{elevator, tuberculoz};
 
@@ -52,20 +54,16 @@ const SIZES_OF_A_CLASSIC_BOMB: [(f64, f64); 14] = [
 /// In degrees, for a bomb that has flown.
 const SHARPEST_LEAN: f64 = 30.0;
 const PROMPTNESS_TO_LEAN: f64 = 0.02;
-/// How much wider and higher a bomb gets, every six degrees: measured in the real game too.
-const GROWTH_OF_A_LEANING_BOMB: [(f64, f64); 6] =
-    [(0.0, 0.0), (2.5, 0.9), (5.1, 1.8), (7.5, 2.5), (9.5, 3.2), (11.05, 3.6)];
-const DEGREES_BETWEEN_GROWTHS: f64 = 6.0;
-const ERROR_ON_ITS_SIZE: f64 = 1.2;
-/// Its picture goes through these sizes again and again.
-const SMALLEST_BLACK_SIZE: Size = Size { width: 19.0, height: 37.0 };
-const LARGEST_BLACK_SIZE: Size = Size { width: 20.2, height: 40.5 };
-const AGE_OF_A_GROWN_BLACK_BOMB: f64 = 16.0;
-/// Of the other bombs of Igor, whatever they do.
-const SMALLEST_COLOURED_SIZE: Size = Size { width: 19.0, height: 21.0 };
-const LARGEST_COLOURED_SIZE: Size = Size { width: 66.0, height: 55.0 };
+/// Of a bomb that has landed before it leant as much as the measured one.
+const ERROR_ON_ITS_SIZE: f64 = 1.5;
+const CYCLES_PER_PICTURE: f64 = 0.8;
+/// In degrees.
+const SAME_LEAN: f64 = 0.1;
+const PICTURES_PLAYED_AGAIN: usize = 15;
+/// Of the bombs of the enemies.
+const SIZES_OF_ANOTHER_BOMB: (Size, Size) =
+    (Size { width: 19.0, height: 21.0 }, Size { width: 66.0, height: 55.0 });
 const MOST_CYCLES_IN_A_FRAME: f64 = 1.0;
-const SIZE_OF_A_GREEN_BOMB: Size = Size { width: 22.1, height: 21.0 };
 
 /// Igor has classic bombs when he enters a level. The coloured rays give him other ones.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -118,10 +116,9 @@ impl BombKind {
     /// How long the picture of the blast stays: measured in the real game.
     fn cycles_of_the_blast(self) -> f64 {
         match self {
-            BombKind::Classic => 16.5,
+            BombKind::Classic | BombKind::Green => 16.5,
             BombKind::Black | BombKind::Red => 18.8,
             BombKind::Blue => 30.8,
-            BombKind::Green => 17.2,
         }
     }
 
@@ -180,7 +177,7 @@ pub struct Bomb {
     pub body: Body,
     fuse_left: f64,
     blast_left: f64,
-    /// Fire does not put the fuse out: once it has burnt out, the bomb explodes again.
+    /// Fire does not put the fuse out: once it has burnt out, the bomb explodes again, unless it is green.
     cycles_before_it_explodes_again: Option<f64>,
     bounces: bool,
     /// Igor kicks a flying bomb only once.
@@ -225,20 +222,30 @@ impl Bomb {
         }
     }
 
-    pub fn be_pushed_by_a_saw(&mut self, velocity: Velocity, stage: &mut Stage) {
+    pub fn be_pushed_by_a_saw(&mut self, velocity: Velocity) {
         if self.is_exploding() {
-            stage.breaks_an_unknown_rule = true;
+            self.cycles_before_it_explodes_again = Some(FUSE_AFTER_A_SAW);
             return;
         }
         self.body.velocity = velocity;
         self.fuse_left = FUSE_AFTER_A_SAW;
     }
 
-    /// The bomb has yet to move during this frame, which does not count in the length of its blast.
-    pub fn be_blown_up_by_the_boss(&mut self, stage: &mut Stage) {
-        let _only_boss = stage.dice.roll(1);
+    pub fn feel_a_touch(&mut self, stage: &mut Stage) {
+        if self.explodes_at_the_slightest_touch() {
+            self.explode_before_its_next_picture(stage);
+        }
+    }
+
+    /// The pictures of the blast only start when the bomb acts, unless its fuse has just burnt out.
+    fn explode_before_its_next_picture(&mut self, stage: &mut Stage) {
         self.explode(stage);
         self.blast_left += stage.clock.cycles_per_frame();
+    }
+
+    pub fn be_blown_up_by_the_boss(&mut self, stage: &mut Stage) {
+        let _only_boss = stage.dice.roll(1);
+        self.explode_before_its_next_picture(stage);
     }
 
     fn appearing_at(position: Position, explosive: Explosive, birth: Birth) -> Bomb {
@@ -361,10 +368,17 @@ impl Bomb {
         self.watch_for_igor(stage);
     }
 
-    pub fn be_set_off_by_fire(&mut self, stage: &mut Stage) {
+    fn be_set_off_on(&mut self, contact: Contact, stage: &mut Stage) {
+        match contact {
+            Contact::Certain => self.be_set_off_by_fire(stage),
+            Contact::Possible => stage.breaks_an_unknown_rule = true,
+            Contact::Impossible => {}
+        }
+    }
+
+    fn be_set_off_by_fire(&mut self, stage: &mut Stage) {
         self.cycles_before_it_explodes_again = Some(self.fuse_left);
-        self.explode(stage);
-        self.blast_left += stage.clock.cycles_per_frame();
+        self.explode_before_its_next_picture(stage);
     }
 
     fn explode_again_once_the_fuse_has_burnt_out(&mut self, stage: &mut Stage) {
@@ -372,7 +386,9 @@ impl Bomb {
         *cycles -= stage.clock.cycles_per_frame();
         if *cycles <= 0.0 {
             self.cycles_before_it_explodes_again = None;
-            self.explode(stage);
+            if self.explosive != Explosive::OfIgor(BombKind::Green) {
+                self.explode(stage);
+            }
         }
     }
 
@@ -434,7 +450,9 @@ impl Bomb {
             }
         }
         saw::undergo_a_blast(self, kind, stage);
-        for _ in stage.level.spears().iter().filter(|spear| self.blows(spear.position())) {
+        let spears = stage.level.spears().iter().map(Spear::position);
+        let ball_of_fire = stage.ball_of_fire.map(|ball| ball.position());
+        for _ in spears.chain(ball_of_fire).filter(|&place| self.blows(place)) {
             kind.roll_for_the_leap_of_someone_who_stays(&mut stage.dice);
         }
         elevator::undergo_a_blast(self.body.position, BLAST_RADIUS, stage);
@@ -526,22 +544,58 @@ impl Bomb {
     }
 
     fn smallest_and_largest_sizes(&self) -> (Size, Size) {
-        let (smallest, largest) = match self.explosive {
-            Explosive::OfIgor(BombKind::Classic) => (self.size(), self.size()),
-            Explosive::OfIgor(BombKind::Black) if self.age() >= AGE_OF_A_GROWN_BLACK_BOMB => {
-                (SMALLEST_BLACK_SIZE, LARGEST_BLACK_SIZE)
+        match self.explosive {
+            Explosive::OfIgor(kind) if self.is_exploding() => {
+                let size = self.size_of_the_blast(kind);
+                (size, size)
             }
-            _ => return (SMALLEST_COLOURED_SIZE, LARGEST_COLOURED_SIZE),
-        };
-        if self.lean == 0.0 {
-            return (smallest, largest);
+            Explosive::OfIgor(BombKind::Classic) => self.sizes_among(&bomb_pictures::CLASSIC),
+            Explosive::OfIgor(BombKind::Black) => self.sizes_among(&bomb_pictures::BLACK),
+            Explosive::OfIgor(BombKind::Blue) => self.sizes_among(&bomb_pictures::BLUE),
+            Explosive::OfIgor(BombKind::Green) => (self.size_of_a_green_one(), self.size_of_a_green_one()),
+            Explosive::OfIgor(BombKind::Red) => self.sizes_among(&bomb_pictures::RED),
+            Explosive::OfAPear | Explosive::Mine | Explosive::OfTuberculoz => SIZES_OF_ANOTHER_BOMB,
         }
-        let (wider, higher) = growth_of_a_bomb_that_leans_by(self.lean.abs());
-        let grown = |size: Size, error: f64| Size {
-            width: size.width + wider + error,
-            height: size.height + higher + error,
+    }
+
+    fn sizes_among(&self, pictures: &[Picture]) -> (Size, Size) {
+        let picture = &pictures[place_of_the_picture(self.age(), pictures.len())];
+        let (width, height, _) = picture.straight;
+        if self.lean == 0.0 {
+            let size = Size { width, height };
+            return (size, size);
+        }
+        let (widest, highest, its_lean) =
+            if self.lean < 0.0 { picture.thrown_to_the_left } else { picture.thrown_to_the_right };
+        let progress = self.lean / its_lean;
+        let error = if (self.lean - its_lean).abs() <= SAME_LEAN { 0.0 } else { ERROR_ON_ITS_SIZE };
+        let size_with = |error: f64| Size {
+            width: width + (widest - width) * progress + error,
+            height: height + (highest - height) * progress + error,
         };
-        (grown(smallest, -ERROR_ON_ITS_SIZE), grown(largest, ERROR_ON_ITS_SIZE))
+        (size_with(-error), size_with(error))
+    }
+
+    fn size_of_the_blast(&self, kind: BombKind) -> Size {
+        let pictures = match kind {
+            BombKind::Classic => bomb_pictures::BLAST_OF_A_CLASSIC_BOMB,
+            BombKind::Black => bomb_pictures::BLAST_OF_A_BLACK_BOMB,
+            BombKind::Blue => bomb_pictures::BLAST_OF_A_BLUE_BOMB,
+            BombKind::Green => bomb_pictures::BLAST_OF_A_GREEN_BOMB,
+            BombKind::Red => bomb_pictures::BLAST_OF_A_RED_BOMB,
+        };
+        let age = self.explosive.cycles_of_the_blast() - self.blast_left;
+        let (width, height) =
+            pictures.get((age / CYCLES_PER_PICTURE).round() as usize).copied().unwrap_or_default();
+        Size { width, height }
+    }
+
+    fn size_of_a_green_one(&self) -> Size {
+        let heights = bomb_pictures::HEIGHTS_OF_A_GREEN_BOMB;
+        Size {
+            width: bomb_pictures::WIDTH_OF_A_GREEN_BOMB,
+            height: heights[place_of_the_picture(self.age(), heights.len())],
+        }
     }
 
     fn age(&self) -> f64 {
@@ -563,8 +617,15 @@ impl Bomb {
     }
 
     pub fn is_touched_by_fire(&self, cell: Cell, fire: Position, size: Size) -> bool {
-        let is_burning = !self.is_exploding() && !self.is_gone;
-        is_burning && self.occupies(cell) && self.body.position.overlaps(self.size(), fire, size)
+        self.can_meet_a_fire_in(cell) && self.body.position.overlaps(self.size(), fire, size)
+    }
+
+    pub fn contact_with_the_ball_of_fire(&self, cell: Cell, fire: Position, size: Size) -> Contact {
+        if self.can_meet_a_fire_in(cell) { self.contact_with(fire, size) } else { Contact::Impossible }
+    }
+
+    fn can_meet_a_fire_in(&self, cell: Cell) -> bool {
+        !self.is_exploding() && !self.is_gone && self.occupies(cell)
     }
 
     pub fn occupies(&self, cell: Cell) -> bool {
@@ -574,7 +635,7 @@ impl Bomb {
 
     fn touches(&self, enemy: &Enemy) -> bool {
         let position = self.body.position;
-        !enemy.is_dying() && !enemy.is_gone && enemy.overlaps(position, SIZE_OF_A_GREEN_BOMB)
+        !enemy.is_dying() && !enemy.is_gone && enemy.overlaps(position, self.size_of_a_green_one())
     }
 
     /// A bomb on the ground spares those who are under its platform.
@@ -600,8 +661,8 @@ impl Traveller for Bomb {
             self.body.ignores_next_gravity = true;
         }
         self.body.settle_on_the_ground(stage);
-        if self.bounces && self.explodes_at_the_slightest_touch() {
-            self.explode(stage);
+        if self.bounces {
+            self.feel_a_touch(stage);
         }
     }
 
@@ -613,28 +674,31 @@ impl Traveller for Bomb {
     fn enter_a_cell(&mut self, stage: &mut Stage) {
         let cell = self.body.position.cell();
         let touches = |enemy: &Enemy| enemy.occupies(cell) && self.touches(enemy);
-        if self.explodes_at_the_slightest_touch() && stage.enemies.iter().any(touches) {
-            self.explode(stage);
+        if stage.enemies.iter().any(touches)
+            || saw::touches(self, stage)
+            || ball_of_fire::touches(self, stage)
+        {
+            self.feel_a_touch(stage);
         }
         saw::meet_bomb(self, stage);
         if fireball::puts_out(self, stage) {
             self.go_out();
         }
-        if ball_of_fire::sets_off(self, stage) {
-            self.be_set_off_by_fire(stage);
-        }
+        self.be_set_off_on(ball_of_fire::contact_with(self, stage), stage);
         self.body.go_through_teleporters(stage);
         self.body.go_through_bumpers(stage.level);
     }
 }
 
-fn growth_of_a_bomb_that_leans_by(degrees: f64) -> (f64, f64) {
-    let place = degrees / DEGREES_BETWEEN_GROWTHS;
-    let before = (place as usize).min(GROWTH_OF_A_LEANING_BOMB.len() - 2);
-    let (wider, higher) = GROWTH_OF_A_LEANING_BOMB[before];
-    let (wider_after, higher_after) = GROWTH_OF_A_LEANING_BOMB[before + 1];
-    let progress = place - before as f64;
-    (wider + progress * (wider_after - wider), higher + progress * (higher_after - higher))
+/// The end of the animation is played again until the bomb explodes.
+fn place_of_the_picture(age: f64, pictures: usize) -> usize {
+    let frames = (age / CYCLES_PER_PICTURE).round() as usize;
+    let place = frames.saturating_sub(1);
+    if place < pictures {
+        place
+    } else {
+        pictures - PICTURES_PLAYED_AGAIN + (place - pictures) % PICTURES_PLAYED_AGAIN
+    }
 }
 
 /// Lets time pass for the kicks, before Igor acts.
@@ -651,8 +715,8 @@ pub fn meet_enemy(number: usize, stage: &mut Stage) {
         let mut bomb = stage.bombs[index];
         let enemy = &stage.enemies[number];
         let is_met = bomb.occupies(enemy.body.position.cell()) && bomb.touches(enemy);
-        if bomb.explodes_at_the_slightest_touch() && is_met {
-            bomb.explode(stage);
+        if is_met {
+            bomb.feel_a_touch(stage);
             stage.bombs[index] = bomb;
         }
     }
@@ -666,11 +730,20 @@ pub fn update(index: usize, stage: &mut Stage) {
     }
 }
 
-pub fn set_off(stage: &mut Stage, is_touched: impl Fn(&Bomb) -> bool) {
+pub fn set_off(stage: &mut Stage, contact_with: impl Fn(&Bomb) -> Contact) {
     for index in 0..stage.bombs.len() {
         let mut bomb = stage.bombs[index];
-        if is_touched(&bomb) {
-            bomb.be_set_off_by_fire(stage);
+        bomb.be_set_off_on(contact_with(&bomb), stage);
+        stage.bombs[index] = bomb;
+    }
+}
+
+/// Sets off the unstable bombs that something touches without burning them.
+pub fn graze(stage: &mut Stage, contact_with: impl Fn(&Bomb) -> Contact) {
+    for index in 0..stage.bombs.len() {
+        let mut bomb = stage.bombs[index];
+        if contact_with(&bomb) == Contact::Certain {
+            bomb.feel_a_touch(stage);
             stage.bombs[index] = bomb;
         }
     }

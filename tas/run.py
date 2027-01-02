@@ -17,7 +17,10 @@ LEVELS_WHOSE_EXIT_MOVES_IGOR = (0, 97, CAVE_OF_NAUSEA, 101)
 
 
 class BrokenRun(Exception):
-    pass
+    def __init__(self, reason: str, *, place: int):
+        super().__init__(reason)
+        self.place = place
+        """Of the first level that goes wrong, from 0."""
 
 
 @dataclass(frozen=True)
@@ -82,6 +85,10 @@ def keys_of(levels: Sequence[LevelRoute]) -> list[Hold]:
     return [hold for route in levels for hold in (*route.holds, Hold("", route.wait))]
 
 
+def frames_until_the_last_exit(levels: Sequence[LevelRoute]) -> int:
+    return sum(route.frames + route.wait for route in levels) - levels[-1].wait
+
+
 def first_frames(holds: Sequence[Hold], frames: int) -> list[Hold]:
     first_ones = []
     for hold in holds:
@@ -99,18 +106,21 @@ def check_run(levels: Sequence[LevelRoute], pictures: Sequence[Picture]) -> None
     """The first picture is the one after the first frame of the run."""
     start = 0
     next_levels = [route.level for route in levels[1:]] + [level_after(levels[-1].level)]
-    for route, next_level in zip(levels, next_levels, strict=True):
+    for place, (route, next_level) in enumerate(zip(levels, next_levels, strict=True)):
         exit_frame = start + route.frames
         before, after = pictures[exit_frame - 2], pictures[exit_frame - 1]
         if level_of(before) != route.level or level_of(after) == route.level:
-            raise BrokenRun(f"the run does not leave level {route.level} at frame {exit_frame}")
+            raise BrokenRun(f"the run does not leave level {route.level} at frame {exit_frame}", place=place)
         if level_of(after) != next_level:
-            raise BrokenRun(f"level {route.level} leads to level {level_of(after)}, not to level {next_level}")
+            raise BrokenRun(
+                f"level {route.level} leads to level {level_of(after)}, not to level {next_level}", place=place
+            )
         entered = pictures[exit_frame + route.wait - 1]
         if entered["igor_x"] != after["igor_x"] and not _igor_enters_elsewhere_than_he_left(route):
             raise BrokenRun(
                 f"Igor left level {route.level} at {after['igor_x']}"
-                f" and entered level {level_of(entered)} at {entered['igor_x']}"
+                f" and entered level {level_of(entered)} at {entered['igor_x']}",
+                place=place,
             )
         start = exit_frame + route.wait
 

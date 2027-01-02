@@ -4,16 +4,26 @@ use std::cmp::Reverse;
 use std::collections::BinaryHeap;
 
 use crate::bomb::{BLAST_RADIUS, BombKind};
+use crate::game::Game;
 use crate::geometry::{COLUMNS, Cell, ROWS};
 use crate::level::{Level, Ray, Tile};
 use crate::portal::WayOut;
 
-const FRAMES_TO_FALL_ONE_CELL: u32 = 3;
+pub const FRAMES_TO_FALL_ONE_CELL: u32 = 3;
 const FRAMES_TO_CROSS_ONE_CELL: u32 = 4;
 const FRAMES_TO_CLIMB_ONE_CELL: u32 = 5;
 const FRAMES_TO_DROP_THROUGH_A_PLATFORM: u32 = 40;
 const HIGHEST_JUMP_IN_CELLS: i32 = 5;
-const NO_WAY: u32 = 400;
+pub const NO_WAY: u32 = 400;
+
+/// What a kind of search knows of its level, besides its walls. The others go without it.
+pub trait Insight: Send + Sync {
+    /// The walk is the one around the walls.
+    fn frames_to_threaten(&self, walk: f64, from: Cell, enemy: Cell) -> f64;
+
+    /// How long Igor needs before he can touch any enemy.
+    fn frames_to_get_ready(&self, game: &Game) -> f64;
+}
 
 pub struct Paths {
     /// For each cell, how long something that never climbs takes to fall out of the level.
@@ -22,7 +32,7 @@ pub struct Paths {
     descents_with_blue_bombs: Vec<u32>,
     /// For each cell, how long Igor takes to reach it from each other cell.
     walks: Vec<Vec<u32>>,
-    /// The same for a block of ice, which never climbs.
+    /// The same as the walks for a block of ice, which never climbs.
     slides: Vec<Vec<u32>>,
     /// For each cell, how long Igor takes to leave the level.
     exits: Vec<u32>,
@@ -33,6 +43,7 @@ pub struct Paths {
     ambush: Option<Box<Ambush>>,
     /// The cells of the rays that give each kind of bombs.
     rays: Vec<(BombKind, Vec<Cell>)>,
+    insight: Option<Box<dyn Insight>>,
 }
 
 /// Enemies that wait for Igor to come.
@@ -52,6 +63,19 @@ pub struct Detour {
 
 impl Paths {
     pub fn of(level: &Level, way_out: WayOut, jumps_only_from_the_ground: bool) -> Paths {
+        let walking =
+            Moves { climb: Some(FRAMES_TO_CLIMB_ONE_CELL), jumps_only_from_the_ground, ..Moves::FALLING };
+        let walk_to = |goals: &[Cell], level: &Level| frames_to(goals, level, walking);
+        Paths::with_walks(level, way_out, &walk_to, &walk_to)
+    }
+
+    /// The walks can be measured in another way than from the walls.
+    pub fn with_walks(
+        level: &Level,
+        way_out: WayOut,
+        walk_to: &dyn Fn(&[Cell], &Level) -> Vec<u32>,
+        leave_by: &dyn Fn(&[Cell], &Level) -> Vec<u32>,
+    ) -> Paths {
         let bottom: Vec<Cell> = every_cell().filter(|cell| cell.row as usize == ROWS - 1).collect();
         let is_a_door =
             |cell: &Cell| level.is_near_the_door_of_the_boss(*cell) || level.is_near_the_elevator(*cell);
@@ -75,8 +99,7 @@ impl Paths {
             WayOut::Bottom if door.is_empty() => &bottom,
             WayOut::Bottom => &door,
         };
-        let walking =
-            Moves { climb: Some(FRAMES_TO_CLIMB_ONE_CELL), jumps_only_from_the_ground, ..Moves::FALLING };
+        let walks: Vec<Vec<u32>> = every_cell().map(|goal| walk_to(&[goal], level)).collect();
         Paths {
             descents: frames_to(&bottom, level, Moves::FALLING),
             descents_with_blue_bombs: frames_to(
@@ -84,21 +107,21 @@ impl Paths {
                 level,
                 Moves { drop: Some(FRAMES_TO_DROP_THROUGH_A_PLATFORM), ..Moves::FALLING },
             ),
-            walks: every_cell().map(|goal| frames_to(&[goal], level, walking)).collect(),
-            exits: frames_to(goals_of_the_exit, level, walking),
-            ways_to_the_prison: (!near_the_prison.is_empty())
-                .then(|| frames_to(&near_the_prison, level, walking)),
+            walks,
+            exits: leave_by(goals_of_the_exit, level),
+            ways_to_the_prison: (!near_the_prison.is_empty()).then(|| walk_to(&near_the_prison, level)),
             ways_to_open_the_portal: (!that_open_the_portal.is_empty())
-                .then(|| frames_to(&that_open_the_portal, level, walking)),
+                .then(|| walk_to(&that_open_the_portal, level)),
             ambush: level.ambush_to_set_off().map(|(passage, after)| {
                 let goals: Vec<Cell> =
                     every_cell().filter(|&cell| !level.is_solid(cell) && passage.is_near(cell)).collect();
                 Box::new(Ambush {
-                    ways: frames_to(&goals, level.with_its_hidden_platforms(), walking),
-                    paths_after: Paths::of(
+                    ways: walk_to(&goals, level.with_its_hidden_platforms()),
+                    paths_after: Paths::with_walks(
                         after.with_its_hidden_platforms(),
                         way_out,
-                        jumps_only_from_the_ground,
+                        walk_to,
+                        leave_by,
                     ),
                 })
             }),
@@ -107,6 +130,7 @@ impl Paths {
                 .map(|bombs| (bombs, rays_that_give(bombs, level)))
                 .filter(|(_, rays)| !rays.is_empty())
                 .collect(),
+            insight: None,
             slides: every_cell().map(|goal| frames_to(&[goal], level, Moves::FALLING)).collect(),
         }
     }
@@ -156,6 +180,19 @@ impl Paths {
         })
     }
 
+    /// Blue bombs make the fruits fall through them one by one.
+    pub fn floors_to_fall_through(&self, from: Cell) -> usize {
+        let has_blue_bombs = self.bombs_to_go_and_get().any(|bombs| bombs == BombKind::Blue);
+        if !has_blue_bombs || from.row >= ROWS as i32 {
+            return 0;
+        }
+        (self.descents_with_blue_bombs[index_of(from)] / FRAMES_TO_DROP_THROUGH_A_PLATFORM) as usize
+    }
+
+    pub fn bombs_to_go_and_get(&self) -> impl Iterator<Item = BombKind> {
+        self.rays.iter().map(|&(bombs, _)| bombs)
+    }
+
     pub fn frames_to_be_blown_out(&self, from: Cell, bombs: BombKind) -> f64 {
         if bombs == BombKind::Blue && from.row < ROWS as i32 {
             return f64::from(self.descents_with_blue_bombs[index_of(from)]);
@@ -167,12 +204,45 @@ impl Paths {
         f64::from(self.walks[index_of(to)][index_of(from)])
     }
 
+    pub fn with_insight(self, insight: impl Insight + 'static) -> Paths {
+        Paths { insight: Some(Box::new(insight)), ..self }
+    }
+
+    /// What can fall out of the level is not changed.
+    pub fn with_descents_for_what_cannot_fall(mut self, descents: &[u32]) -> Paths {
+        for (descent, other) in
+            self.descents.iter_mut().zip(descents).filter(|(descent, _)| **descent >= NO_WAY)
+        {
+            *descent = (*other).min(NO_WAY);
+        }
+        self
+    }
+
+    pub fn frames_to_threaten(&self, from: Cell, enemy: Cell) -> f64 {
+        let walk = self.frames_to_walk(from, enemy);
+        self.insight.as_ref().map_or(walk, |insight| insight.frames_to_threaten(walk, from, enemy))
+    }
+
+    pub fn frames_to_get_ready(&self, game: &Game) -> f64 {
+        self.insight.as_ref().map_or(0.0, |insight| insight.frames_to_get_ready(game))
+    }
+
+    /// The cells of the rays that give each kind of bombs.
+    pub fn rays(&self) -> &[(BombKind, Vec<Cell>)] {
+        &self.rays
+    }
+
+    /// How long Igor takes to reach this cell from each other cell.
+    pub fn walks_to(&self, cell: usize) -> &[u32] {
+        &self.walks[cell]
+    }
+
     pub fn frames_to_slide(&self, from: Cell, to: Cell) -> f64 {
         f64::from(self.slides[index_of(to)][index_of(from)])
     }
 }
 
-fn every_cell() -> impl Iterator<Item = Cell> {
+pub fn every_cell() -> impl Iterator<Item = Cell> {
     (0..ROWS * COLUMNS).map(|index| Cell { column: (index % COLUMNS) as i32, row: (index / COLUMNS) as i32 })
 }
 
@@ -181,7 +251,7 @@ fn rays_that_give(bombs: BombKind, level: &Level) -> Vec<Cell> {
 }
 
 /// Who is out of the screen counts as being at its nearest edge.
-fn index_of(cell: Cell) -> usize {
+pub fn index_of(cell: Cell) -> usize {
     let column = cell.column.clamp(0, COLUMNS as i32 - 1) as usize;
     let row = cell.row.clamp(0, ROWS as i32 - 1) as usize;
     row * COLUMNS + column
@@ -189,14 +259,14 @@ fn index_of(cell: Cell) -> usize {
 
 /// How long the moves that not everyone can make take.
 #[derive(Clone, Copy)]
-struct Moves {
-    climb: Option<u32>,
-    drop: Option<u32>,
-    jumps_only_from_the_ground: bool,
+pub struct Moves {
+    pub climb: Option<u32>,
+    pub drop: Option<u32>,
+    pub jumps_only_from_the_ground: bool,
 }
 
 impl Moves {
-    const FALLING: Moves = Moves { climb: None, drop: None, jumps_only_from_the_ground: false };
+    pub const FALLING: Moves = Moves { climb: None, drop: None, jumps_only_from_the_ground: false };
 }
 
 /// Whether a jump from the ground reaches this cell.
@@ -206,7 +276,7 @@ fn is_above_the_ground(cell: Cell, level: &Level) -> bool {
 }
 
 /// Spreads from the goals to everywhere, going back along the moves.
-fn frames_to(goals: &[Cell], level: &Level, moves: Moves) -> Vec<u32> {
+pub fn frames_to(goals: &[Cell], level: &Level, moves: Moves) -> Vec<u32> {
     let mut frames = vec![NO_WAY; ROWS * COLUMNS];
     let mut to_visit = BinaryHeap::new();
     for &goal in goals {

@@ -70,7 +70,12 @@ CENOTAPHE_DE_BYAKUREN = Contree(
     game=_LE_CENOTAPHE_DE_BYAKUREN,
 )
 
-CONTREES = (HAMMERFEST_DELUXE, DERNIERS_ORDRES, CENOTAPHE_DE_BYAKUREN)
+_LA_GROTTE_DES_HEROS = _read_game("grotte-des-heros")
+GROTTE_DES_HEROS = Contree(
+    name="grotte-des-heros", mode="solo", families=_families_given_by(_LA_GROTTE_DES_HEROS), game=_LA_GROTTE_DES_HEROS
+)
+
+CONTREES = (HAMMERFEST_DELUXE, DERNIERS_ORDRES, CENOTAPHE_DE_BYAKUREN, GROTTE_DES_HEROS)
 
 
 def prepare(options: Sequence[str], contree: Contree = HAMMERFEST_DELUXE, downloads: Path = DOWNLOADS) -> Path:

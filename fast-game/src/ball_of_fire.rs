@@ -1,7 +1,7 @@
 //! Comes from under the screen once the game has lost its patience, goes through everything after Igor, kills him
 //! and sets off the bombs.
 
-use crate::bomb::{self, Bomb};
+use crate::bomb::{self, Bomb, Contact};
 use crate::geometry::{Cell, Position, Size};
 use crate::igor::Igor;
 use crate::stage::{Birth, Stage};
@@ -112,7 +112,10 @@ pub fn update(stage: &mut Stage) {
         if stage.igor.occupies(entered) && stage.igor.overlaps(ball.position, size) {
             stage.igor.die_in_spite_of_his_shield();
         }
-        bomb::set_off(stage, |bomb| bomb.is_touched_by_fire(entered, ball.position, size));
+        bomb::set_off(stage, |bomb| bomb.contact_with_the_ball_of_fire(entered, ball.position, size));
+    }
+    if entered != left {
+        bomb::graze(stage, |bomb| bomb.contact_with_the_ball_of_fire(entered, ball.position, size));
     }
     ball.age_in_frames += 1;
     stage.ball_of_fire = Some(ball);
@@ -128,12 +131,25 @@ pub fn meet_igor(igor: &mut Igor, stage: &Stage) {
     }
 }
 
-/// Tells whether a bomb that has just entered a cell explodes.
-pub fn sets_off(bomb: &Bomb, stage: &Stage) -> bool {
+/// Of a bomb that has just entered a cell.
+pub fn contact_with(bomb: &Bomb, stage: &Stage) -> Contact {
     let cell = bomb.position().cell();
-    stage.ball_of_fire.is_some_and(|ball| {
-        ball.burns() && ball.occupies(cell) && bomb.is_touched_by_fire(cell, ball.position, ball.size())
-    })
+    match stage.ball_of_fire {
+        Some(ball) if ball.burns() && ball.occupies(cell) => {
+            bomb.contact_with_the_ball_of_fire(cell, ball.position, ball.size())
+        }
+        _ => Contact::Impossible,
+    }
+}
+
+/// Even before it burns.
+pub fn touches(bomb: &Bomb, stage: &Stage) -> bool {
+    let cell = bomb.position().cell();
+    let is_touching = |ball: BallOfFire| {
+        ball.occupies(cell)
+            && bomb.contact_with_the_ball_of_fire(cell, ball.position, ball.size()) == Contact::Certain
+    };
+    stage.ball_of_fire.is_some_and(is_touching)
 }
 
 #[cfg(test)]

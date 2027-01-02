@@ -14,6 +14,7 @@
 | `mise run play RUN...` | Plays runs in the real game | ✓ |
 | `mise run inputs RUN...` | Writes the keys of runs as a text for people | ✓ |
 | `mise run inputs:apply RUN...` | Reads these texts back, and changes the routes if the real game accepts them | ✓ |
+| `mise run shorten RUN` | Looks for quicker ways through the levels of a run that keep the rest of it, and changes the route if the real game accepts them | ✓ |
 | `mise run film RUN...` | Writes the libTAS movies and the texts of runs, films them with their sound, and compares the films with the real game | ✓ |
 
 `RUN` is `speedrun`, `speedrun_rng`, `order_15.11.1`, `order_82.1`, `order_82.2`, `order_82.3`, `order_54.6`, `order_54.12.1G.8` or `cenotaphe_de_byakuren`. Each script of `tas/` and `video/` tells its arguments at the top of its file.

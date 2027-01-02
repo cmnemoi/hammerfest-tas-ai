@@ -7,12 +7,13 @@ use crate::dice::Dice;
 use crate::elevator::{self, Elevator};
 use crate::enemy::{Condition, Enemy, ball_game};
 use crate::entrance::Entrance;
-use crate::geometry::Position;
+use crate::geometry::{Position, Velocity};
 use crate::gifts::{self, Gifts};
 use crate::glasses::Glasses;
 use crate::glint::Glint;
 use crate::hurry_up::{self, HurryUps};
 use crate::igor::{Igor, UsefulKeys};
+use crate::inheritance::Inheritance;
 use crate::keys::Keys;
 use crate::level::Level;
 use crate::particle::Particles;
@@ -54,7 +55,7 @@ impl<'level> Game<'level> {
         let Crowd { enemies, saws, spears_that_have_not_looked_for_igor } =
             crowd::appear(level, entrance.options.anger_of_the_enemies_at_first(), &mut dice);
         let tuberculoz = entrance.has_tuberculoz.then(|| Tuberculoz::arriving(&mut dice));
-        let stage = Stage {
+        let mut stage = Stage {
             level,
             options: entrance.options,
             lives: entrance.lives,
@@ -96,6 +97,7 @@ impl<'level> Game<'level> {
             torches: vec![Torch::JUST_HUNG; level.torches()],
             breaks_an_unknown_rule: false,
         };
+        scripted_objects::give_those_of_the_start(&mut stage);
         Game { stage, outcome: Outcome::Playing }
     }
 
@@ -161,8 +163,37 @@ impl<'level> Game<'level> {
         }
     }
 
+    /// The same game if Igor were alone.
+    pub fn without_enemies(&self) -> Game<'level> {
+        let stage = Stage {
+            enemies: Vec::new(),
+            saws: Vec::new(),
+            spears_that_have_not_looked_for_igor: Vec::new(),
+            ball_of_fire: None,
+            shots: Vec::new(),
+            bombs: self.bombs_of_igor().copied().collect(),
+            ..self.stage.clone()
+        };
+        Game { stage, outcome: self.outcome }
+    }
+
     pub fn outcome(&self) -> Outcome {
         self.outcome
+    }
+
+    /// What the next level receives, if Igor leaves this one now.
+    pub fn inheritance(&self) -> Inheritance {
+        let igor = &self.stage.igor;
+        Inheritance {
+            x: igor.body.position.x,
+            facing: igor.facing(),
+            falling_from: igor.body.fall_start,
+            is_shielded: igor.is_shielded(),
+            locked_keys: igor.locked_keys(),
+            dice: self.dice(),
+            letters: self.letters_of_the_next_level(),
+            shaking: self.stage.shaking,
+        }
     }
 
     pub fn level(&self) -> &Level {
@@ -171,6 +202,10 @@ impl<'level> Game<'level> {
 
     pub fn igor_position(&self) -> Position {
         self.stage.igor.body.position
+    }
+
+    pub(crate) fn igor_velocity(&self) -> Velocity {
+        self.stage.igor.body.velocity
     }
 
     pub fn igor_stands(&self) -> bool {
@@ -247,6 +282,10 @@ impl<'level> Game<'level> {
 
     pub fn bombs(&self) -> &[bomb::Bomb] {
         &self.stage.bombs
+    }
+
+    pub fn bombs_of_igor(&self) -> impl Iterator<Item = &bomb::Bomb> {
+        self.stage.bombs.iter().filter(|bomb| bomb.is_from_igor())
     }
 }
 

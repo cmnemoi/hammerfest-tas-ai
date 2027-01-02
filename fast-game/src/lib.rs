@@ -11,8 +11,11 @@ mod ball_of_fire;
 mod bat;
 mod body;
 mod bomb;
+mod bomb_pictures;
 mod clock;
 mod combos;
+mod contrees;
+mod course;
 mod crowd;
 mod dice;
 mod elevator;
@@ -25,6 +28,7 @@ mod glasses;
 mod glint;
 mod hurry_up;
 mod igor;
+mod inheritance;
 mod keys;
 mod letters;
 mod level;
@@ -50,14 +54,16 @@ pub use enemy::{Condition, Enemy};
 pub use entrance::{Entrance, LockedKeys, UnreadableEntrance};
 pub use game::{Game, Outcome};
 pub use geometry::{Cell, Position, Velocity};
+pub use inheritance::Inheritance;
 pub use keys::{Direction, Keys, UnknownKey, UnreadableHold, read_holds};
 pub use level::{EnemyKind, EnemySpawn, Level, LevelError, Ray, Tile};
 pub use options::{Options, RefusedOptions};
 pub use portal::WayOut;
 pub use search::{
-    Effort, FightEffort, Heuristics, KnownOrder, LuckEffort, OrderEffort, Route, UmbrellaEffort,
-    UnknownOrder, Wish, find_fights, find_order_routes, find_routes, find_routes_within,
-    find_umbrella_routes, finish_otherwise, make_a_wish_come_true,
+    Effort, FightEffort, Goal, Heuristics, HuntEffort, KnownOrder, LuckEffort, OrderEffort, RecordedLevel,
+    Route, Shortcut, ShortcutEffort, Tricks, UmbrellaEffort, UnknownOrder, Wish, find_fights,
+    find_order_routes, find_routes, find_routes_within, find_shortcuts, find_umbrella_routes,
+    finish_otherwise, kill_one_by_one, make_a_wish_come_true,
 };
 pub use shaking::Shaking;
 pub use treasure::{ODDS, Treasure, treasure_of};

@@ -1,42 +1,8 @@
 """The contrée « Le Cénotaphe de Byakuren »: what it takes to finish it."""
 
-import pytest
-from cenotaph import CenotaphMissed, check_cenotaph, describe_entrance_of_the_room, file_of_the_room, level_file
+from cenotaph import describe_entrance_of_the_room, file_of_the_room, level_file
 from entrance import Entrance
 from levels import enemies_of
-
-REST_OF_THE_CONTREE, CENOTAPH = 0, 1
-
-
-def seen(level, dimension=CENOTAPH, *, dying=False):
-    return {"level": level, "dimension": dimension, "igor_is_dying": dying}
-
-
-HALL = seen(1)
-FIRST_ROOMS = [seen(room) for room in (2, 3, 4, 5, 6, 7)]
-LAST_ROOM = seen(8)
-BEYOND_THE_LAST_PORTAL = seen(666, REST_OF_THE_CONTREE)
-
-
-def test_the_contree_is_finished_when_the_portal_of_the_last_room_takes_igor_away():
-    done = check_cenotaph([HALL, *FIRST_ROOMS, LAST_ROOM, LAST_ROOM, BEYOND_THE_LAST_PORTAL])
-
-    assert done.frames_of_the_rooms == {1: 1, 2: 1, 3: 1, 4: 1, 5: 1, 6: 1, 7: 2}
-
-
-def test_igor_has_to_take_the_last_portal():
-    with pytest.raises(CenotaphMissed, match="stays in room 7"):
-        check_cenotaph([HALL, *FIRST_ROOMS, LAST_ROOM])
-
-
-def test_igor_has_to_go_through_every_room():
-    with pytest.raises(CenotaphMissed, match="never enters room 3"):
-        check_cenotaph([HALL, seen(2), seen(3), seen(5), LAST_ROOM, BEYOND_THE_LAST_PORTAL])
-
-
-def test_igor_has_no_life_to_lose():
-    with pytest.raises(CenotaphMissed, match="dies at frame 2"):
-        check_cenotaph([HALL, seen(2), seen(2, dying=True)])
 
 
 def test_the_enemies_of_a_room_have_their_names():

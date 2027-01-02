@@ -5,7 +5,8 @@ mod element;
 
 use super::{EnemyKind, EnemySpawn, LevelError, Ray, Tile};
 use crate::bomb::BombKind;
-use crate::geometry::Cell;
+use crate::contrees::Contree;
+use crate::geometry::{Cell, Position};
 use crate::portal::{FloatingPortal, Opening};
 use crate::special_object::ObjectKind;
 use calls::Call;
@@ -22,8 +23,8 @@ const OPEN_THE_DOOR_OF_THE_BOSS: f64 = 5.0;
 
 const LOSE_PATIENCE: f64 = 12.0;
 
-/// What changes how Igor moves, in the contrées. Their other own effects are only there to be seen.
-const UNWRITTEN_RULES: [&str; 2] = ["invertControls", "freefall"];
+/// The actions of the recent editor that change nothing for Igor, in every contrée.
+const ACTIONS_TO_BE_SEEN: [&str; 6] = ["mc", "kill", "msg", "killMsg", "music", "playSound"];
 
 const CARROT: f64 = 102.0;
 /// They turn the picture from left to right, or upside down.
@@ -45,6 +46,8 @@ pub struct Script {
     pub glasses: Vec<(u32, Cell)>,
     /// The first given comes first.
     pub objects: Vec<ScriptedObject>,
+    /// They are there before the enemies.
+    pub objects_at_the_start: Vec<ScriptedObject>,
     /// Igor leaves the level of Tuberculoz by staying near a cell.
     pub door_of_the_boss: Option<(Cell, f64)>,
     /// Igor leaves the last level there, once the fruits are free.
@@ -67,7 +70,7 @@ pub struct TileChange {
 #[derive(Clone, Copy, Debug)]
 pub struct ScriptedObject {
     pub kind: ObjectKind,
-    pub cell: Cell,
+    pub place: Position,
     pub cycles_before: f64,
 }
 
@@ -103,21 +106,62 @@ impl Script {
         Ok(script)
     }
 
-    /// What these levels do besides is ignored: only the contrées that use it have been compared with the real game.
-    pub fn read_from_the_recent_editor(text: &str) -> Result<Script, LevelError> {
-        let triggers = calls::read_all(text);
-        if let Some(rule) = UNWRITTEN_RULES.into_iter().find(|rule| calls::contain(&triggers, rule)) {
+    pub fn read_from_the_recent_editor(text: &str, contree: &Contree) -> Result<Script, LevelError> {
+        let calls = calls::read_all(text);
+        if let Some(rule) = contree.unwritten_actions.iter().find(|rule| calls::contain(&calls, rule)) {
             return Err(LevelError::NotSupported(format!("script {rule}")));
         }
-        let mut script = Script::default();
-        for trigger in triggers.iter().filter(|trigger| trigger.name == "timer") {
-            let cycles_before = trigger.number("t")?;
-            if trigger.inside.iter().any(loses_patience) {
-                script.cycles_before_the_ball_of_fire = Some(cycles_before);
-            }
-            script.links.extend(read_links(&trigger.inside)?);
-        }
+        let mut script = Script { torches: count_the_torches(&calls), ..Script::default() };
+        script.follow_calls(calls.iter(), contree)?;
         Ok(script)
+    }
+
+    fn follow_calls<'text>(
+        &mut self,
+        mut calls: impl Iterator<Item = &'text Call<'text>>,
+        contree: &Contree,
+    ) -> Result<(), LevelError> {
+        calls.try_for_each(|call| self.follow_call(call, contree))
+    }
+
+    fn follow_call(&mut self, call: &Call, contree: &Contree) -> Result<(), LevelError> {
+        match call.name {
+            "death" => Ok(()),
+            "attach" | "if" => self.follow_calls(call.inside.iter(), contree),
+            "birth" => {
+                let (objects, others): (Vec<&Call>, Vec<&Call>) =
+                    call.inside.iter().partition(|action| action.name == "spec");
+                for object in objects {
+                    self.objects_at_the_start.push(read_object_given_at_birth(object)?);
+                }
+                self.follow_calls(others.into_iter(), contree)
+            }
+            "timer" => {
+                if call.inside.iter().any(loses_patience) {
+                    self.cycles_before_the_ball_of_fire = Some(call.number("t")?);
+                }
+                self.links.extend(read_links(&call.inside)?);
+                let has_been_read = |action: &&Call| loses_patience(action) || action.name == "addLink";
+                self.follow_calls(call.inside.iter().filter(|action| !has_been_read(action)), contree)
+            }
+            "pos" | "enter" => {
+                if !call.inside.iter().all(|action| is_only_to_be_seen(action, contree)) {
+                    let reach = if call.name == "pos" { call.number("d")? } else { 0.0 };
+                    self.secrets_near.push((call.cell()?, reach));
+                }
+                Ok(())
+            }
+            "end" => {
+                let (holes, others): (Vec<&Call>, Vec<&Call>) =
+                    call.inside.iter().partition(|action| action.name == "rem");
+                for hole in holes {
+                    self.changes_at_the_end.extend(read_hole(hole)?);
+                }
+                self.follow_calls(others.into_iter(), contree)
+            }
+            _ if is_only_to_be_seen(call, contree) => Ok(()),
+            unknown => Err(LevelError::NotSupported(format!("script {unknown}"))),
+        }
     }
 
     fn follow(&mut self, element: &Element, moment: Moment) -> Result<(), LevelError> {
@@ -185,6 +229,11 @@ impl Script {
     }
 }
 
+fn count_the_torches(triggers: &[Call]) -> usize {
+    let pictures = triggers.iter().filter(|trigger| trigger.name == "birth").flat_map(|birth| &birth.inside);
+    pictures.filter(|picture| picture.name == "mc" && picture.text("n") == Ok("$torch")).count()
+}
+
 fn loses_patience(call: &Call) -> bool {
     call.name == "ctrigger" && call.number("id") == Ok(LOSE_PATIENCE)
 }
@@ -230,10 +279,18 @@ fn read_ambusher(enemy: &Element) -> Option<EnemySpawn> {
 
 fn read_changes(line: &Element) -> Result<Vec<TileChange>, LevelError> {
     let tile = read_added_tile(line).filter(|_| line.name == "$e_add").unwrap_or(Tile::Open);
-    let (first, last) = (line.cell("$x1", "$y1")?, line.cell("$x2", "$y2")?);
+    Ok(change_cells(line.cell("$x1", "$y1")?, line.cell("$x2", "$y2")?, tile))
+}
+
+/// `rem(x1=1, y1=15, x2=1, y2=16)`
+fn read_hole(line: &Call) -> Result<Vec<TileChange>, LevelError> {
+    Ok(change_cells(line.cell_at("x1", "y1")?, line.cell_at("x2", "y2")?, Tile::Open))
+}
+
+fn change_cells(first: Cell, last: Cell, tile: Tile) -> Vec<TileChange> {
     let cells = (first.row..=last.row)
         .flat_map(|row| (first.column..=last.column).map(move |column| Cell { column, row }));
-    Ok(cells.map(|cell| TileChange { cell, tile }).collect())
+    cells.map(|cell| TileChange { cell, tile }).collect()
 }
 
 fn triggers(element: &Element, consequence: f64) -> bool {
@@ -271,11 +328,26 @@ fn read_objects(giver: &Element, cycles_before: f64) -> Result<Vec<ScriptedObjec
     objects.map(|object| read_object(object, cycles_before)).collect()
 }
 
+fn read_object_given_at_birth(object: &Call) -> Result<ScriptedObject, LevelError> {
+    let number = object.number("i")?;
+    let unknown = || LevelError::NotSupported(format!("nobody knows what the object {number} does"));
+    let kind = ObjectKind::with_an_effect(number as u32).ok_or_else(unknown)?;
+    Ok(ScriptedObject { kind, place: object.standing_position()?, cycles_before: 0.0 })
+}
+
+fn is_only_to_be_seen(call: &Call, contree: &Contree) -> bool {
+    let is_known = ACTIONS_TO_BE_SEEN.contains(&call.name)
+        || contree.actions_to_be_seen.contains(&call.name)
+        || call.name == "timer"
+        || call.name == "ctrigger" && call.number("id") == Ok(HIDE_THE_WAY_OUT);
+    is_known && call.inside.iter().all(|action| is_only_to_be_seen(action, contree))
+}
+
 fn read_object(element: &Element, cycles_before: f64) -> Result<ScriptedObject, LevelError> {
     let number = element.number("$i")?;
     let unknown = || LevelError::NotSupported(format!("nobody knows what the object {number} does"));
     let kind = ObjectKind::with_an_effect(number as u32).ok_or_else(unknown)?;
-    Ok(ScriptedObject { kind, cell: element.cell("$x", "$y")?, cycles_before })
+    Ok(ScriptedObject { kind, place: element.cell("$x", "$y")?.standing_position(), cycles_before })
 }
 
 fn is_a_picture_of(name: &str, element: &Element) -> bool {

@@ -1,0 +1,226 @@
+{
+ "type": "Game",
+ "id": "be60b6c3-a576-4792-9710-ff1bd9b863ff",
+ "created_at": "2015-09-08T12:14:35.088Z",
+ "key": "grotte_des_heros",
+ "owner": {
+  "type": "User",
+  "id": "ce7aca7e-7021-468b-9072-825263c182d8",
+  "display_name": "Jj"
+ },
+ "channels": {
+  "offset": 0,
+  "limit": 1,
+  "count": 1,
+  "is_count_exact": false,
+  "active": {
+   "type": "GameChannel",
+   "key": "main",
+   "is_enabled": true,
+   "is_pinned": false,
+   "publication_date": "2019-06-28T18:00:00.000Z",
+   "sort_update_date": "2022-01-11T15:28:02.235Z",
+   "default_permission": "Play",
+   "build": {
+    "version": "1.0.0",
+    "created_at": "2015-09-08T12:14:35.088Z",
+    "git_commit_ref": null,
+    "main_locale": "fr-FR",
+    "display_name": "La Grotte des Héros",
+    "description": "Seuls les plus valeureux triompheront !",
+    "icon": {
+     "type": "Blob",
+     "id": "d3065699-0a1f-4ebb-8fb0-143c174e9da6",
+     "media_type": "image/png",
+     "byte_size": 85009,
+     "digest": {
+      "sha2_256": "e17d0d570e30e3f758b1d23cd8ed42b2593a1a011958d4aa2a3d163db37e8f8b",
+      "sha3_256": "61b013ce7920cae2d066396f10d23fe824d8d16ba798d972cb8c9724c61588af"
+     }
+    },
+    "loader": "4.1.0",
+    "engine": {
+     "type": "Custom",
+     "blob": {
+      "type": "Blob",
+      "id": "7f46b6f8-0004-40f6-94ff-fc47f309dc65",
+      "media_type": "application/x-shockwave-flash",
+      "byte_size": 2462776,
+      "digest": {
+       "sha2_256": "1b08f4cbd8f161cd8d24d39620996d0f3d0ac685dab30e0a1a738e0d9ab9f185",
+       "sha3_256": "30f378432b859f5dae7cef0e4d4ffb5157670a88749c47d216a4c98f6e948cda"
+      }
+     }
+    },
+    "patcher": {
+     "blob": {
+      "type": "Blob",
+      "id": "d2a85740-1132-40b1-b3d9-6085cb3a53b3",
+      "media_type": "application/x-shockwave-flash",
+      "byte_size": 58243,
+      "digest": {
+       "sha2_256": "afae95c12b55be86a8d0bd6ddad6fa5a564d8c583222eef53488e0cd97fbd570",
+       "sha3_256": "19df1ba8fa2927a4cb86b1a7d702d858ee3a9353eafff1ce23ca926720a3edf2"
+      }
+     },
+     "framework": {
+      "name": "patchman",
+      "version": "0.10.11"
+     },
+     "meta": null
+    },
+    "debug": null,
+    "content": {
+     "type": "Blob",
+     "id": "7faa1a58-a564-458f-b803-2624231d908c",
+     "media_type": "application/xml",
+     "byte_size": 66151,
+     "digest": {
+      "sha2_256": "638efd36b15a345d1ddb71228d0747b312048008b0476d0f9033c1dde9ff41eb",
+      "sha3_256": "8b0db24a3eaaf7d6ee69ec6b8ca5d2a776c0749e5c29982af71730429f6e7d41"
+     }
+    },
+    "content_i18n": null,
+    "musics": [
+     {
+      "blob": {
+       "type": "Blob",
+       "id": "c4c27321-5b69-42f2-a6f6-1bc1a4a43e01",
+       "media_type": "audio/mp3",
+       "byte_size": 161066,
+       "digest": {
+        "sha2_256": "9fe85be39162e1ca1aeed317dd8aba9dd26cbb335a96433398ac9684fd1587f3",
+        "sha3_256": "67bc2dc6d82ffab3e8d3db7345feb2ffa87a9600e7b6f0593a7cdf3dbd57e16d"
+       }
+      },
+      "display_name": "silence.mp3"
+     },
+     {
+      "blob": {
+       "type": "Blob",
+       "id": "c4c27321-5b69-42f2-a6f6-1bc1a4a43e01",
+       "media_type": "audio/mp3",
+       "byte_size": 161066,
+       "digest": {
+        "sha2_256": "9fe85be39162e1ca1aeed317dd8aba9dd26cbb335a96433398ac9684fd1587f3",
+        "sha3_256": "67bc2dc6d82ffab3e8d3db7345feb2ffa87a9600e7b6f0593a7cdf3dbd57e16d"
+       }
+      },
+      "display_name": "silence.mp3"
+     },
+     {
+      "blob": {
+       "type": "Blob",
+       "id": "c4c27321-5b69-42f2-a6f6-1bc1a4a43e01",
+       "media_type": "audio/mp3",
+       "byte_size": 161066,
+       "digest": {
+        "sha2_256": "9fe85be39162e1ca1aeed317dd8aba9dd26cbb335a96433398ac9684fd1587f3",
+        "sha3_256": "67bc2dc6d82ffab3e8d3db7345feb2ffa87a9600e7b6f0593a7cdf3dbd57e16d"
+       }
+      },
+      "display_name": "silence.mp3"
+     },
+     {
+      "blob": {
+       "type": "Blob",
+       "id": "47bfd64f-9cc5-4677-870f-827542d0116c",
+       "media_type": "audio/mp3",
+       "byte_size": 6570112,
+       "digest": {
+        "sha2_256": "0733abdaeac5de7056aa4bf7103c2e71c32e168a23938f9a90acae515ebd2e52",
+        "sha3_256": "95359227f43ecfc889131b0a26bf736b1210e67c1e59e28bc299147a56211f8b"
+       }
+      },
+      "display_name": "gusty-garden.mp3"
+     },
+     {
+      "blob": {
+       "type": "Blob",
+       "id": "bf6e16ff-ae85-4102-92de-652658c7936c",
+       "media_type": "audio/mp3",
+       "byte_size": 1247508,
+       "digest": {
+        "sha2_256": "afa95f38d9ebd0eb9ba21624c5f60e1b45a183b2c1dfaf32ddbe8220f5af1ef2",
+        "sha3_256": "49f103b9c4e903133857cce4b9cf068374a394a022636981bd5fc4eef76e09e3"
+       }
+      },
+      "display_name": "sonny-heroic-confrontation.mp3"
+     }
+    ],
+    "modes": {
+     "solo": {
+      "display_name": "Aventure",
+      "is_visible": true,
+      "options": {
+       "mirror": {
+        "display_name": "Miroir",
+        "is_visible": true,
+        "is_enabled": true,
+        "default_value": false
+       },
+       "nightmare": {
+        "display_name": "Cauchemar",
+        "is_visible": true,
+        "is_enabled": true,
+        "default_value": false
+       },
+       "bombexpert": {
+        "display_name": "Explosifs Instables",
+        "is_visible": true,
+        "is_enabled": true,
+        "default_value": false
+       },
+       "boost": {
+        "display_name": "Tornade",
+        "is_visible": true,
+        "is_enabled": true,
+        "default_value": false
+       }
+      }
+     },
+     "multicoop": {
+      "display_name": "Multi Coopératif",
+      "is_visible": true,
+      "options": {
+       "mirrormulti": {
+        "display_name": "Miroir",
+        "is_visible": true,
+        "is_enabled": true,
+        "default_value": false
+       },
+       "nightmaremulti": {
+        "display_name": "Cauchemar",
+        "is_visible": true,
+        "is_enabled": true,
+        "default_value": false
+       },
+       "bombexpert": {
+        "display_name": "Explosifs Instables",
+        "is_visible": true,
+        "is_enabled": true,
+        "default_value": false
+       },
+       "boost": {
+        "display_name": "Tornade",
+        "is_visible": true,
+        "is_enabled": true,
+        "default_value": false
+       },
+       "lifesharing": {
+        "display_name": "Partage de vies",
+        "is_visible": true,
+        "is_enabled": true,
+        "default_value": false
+       }
+      }
+     }
+    },
+    "families": "0,1,2,3,4,10,11,12,19,100,101,102,103,104,105,106,107,108,109,110,111,112,113,1000,1001,1002,1003,1004,1005,1006,1007,1008,1009,1010,1011,1012,1013,1014,1015,1016,1017,1018,1023,1025,1026,1030",
+    "category": "Big",
+    "i18n": {}
+   }
+  },
+  "items": []
+ }
+}

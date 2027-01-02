@@ -2,9 +2,11 @@ use std::{fmt, str::FromStr};
 
 use crate::bat;
 use crate::bomb::BombKind;
+use crate::dice::Dice;
 use crate::geometry::{Position, Velocity};
 use crate::igor::MOST_BOMBS_AT_FIRST;
 use crate::keys::Direction;
+use crate::letters;
 use crate::options::{Options, RefusedOptions};
 use crate::portal::WayOut;
 use crate::shaking::Shaking;
@@ -24,6 +26,8 @@ pub struct Entrance {
     pub facing: Direction,
     /// Where his last fall started, in the previous level: only a landing makes the game forget it.
     pub falling_from: Option<f64>,
+    /// When the game starts, Igor comes one frame after the enemies.
+    pub starts_the_game: bool,
     pub shield_left: f64,
     pub cycles_per_frame: f64,
     pub cycles_per_frame_before_transition: f64,
@@ -47,10 +51,19 @@ pub struct Entrance {
 }
 
 /// Keys that Igor was still holding when he left the previous level: they do nothing until he releases them.
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct LockedKeys {
     pub bomb: bool,
     pub down: bool,
+}
+
+impl Entrance {
+    /// The level draws its letters first, and two draws may take as many rolls for different letters.
+    pub fn dice_after_the_letters(&self) -> u32 {
+        let mut dice = Dice::with_state(self.dice);
+        letters::draw(self.letters_to_draw, &mut dice);
+        dice.state()
+    }
 }
 
 /// The first line of the recordings:
@@ -78,6 +91,7 @@ impl FromStr for Entrance {
             velocity: Velocity { x: speed_x, y: speed_y },
             facing: if facing < 0.0 { Direction::Left } else { Direction::Right },
             falling_from: if falling_from == "-" { None } else { Some(read("falling_from", falling_from)?) },
+            starts_the_game: text.split_whitespace().any(|word| word == "starts_the_game"),
             shield_left,
             cycles_per_frame,
             cycles_per_frame_before_transition,

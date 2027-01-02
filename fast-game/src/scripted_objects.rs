@@ -28,6 +28,13 @@ pub fn update(stage: &mut Stage) {
     }
 }
 
+/// Before its enemies.
+pub fn give_those_of_the_start(stage: &mut Stage) {
+    for object in stage.level.objects_at_the_start() {
+        SpecialObject::put_before_the_enemies(object.kind, object.place, stage);
+    }
+}
+
 pub fn give(object: ScriptedObject, stage: &mut Stage) {
-    SpecialObject::put(object.kind, object.cell.standing_position(), f64::INFINITY, stage);
+    SpecialObject::put(object.kind, object.place, f64::INFINITY, stage);
 }

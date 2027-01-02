@@ -18,9 +18,11 @@ mod history;
 mod hunt;
 mod lineages;
 mod luck;
+mod one_by_one;
 mod order;
 mod paths;
 mod polish;
+mod shortcuts;
 mod surf;
 mod taste;
 mod umbrella;
@@ -44,9 +46,11 @@ pub use heuristics::Heuristics;
 use heuristics::Share;
 use lineages::{Lineages, Place};
 pub use luck::{LuckEffort, make_a_wish_come_true};
+pub use one_by_one::{HuntEffort, Tricks, kill_one_by_one};
 pub use order::{KnownOrder, OrderEffort, UnknownOrder, find_order_routes};
 use paths::Paths;
-use taste::Taste;
+pub use shortcuts::{Goal, RecordedLevel, Shortcut, ShortcutEffort, find_shortcuts};
+use taste::{Taste, resemblance};
 pub use umbrella::{UmbrellaEffort, Wish, find_umbrella_routes};
 
 /// Each jump comes after the same keys without it.
@@ -267,6 +271,7 @@ impl<'level> Search<'level> {
             deadline,
             fills_the_archive: false,
             coin: Some(self.other_dice()),
+            resemblance,
         }
     }
 

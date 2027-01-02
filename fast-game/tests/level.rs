@@ -280,3 +280,70 @@ fn a_room_that_swaps_the_keys_or_lets_igor_float_is_refused() {
     assert_eq!(refusal_of("05 - Défi final"), LevelError::NotSupported("script invertControls".into()));
     assert_eq!(refusal_of("06 - Chute libre"), LevelError::NotSupported("script invertControls".into()));
 }
+
+/// Of the contrée « La Grotte des Héros », which gives other names to some fruits.
+fn level_of_the_grotte(number: u32) -> Level {
+    Level::load(Path::new(&format!("../games/grotte-des-heros/src/levels/adv_puits/{number:02}.lvl")))
+        .unwrap()
+}
+
+#[test]
+fn some_fruits_have_two_names() {
+    let fruits_of_level_12: Vec<EnemyKind> =
+        level_of_the_grotte(12).enemies().iter().map(|spawn| spawn.kind).collect();
+
+    assert!(fruits_of_level_12.contains(&EnemyKind::Crawler));
+    assert!(fruits_of_level_12.contains(&EnemyKind::WalkingBomb));
+    assert!(fruits_of_level_12.contains(&EnemyKind::Saw));
+    assert!(level_of_the_grotte(4).enemies().iter().any(|spawn| spawn.kind == EnemyKind::Whale));
+}
+
+#[test]
+fn nobody_knows_what_happens_where_the_script_hides_an_enemy() {
+    let level = level_of_the_grotte(3);
+
+    assert!(level.has_a_secret_near(Cell { column: 3, row: 14 }));
+    assert!(!level.has_a_secret_near(Cell { column: 4, row: 14 }));
+}
+
+/// The scripts of the contrées can do anything: what nobody has compared with the real game is not played.
+#[test]
+fn a_level_whose_script_does_something_unknown_is_refused() {
+    let with_the_script = |script: &str| {
+        let level = std::fs::read_to_string("../games/grotte-des-heros/src/levels/adv_puits/01.lvl").unwrap();
+        let (before, rest) = level.split_once("<script type=\"new\">").unwrap();
+        let (_, after) = rest.split_once("</script>").unwrap();
+        Level::parse(&format!("{before}<script type=\"new\">{script}</script>{after}")).map(|_| ())
+    };
+
+    assert_eq!(with_the_script("birth() { mc(x=1, y=2, n=\"$torch\"); }"), Ok(()));
+    assert_eq!(
+        with_the_script("timer(t=5) { add(x=1, y=2, type=0); }"),
+        Err(LevelError::NotSupported("script add".into()))
+    );
+}
+
+#[test]
+fn the_official_game_does_not_know_the_actions_of_a_contree() {
+    let level = std::fs::read_to_string("../games/grotte-des-heros/src/levels/adv_puits/01.lvl").unwrap();
+
+    assert_eq!(Level::parse(&level).unwrap_err(), LevelError::NotSupported("script darkness".into()));
+}
+
+/// The temple keeps the ball of fire away, then a portal takes Igor.
+#[test]
+fn the_last_level_of_the_grotte_is_refused() {
+    let temple = Path::new("../games/grotte-des-heros/src/levels/adv_puits/21.lvl");
+
+    assert_eq!(Level::load(temple).unwrap_err(), LevelError::NotSupported("script ctrigger".into()));
+}
+
+#[test]
+fn the_script_of_an_order_digs_a_way_out_once_the_enemies_are_dead() {
+    let orders = Path::new("../hammerfest-tas/games/derniers-ordres/src/levels/deepnight");
+    let level = Level::load(&orders.join("82.3/01.lvl")).unwrap();
+    let plug = Cell { column: 17, row: 15 };
+
+    assert_eq!(level.tile_at(plug), Tile::Wall);
+    assert_eq!(level.once_cleared().tile_at(plug), Tile::Open);
+}

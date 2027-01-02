@@ -142,6 +142,7 @@ impl Taste {
             .chain(game.bat().map(|bat| bat.frames_to_disappear(CYCLES_PER_FRAME)))
             .fold(0.0, f64::max);
         let mistakes = game.bombs_for_nothing() as f64 * self.frames_per_bomb_for_nothing;
+        let work = if work == 0.0 { work } else { work + paths.frames_to_get_ready(game) };
         if work == 0.0 {
             last_fall.max(paths.frames_to_leave(igor.cell()))
         } else if igor.y > POINT_OF_NO_RETURN {
@@ -313,7 +314,7 @@ impl Taste {
         let frames = bombs
             .map(|bomb| bomb.position().cell())
             .chain([igor])
-            .map(|threat| paths.frames_to_walk(threat, enemy.cell()));
+            .map(|threat| paths.frames_to_threaten(threat, enemy.cell()));
         frames.fold(f64::INFINITY, f64::min)
     }
 }
@@ -336,7 +337,7 @@ fn frames_before_the_fruits_are_free(game: &Game) -> Option<f64> {
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub struct Resemblance {
     igor: Cell,
-    enemies: Vec<(Option<Cell>, u8)>,
+    pub enemies: Vec<(Option<Cell>, u8)>,
     bombs: usize,
     igor_bombs: BombKind,
     bat: Option<(Cell, usize, Guard)>,

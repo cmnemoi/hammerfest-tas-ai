@@ -4,7 +4,7 @@ use super::archive::{Archive, Situation};
 use super::deadline::Deadline;
 use super::history::History;
 use super::paths::Paths;
-use super::taste::{Resemblance, Taste, resemblance};
+use super::taste::{Resemblance, Taste};
 use super::{CHOICES, Route};
 use crate::dice::Dice;
 use crate::game::{Game, Outcome};
@@ -28,6 +28,8 @@ pub struct Exploration<'level> {
     /// Tries each choice half of the time. The other ones hardly differ from it, and a game that misses
     /// one this time soon gets another chance.
     pub coin: Option<Dice>,
+    /// Which games are too much alike to all go on.
+    pub resemblance: fn(&Game) -> Resemblance,
 }
 
 #[derive(Debug, Default)]
@@ -144,7 +146,7 @@ impl Exploration<'_> {
         let mut already_kept: HashMap<Resemblance, usize> = HashMap::new();
         let promising = ranked
             .filter(|attempt| {
-                let alike = already_kept.entry(resemblance(&attempt.game)).or_default();
+                let alike = already_kept.entry((self.resemblance)(&attempt.game)).or_default();
                 *alike += 1;
                 *alike <= GAMES_ALIKE
             })
@@ -222,6 +224,7 @@ mod tests {
     use crate::level::Level;
     use crate::portal::WayOut;
     use crate::search::Heuristics;
+    use crate::search::taste::resemblance;
     use std::path::Path;
 
     const LEVEL_10: &str = "../hammerfest-tas/games/hammerfest-deluxe/src/levels/adventure/level010.lvl";
@@ -259,6 +262,7 @@ mod tests {
             deadline: Deadline::NEVER,
             fills_the_archive: false,
             coin: None,
+            resemblance,
         };
         let attempt = Attempt { game: game.clone(), history: History::default() };
         let continuations = exploration.continuations(&attempt, &|_| false, &mut coin);

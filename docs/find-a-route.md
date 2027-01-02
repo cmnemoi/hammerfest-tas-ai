@@ -6,6 +6,35 @@ You need `mise run setup`. Build the search once, and again after each change of
 (cd fast-game && cargo build --release)
 ```
 
+## Make a run shorter without searching it again
+
+Start with this one: it works for every run that the fast game can play, and it keeps the rest of the run.
+
+```console
+mise run shorten speedrun
+```
+
+It looks for [shortcuts](how-it-works.md#how-a-shortcut-keeps-the-rest-of-the-run) in each level. The real game then plays the whole run, and the program writes the route, its libTAS movie and its text if the goal comes sooner. Otherwise nothing changes.
+
+Run it again with another seed to find other shortcuts, or ask for more passes. Each pass starts from the run that the one before has shortened. The real game plays only once, at the end:
+
+```console
+mise run shorten speedrun --passes 3 --seed 1
+```
+
+| Option | Default | What it does |
+|---|---|---|
+| `--passes` | 2 | How many times the fast game starts again from the shorter run |
+| `--searches` | 4 | The searches in each level, on all the cores |
+| `--changes` | 10000 | How many changes of the keys each search tries |
+| `--seed` | 0 | Another one finds other shortcuts |
+
+For the speedrun, count about half an hour on 4 cores. The real game needs about 5 minutes to play it, and plays it again for each shortcut that it refuses.
+
+An order has a single level, so give it more changes: `--changes 30000` takes less than a minute on 4 cores.
+
+A shortcut stays close to the recorded keys. When several seeds find nothing, search the levels again as below: only a new search finds another tactic.
+
 ## For the speedrun
 
 Search the levels 15 to 17, with 40 rounds for each and the 3 best arrivals kept between two levels:

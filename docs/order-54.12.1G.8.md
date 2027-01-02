@@ -35,12 +35,12 @@ The rules that put the level back to its beginning are those of [the order 15.11
 | 1349-1414 | Back at the right, ice kills the second lemon, then the strawberry. |
 | 1559 | From above the wall, a bomb freezes the raspberry, which falls on the last lemon. |
 | 1570 | The raspberry falls into a hole. |
-| 1589-1829 | The first four small apricots die on both sides. |
-| 1893 | One bomb pushes the last two into the same hole. |
-| 1906 | Igor, who climbed meanwhile, takes the crystal: 250,000 points. |
+| 1589-1833 | The first four small apricots die on both sides. |
+| 1892 | One bomb pushes the last two into the same hole. |
+| 1905 | Igor, who climbed meanwhile, takes the crystal: 250,000 points. |
 
 A first warning comes near frame 965, and the enemies get faster. The second one brings a ball of fire near frame 1655. It hunts Igor until the end, so he has to stay away from it.
 
 ## What is not known
 
-1906 frames is the quickest route found, not a proven best. The enemies wander on both sides of the wall, and the order changes sides eleven times. A route that ends before the ball of fire is the next thing to look for. For that, more enemies must die from the other side of the wall, as the raspberry does.
+1905 frames is the quickest route found, not a proven best. The enemies wander on both sides of the wall, and the order changes sides eleven times. A route that ends before the ball of fire is the next thing to look for. For that, more enemies must die from the other side of the wall, as the raspberry does.

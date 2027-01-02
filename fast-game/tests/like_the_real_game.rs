@@ -419,6 +419,12 @@ fn a_black_bomb_rolls_dice_for_each_spear_in_its_blast() {
     replay_of("a_black_bomb_among_spears").is_exactly_like_the_real_game();
 }
 
+/// It sets the bomb off, and nothing moves it.
+#[test]
+fn a_black_bomb_rolls_a_die_for_the_ball_of_fire_in_its_blast() {
+    replay_of("a_black_bomb_near_the_ball_of_fire").is_exactly_like_the_real_game();
+}
+
 #[test]
 fn a_bomb_enemy_hit_as_it_was_about_to_jump_down_still_goes_through_the_platform() {
     replay_of("a_bomb_enemy_hit_as_it_was_about_to_jump_down").is_exactly_like_the_real_game();
@@ -493,6 +499,84 @@ fn six_bombs_lift_a_frozen_pineapple_then_igor() {
 #[test]
 fn igor_climbs_an_empty_shaft_with_bombs_only() {
     replay_of("the_room_of_the_teleporters").is_exactly_like_the_real_game();
+}
+
+/// In the contrée « La Grotte des Héros », as the eight next ones.
+#[test]
+fn igor_comes_one_frame_after_the_enemies_when_the_game_starts() {
+    replay_of("the_first_frames_of_a_game").is_exactly_like_the_real_game();
+}
+
+#[test]
+fn torches_hung_by_the_recent_editor_flicker_too() {
+    replay_of("torches_of_the_recent_editor").is_exactly_like_the_real_game();
+}
+
+#[test]
+fn an_object_given_at_the_start_moves_before_the_enemies() {
+    replay_of("an_object_given_before_the_enemies").is_exactly_like_the_real_game();
+}
+
+#[test]
+fn a_crawler_does_not_leave_by_the_top_of_the_screen() {
+    replay_of("a_crawler_at_the_top_of_the_screen").is_exactly_like_the_real_game();
+}
+
+/// By less than one pixel: its picture gets taller and smaller.
+#[test]
+fn a_green_bomb_explodes_as_soon_as_ice_grazes_it() {
+    replay_of("a_green_bomb_grazed_by_ice").is_exactly_like_the_real_game();
+}
+
+/// It burns nobody yet.
+#[test]
+fn the_ball_of_fire_sets_off_a_green_bomb_while_it_still_rises() {
+    replay_of("a_green_bomb_near_the_rising_ball_of_fire").is_exactly_like_the_real_game();
+}
+
+/// The other bombs explode again when a saw touches their blast.
+#[test]
+fn a_green_bomb_only_explodes_once() {
+    replay_of("a_saw_touches_the_blast_of_a_green_bomb").is_exactly_like_the_real_game();
+}
+
+/// It walks above a platform of the second row, and does not see that it ends.
+#[test]
+fn a_crawler_on_the_first_row_goes_straight_on_when_its_platform_ends() {
+    replay_of("a_crawler_that_goes_straight_on_at_the_top").is_exactly_like_the_real_game();
+}
+
+/// The deluxe mode of the official game corrects this bug, and so do some contrées.
+#[test]
+fn a_fruit_stuck_in_a_column_looks_around_again() {
+    replay_of("a_fruit_stuck_in_a_column").is_exactly_like_the_real_game();
+    replay_of("a_fruit_stuck_in_a_column_of_level_81").is_exactly_like_the_real_game();
+}
+
+#[test]
+fn igor_breaks_nothing_when_a_blast_throws_him_into_a_corner() {
+    replay_of("igor_thrown_into_a_corner").is_exactly_like_the_real_game();
+}
+
+/// Its slow sideways drift stops at once.
+#[test]
+fn a_strawberry_waits_longer_for_a_ball_thrown_almost_straight_down() {
+    replay_of("a_ball_thrown_almost_straight_down").is_exactly_like_the_real_game();
+}
+
+#[test]
+fn a_leaning_bomb_is_taller_for_the_ball_of_fire() {
+    replay_of("the_fire_reaches_a_leaning_bomb").is_exactly_like_the_real_game();
+}
+
+#[test]
+fn a_crawler_hit_by_a_blue_bomb_only_falls_through_one_platform() {
+    replay_of("a_crawler_hit_by_a_blue_bomb").is_exactly_like_the_real_game();
+}
+
+#[test]
+fn a_green_bomb_explodes_as_soon_as_a_saw_touches_it() {
+    replay_of("a_saw_touches_a_green_bomb").is_exactly_like_the_real_game();
 }
 
 #[test]

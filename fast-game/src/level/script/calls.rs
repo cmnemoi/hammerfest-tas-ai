@@ -1,6 +1,6 @@
 //! Reads the scripts of the recent editor, which look like a program: `timer(t=1) { ctrigger(id=12); }`.
 
-use crate::geometry::Cell;
+use crate::geometry::{CELL_SIZE, Cell, Position};
 use crate::level::LevelError;
 
 /// `name(key=value, key=value) { what is inside }`
@@ -60,8 +60,18 @@ impl Call<'_> {
         self.text(name)?.parse().map_err(|_| LevelError::MissingSection(name))
     }
 
+    /// It may be between two columns.
+    pub fn standing_position(&self) -> Result<Position, LevelError> {
+        let columns_from_the_cell = self.number("x")?.fract();
+        Ok(self.cell()?.standing_position().shifted(columns_from_the_cell * CELL_SIZE))
+    }
+
     pub fn cell(&self) -> Result<Cell, LevelError> {
-        Ok(Cell { column: self.number("x")? as i32, row: self.number("y")? as i32 })
+        self.cell_at("x", "y")
+    }
+
+    pub fn cell_at(&self, column: &'static str, row: &'static str) -> Result<Cell, LevelError> {
+        Ok(Cell { column: self.number(column)? as i32, row: self.number(row)? as i32 })
     }
 }
 
