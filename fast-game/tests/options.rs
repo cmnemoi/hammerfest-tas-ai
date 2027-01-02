@@ -38,6 +38,12 @@ fn the_explosives_are_only_unstable_when_the_player_asks_for_it() {
 }
 
 #[test]
+fn only_a_ninja_has_skulls_and_hearts() {
+    assert!(options("nightmare,boost,ninja").ninjutsu);
+    assert!(!options("nightmare,boost").ninjutsu);
+}
+
+#[test]
 fn nightmare_leaves_less_time_before_the_enemies_get_angrier() {
     let cycles = |names| options(names).cycles_before_the_hurry_up(LIVES, 0).round();
 

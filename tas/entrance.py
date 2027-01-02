@@ -7,6 +7,7 @@ from itertools import pairwise
 from levels import (
     Level,
     gives_items,
+    is_in_another_dimension,
     itinerary_of,
     level_of,
     place_in_front_of_the_portal,
@@ -65,6 +66,9 @@ def describe_entrance(entrance: Entrance, options: Sequence[str]) -> str:
     lives = entrance.just_before_the_level.get("lives")
     if lives is not None and lives != LIVES_OF_THE_OFFICIAL_GAME:
         arrival += f" lives {lives:.0f}"
+    level_left = entrance.just_before_the_level.get("level_of_the_main_dimension")
+    if is_in_another_dimension(entrance.level) and level_left is not None:
+        arrival += f" main_level {level_left:.0f}"
     itinerary = itinerary_of(options)
     if entrance.level in itinerary.left_by_a_portal:
         arrival += LEAVES_THROUGH_A_PORTAL

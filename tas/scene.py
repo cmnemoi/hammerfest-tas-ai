@@ -43,6 +43,7 @@ WATCHED_TO_KNOW_THE_LEVEL = {
 
 WATCHED_BETWEEN_LEVELS = {
     **WATCHED_TO_KNOW_THE_LEVEL,
+    "level_of_the_main_dimension": f"{GAME}::dimensions::0::currentId",
     "is_locked": f"{GAME}::fl_lock",
     "igor_x": f"{IGOR}::x",
     "igor_y": f"{IGOR}::y",

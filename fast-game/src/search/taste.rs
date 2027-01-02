@@ -129,7 +129,7 @@ impl Taste {
             return self.frames_to_free_the_fruits(way, game, paths);
         }
         let work = self.frames_of_work(game, paths) + self.frames_to_open_the_portal(game, paths);
-        let enemies = game.enemies().iter().filter_map(|enemy| Some((enemy.condition(), enemy.position()?)));
+        let enemies = game.enemies_to_kill().filter_map(|enemy| Some((enemy.condition(), enemy.position()?)));
         let last_fall = enemies
             .map(|(condition, place)| match condition {
                 Condition::Dying => f64::from(ROWS as i32 - place.cell().row) * FRAMES_PER_CELL_OF_FALL,
@@ -175,7 +175,7 @@ impl Taste {
         let mut blocks: Vec<Block> = Vec::new();
         let mut surfs: Vec<Surf> = Vec::new();
         let mut standing: Vec<(Position, f64)> = Vec::new();
-        for enemy in game.enemies() {
+        for enemy in game.enemies_to_kill() {
             let Some(place) = enemy.position() else { continue };
             let descent = paths.frames_to_be_blown_out(place.cell(), bombs) * self.part_of_the_descent;
             let walk = || self.nearest_threat(place, igor, game, paths) * self.part_of_the_walk;

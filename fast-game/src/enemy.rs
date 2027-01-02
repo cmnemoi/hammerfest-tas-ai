@@ -15,6 +15,7 @@ use crate::geometry::{CELL_SIZE, Cell, Position, Size, Velocity};
 use crate::igor::Igor;
 use crate::keys::Direction;
 use crate::level::{EnemyKind, EnemySpawn, Tile};
+use crate::ninjutsu::Mark;
 use crate::particle::{Splinters, raise_dust, scatter};
 use crate::saw;
 use crate::shot;
@@ -120,6 +121,7 @@ pub struct Enemy {
     culprit: Option<Birth>,
     /// Tuberculoz counts the dead among its oranges, which rolls a die.
     belongs_to_tuberculoz: bool,
+    pub mark: Option<Mark>,
     pub is_gone: bool,
 }
 
@@ -218,6 +220,7 @@ impl Enemy {
             last_look_around: None,
             culprit: None,
             belongs_to_tuberculoz: false,
+            mark: None,
             is_gone: false,
         }
     }
@@ -283,6 +286,11 @@ impl Enemy {
         self.look.start_a_frame();
     }
 
+    /// With ninjutsu, all the others vanish once it is killed.
+    pub fn has_the_skull(&self) -> bool {
+        self.mark == Some(Mark::Skull)
+    }
+
     pub fn is_dying(&self) -> bool {
         self.condition == Condition::Dying
     }
@@ -340,6 +348,7 @@ impl Enemy {
             Enemy::appear_at(position, EnemyKind::PeeledLychee, CALM, birth, number, &mut stage.dice);
         child.get_angrier();
         child.facing = self.facing;
+        child.mark = self.mark.take();
         child.look.change_to(Gesture::TakingAim);
         stage.enemies.push(child);
         let count = stage.dice.roll(3) as usize + 5;

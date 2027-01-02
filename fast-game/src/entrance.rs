@@ -46,6 +46,8 @@ pub struct Entrance {
     /// How long Igor does not obey yet: a portal knocks him.
     pub cycles_before_igor_recovers: f64,
     pub way_out: WayOut,
+    /// The level itself, unless it is in another dimension.
+    pub level_of_the_main_dimension: u32,
     pub has_the_bat: bool,
     pub has_tuberculoz: bool,
 }
@@ -105,6 +107,7 @@ impl FromStr for Entrance {
             locked_keys: read_locked_keys(text),
             cycles_before_igor_recovers: numbers_after("knocked", text).map_or(0.0, |[cycles]| cycles),
             way_out: read_way_out(text)?,
+            level_of_the_main_dimension: read_level_of_the_main_dimension(text),
             has_the_bat: numbers_after("level", text) == Ok([f64::from(bat::LEVEL)]),
             has_tuberculoz: numbers_after("level", text) == Ok([f64::from(tuberculoz::LEVEL)]),
         })
@@ -126,6 +129,13 @@ fn read_most_bombs(text: &str) -> Result<usize, UnreadableEntrance> {
 fn read_rolls_of_the_contree(text: &str) -> Result<usize, UnreadableEntrance> {
     let Ok([rolls]) = words_after("rolls_at_each_frame", text) else { return Ok(0) };
     rolls.parse().map_err(|_| UnreadableEntrance::Unreadable("rolls_at_each_frame"))
+}
+
+/// Some levels have a name instead of a number: nothing that was played there depends on it.
+fn read_level_of_the_main_dimension(text: &str) -> u32 {
+    numbers_after("main_level", text)
+        .or_else(|_| numbers_after("level", text))
+        .map_or(0, |[level]| level as u32)
 }
 
 /// Igor has classic bombs unless the entrance says otherwise.

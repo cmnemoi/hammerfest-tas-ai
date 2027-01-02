@@ -14,6 +14,7 @@ use crate::glint::Glint;
 use crate::hurry_up::HurryUps;
 use crate::igor::Igor;
 use crate::level::Level;
+use crate::ninjutsu::{self, Ninjutsu};
 use crate::options::Options;
 use crate::particle::{self, Particles};
 use crate::piece::Piece;
@@ -87,6 +88,7 @@ pub struct Stage<'level> {
     pub torches: Vec<Torch>,
     pub gateway: Gateway,
     pub most_bombs_of_igor: usize,
+    pub ninjutsu: Option<Ninjutsu>,
     /// Once Igor has taken an umbrella.
     pub levels_skipped: Option<u32>,
     pub way_out: WayOut,
@@ -129,7 +131,7 @@ impl<'level> Stage<'level> {
         crowd::update_those_after(0, self);
         bat::update(self);
         tuberculoz::update(self);
-        trophies::count_the_dead(self);
+        self.take_note_of_the_dead();
         let (mut has_the_fire_burnt, mut has_the_ball_of_fire_flown) = (false, false);
         let (mut next_enemy, mut next_bomb, mut next_shot, mut next_object) =
             (0, 0, 0, objects_before_the_enemies);
@@ -182,8 +184,13 @@ impl<'level> Stage<'level> {
                     has_the_ball_of_fire_flown = true;
                 }
             }
-            trophies::count_the_dead(self);
+            self.take_note_of_the_dead();
         }
+    }
+
+    pub fn take_note_of_the_dead(&mut self) {
+        trophies::count_the_dead(self);
+        ninjutsu::react_to_the_dead(self);
     }
 
     pub fn is_clear(&self) -> bool {

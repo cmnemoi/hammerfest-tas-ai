@@ -129,6 +129,12 @@ def test_a_portal_drops_igor_at_the_place_of_the_player_and_knocks_him():
     assert description.endswith(" knocked 19.2 leaves_by portal")
 
 
+def test_an_entrance_in_another_dimension_tells_the_level_that_igor_left():
+    entrance = find_entrance(through_the_portal_of_level_97(level_of_the_main_dimension=97.0), level="97.0")
+
+    assert " main_level 97 " in describe_entrance(entrance, ["noeffect"])
+
+
 def test_igor_only_keeps_his_vertical_speed_through_a_portal():
     glide = {"igor_speed_x": -0.46, "igor_speed_y": -0.71}
     entrance = find_entrance(through_the_portal_of_level_97(**glide), level="97.0")

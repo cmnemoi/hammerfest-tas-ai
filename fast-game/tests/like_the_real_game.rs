@@ -609,6 +609,22 @@ fn igor_goes_through_a_roof_when_a_bomb_throws_him_hard_enough() {
     replay_of("an_unstable_bomb_throwing_igor_through_a_roof").is_exactly_like_the_real_game();
 }
 
+/// With the option « Ninjutsu », as the two next ones.
+#[test]
+fn the_enemies_vanish_when_the_one_with_the_skull_dies() {
+    replay_of("a_skull_emptying_the_level").is_exactly_like_the_real_game();
+}
+
+#[test]
+fn igor_dies_when_he_kills_an_enemy_with_a_heart() {
+    replay_of("a_heart_killing_igor_in_spite_of_his_shield").is_exactly_like_the_real_game();
+}
+
+#[test]
+fn another_dimension_has_as_many_hearts_as_the_level_that_igor_left() {
+    replay_of("the_hearts_of_another_dimension").is_exactly_like_the_real_game();
+}
+
 #[test]
 #[ignore = "needs the recordings made by tas/record_scenes.py in build/recordings"]
 fn random_games_are_all_the_same() {

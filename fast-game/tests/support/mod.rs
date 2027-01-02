@@ -53,6 +53,12 @@ fn level(name: &str) -> Level {
                 "{GAMES}/hammerfest-deluxe/src/levels/deepnight/Dimension 06 - Petite salle bonus/level033.lvl"
             )
         }
+        Err(_) if name.starts_with("diffiland-") => {
+            let number: u32 = name.trim_start_matches("diffiland-").parse().expect("no such level");
+            format!(
+                "{GAMES}/hammerfest-deluxe/src/levels/deepnight/Dimension 82 - Diffiland/level{number:03}.lvl"
+            )
+        }
         Err(_) if name.starts_with("cenotaphe-") => {
             room_of_the_cenotaph(name.trim_start_matches("cenotaphe-"))
         }
@@ -248,6 +254,7 @@ fn some_entrance() -> Entrance {
         most_bombs: 2,
         rolls_of_the_contree: 0,
         starts_the_game: false,
+        level_of_the_main_dimension: 0,
         locked_keys: LockedKeys { bomb: false, down: false },
         cycles_before_igor_recovers: 0.0,
         way_out: WayOut::Bottom,

@@ -16,6 +16,7 @@ use crate::igor::{Igor, UsefulKeys};
 use crate::inheritance::Inheritance;
 use crate::keys::Keys;
 use crate::level::Level;
+use crate::ninjutsu::{self, Ninjutsu};
 use crate::particle::Particles;
 use crate::portal::{self, Gateway, WayOut};
 use crate::scripted_objects::{self, ScriptedObjects};
@@ -24,7 +25,7 @@ use crate::stage::{Arrival, Birth, Stage};
 use crate::torch::Torch;
 use crate::treasure::{self, Treasure};
 use crate::tuberculoz::Tuberculoz;
-use crate::tuberculoz::trophies::{self, Trophies};
+use crate::tuberculoz::trophies::Trophies;
 use crate::{bomb, letters, piece, shot, tuberculoz};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -92,6 +93,10 @@ impl<'level> Game<'level> {
             glint: level.has_a_glint().then_some(Glint::ToHang),
             gateway: Gateway::default(),
             most_bombs_of_igor: entrance.most_bombs,
+            ninjutsu: entrance
+                .options
+                .ninjutsu
+                .then(|| Ninjutsu::in_level(entrance.level_of_the_main_dimension)),
             levels_skipped: None,
             way_out: entrance.way_out,
             torches: vec![Torch::JUST_HUNG; level.torches()],
@@ -119,6 +124,7 @@ impl<'level> Game<'level> {
         let keys = if stage.elevator == Elevator::Open { Keys::default() } else { keys };
         scripted_objects::update(stage);
         gifts::update(stage);
+        ninjutsu::mark_the_enemies(stage);
         portal::sparkle(stage.level.portals() + usize::from(stage.gateway == Gateway::Open), &mut stage.dice);
         hurry_up::update(stage);
         stage.breaks_an_unknown_rule |= stage.level.has_a_secret_near(stage.igor.body.position.cell());
@@ -126,7 +132,7 @@ impl<'level> Game<'level> {
         let mut igor = stage.igor;
         igor.update(keys, stage);
         stage.igor = igor;
-        trophies::count_the_dead(stage);
+        stage.take_note_of_the_dead();
         if stage.levels_skipped.is_some() {
             self.outcome = Outcome::Left;
             ball_game::pass_the_ball_around_while_igor_leaves(stage);
@@ -250,6 +256,12 @@ impl<'level> Game<'level> {
 
     pub fn enemies(&self) -> &[Enemy] {
         &self.stage.enemies
+    }
+
+    /// The level is over without them. With ninjutsu, one is enough.
+    pub fn enemies_to_kill(&self) -> impl Iterator<Item = &Enemy> {
+        let has_a_skull = self.stage.enemies.iter().any(Enemy::has_the_skull);
+        self.stage.enemies.iter().filter(move |enemy| !has_a_skull || enemy.has_the_skull())
     }
 
     /// Until it has left the screen.

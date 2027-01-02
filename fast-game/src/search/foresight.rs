@@ -40,7 +40,7 @@ impl<'level> Foresight<'level> {
 
 fn enemies_around_igor(game: &Game) -> usize {
     let igor = game.igor_position();
-    let healthy = game.enemies().iter().filter(|enemy| enemy.condition() == Condition::Healthy);
+    let healthy = game.enemies_to_kill().filter(|enemy| enemy.condition() == Condition::Healthy);
     healthy
         .filter_map(Enemy::position)
         .filter(|place| place.y <= igor.y + 1.0 && place.is_within(BLAST_RADIUS, igor))

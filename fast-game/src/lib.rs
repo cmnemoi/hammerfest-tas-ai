@@ -32,6 +32,7 @@ mod inheritance;
 mod keys;
 mod letters;
 mod level;
+mod ninjutsu;
 mod options;
 mod particle;
 mod piece;

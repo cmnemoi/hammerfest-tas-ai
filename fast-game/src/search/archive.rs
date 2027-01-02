@@ -26,7 +26,7 @@ pub struct Situation {
 impl Situation {
     /// Nothing once every enemy is doomed: only the way out is left, and any exploration finds it.
     pub fn of(game: &Game) -> Option<Situation> {
-        let left = || game.enemies().iter().filter(|enemy| enemy.position().is_some());
+        let left = || game.enemies_to_kill().filter(|enemy| enemy.position().is_some());
         let enemies_left = left().filter(|enemy| enemy.condition() != Condition::Dying).count();
         let igor = game.igor_position().cell();
         (enemies_left > 0).then(|| Situation {
