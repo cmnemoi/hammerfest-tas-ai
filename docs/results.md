@@ -4,7 +4,7 @@ A second is 40 frames, except while the map is open in the orders 82.1 and 82.3.
 
 ## The speedrun
 
-The category is [any% no wrong warp, no RNG](https://www.speedrun.com/hammerfest?h=any-noww-no-rng&x=wk61ryxd-ylqdwpmn.1gn636ol). The route goes through level 0, then the levels 10 to 103, through the cave of nausea (97.0) instead of level 98: 36293 frames from the menu, or 15 minutes and 7.3 seconds. It ends when Igor takes the elevator of the last level.
+The category is [any% no wrong warp, no RNG](https://www.speedrun.com/hammerfest?h=any-noww-no-rng&x=wk61ryxd-ylqdwpmn.1gn636ol). The route goes through level 0, then the levels 10 to 103, through the cave of nausea (97.0) instead of level 98: 36269 frames from the menu, or 15 minutes and 6.7 seconds. It ends when Igor takes the elevator of the last level.
 
 Igor leaves level 81 by the left. He then falls next to the umbrella of level 82, which takes him to level 83. This umbrella works although the objects have no effect.
 
@@ -40,7 +40,7 @@ Igor leaves level 81 by the left. He then falls next to the umbrella of level 82
 | 37 | 247 | 507 |
 | 38 | 254 | 390 |
 | 39 | 285 | 375 |
-| 40 | 289 | 455 |
+| 40 | 285 | 455 |
 | 41 | 327 | 461 |
 | 42 | 240 | 335 |
 | 43 | 311 | 939 |
@@ -50,13 +50,13 @@ Igor leaves level 81 by the left. He then falls next to the umbrella of level 82
 | 47 | 282 | 865 |
 | 48 | 231 | 559 |
 | 49 | 358 | 573 |
-| 50 | 276 | 430 |
+| 50 | 275 | 430 |
 | 51 | 193 | 374 |
 | 52 | 433 | 706 |
 | 53 | 357 | 601 |
 | 54 | 261 | 331 |
 | 55 | 255 | 389 |
-| 56 | 340 | 435 |
+| 56 | 339 | 435 |
 | 57 | 343 | 605 |
 | 58 | 263 | 547 |
 | 59 | 143 | 157 |
@@ -71,11 +71,11 @@ Igor leaves level 81 by the left. He then falls next to the umbrella of level 82
 | 68 | 375 | 594 |
 | 69 | 249 | 663 |
 | 70 | 318 | 595 |
-| 71 | 462 | 593 |
+| 71 | 456 | 593 |
 | 72 | 295 | 671 |
 | 73 | 498 | 531 |
 | 74 | 223 | 515 |
-| 75 | 232 | 374 |
+| 75 | 231 | 374 |
 | 76 | 469 | 657 |
 | 77 | 343 | 510 |
 | 78 | 220 | 254 |
@@ -83,7 +83,7 @@ Igor leaves level 81 by the left. He then falls next to the umbrella of level 82
 | 80 | 294 | 534 |
 | 81 | 539 | 987 |
 | 82 | 135 | 83 |
-| 83 | 540 | 623 |
+| 83 | 529 | 623 |
 | 84 | 491 | 835 |
 | 85 | 417 | 985 |
 | 86 | 388 | 769 |
