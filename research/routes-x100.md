@@ -101,3 +101,4 @@ Règle retenue : faire d'abord ce qui accélère la recherche, avec un effort fa
 | 14 | GPU | Très élevé | Potentiellement énorme | À part |
 | 15 | Petites explorations de tailles mélangées, par lignées | Moyen | Élevé | Fait : 4 fois moins de calcul pour une recherche courte, 1,4 fois pour une longue |
 | 16 | Mémoire exacte des mouvements des ennemis | Élevé | Élevé | Refusée : 1,2 fois plus vite seulement |
+| 17 | Mot CRISTAL, avec la dernière lettre au niveau 96 | Moyen | Élevé | Fait : le niveau 96 passe de 817 à 442 frames. Dans des recherches courtes, les six premières lettres coûtent environ 230 frames en tout. Avec la nouvelle recherche de tous les niveaux et les raccourcis, la route gagne 566 frames : 35685 |

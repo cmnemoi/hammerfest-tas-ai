@@ -23,7 +23,8 @@ const PORTALS_TAKING_IGOR: &str = "tests/recordings/portals_taking_igor.json";
 const ANY_PERCENT: &str = "../tas/route_any.json";
 const LEVELS_LEFT_BY_A_PORTAL: [&str; 2] = ["97", CAVE_OF_NAUSEA];
 /// Their enemies die in the order in which they appear.
-const LEVELS_WITH_A_CRYSTAL: [&str; 7] = ["35", "50", "52", "53", "79", "97", CAVE_OF_NAUSEA];
+const LEVELS_WITH_A_CRYSTAL: [&str; 12] =
+    ["19", "26", "31", "40", "42", "46", "50", "52", "53", "60", "97", CAVE_OF_NAUSEA];
 /// Igor leaves Tuberculoz, then the prison, by a door.
 const LEVELS_LEFT_BY_A_DOOR: [&str; 2] = ["101", "102"];
 
