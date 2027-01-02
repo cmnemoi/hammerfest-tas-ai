@@ -16,8 +16,10 @@ import argparse
 import subprocess
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, replace
+from functools import partial
 from itertools import pairwise
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from time import monotonic
 
 from chain import read_routes
@@ -68,6 +70,12 @@ class Effort:
     seed: int
 
 
+ONLY_PUT_TOGETHER = Effort(passes=0, searches=1, changes_in_a_search=1, seed=0)
+
+type Choice = Callable[[Sequence[Shortcut]], Sequence[Shortcut]]
+"""The shortcuts to take, without those that the real game refuses."""
+
+
 @dataclass(frozen=True)
 class ConfirmedRun:
     """The real game has played it, and it reaches its goal."""
@@ -91,6 +99,17 @@ def command_of_the_search(effort: Effort, *, known: Sequence[Path], ends_with_a_
     numbers = (effort.passes, effort.searches, effort.changes_in_a_search, effort.seed)
     goal = "crystal" if ends_with_a_crystal else "exit"
     return [str(FIND_SHORTCUTS), *map(str, numbers), goal, *map(str, known)]
+
+
+def quickest_without(
+    kept: KeptRun, run: Run, candidates: Sequence[Shortcut], refused: Sequence[Shortcut]
+) -> list[Shortcut]:
+    """Those that can all be taken in the same run."""
+    left = [shortcut for shortcut in candidates if shortcut not in refused]
+    with TemporaryDirectory() as folder:
+        file = Path(folder) / "shortcuts.txt"
+        file.write_text(written_shortcuts(left))
+        return find_shortcuts(kept, run, ONLY_PUT_TOGETHER, known=[file])
 
 
 def described_to_the_fast_game(run: Run, level_file: Callable[[Level], Path | None]) -> str:
@@ -136,26 +155,39 @@ def with_shortcuts(run: Run, shortcuts: Sequence[Shortcut]) -> Run:
 
 
 def keep_what_works(
-    run: Run, shortcuts: Sequence[Shortcut], confirm: Callable[[Run], ConfirmedRun]
+    run: Run,
+    shortcuts: Sequence[Shortcut],
+    confirm: Callable[[Run], ConfirmedRun],
+    *,
+    choose_without: Choice | None = None,
 ) -> ConfirmedRun | None:
     """All the shortcuts at once if possible. Otherwise it gives up as few of them as it can.
 
     Playing a long run is slow. When the real game tells where the run breaks, the last shortcut before that place is the
-    bad one. When it does not, each half is tried on its own, until the bad ones are alone.
+    bad one. Another one of the same level may replace it. When it does not tell, each half is tried on its own, until
+    the bad ones are alone.
     """
-    if not shortcuts:
-        return None
-    try:
-        return confirm(with_shortcuts(run, shortcuts))
-    except BrokenRun as refusal:
-        _tell_refusal(refusal, shortcuts)
-        before = [shortcut for shortcut in shortcuts if shortcut.place <= refusal.place]
-        if not before:
-            raise
-        bad = max(before, key=lambda shortcut: shortcut.place)
-        return keep_what_works(run, [shortcut for shortcut in shortcuts if shortcut is not bad], confirm)
-    except REFUSALS as refusal:
-        _tell_refusal(refusal, shortcuts)
+    refused: list[Shortcut] = []
+    while shortcuts:
+        try:
+            return confirm(with_shortcuts(run, shortcuts))
+        except BrokenRun as refusal:
+            _tell_refusal(refusal, shortcuts)
+            before = [shortcut for shortcut in shortcuts if shortcut.place <= refusal.place]
+            if not before:
+                raise
+            refused.append(max(before, key=lambda shortcut: shortcut.place))
+            chosen = choose_without(refused) if choose_without else shortcuts
+            shortcuts = [shortcut for shortcut in chosen if shortcut not in refused]
+        except REFUSALS as refusal:
+            _tell_refusal(refusal, shortcuts)
+            return _keep_what_works_in_each_half(run, shortcuts, confirm)
+    return None
+
+
+def _keep_what_works_in_each_half(
+    run: Run, shortcuts: Sequence[Shortcut], confirm: Callable[[Run], ConfirmedRun]
+) -> ConfirmedRun | None:
     if len(shortcuts) == 1:
         return None
     half = len(shortcuts) // 2
@@ -231,16 +263,24 @@ def write_shortcuts(kept: KeptRun, effort: Effort, file: Path, *, known: Sequenc
 def shorten(kept: KeptRun, effort: Effort, *, known: Sequence[Path] = ()) -> None:
     started = monotonic()
     run = read_run(kept.route)
+    choose_without: Choice | None = None
     try:
         shortcuts = find_shortcuts(kept, run, effort, known=known)
     except NothingToShorten:
         if not kept.ends_with_a_crystal:
             raise
         shortcuts = find_a_quicker_end(kept, run)
+    else:
+        candidates = [*shortcuts, *(shortcut for file in known for shortcut in read_shortcuts(file.read_text()))]
+        choose_without = partial(quickest_without, kept, run, candidates)
+
     _tell_shortcuts(run, shortcuts, seconds=monotonic() - started)
     current_frames = frames_to_beat(kept, run)
     confirmed = keep_what_works(
-        run, shortcuts, lambda shorter: confirm_with_the_real_game(kept, shorter, current_frames)
+        run,
+        shortcuts,
+        lambda shorter: confirm_with_the_real_game(kept, shorter, current_frames),
+        choose_without=choose_without,
     )
     if confirmed is None:
         print(f"{kept.route.name} stays as it was")

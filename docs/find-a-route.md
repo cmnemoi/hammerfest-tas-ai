@@ -51,7 +51,7 @@ Bring all the files to the machine that has the real game. With no pass, it only
 mise run shorten speedrun --passes 0 --shortcuts shortcuts-1.txt shortcuts-2.txt shortcuts-3.txt
 ```
 
-The fast game plays each shortcut again in the run of this machine, and leaves out those that do not work in it. So a file from an older route does no harm.
+The fast game plays each shortcut again in the run of this machine, and leaves out those that do not work in it. So a file from an older route does no harm. When the real game refuses a shortcut, the next quickest one of the same level in the files replaces it, and the real game plays again.
 
 Two machines often find the same shortcuts: twice as many machines do not save twice as many frames. To go on together, give all the files to each machine with `--shortcuts`, and another seed.
 

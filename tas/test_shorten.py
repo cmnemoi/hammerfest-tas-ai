@@ -82,6 +82,30 @@ def test_the_last_shortcut_before_the_place_where_the_run_breaks_is_given_up(bad
     assert len(runs_played) == 2
 
 
+def test_another_shortcut_of_the_same_level_replaces_a_refused_one():
+    quickest, next_quickest = Shortcut(1, (Hold("R", 7),)), Shortcut(1, (Hold("R", 8),))
+    found = [quickest, next_quickest]
+
+    def confirm(run):
+        if run.levels[1].holds == quickest.holds:
+            raise BrokenRun("a bullet hits Igor", place=1)
+        return ConfirmedRun(run, frames_until_the_goal=0, text="")
+
+    def quickest_without(refused):
+        return [shortcut for shortcut in found if shortcut not in refused][:1]
+
+    confirmed = keep_what_works(RUN, [quickest], confirm, choose_without=quickest_without)
+
+    assert confirmed.run.levels[1].holds == next_quickest.holds
+
+
+def test_a_refused_shortcut_is_never_tried_again():
+    def confirm(run):
+        raise BrokenRun("a bullet hits Igor", place=1)
+
+    assert keep_what_works(RUN, [shortcut(1)], confirm, choose_without=lambda refused: [shortcut(1)]) is None
+
+
 def test_the_run_stays_as_it_was_when_the_real_game_refuses_everything():
     assert keep_what_works(RUN, [shortcut(0)], the_real_game_that_refuses(0)) is None
 
