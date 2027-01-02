@@ -42,12 +42,16 @@ const ERRANDS_FROM_A_STEP: usize = 8;
 const PASSES_BEFORE_AN_AMBUSH: usize = 2;
 /// Some fruits only die by a quick dodge.
 const SHORTEST_HOLD: i32 = 2;
+const CROWD: usize = 80;
 
 #[derive(Clone, Copy, Debug)]
 pub struct HuntEffort {
     /// How many times to go from the entrance to the last fruit, unless a way out is found before that.
     pub passes: usize,
     pub explorations_from_a_step: usize,
+    /// Every exploration keeps many games and tries all the keys, which takes about 10 times as long. Some deaths
+    /// only come out of a crowd. Otherwise the explorations have all sizes, and most of them are small.
+    pub explores_in_crowds: bool,
     /// For each number of fruits left.
     pub beginnings_kept: usize,
     /// In frames.
@@ -56,6 +60,8 @@ pub struct HuntEffort {
     pub routes_wanted: usize,
     /// Another seed finds other ways.
     pub seed: u32,
+    /// Plays all the passes, each from the entrance. Otherwise the hunt stops as soon as it finds a way out.
+    pub keeps_looking_for_quicker_ways: bool,
     pub tricks: Tricks,
 }
 
@@ -82,13 +88,13 @@ pub fn kill_one_by_one(
     let scouting = Scouting::of(level, entrance, effort.tricks);
     let mut hunt = Hunt::starting(&start, &scouting, effort);
     for pass in 1..=effort.passes {
-        let begins_again = pass % PASSES_BETWEEN_TWO_NEW_STARTS == 1;
+        let begins_again = effort.keeps_looking_for_quicker_ways || pass % PASSES_BETWEEN_TWO_NEW_STARTS == 1;
         let first_step = if begins_again { hunt.steps.len() - 1 } else { hunt.fewest_left() + LAST_STEPS };
         (1..hunt.steps.len()).rev().filter(|&left| left <= first_step).for_each(|left| hunt.insist_on(left));
         hunt.leave();
         hunt.learn_who_resists();
         tell(&format!("pass {pass}: {}", hunt.describe()));
-        if !hunt.routes.is_empty() {
+        if !hunt.routes.is_empty() && !effort.keeps_looking_for_quicker_ways {
             break;
         }
         if effort.tricks.ambushes && pass % PASSES_BEFORE_AN_AMBUSH == 0 {
@@ -307,16 +313,18 @@ impl<'start, 'level> Hunt<'start, 'level> {
 
     fn exploration_from(&mut self, first_keys: Vec<Keys>) -> Exploration<'start> {
         let HuntEffort { longest_step, longest_route, .. } = self.effort;
+        let in_a_crowd = self.effort.explores_in_crowds;
         let frames_between_choices = frames_between_choices(SHORTEST_HOLD, &mut self.dice);
+        let taste = Taste::pick(Heuristics::PROVEN, &mut self.dice);
         Exploration {
             paths: &self.scouting.paths,
-            taste: Taste::pick(Heuristics::PROVEN, &mut self.dice).choosing_every(frames_between_choices),
-            games_kept: games_kept(&mut self.dice),
+            taste: if in_a_crowd { taste } else { taste.choosing_every(frames_between_choices) },
+            games_kept: if in_a_crowd { CROWD } else { games_kept(&mut self.dice) },
             longest_route: longest_route.min(first_keys.len() + longest_step),
             first_keys,
             deadline: Deadline::NEVER,
             fills_the_archive: false,
-            coin: Some(other_dice(&mut self.dice)),
+            coin: (!in_a_crowd).then(|| other_dice(&mut self.dice)),
             resemblance: if self.dice.roll(2) == 0 { resemblance } else { resemblance_of_igor },
         }
     }
@@ -447,11 +455,13 @@ mod tests {
     const LITTLE_EFFORT: HuntEffort = HuntEffort {
         passes: 4,
         explorations_from_a_step: 16,
+        explores_in_crowds: false,
         beginnings_kept: 20,
         longest_step: 200,
         longest_route: 900,
         routes_wanted: 2,
         seed: 0,
+        keeps_looking_for_quicker_ways: false,
         tricks: Tricks::NONE,
     };
 
@@ -489,5 +499,38 @@ mod tests {
             route.keys.iter().for_each(|&keys| game.play(keys));
             assert_eq!(game.outcome(), Outcome::Left);
         }
+    }
+
+    #[test]
+    fn a_hunt_that_wants_to_be_quick_does_not_stop_at_the_first_way_out() {
+        let level = corridor_with_two_cherries();
+        let hunt = |effort: HuntEffort| {
+            let mut passes = 0;
+            let routes = kill_one_by_one(&level, ENTRANCE.parse().unwrap(), effort, |_| passes += 1);
+            (passes, routes[0].frames())
+        };
+
+        let (passes_to_finish, frames_of_the_first_way) = hunt(LITTLE_EFFORT);
+        let (passes_to_be_quick, frames) =
+            hunt(HuntEffort { keeps_looking_for_quicker_ways: true, ..LITTLE_EFFORT });
+
+        assert!(passes_to_finish < LITTLE_EFFORT.passes);
+        assert_eq!(passes_to_be_quick, LITTLE_EFFORT.passes);
+        assert!(frames <= frames_of_the_first_way, "{frames} against {frames_of_the_first_way}");
+    }
+
+    #[test]
+    fn a_hunt_in_crowds_makes_no_small_exploration() {
+        let level = corridor_with_two_cherries();
+        let start = Game::start(&level, ENTRANCE.parse().unwrap());
+        let sizes = |explores_in_crowds: bool| -> HashSet<usize> {
+            let scouting = Scouting::of(&level, ENTRANCE.parse().unwrap(), Tricks::NONE);
+            let effort = HuntEffort { explores_in_crowds, explorations_from_a_step: 50, ..LITTLE_EFFORT };
+            let mut hunt = Hunt::starting(&start, &scouting, effort);
+            hunt.choose_explorations(2).iter().map(|(_, exploration)| exploration.games_kept).collect()
+        };
+
+        assert_eq!(sizes(true), HashSet::from([CROWD]));
+        assert!(sizes(false).len() > 1);
     }
 }
