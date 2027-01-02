@@ -164,6 +164,17 @@ jobs:
           pattern: film-*
           merge-multiple: true
           path: build/films
+      # semantic-release reads the last parent of a merge first. After a merge of main into a branch, this is the
+      # last release, and the commits of the branch would then count as released with it. The commits keep their hash.
+      - name: Read the new commits before the last release
+        run: |
+          last_release=$(git describe --tags --abbrev=0)
+          git rev-list --merges "$last_release..HEAD" | while read -r merge; do
+            read -r -a parents <<< "$(git show --no-patch --format=%P "$merge")"
+            if ! git merge-base --is-ancestor "$last_release" "${parents[0]}"; then
+              git replace --graft "$merge" "${parents[@]:1}" "${parents[0]}"
+            fi
+          done
       - name: Tag the version and create the GitHub release, if a film changed
         id: version
         env:
