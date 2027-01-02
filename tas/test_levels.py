@@ -38,7 +38,7 @@ def test_unstable_explosives_lead_through_diffiland(level, following):
     assert THROUGH_DIFFILAND.after(level) == following
 
 
-@pytest.mark.parametrize(("level", "levels_to_skip"), [(2, (3,)), ("82.0", (3,)), ("82.3", (1, 2, 3)), (86, (3,))])
+@pytest.mark.parametrize(("level", "levels_to_skip"), [(2, (3,)), ("82.0", (3,)), ("82.3", ()), (86, (3,))])
 def test_an_umbrella_never_leaves_its_contree(level, levels_to_skip):
     assert THROUGH_DIFFILAND.levels_to_skip_from(level) == levels_to_skip
 

@@ -128,7 +128,7 @@ THROUGH_DIFFILAND = Itinerary(
         *range(100, 105),
     ),
     left_by_a_portal=(6, "82.4"),
-    left_with_an_umbrella=(2, "82.0", "82.3", 83, 86, 91, 94, 97),
+    left_with_an_umbrella=(2, "82.0", 83, 86, 91, 94, 97),
 )
 """Only unstable explosives can throw Igor through the ceiling of the bonus room."""
 
