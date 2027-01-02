@@ -3,3 +3,4 @@ __pycache__/
 .venv/
 tas/fast/*.bin
 fast-game/target/
+release/.films.md

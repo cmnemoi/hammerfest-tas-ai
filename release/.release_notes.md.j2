@@ -1,12 +1,14 @@
 {%- set repository = "https://github.com/cmnemoi/hammerfest-tas-ai" -%}
 {%- set pages = repository ~ "/blob/" ~ release.version.as_tag() ~ "/docs" -%}
-Each run comes as three files with the same name:
+{% include ".films.md" %}
+
+A film goes on for a few seconds after the run reaches its goal. The [results]({{ pages }}/results.md) give the time of each run until its goal, and the frames of each level.
+
+Each run comes as three files. Their name gives the run, the version and when the run was created:
 
 - `.mp4`: the film, with its sound.
 - `.ltm`: the libTAS movie, to replay the run or to improve it yourself. You do not need this project for that: [see what libTAS and the game need]({{ pages }}/play-in-libtas.md).
 - `.txt`: the keys, and what happens in the game beside them. [Change them by hand]({{ pages }}/change-the-keys.md) with this project.
-
-The [results]({{ pages }}/results.md) give the frames of each level.
 
 ## What changed
 

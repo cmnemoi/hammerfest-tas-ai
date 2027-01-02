@@ -1,6 +1,6 @@
 # Play a run in libTAS, or improve it
 
-Take the movie of a run in the [last release](https://github.com/cmnemoi/hammerfest-tas-ai/releases/latest): `speedrun.ltm`, `speedrun_rng.ltm`, `speedrun_any.ltm`, `order_15.11.1.ltm`, `order_82.1.ltm`, `order_82.2.ltm`, `order_82.3.ltm`, `order_54.6.ltm`, `order_54.12.1G.8.ltm`, `cenotaphe_de_byakuren.ltm` or `grotte_des_heros.ltm`. You do not need to install this project.
+Take the movie of a run in the [last release](https://github.com/cmnemoi/hammerfest-tas-ai/releases/latest): `speedrun`, `speedrun_rng`, `speedrun_any`, `order_15.11.1`, `order_82.1`, `order_82.2`, `order_82.3`, `order_54.6`, `order_54.12.1G.8`, `cenotaphe_de_byakuren` or `grotte_des_heros`. It is the `.ltm` file whose name starts with the one of the run. You do not need to install this project.
 
 You need [libTAS 1.4.8](https://github.com/clementgallet/libTAS/releases/tag/v1.4.8) and [Ruffle 0.8.0](https://github.com/ruffle-rs/ruffle/releases/tag/v0.8.0). With Ruffle 0.6.0, the orders fail.
 

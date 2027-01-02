@@ -16,6 +16,8 @@ If a film does not look like the real game, or if a test fails, nothing is relea
 
 The version is a tag of git. No commit is added to `main`.
 
+The notes give the length of each film, in minutes and in pictures, and when its run was created. A run is created when its libTAS movie last changes. The name of each file says it too: `speedrun_v0.15.0_2027-01-02_11h20.mp4` is the speedrun in version 0.15.0, created on 2 January 2027 at 11:20, Paris time.
+
 ## Look at the films before the release
 
 Each push on another branch makes the films too. Open its run in the [Actions tab](https://github.com/cmnemoi/hammerfest-tas-ai/actions) and download `film-speedrun`, `film-speedrun_rng`, `film-speedrun_any`, `film-order_15.11.1`, `film-order_82.1`, `film-order_82.2`, `film-order_82.3`, `film-order_54.6`, `film-order_54.12.1G.8`, `film-cenotaphe_de_byakuren` or `film-grotte_des_heros`.

@@ -164,11 +164,24 @@ jobs:
           pattern: film-*
           merge-multiple: true
           path: build/films
+      - name: Describe the films for the notes of the release
+        env:
+          PYTHONPATH: tas:simulator
+        run: |
+          sudo apt-get update --quiet
+          sudo apt-get install --yes --no-install-recommends ffmpeg
+          uv run --locked --only-group release python video/released_films.py describe build/films release/.films.md
       - name: Tag the version and create the GitHub release, if a film changed
         id: version
         env:
           GH_TOKEN: ${{ github.token }}
         run: uv run --locked --only-group release semantic-release version --no-commit --no-changelog
+      - name: Put the version and the creation of the run in the name of each file
+        if: steps.version.outputs.released == 'true'
+        env:
+          PYTHONPATH: tas:simulator
+          TAG: ${{ steps.version.outputs.tag }}
+        run: uv run --locked --only-group release python video/released_films.py rename build/films "$TAG"
       - name: Add the films and the libTAS movies to the release
         if: steps.version.outputs.released == 'true'
         env:
