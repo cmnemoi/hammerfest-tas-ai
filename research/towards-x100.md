@@ -76,25 +76,48 @@ Un gain de 100 fois n'est donc pas attesté pour ce type de jeu. Il faudrait ré
 
 ## Objectifs sans route : la piste la plus utile
 
-La branche `recherche/objectifs-sans-route` cherche des objectifs composables : atteindre une case, geler des ennemis, ouvrir un portail, sortir. Ses performances n'avaient pas encore été mesurées. Elle fonctionne.
+La branche `recherche/objectifs-sans-route` cherche des objectifs composables : atteindre une case, geler des ennemis, ouvrir un portail, sortir. Ce prototype a été mesuré, corrigé, puis intégré : voir [le guide](../docs/reach-a-goal.md).
 
-Pour `visit`, les 60 cases sont prises sur nos routes, donc atteignables. La recherche s'arrête quand elle fait aussi bien que notre route, et joue 4 graines sur 4 cœurs :
+### Commencer étroit
 
-| Largeurs | Cases atteintes | Aussi vite que notre route | Temps médian | Temps total |
+Mesure du prototype sur 60 cases prises sur nos routes, donc atteignables. La recherche s'arrête quand elle fait aussi bien que notre route, et joue 4 graines sur 4 cœurs :
+
+| Parties gardées | Cases atteintes | Aussi vite que notre route | Temps médian | Temps total |
 |---|---:|---:|---:|---:|
 | 4, 16, 64 | 59 sur 60 | 55 sur 60 | 27 ms | 2,6 s |
 | 200 | 59 sur 60 | 54 sur 60 | 121 ms | 9,6 s |
 
 Commencer étroit va environ 4 fois plus vite, sans rien perdre. Nos routes ne cherchaient pas à passer par ces cases au plus tôt : faire mieux qu'elles n'a rien d'un record.
 
-Les autres objectifs :
+### Pourquoi le prototype échouait
 
-- **`freeze:2 exit`** trouve une route dans 18 niveaux sur 30, en une seconde environ. Les 12 échecs ne sont pas expliqués. Certains niveaux le rendent peut-être impossible.
-- **`portal`** ne trouvait jamais rien. Le prototype ne calcule le chemin vers le portail que si le portail est la sortie. Une fois ce calcul demandé, le portail du niveau 11 s'ouvre en 128 frames, trouvées en 37 ms. Celui du niveau 74 reste fermé.
+- **`portal`** ne trouvait jamais rien. Il ne calculait le chemin vers le portail que si Igor voulait sortir par là. Et au niveau 74, le portail s'ouvre après le dernier ennemi, pas près d'une case.
+- **`freeze`** ne comptait que l'ennemi le plus proche. Il ne voyait pas une bombe posée avant son explosion, donc rien ne la distinguait d'une bombe inutile. Il ignorait aussi que les bombes bleues et noires ne gèlent pas.
+
+L'estimation compte maintenant tous les ennemis à geler. Elle regarde 57 frames plus loin, et cherche le rayon qui rend les bonnes bombes.
+
+### Avant et après
+
+Nos routes gèlent deux ennemis à la fois dans 21 des 30 niveaux, puis sortent : `freeze:2 exit` y est donc possible. Le niveau 59 n'a aucun ennemi. Pour les 8 autres, rien n'est prouvé. Parties gardées : 4, 16 puis 64, avec 4 graines et 1 000 frames au plus.
+
+| Objectif | Prototype | Maintenant |
+|---|---:|---:|
+| `freeze:2`, graines 1 à 4 | 19 sur 21 | 21 sur 21 |
+| `freeze:2`, graines 11 à 14 | 19 sur 21 | 21 sur 21 |
+| `freeze:2 exit`, graines 1 à 4 | 14 sur 21 | 20 sur 21 |
+| `freeze:2 exit`, graines 11 à 14 | 13 sur 21 | 16 sur 21 |
+| `visit` | 59 sur 60 | 60 sur 60 |
+| `portal` | 0 sur 2 | 2 sur 2 |
+
+Le temps reste du même ordre : 38 et 41 s pour les 30 niveaux de `freeze:2 exit`, contre 32 et 24 s. Les routes sont le plus souvent plus courtes, par exemple 272 frames au lieu de 384 au niveau 11.
+
+Les échecs qui restent viennent surtout de la sortie. Aux niveaux 47 et 92, `exit` seul échoue aussi. Aux niveaux 62, 65 et 99, garder 200 parties et permettre 1 500 frames suffit.
+
+Aucune de ces routes n'a été jouée dans le vrai jeu.
 
 ## Ce qu'il faut en retenir
 
 1. Aucune piste seule ne donne 100 fois.
-2. Les objectifs sans route méritent une suite : corriger `portal`, puis expliquer les échecs de `freeze`.
+2. Les objectifs sans route fonctionnent. Leur point faible est la sortie des niveaux difficiles : les petites explorations de `claude/confident-ride-lgrlac` pourraient y aider.
 3. Le SIMD ne vaut le coup que si la recherche n'a plus de meilleure idée à essayer.
 4. L'ordre appris et le GPU sont à laisser de côté. Pour reprendre l'ordre appris, il faut d'abord l'entraîner sur des parties que l'estimation actuelle rejette.
