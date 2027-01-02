@@ -73,3 +73,10 @@ fn igor_may_come_to_fetch_a_letter() {
 
     assert!(entrance.fetches_a_letter);
 }
+
+#[test]
+fn igor_may_keep_the_last_letter_for_a_longer_level() {
+    let entrance: Entrance = format!("{LINE} spares last_letter").parse().unwrap();
+
+    assert!(entrance.spares_the_last_letter);
+}

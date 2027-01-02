@@ -36,8 +36,8 @@ pub enum Outcome {
     /// Igor fell out of the level after its last enemy, or took its door or an umbrella.
     Left,
     Died,
-    /// Igor left without the letter that he came for.
-    LeftEmptyHanded,
+    /// Igor left without the letter that he came for, or took the one that he had to spare.
+    MissedTheErrand,
     /// The real game goes on, but this one does not know the rules of what has just happened.
     Unknown,
 }
@@ -97,6 +97,8 @@ impl<'level> Game<'level> {
             gifts: (entrance.rolls_for_the_items > 0).then(|| Gifts::hiding(treasure, letters)),
             letters: entrance.letters_collected,
             lacks_a_letter: entrance.fetches_a_letter,
+            spares_the_last_letter: entrance.spares_the_last_letter,
+            has_wasted_the_last_letter: false,
             glint: level.has_a_glint().then_some(Glint::ToHang),
             gateway: Gateway::default(),
             most_bombs_of_igor: entrance.most_bombs,
@@ -175,7 +177,10 @@ impl<'level> Game<'level> {
 
     pub fn outcome(&self) -> Outcome {
         match self.outcome {
-            Outcome::Left if self.stage.lacks_a_letter => Outcome::LeftEmptyHanded,
+            Outcome::Left if self.stage.lacks_a_letter => Outcome::MissedTheErrand,
+            Outcome::Left | Outcome::Playing if self.stage.has_wasted_the_last_letter => {
+                Outcome::MissedTheErrand
+            }
             outcome => outcome,
         }
     }

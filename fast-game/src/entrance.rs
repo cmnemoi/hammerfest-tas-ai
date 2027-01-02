@@ -37,6 +37,8 @@ pub struct Entrance {
     pub letters_collected: Letters,
     /// Whether Igor must take one more before he leaves.
     pub fetches_a_letter: bool,
+    /// Whether he keeps the last one for a longer level.
+    pub spares_the_last_letter: bool,
     /// Then its other items roll dice too, before the enemies appear.
     pub rolls_for_the_items: usize,
     pub shaking: Shaking,
@@ -103,7 +105,8 @@ impl FromStr for Entrance {
             dice: dice as u32,
             letters_to_draw: letters as usize,
             letters_collected: read_letters_collected(text)?,
-            fetches_a_letter: read_what_igor_fetches(text)?,
+            fetches_a_letter: has_an_errand("fetches", "letter", text)?,
+            spares_the_last_letter: has_an_errand("spares", "last_letter", text)?,
             rolls_for_the_items: rolls as usize,
             shaking: Shaking { left, power, total },
             bombs: read_bombs(text)?,
@@ -137,12 +140,12 @@ fn read_letters_collected(text: &str) -> Result<Letters, UnreadableEntrance> {
     names.parse().map_err(|_| UnreadableEntrance::Unreadable("collected"))
 }
 
-/// He comes for nothing unless the entrance says otherwise.
-fn read_what_igor_fetches(text: &str) -> Result<bool, UnreadableEntrance> {
-    match words_after("fetches", text) {
+/// Igor has none unless the entrance says otherwise.
+fn has_an_errand(name: &'static str, object: &str, text: &str) -> Result<bool, UnreadableEntrance> {
+    match words_after(name, text) {
         Err(_) => Ok(false),
-        Ok(["letter"]) => Ok(true),
-        Ok([_]) => Err(UnreadableEntrance::Unreadable("fetches")),
+        Ok([word]) if word == object => Ok(true),
+        Ok([_]) => Err(UnreadableEntrance::Unreadable(name)),
     }
 }
 

@@ -108,7 +108,7 @@ pub fn follow_to_the_end<'level>(keys: &[Keys], start: &Game<'level>) -> Option<
         match game.outcome() {
             Outcome::Playing => {}
             Outcome::Left => return Some((Route::ending_like(&game, played), game)),
-            Outcome::Died | Outcome::LeftEmptyHanded | Outcome::Unknown => return None,
+            Outcome::Died | Outcome::MissedTheErrand | Outcome::Unknown => return None,
         }
     }
     None

@@ -458,11 +458,11 @@ def test_the_arrivals_looked_at_are_shared_between_the_ways_to_enter_the_level()
     assert looked_at == [4]
 
 
-def test_igor_only_fetches_a_letter_in_the_levels_chosen_for_it():
+def test_igor_fetches_a_letter_in_the_chosen_levels_and_spares_the_last_one_elsewhere():
     asked = []
 
     def find_routes(level, entrance):
-        asked.append((level, entrance.endswith(" fetches letter")))
+        asked.append((level, entrance.split()[-2:]))
         return [[Hold("L", 5)]]
 
     chain = Chain(
@@ -472,7 +472,7 @@ def test_igor_only_fetches_a_letter_in_the_levels_chosen_for_it():
 
     end = chain.play_until(13, [start])[0]
 
-    assert asked == [(10, False), (11, True), (12, False)]
+    assert asked == [(10, ["spares", "last_letter"]), (11, ["fetches", "letter"]), (12, ["spares", "last_letter"])]
     assert not any("fetches" in route.entrance for route in end.routes)
 
 

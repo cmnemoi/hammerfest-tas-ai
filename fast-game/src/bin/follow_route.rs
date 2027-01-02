@@ -58,7 +58,7 @@ fn name_of_outcome(outcome: Outcome) -> &'static str {
         Outcome::Playing => "playing",
         Outcome::Left => "left",
         Outcome::Died => "died",
-        Outcome::LeftEmptyHanded => "left without the letter",
+        Outcome::MissedTheErrand => "missed the errand",
         Outcome::Unknown => "unknown",
     }
 }

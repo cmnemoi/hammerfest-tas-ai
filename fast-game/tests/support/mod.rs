@@ -252,6 +252,7 @@ fn some_entrance() -> Entrance {
         letters_to_draw: 0,
         letters_collected: Letters::default(),
         fetches_a_letter: false,
+        spares_the_last_letter: false,
         rolls_for_the_items: 0,
         shaking: Shaking { left: 0.0, power: 0.0, total: 0.0 },
         bombs: BombKind::Classic,

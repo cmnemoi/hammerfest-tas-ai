@@ -125,6 +125,8 @@ The dice choose the letters that a level may give, when Igor enters it: one lett
 
 Most levels of the speedrun end before the 10 seconds. Only about fifteen long levels can give a letter, and each of the first six letters costs frames. The seventh one must gain more than that. This is why a run can complete the word once, and not at every level.
 
+Where the search is not asked for a letter, it refuses the routes that complete the word. Otherwise the last letter would end a level of medium length, and the longest level would take all its time.
+
 ## What the search minimises
 
 A level ends when Igor crosses the bottom of the screen, one frame after the last enemy at the earliest. For the speedrun, the search looks for the earliest exit.
