@@ -6,6 +6,7 @@ from dataclasses import replace
 import pytest
 from game_files import (
     CENOTAPHE_DE_BYAKUREN,
+    CITADELLE_DU_JUGEMENT,
     DERNIERS_ORDRES,
     GROTTE_DES_HEROS,
     HAMMERFEST_DELUXE,
@@ -115,7 +116,9 @@ def test_the_contrees_of_the_repository_can_be_played_with_nightmare_and_boost(c
     assert run["game_mode"] in run["build"]["modes"]
 
 
-@pytest.mark.parametrize("contree", [CENOTAPHE_DE_BYAKUREN, GROTTE_DES_HEROS], ids=lambda contree: contree.name)
+@pytest.mark.parametrize(
+    "contree", [CENOTAPHE_DE_BYAKUREN, GROTTE_DES_HEROS, CITADELLE_DU_JUGEMENT], ids=lambda contree: contree.name
+)
 def test_the_hardest_contrees_can_be_played_by_someone_who_owns_all_they_ask_for(contree):
     run = run_seen_by_the_loader(files_of_the_run(contree, []))
 

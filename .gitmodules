@@ -7,3 +7,6 @@
 [submodule "games/grotte-des-heros"]
 	path = games/grotte-des-heros
 	url = https://gitlab.com/eternalfest/games/grotte-des-heros.git
+[submodule "games/citadelle-du-jugement"]
+	path = games/citadelle-du-jugement
+	url = https://gitlab.com/eternalfest/games/citadelle-du-jugement.git

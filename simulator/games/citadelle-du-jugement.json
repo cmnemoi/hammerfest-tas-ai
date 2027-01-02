@@ -1,0 +1,235 @@
+{
+ "type": "Game",
+ "id": "073bdc5f-69ba-4506-98e9-e0272709fe85",
+ "created_at": "2015-09-08T12:14:38.947Z",
+ "key": "citadelle_du_jugement",
+ "owner": {
+  "type": "User",
+  "id": "ce7aca7e-7021-468b-9072-825263c182d8",
+  "display_name": "Jj"
+ },
+ "channels": {
+  "offset": 0,
+  "limit": 1,
+  "count": 1,
+  "is_count_exact": false,
+  "active": {
+   "type": "GameChannel",
+   "key": "main",
+   "is_enabled": true,
+   "is_pinned": false,
+   "publication_date": "2020-11-13T22:32:24.018Z",
+   "sort_update_date": "2020-11-13T22:32:24.018Z",
+   "default_permission": "Play",
+   "build": {
+    "version": "1.1.666",
+    "created_at": "2023-03-04T16:37:16.460Z",
+    "git_commit_ref": "6c305b8981b0a807495e2532db0a490f2a341a90",
+    "main_locale": "fr-FR",
+    "display_name": "La Citadelle du Jugement",
+    "description": "Collaboration entre EternalArming et EternalSadist (avec l'aide d'EternalCruel). Un endroit macabre et dangereux où votre nombre de vies est réinitialisé tous les 5 niveaux.",
+    "icon": {
+     "type": "Blob",
+     "id": "772720b8-5f16-45e5-852c-ac2bf7b2ec2a",
+     "media_type": "image/png",
+     "byte_size": 66734,
+     "digest": {
+      "sha2_256": "2bf3a3ad15f0c709124f99338ae82654b814a2f32009c5bce0307783387a5ec4",
+      "sha3_256": "093c523b43db37eeb4c95c8160e7ca0e0e2a9de11d4d79385792ca25019a46f3"
+     }
+    },
+    "loader": "5.1.1",
+    "engine": {
+     "type": "Custom",
+     "blob": {
+      "type": "Blob",
+      "id": "d1cf0267-58c3-4c54-b6ce-51e89dc5633b",
+      "media_type": "application/x-shockwave-flash",
+      "byte_size": 2399336,
+      "digest": {
+       "sha2_256": "4a2a469548118ba74f5c58eb3b736d14a50a2ab384ee7c84db54e2d7260400c7",
+       "sha3_256": "b4a2f8a0f8d2bfc9746eb5eb533fb0cc6e60ee1bd45d3dd6f0d6f87d631989ef"
+      }
+     }
+    },
+    "patcher": {
+     "blob": {
+      "type": "Blob",
+      "id": "87d97d7d-5600-4755-93f8-7c9ab4f55706",
+      "media_type": "application/x-shockwave-flash",
+      "byte_size": 56945,
+      "digest": {
+       "sha2_256": "ff4b37a1b4a9fd5d16db87ed4e323ea2459532f5a081c7e6c5a49c170c9934d0",
+       "sha3_256": "a5a0f9cac88efa88473b1c4b5fa4b66f1ab1d6d4fc5a3bb13b68f0821f318676"
+      }
+     },
+     "framework": {
+      "name": "patchman",
+      "version": "0.10.11"
+     },
+     "meta": null
+    },
+    "debug": null,
+    "content": {
+     "type": "Blob",
+     "id": "b7af7758-0cba-498a-9721-65eb4f0e1dc6",
+     "media_type": "application/xml",
+     "byte_size": 39487,
+     "digest": {
+      "sha2_256": "fafa0ead729bbf52075b1b8ddeeecf1a1e5f677dac86a7fa00d61a8ef2132946",
+      "sha3_256": "3c2ea3b7e5391bdd3481f31f8b85fb9858347ed981980bbdc1189af0e90cb5b6"
+     }
+    },
+    "content_i18n": {
+     "type": "Blob",
+     "id": "8de76453-eba5-4c52-bb21-b6a5069b84c3",
+     "media_type": "application/xml",
+     "byte_size": 20389,
+     "digest": {
+      "sha2_256": "9f482d5079a3b7a579b52fcfa5913ccd5a5f8f4ba44ff21c1088ea515a132108",
+      "sha3_256": "250019ffe6dbb0fd82c5287d356cb4da648a6102b2d93121a3e84b50d880846b"
+     }
+    },
+    "musics": [
+     {
+      "blob": {
+       "type": "Blob",
+       "id": "05d423ce-6ae2-45f3-9bbe-a5a2b41af455",
+       "media_type": "audio/mp3",
+       "byte_size": 161066,
+       "digest": {
+        "sha2_256": "9fe85be39162e1ca1aeed317dd8aba9dd26cbb335a96433398ac9684fd1587f3",
+        "sha3_256": "67bc2dc6d82ffab3e8d3db7345feb2ffa87a9600e7b6f0593a7cdf3dbd57e16d"
+       }
+      },
+      "display_name": "./musics/silence.mp3"
+     },
+     {
+      "blob": {
+       "type": "Blob",
+       "id": "4dca0568-5afa-41f4-8a25-5a312dff79ad",
+       "media_type": "audio/mp3",
+       "byte_size": 161066,
+       "digest": {
+        "sha2_256": "9fe85be39162e1ca1aeed317dd8aba9dd26cbb335a96433398ac9684fd1587f3",
+        "sha3_256": "67bc2dc6d82ffab3e8d3db7345feb2ffa87a9600e7b6f0593a7cdf3dbd57e16d"
+       }
+      },
+      "display_name": "./musics/silence.mp3"
+     },
+     {
+      "blob": {
+       "type": "Blob",
+       "id": "0e5834dd-3fe2-4b62-bce1-3e5b2a36015f",
+       "media_type": "audio/mp3",
+       "byte_size": 161066,
+       "digest": {
+        "sha2_256": "9fe85be39162e1ca1aeed317dd8aba9dd26cbb335a96433398ac9684fd1587f3",
+        "sha3_256": "67bc2dc6d82ffab3e8d3db7345feb2ffa87a9600e7b6f0593a7cdf3dbd57e16d"
+       }
+      },
+      "display_name": "./musics/silence.mp3"
+     },
+     {
+      "blob": {
+       "type": "Blob",
+       "id": "f63a3ad7-8528-40d8-b329-00801d227506",
+       "media_type": "audio/mp3",
+       "byte_size": 5863385,
+       "digest": {
+        "sha2_256": "629a9efb7ba282811196a4d0faf7af34d639c4379dfcdee3aaf3ba2db5e9dc82",
+        "sha3_256": "cf6dc51996b2f70368accb8128d0f5827407370d33125ec56c2b261d2ff05583"
+       }
+      },
+      "display_name": "./musics/fake-red-shoes.mp3"
+     },
+     {
+      "blob": {
+       "type": "Blob",
+       "id": "6a3afd0c-06e3-4ec4-b0f4-159de933c341",
+       "media_type": "audio/mp3",
+       "byte_size": 1986536,
+       "digest": {
+        "sha2_256": "e334e0548d3d16187beb8e7fb503d6e357e73059a48535a491643403d8ec4dad",
+        "sha3_256": "c027c6a1a46050d922cebb778f62e7121f54ddc2bd6016a636050b3f3ce9a4c3"
+       }
+      },
+      "display_name": "./musics/madoka-disorder.mp3"
+     }
+    ],
+    "modes": {
+     "solo": {
+      "display_name": "Aventure",
+      "is_visible": true,
+      "options": {
+       "mirror": {
+        "display_name": "Miroir",
+        "is_visible": true,
+        "is_enabled": true,
+        "default_value": false
+       },
+       "nightmare": {
+        "display_name": "Cauchemar",
+        "is_visible": true,
+        "is_enabled": true,
+        "default_value": false
+       },
+       "bombexpert": {
+        "display_name": "Explosifs Instables",
+        "is_visible": true,
+        "is_enabled": true,
+        "default_value": false
+       },
+       "boost": {
+        "display_name": "Tornade",
+        "is_visible": true,
+        "is_enabled": true,
+        "default_value": false
+       }
+      }
+     },
+     "multicoop": {
+      "display_name": "Multi Coopératif",
+      "is_visible": true,
+      "options": {
+       "mirrormulti": {
+        "display_name": "Miroir",
+        "is_visible": true,
+        "is_enabled": true,
+        "default_value": false
+       },
+       "nightmaremulti": {
+        "display_name": "Cauchemar",
+        "is_visible": true,
+        "is_enabled": true,
+        "default_value": false
+       },
+       "bombexpert": {
+        "display_name": "Explosifs Instables",
+        "is_visible": true,
+        "is_enabled": true,
+        "default_value": false
+       },
+       "boost": {
+        "display_name": "Tornade",
+        "is_visible": true,
+        "is_enabled": true,
+        "default_value": false
+       },
+       "lifesharing": {
+        "display_name": "Partage de vies",
+        "is_visible": true,
+        "is_enabled": true,
+        "default_value": false
+       }
+      }
+     }
+    },
+    "families": "0,1,2,3,4,10,11,12,19,100,101,102,103,104,105,106,107,108,109,110,111,112,113,1000,1001,1002,1003,1004,1005,1006,1007,1008,1009,1010,1011,1012,1013,1014,1015,1016,1017,1018,1023,1025,1026,1030",
+    "category": "Other",
+    "i18n": {}
+   }
+  },
+  "items": []
+ }
+}
