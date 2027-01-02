@@ -31,5 +31,8 @@ def tell_grotte(_: Run, pictures: Sequence[Picture]) -> None:
 
 
 def describe_entrance_of_the_level(entrance: Entrance, options: Sequence[str]) -> str:
+    """Empty for the last level: the fast game cannot play it, nor the ascension."""
+    if entrance.level == LAST_LEVEL:
+        return ""
     arrival = describe_arrival(entrance, options, level=f"grotte-{entrance.level}", letters=0, rolls=0)
     return f"{arrival} lives {entrance.just_before_the_level['lives']:.0f} bombs_at_once {BOMBS_AT_ONCE}"

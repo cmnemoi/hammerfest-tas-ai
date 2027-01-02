@@ -63,3 +63,7 @@ def test_the_fast_game_knows_that_igor_has_three_bombs():
 
     assert entrance.startswith("level grotte-3 options - igor 196.5 -201.0 ")
     assert entrance.endswith(" lives 16 bombs_at_once 3")
+
+
+def test_the_fast_game_cannot_play_the_last_level_and_its_ascension():
+    assert describe_entrance_of_the_level(entered(level=21), options=()) == ""
