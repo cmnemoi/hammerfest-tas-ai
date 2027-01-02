@@ -123,5 +123,23 @@ fn are_alike(one: &Entrance, other: &Entrance) -> bool {
         && are_close(one.shield_left, other.shield_left)
         && one.facing == other.facing
         && one.locked_keys == other.locked_keys
+        && one.letters_collected == other.letters_collected
         && one.dice_after_the_letters() == other.dice_after_the_letters()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const ENTRANCE: &str = "level 10 options nightmare,boost,noeffect igor 200.0 -201.0 speed 0.0 0.0 facing 1.0 \
+        falling_from 380.0 shield 0.0 cycles 0.8 friction 0.8 dice 1662076203 letters 0 rolls 0 shake 0 0 0";
+
+    #[test]
+    fn the_rest_of_a_run_needs_the_same_letters() {
+        let without_letters: Entrance = ENTRANCE.parse().unwrap();
+        let with_letters: Entrance = format!("{ENTRANCE} collected CI").parse().unwrap();
+
+        assert!(are_alike(&with_letters, &with_letters));
+        assert!(!are_alike(&without_letters, &with_letters));
+    }
 }

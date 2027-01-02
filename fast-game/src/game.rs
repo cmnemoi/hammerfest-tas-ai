@@ -196,6 +196,7 @@ impl<'level> Game<'level> {
             locked_keys: igor.locked_keys(),
             dice: self.dice(),
             letters: self.letters_of_the_next_level(),
+            letters_collected: self.letters_collected(),
             shaking: self.stage.shaking,
             pull_of_the_portal: self.takes_a_portal().then_some(igor.body.velocity.y),
         }

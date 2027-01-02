@@ -2,6 +2,7 @@ use crate::dice::Dice;
 use crate::entrance::{Entrance, LockedKeys};
 use crate::geometry::Position;
 use crate::keys::Direction;
+use crate::letters::Letters;
 use crate::level::Level;
 use crate::portal;
 use crate::shaking::Shaking;
@@ -21,8 +22,9 @@ pub struct Inheritance {
     pub is_shielded: bool,
     pub locked_keys: LockedKeys,
     pub dice: u32,
-    /// How many letters of CRYSTAL the next level draws, if it has a place for its objects.
+    /// How many letters of CRISTAL the next level draws, if it has a place for its objects.
     pub letters: usize,
+    pub letters_collected: Letters,
     pub shaking: Shaking,
     /// How fast the portal that takes Igor pulls him up or down. He keeps this speed in the next level.
     pub pull_of_the_portal: Option<f64>,
@@ -38,6 +40,9 @@ impl Inheritance {
         }
         if recorded.letters_to_draw > 0 {
             entrance.letters_to_draw = self.letters;
+        }
+        if self.letters_collected != usual.letters_collected {
+            entrance.letters_collected = self.letters_collected;
         }
         if self.shaking != usual.shaking {
             entrance.shaking = self.shaking;
