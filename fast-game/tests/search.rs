@@ -7,9 +7,8 @@ use fast_game::{Effort, Entrance, Game, Heuristics, Level, Outcome, Route, find_
 const LEVEL_10: &str = "../hammerfest-tas/games/hammerfest-deluxe/src/levels/adventure/level010.lvl";
 const RECORDING_OF_LEVEL_10: &str = include_str!("recordings/killing_three_enemies_with_ice.txt");
 const LITTLE_EFFORT: Effort = Effort {
-    games_kept: 100,
-    explorations_in_a_round: 4,
-    rounds: 2,
+    tasks_in_a_round: 16,
+    rounds: 4,
     longest_route: 400,
     improvements_tried: 100,
     routes_wanted: 3,
@@ -65,6 +64,16 @@ fn the_quickest_route_comes_first() {
     let routes = find_routes(&level, entrance(), LITTLE_EFFORT);
 
     assert!(routes.is_sorted_by_key(Route::frames));
+}
+
+#[test]
+fn the_same_effort_always_finds_the_same_routes() {
+    let level = Level::load(Path::new(LEVEL_10)).unwrap();
+
+    assert_eq!(
+        find_routes(&level, entrance(), LITTLE_EFFORT),
+        find_routes(&level, entrance(), LITTLE_EFFORT)
+    );
 }
 
 #[test]

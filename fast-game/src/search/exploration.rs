@@ -8,6 +8,7 @@ use super::history::History;
 use super::paths::Paths;
 use super::taste::{Resemblance, Taste};
 use super::{CHOICES, Route};
+use crate::dice::Dice;
 use crate::game::{Game, Outcome};
 use crate::igor::UsefulKeys;
 use crate::keys::Keys;
@@ -16,6 +17,7 @@ const GAMES_ALIKE: usize = 3;
 /// Looking ahead is slow: only the most promising games deserve it.
 const GAMES_FORESEEN_FOR_ONE_KEPT: usize = 2;
 const CHOICES_BETWEEN_FORESIGHTS: usize = 2;
+const SIDES_OF_A_COIN: i32 = 2;
 
 pub struct Exploration<'level> {
     pub paths: &'level Paths,
@@ -25,6 +27,9 @@ pub struct Exploration<'level> {
     pub first_keys: Vec<Keys>,
     pub deadline: Deadline,
     pub fills_the_archive: bool,
+    /// Tries each choice half of the time. The other ones hardly differ from it, and a game that misses
+    /// one this time soon gets another chance.
+    pub coin: Option<Dice>,
     /// Which games are too much alike to all go on.
     pub resemblance: fn(&Game) -> Resemblance,
 }
@@ -87,11 +92,12 @@ impl Exploration<'_> {
         let mut over: Vec<Attempt> = Vec::new();
         let mut last_frame = self.longest_route;
         let mut choices_made = 0;
+        let mut coin = self.coin;
         while !attempts.is_empty()
             && attempts[0].history.frames() < self.longest_route
             && !self.deadline.has_passed()
         {
-            let next = attempts.iter().flat_map(|attempt| self.continuations(attempt, is_reached));
+            let next = attempts.iter().flat_map(|attempt| self.continuations(attempt, is_reached, &mut coin));
             let (just_over, going_on): (Vec<Attempt>, Vec<Attempt>) =
                 next.partition(|attempt| is_reached(&attempt.game));
             if over.is_empty()
@@ -116,10 +122,12 @@ impl Exploration<'_> {
         &self,
         attempt: &Attempt<'game>,
         is_reached: &impl Fn(&Game) -> bool,
+        coin: &mut Option<Dice>,
     ) -> Vec<Attempt<'game>> {
         let mut continuations = Vec::with_capacity(CHOICES.len());
         let mut tried: Vec<(Keys, Option<UsefulKeys>)> = Vec::with_capacity(CHOICES.len());
-        for keys in CHOICES.iter().filter_map(|choice| choice.parse::<Keys>().ok()) {
+        let mut is_tried = |_: &Keys| coin.as_mut().is_none_or(|coin| coin.roll(SIDES_OF_A_COIN) == 0);
+        for keys in CHOICES.iter().filter_map(|choice| choice.parse().ok()).filter(&mut is_tried) {
             if tried.iter().any(|&(other_keys, useful_keys)| adds_nothing(keys, other_keys, useful_keys)) {
                 continue;
             }
@@ -233,7 +241,6 @@ fn useful_during_the_hold(so_far: Option<UsefulKeys>, now: Option<UsefulKeys>) -
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::dice::Dice;
     use crate::level::Level;
     use crate::portal::WayOut;
     use crate::search::Heuristics;
@@ -260,6 +267,10 @@ mod tests {
     }
 
     fn choices_tried(game: &Game) -> Vec<String> {
+        choices_tried_with(None, game)
+    }
+
+    fn choices_tried_with(mut coin: Option<Dice>, game: &Game) -> Vec<String> {
         let mut taste = Taste::pick(Heuristics::NONE, &mut Dice::with_state(1));
         taste.frames_between_choices = 3;
         let exploration = Exploration {
@@ -270,10 +281,11 @@ mod tests {
             first_keys: Vec::new(),
             deadline: Deadline::NEVER,
             fills_the_archive: false,
+            coin: None,
             resemblance,
         };
-        let continuations = exploration
-            .continuations(&Attempt { game: game.clone(), history: History::default() }, &|_| false);
+        let attempt = Attempt { game: game.clone(), history: History::default() };
+        let continuations = exploration.continuations(&attempt, &|_| false, &mut coin);
         continuations.iter().map(|attempt| attempt.history.to_keys()[0].to_string()).collect()
     }
 
@@ -293,6 +305,19 @@ mod tests {
         play_until_igor_stands(&mut game);
 
         assert_eq!(choices_tried(&game), ["-", "L", "R", "U", "LU", "RU", "S", "LS", "RS", "LUS", "RUS"]);
+    }
+
+    #[test]
+    fn a_coin_leaves_out_half_of_the_choices() {
+        let level = Level::load(Path::new(LEVEL_10)).unwrap();
+        let mut game = entering(&level);
+        play_until_igor_stands(&mut game);
+        let all = choices_tried(&game).len();
+
+        let tried: usize =
+            (0..100).map(|seed| choices_tried_with(Some(Dice::with_state(seed)), &game).len()).sum();
+
+        assert!((40..60).contains(&(tried / all)), "{tried} choices tried out of {}", 100 * all);
     }
 
     #[test]

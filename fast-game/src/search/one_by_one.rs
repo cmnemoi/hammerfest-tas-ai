@@ -314,6 +314,7 @@ impl<'start, 'level> Hunt<'start, 'level> {
             first_keys,
             deadline: Deadline::NEVER,
             fills_the_archive: false,
+            coin: None,
             resemblance: if self.dice.roll(2) == 0 { resemblance } else { resemblance_of_igor },
         }
     }

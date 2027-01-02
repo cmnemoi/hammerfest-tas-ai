@@ -104,6 +104,10 @@ impl Taste {
         }
     }
 
+    pub fn choosing_every(self, frames_between_choices: usize) -> Taste {
+        Taste { frames_between_choices, ..self }
+    }
+
     pub fn looks_ahead(&self) -> bool {
         self.weight_of_the_future > 0.0
     }

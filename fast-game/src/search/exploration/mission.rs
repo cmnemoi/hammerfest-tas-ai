@@ -112,7 +112,9 @@ impl<'level> Mission<'level> {
                 if attempt.history.frames() >= next.frames_to_beat().unwrap_or(longest_route) {
                     continue;
                 }
-                for longer in exploration.continuations(&attempt, &|game| milestone.is_reached(game)) {
+                for longer in
+                    exploration.continuations(&attempt, &|game| milestone.is_reached(game), &mut None)
+                {
                     self.sort_in(longer, place, &mut next);
                 }
             }
@@ -160,6 +162,7 @@ impl Leg {
             first_keys: Vec::new(),
             deadline: Deadline::NEVER,
             fills_the_archive: false,
+            coin: None,
             resemblance,
         }
     }

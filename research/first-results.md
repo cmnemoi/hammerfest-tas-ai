@@ -169,7 +169,7 @@ Aucune des deux n'est dans `tas/route.json`. Chacune change l'entrée du niveau 
 
 ## Le petit bench juge-t-il comme la vraie recherche ?
 
-`bench_search` accepte maintenant le nombre de parties gardées par exploration. Quatre idées déjà jugées avec 5 parties ont été rejugées avec 200 parties et 20 s par recherche, sur les niveaux 12, 13, 16, 17 et 19, graines 1 à 3.
+`bench_search` acceptait alors le nombre de parties gardées par exploration ; cette option a disparu avec les petites explorations. Quatre idées déjà jugées avec 5 parties ont été rejugées avec 200 parties et 20 s par recherche, sur les niveaux 12, 13, 16, 17 et 19, graines 1 à 3.
 
 | Idée | Changement médian | Hasard | Remarque |
 |---|---:|---:|---|
@@ -322,3 +322,84 @@ C'est un seul passage par réglage : ces écarts ne sont pas séparés du hasard
 L'essai 1 × 85 s'est arrêté au niveau 68 : le vrai jeu a refusé les 12 routes essayées. Dans les deux qui ont été rejouées image par image, Igor meurt à la frame 151, très probablement touché par la balle d'une fraise. Le jeu rapide la fait passer à 0,1 pixel de lui, car il lui donnait alors une taille fixe, alors que dans le vrai jeu elle change avec son image. Les 12 routes se ressemblaient trop pour qu'une seule échappe à l'erreur.
 
 La règle est corrigée depuis : `tas/measure_igor.py` mesure Igor dans le vrai jeu, et `fast-game/src/igor/look.rs` rejoue ses animations. Sur 100 parties au hasard, 19 images sur 36 745 n'ont pas encore la bonne taille : une chute recommencée au niveau 85 et un coup de pied dans une bombe au niveau 33. La cause de ces deux cas n'est pas connue.
+
+## Beaucoup de petites explorations : 1,4 à 4 fois moins de calcul
+
+L'objectif de cette série était une recherche 100 fois plus rapide, à qualité de routes égale. Il n'est pas atteint. Les mesures disent aussi pourquoi.
+
+Protocole : une entrée par niveau (niveaux 10 à 97), celle de `tas/route.json`. Une machine de 4 cœurs, sans autre programme. La qualité est la moyenne géométrique du rapport entre la route trouvée et la meilleure route connue : 1,10 veut dire 10 % plus lente. Le temps est le temps de calcul par niveau, tous cœurs cumulés, polissage compris. Une recherche sans route compte pour 1 000 frames : c'est arrivé 4 fois avant, jamais après.
+
+| Commande | Recherches | Avant | Après |
+|---|---:|---:|---:|
+| `find_routes NIVEAU 1 1` | 88 | 1,253 en 20,8 s | **1,201 en 7,2 s** |
+| `find_routes NIVEAU 3 24` | 88 | 1,132 en 44,1 s | 1,140 en 19,1 s |
+| `find_routes NIVEAU 14 24`, niveaux 11, 17, 22, 31, 37, 43, 49, 55, 61, 71, 81 et 91 | 24 | 1,069 en 97 s | 1,064 en 67 s |
+
+| Effort de l'ancienne version | Écart de qualité, mêmes niveaux | Calcul en moins, à qualité égale |
+|---|---:|---:|
+| 1 tour | -4,2 % ± 2,4 | 4,1 fois (2,8 à 6,1) |
+| 3 tours | +0,8 % ± 1,9 | 2,0 fois (1,2 à 4,0) |
+| 14 tours | -0,5 % ± 3,0 | 1,4 fois, sans interpolation |
+
+Un écart négatif veut dire des routes plus courtes. Le hasard est donné à un écart-type. Les deux premiers facteurs viennent d'une interpolation entre quatre efforts de la nouvelle version, avec une graine par niveau ; entre parenthèses, l'intervalle à 90 % quand on retire les 88 niveaux au sort, avec remise.
+
+Le gain diminue donc quand la recherche dure. Sur 16 autres niveaux, avec une graine et environ 100 s de calcul, il ne reste presque rien : -1,2 % ± 1,9 de qualité, en 98 s au lieu de 113 s. Les niveaux du tableau ont aussi servi à des réglages, sauf les 12 de la dernière ligne, peu utilisés.
+
+Ce qui change :
+
+- **Tailles mélangées :** de 2 à 64 parties par exploration, chaque taille recevant autant de temps, au lieu de 200.
+- **Lignées :** chaque départ de l'entrée a sa propre route, et la plus rapide reçoit 63 % du travail.
+- **Touches tenues plus longtemps :** 6 à 16 frames au lieu de 3 à 8. De 10 à 24 frames, la qualité est la même.
+- **La moitié des touches, au hasard :** même qualité avec deux fois moins d'essais par partie.
+- **Nouveaux départs :** ils ne s'arrêtent plus quand une route est connue.
+
+### La qualité suit le logarithme du temps
+
+Presque tous les réglages donnent la même courbe. Écart de qualité avec la version gardée, à temps égal, sur 24 à 88 recherches de 3 à 20 s. Une trentaine de réglages ont été essayés : un écart isolé de deux écarts-types peut venir du hasard.
+
+| Essai | Écart | Hasard (±) |
+|---|---:|---:|
+| 30 % des touches au lieu de 50 % | +2,7 % | 1,3 |
+| Au plus 16 parties, ou au plus 256, au lieu de 64 | +2,5 %, +2,8 % | 1,5 |
+| Travail plus réparti entre les lignées | +2,8 % | 1,8 |
+| 15 % de nouveaux départs au lieu de 5 % | +2,3 % | 2,2 |
+| 20 % de polissages au lieu de 5 % | +3,7 % | 2,0 |
+| 80 % de polissages, avec un travail plus réparti | +7,6 % | 2,1 |
+| Polissage surtout en fin de route, et surtout par suppression | +0,2 % | 1,4 |
+| Explorations surtout en fin de route | -0,3 % | 1,5 |
+| Garder comme nouvelle lignée une route 15 % plus lente | +1,1 % | 1,7 |
+| Abandonner une exploration dès qu'elle est en retard sur la route connue | +2,9 % | 1,2 |
+| Tournoi : des recherches séparées, la moins bonne moitié abandonne | -0,3 %, pour 10 % de calcul en plus | une graine, 16 niveaux |
+
+Doubler le temps gagne 3 à 9 % selon l'effort. Une explication possible : chaque exploration est un tirage très bruité, et aucun réglage essayé ne remplace le nombre de tirages.
+
+Les gains immédiats trompent. Sur 53 000 essais, le polissage de la meilleure lignée gagne 2 à 8 fois plus de frames par seconde qu'une exploration. Pourtant, lui donner plus de temps fait de moins bonnes routes : il récolte sans doute ce que les explorations ont préparé.
+
+## Mémoire des mouvements des ennemis : 1,2 fois plus vite, pas gardé
+
+Les ennemis prennent la moitié du temps d'une frame. Tant qu'Igor et les bombes sont loin, leurs mouvements ne dépendent que de leur état et des dés. Dans une recherche, 88 à 92 % de ces états ont déjà été calculés.
+
+Une mémoire exacte de ces mouvements répond dans 82 à 90 % des cas. Une première version rendait les mêmes routes octet par octet aux niveaux 13 et 26, sans rien gagner. La dernière passe de 644 à 530 ns par frame ; l'identité de ses routes n'a pas été revérifiée, et le gain dépend de la taille de la mémoire. Lire un groupe d'ennemis déjà calculé, loin dans la mémoire, coûte presque autant que de le recalculer. Le gain ne justifie pas 500 lignes délicates dans les règles du jeu.
+
+## Optimisation guidée par profil : 6 à 11 % de calcul en moins, pas gardée
+
+Compiler avec un profil de la recherche (`profile-use`) donne les mêmes routes avec 6 à 11 % de calcul en moins aux niveaux 12, 36 et 57. C'est trop peu pour une étape de compilation de plus.
+
+## Estimation apprise : pas mieux que l'actuelle
+
+27 000 états ont reçu une note : la fin trouvée par trois petites explorations. Ils sont comparés par groupes de 8 états de la même frame. La corrélation de rang avec cette note :
+
+| Estimation | Corrélation |
+|---|---:|
+| Actuelle, sans regarder l'avenir | 0,37 |
+| Actuelle, avec le foresight | 0,38 |
+| Les deux combinées | 0,39 |
+| Arbres de décision, avec 60 mesures de l'état | 0,38 |
+| Petit réseau de neurones | 0,36 à 0,38 |
+| Une autre petite exploration | 0,57 |
+
+Jouer la suite renseigne donc bien mieux que toute estimation essayée, ce qui peut expliquer le succès des petites explorations. Un essai avec plus de données ou d'autres mesures reste possible.
+
+## Ce qui reste pour aller plus loin
+
+La recherche se partage bien entre les cœurs : 3,4 cœurs occupés sur 4. Pour gagner encore un facteur 10 ou plus en temps réel, la voie la plus sûre est d'ajouter des cœurs, avec des graines différentes sur plusieurs machines. Les commandes `--searches` et `--other-entrances` s'y prêtent déjà, mais la chaîne ne sait pas encore répartir ses recherches entre plusieurs machines.
