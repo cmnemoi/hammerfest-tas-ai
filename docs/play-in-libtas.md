@@ -1,6 +1,6 @@
 # Play a run in libTAS, or improve it
 
-Take the movie of a run in the [last release](https://github.com/cmnemoi/hammerfest-tas-ai/releases/latest): `speedrun.ltm`, `speedrun_rng.ltm`, `order_15.11.1.ltm`, `order_82.1.ltm`, `order_82.2.ltm`, `order_82.3.ltm`, `order_54.6.ltm`, `order_54.12.1G.8.ltm` or `cenotaphe_de_byakuren.ltm`. You do not need to install this project.
+Take the movie of a run in the [last release](https://github.com/cmnemoi/hammerfest-tas-ai/releases/latest): `speedrun.ltm`, `speedrun_rng.ltm`, `speedrun_any.ltm`, `order_15.11.1.ltm`, `order_82.1.ltm`, `order_82.2.ltm`, `order_82.3.ltm`, `order_54.6.ltm`, `order_54.12.1G.8.ltm` or `cenotaphe_de_byakuren.ltm`. You do not need to install this project.
 
 You need [libTAS 1.4.8](https://github.com/clementgallet/libTAS/releases/tag/v1.4.8) and [Ruffle 0.8.0](https://github.com/ruffle-rs/ruffle/releases/tag/v0.8.0). With Ruffle 0.6.0, the orders fail.
 
@@ -8,20 +8,21 @@ You launch the game with [hammerfest-tas](https://github.com/cmnemoi/hammerfest-
 
 ## 1. Give the game the right clock
 
-The dice of the game take their seed from the clock that libTAS has at the launch. All the movies need the same one:
+The dice of the game take their seed from the clock that libTAS has at the launch. Write the clock of your movie in the preset that you launch:
 
 ```toml
 clock = 2026-10-04T19:33:38.901Z
 ```
 
-Write it in the preset that you launch. The clock written in the movie does not replace it, and 100 ms too late is enough to lose the run.
+Most movies need this one. The table gives it for each of them. The clock written in the movie does not replace it, and 100 ms too late is enough to lose the run.
 
-| Movie | Contrée | Options |
-|---|---|---|
-| `speedrun.ltm` | `hammerfest-deluxe` | `nightmare`, `boost`, `noeffect` |
-| `speedrun_rng.ltm` | `hammerfest-deluxe` | `nightmare`, `boost` |
-| `order_15.11.1.ltm`, `order_82.1.ltm`, `order_82.2.ltm`, `order_82.3.ltm`, `order_54.6.ltm`, `order_54.12.1G.8.ltm` | `derniers-ordres` | `boost`, `insight` |
-| `cenotaphe_de_byakuren.ltm` | Le Cénotaphe de Byakuren | none |
+| Movie | Contrée | Options | Clock |
+|---|---|---|---|
+| `speedrun.ltm` | `hammerfest-deluxe` | `nightmare`, `boost`, `noeffect` | `2026-10-04T19:33:38.901Z` |
+| `speedrun_rng.ltm` | `hammerfest-deluxe` | `nightmare`, `boost` | `2026-10-04T19:33:38.997Z` |
+| `speedrun_any.ltm` | `hammerfest-deluxe` | `nightmare`, `boost`, `bombexpert`, `ninja` | `2026-10-04T19:33:38.950Z` |
+| `order_15.11.1.ltm`, `order_82.1.ltm`, `order_82.2.ltm`, `order_82.3.ltm`, `order_54.6.ltm`, `order_54.12.1G.8.ltm` | `derniers-ordres` | `boost`, `insight` | `2026-10-04T19:33:38.901Z` |
+| `cenotaphe_de_byakuren.ltm` | Le Cénotaphe de Byakuren | none | `2026-10-04T19:33:38.901Z` |
 
 The presets `order-15.11.1` and `order-82.2` of `hammerfest-tas` have everything that these orders need. The orders 82.1, 82.3, 54.6 and 54.12.1G.8 have no preset yet. They need the same clock and options, so launch `order-82.2`. `hammerfest-tas` does not know Le Cénotaphe de Byakuren yet: give it the contrée first.
 

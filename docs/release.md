@@ -18,7 +18,7 @@ The version is a tag of git. No commit is added to `main`.
 
 ## Look at the films before the release
 
-Each push on another branch makes the films too. Open its run in the [Actions tab](https://github.com/cmnemoi/hammerfest-tas-ai/actions) and download `film-speedrun`, `film-speedrun_rng`, `film-order_15.11.1`, `film-order_82.1`, `film-order_82.2`, `film-order_82.3`, `film-order_54.6`, `film-order_54.12.1G.8` or `film-cenotaphe_de_byakuren`.
+Each push on another branch makes the films too. Open its run in the [Actions tab](https://github.com/cmnemoi/hammerfest-tas-ai/actions) and download `film-speedrun`, `film-speedrun_rng`, `film-speedrun_any`, `film-order_15.11.1`, `film-order_82.1`, `film-order_82.2`, `film-order_82.3`, `film-order_54.6`, `film-order_54.12.1G.8` or `film-cenotaphe_de_byakuren`.
 
 GitHub makes a film again only when one of the files of its run changes: the route, the libTAS movie or the text of the keys. A new version of libTAS makes them all again. Otherwise it takes the film from its cache, which forgets what nobody used for 7 days. A branch can read the cache of `main`, and `main` cannot read the one of a branch: the first push on `main` makes the new films once more.
 

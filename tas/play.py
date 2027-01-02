@@ -89,6 +89,7 @@ def _of_the_cenotaph() -> KeptRun:
 RUNS = {
     "speedrun": _through_the_levels(speedrun.ROUTE),
     "speedrun_rng": _through_the_levels(speedrun.ROUTE_WITH_OBJECTS),
+    "speedrun_any": _through_the_levels(speedrun.ROUTE_THROUGH_DIFFILAND),
     **{order.route.stem: _of_order(order) for order in ORDERS.values() if order.route.exists()},
     "cenotaphe_de_byakuren": _of_the_cenotaph(),
 }

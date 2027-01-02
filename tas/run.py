@@ -12,6 +12,7 @@ from scene import IGOR, WATCHED_TO_KNOW_THE_LEVEL
 
 ROUTE = Path(__file__).with_name("route.json")
 ROUTE_WITH_OBJECTS = Path(__file__).with_name("route_rng.json")
+ROUTE_THROUGH_DIFFILAND = Path(__file__).with_name("route_any.json")
 WATCHED_IN_A_RUN = WATCHED_TO_KNOW_THE_LEVEL | {"igor_x": f"{IGOR}::x"}
 LEVELS_WHOSE_EXIT_MOVES_IGOR = (0, 101)
 WAYS_OUT_THAT_MOVE_IGOR = (LEAVES_THROUGH_A_PORTAL, LEAVES_WITH_AN_UMBRELLA)

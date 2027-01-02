@@ -17,7 +17,7 @@
 | `mise run shorten RUN` | Looks for quicker ways through the levels of a run that keep the rest of it, and changes the route if the real game accepts them | ✓ |
 | `mise run film RUN...` | Writes the libTAS movies and the texts of runs, films them with their sound, and compares the films with the real game | ✓ |
 
-`RUN` is `speedrun`, `speedrun_rng`, `order_15.11.1`, `order_82.1`, `order_82.2`, `order_82.3`, `order_54.6`, `order_54.12.1G.8` or `cenotaphe_de_byakuren`. Each script of `tas/` and `video/` tells its arguments at the top of its file.
+`RUN` is `speedrun`, `speedrun_rng`, `speedrun_any`, `order_15.11.1`, `order_82.1`, `order_82.2`, `order_82.3`, `order_54.6`, `order_54.12.1G.8` or `cenotaphe_de_byakuren`. Each script of `tas/` and `video/` tells its arguments at the top of its file.
 
 ## Files
 
@@ -29,6 +29,7 @@
 | `tas/` | The programs that link the two, and the routes |
 | `tas/route.json`, `tas/route.ltm`, `tas/route.txt` | The speedrun, its libTAS movie, and its keys as a text |
 | `tas/route_rng.json`, `.ltm`, `.txt` | The same for the speedrun with objects |
+| `tas/route_any.json`, `.ltm`, `.txt` | The same for the speedrun through Diffiland |
 | `tas/order_NAME.json`, `.ltm`, `.txt` | The same for an order |
 | `tas/cenotaphe_de_byakuren.json`, `.ltm`, `.txt` | The same for Le Cénotaphe de Byakuren |
 | `analysis/levels/`, `analysis/stats.json` | What we measured in the video of the record |
@@ -46,9 +47,9 @@ A route is a JSON file:
 
 | Key | Value |
 |---|---|
-| `options` | The options of the game: `nightmare`, `boost`, `noeffect`... |
+| `options` | The options of the game: `nightmare`, `boost`, `noeffect`, `bombexpert`, `ninja`... |
 | `time_of_the_first_roll` | The seed of the dice, in microseconds since 1970 |
-| `levels[].level` | The number of the level, or `"97.0"` for the cave of nausea |
+| `levels[].level` | The number of the level, or its name in another dimension: `"97.0"` for the cave of nausea, `"82.0"` to `"82.4"` for Diffiland |
 | `levels[].entrance` | The state of the game when Igor arrives: his place, his speed, the dice |
 | `levels[].holds` | The keys and for how many frames: `["LU", 8]` holds left and up for 8 frames. A third number is how many milliseconds each of these frames lasts, instead of 25 |
 | `levels[].wait` | The frames without keys before the next level |

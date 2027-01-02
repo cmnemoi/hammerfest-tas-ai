@@ -30,7 +30,7 @@ One more bomb, or one frame less, changes the dice: the keys of the next levels 
 2. Run `mise run inputs:apply speedrun`.
 3. [Search the next levels again](find-a-route.md#for-the-speedrun).
 
-For the speedrun with objects, do the same with `tas/route_rng.txt` and `speedrun_rng`.
+For the speedrun with objects, do the same with `tas/route_rng.txt` and `speedrun_rng`. For the one through Diffiland, with `tas/route_any.txt` and `speedrun_any`.
 
 ## Then
 

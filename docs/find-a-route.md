@@ -71,7 +71,7 @@ python tas/chain.py 101 103 14 1 tas/route.json --searches 3
 
 ## For the speedrun with objects
 
-The same program reads the options of the route. Without `noeffect`, it goes from umbrella to umbrella, and each route gives the next level the umbrella that it needs. Search the levels 31 and 34 with 2 rounds:
+The same program reads the options of the route. Without `noeffect`, it goes from umbrella to umbrella, and each route gives the next level the umbrella that it needs. With `bombexpert`, it goes through Diffiland. Search the levels 31 and 34 with 2 rounds:
 
 ```console
 python tas/chain.py 31 34 2 2 tas/route_rng.json

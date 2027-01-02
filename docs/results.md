@@ -125,6 +125,31 @@ He takes an umbrella after 320 frames in each of the levels 10, 13, 16, 19, 22, 
 | 102 | 103 |
 | 103 | 172 |
 
+## The any% speedrun
+
+The category is [any%](https://www.speedrun.com/hammerfest?h=any&x=5dwyqzlk): Igor may take the objects, and wrong warps are allowed. The run takes 7380 frames from the menu, or 3 minutes and 4.5 seconds.
+
+It has the options « Explosifs instables » and « Ninjutsu » on top of the nightmare and the boost. The first one [takes Igor from level 6 to level 83](how-it-works.md#how-unstable-explosives-skip-76-levels). The second one [makes the fights shorter](how-it-works.md#how-one-death-empties-a-level).
+
+He takes an umbrella after 320 frames in the levels 2, 82.0, 83, 86, 91, 94 and 97. He leaves the others this way:
+
+| Level | Frames |
+|---|---|
+| 0 | 92 |
+| 1 | 143 |
+| 5 | 101 |
+| 6 | 170 |
+| 6.0 | 201 |
+| 6.1 | 143 |
+| 82.3 | 233 |
+| 82.4 | 199 |
+| 89 | 75 |
+| 90 | 198 |
+| 100 | 555 |
+| 101 | 1861 |
+| 102 | 103 |
+| 103 | 166 |
+
 ## The order 15.11.1
 
 | | Frames | Seconds |

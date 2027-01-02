@@ -128,6 +128,7 @@ def test_each_run_has_its_movie():
     assert [movie_of(route).name for route in ROUTES] == [
         "route.ltm",
         "route_rng.ltm",
+        "route_any.ltm",
         "order_15.11.1.ltm",
         "order_82.1.ltm",
         "order_82.2.ltm",

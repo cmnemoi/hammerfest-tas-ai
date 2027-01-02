@@ -68,6 +68,8 @@ jobs:
             route: tas/route
           - run: speedrun_rng
             route: tas/route_rng
+          - run: speedrun_any
+            route: tas/route_any
           - run: order_15.11.1
             route: tas/order_15.11.1
           - run: order_82.1

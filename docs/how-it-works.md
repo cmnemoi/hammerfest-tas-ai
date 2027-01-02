@@ -48,6 +48,20 @@ The dice that Igor leaves in a level choose the object of the next one. He has 3
 
 No umbrella goes past a boss, and the levels of the bosses hide nothing. Igor plays them as in the other speedrun. There, luck decides the time: the level before a boss can be left with many different dice at the same frame. The chain has a quick look at the boss with 60 of them, and searches the best ones for longer.
 
+## How unstable explosives skip 76 levels
+
+With the option « Explosifs instables » (`bombexpert`), the bombs of Igor throw him. One of them can throw him through a ceiling.
+
+A bomb opens the portal of level 6, which leads to a bonus room. The room is a closed box. But a bomb can throw Igor through its ceiling. He then falls outside its walls, out of the screen, as if he left the level by the bottom. Below the room there is an empty level, then Diffiland. The last level of Diffiland has a portal to level 83. So the run plays the levels 0, 1, 2, 5 and 6, then the bonus room (6.0), the empty level (6.1) and Diffiland (82.0 to 82.4), and goes on from level 83.
+
+A bomb can also leave Igor knocked. He then obeys no key for up to 100 frames, even in the next level: the entrance of a level tells how long.
+
+## How one death empties a level
+
+With the option « Ninjutsu » (`ninja`), the dice give a skull to one enemy, and hearts to some of the others. Once Igor kills the one with the skull, all the others vanish. If he kills one with a heart, he dies, even with a shield. An enemy that is alone gets no mark, and neither do spears and saws.
+
+So a fight is much shorter: level 89 takes 75 frames instead of 202 in the speedrun without objects. To take an umbrella, Igor waits for 320 frames. That is still the quickest way through three levels, but to leave a single level it is quicker to fight.
+
 ## How Igor fights Tuberculoz
 
 The boss of level 101 has ten lives for Igor. It loses one each time a frozen orange slides into it, then nothing can hurt it for 120 frames. So a perfect fight hurts it again every 120 frames.
