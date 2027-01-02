@@ -24,18 +24,24 @@ class Place:
 
 
 def check_contree(pictures: Sequence[Picture], places: Sequence[Place]) -> dict[str, int]:
-    """How many frames Igor spends in each place, from the exit of the one before. He must not die."""
+    """How many frames Igor spends in each place, from the exit of the one before. He must not die.
+
+    A last portal that leads nowhere ends the game: the level before the portals shows up again.
+    """
     for frame, (before, after) in enumerate(pairwise(pictures), start=1):
         if after["igor_is_dying"] and not before["igor_is_dying"]:
             raise ContreeMissed(f"Igor dies at frame {frame}")
     names = {(place.dimension, place.level): place.name for place in places}
     stays = [(names.get(where), len(list(stay))) for where, stay in groupby(pictures, key=_where_igor_goes)]
-    frames = {name: frames for name, frames in stays if name}
+    frames: dict[str, int] = {}
+    for name, duration in stays:
+        if name:
+            frames.setdefault(name, duration)
     for place in places:
         if place.name not in frames:
             raise ContreeMissed(f"Igor never enters {place.name}")
-    last_place, _ = stays[-1]
-    if last_place:
+    last_place = places[-1].name
+    if stays[-1][0] == last_place:
         raise ContreeMissed(f"Igor stays in {last_place}")
     return {place.name: frames[place.name] for place in places}
 
