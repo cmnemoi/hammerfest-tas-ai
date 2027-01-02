@@ -4,7 +4,7 @@ from collections.abc import Sequence
 from pathlib import Path
 
 from contree import Place, tell_contree
-from entrance import Entrance, describe_arrival
+from entrance import LEAVES_THROUGH_A_PORTAL, Entrance, describe_arrival
 from levels import MAIN_DIMENSION, Level
 from real_game import Picture
 from run import Run
@@ -16,7 +16,7 @@ LAST_LEVEL = 20
 END = 1
 PLACES = [
     *(Place(MAIN_DIMENSION, level, f"level {level}") for level in range(LAST_LEVEL + 1)),
-    Place(END, 0, "the end"),
+    Place(END, 1, "the end"),
 ]
 BOMBS_AT_ONCE = 3
 
@@ -31,4 +31,5 @@ def tell_citadelle(_: Run, pictures: Sequence[Picture]) -> None:
 
 def describe_entrance_of_the_level(entrance: Entrance, options: Sequence[str]) -> str:
     arrival = describe_arrival(entrance, options, level=f"citadelle-{entrance.level}", letters=0, rolls=0)
-    return f"{arrival} lives {entrance.just_before_the_level['lives']:.0f} bombs_at_once {BOMBS_AT_ONCE}"
+    way_out = LEAVES_THROUGH_A_PORTAL if entrance.level == LAST_LEVEL else ""
+    return f"{arrival} lives {entrance.just_before_the_level['lives']:.0f} bombs_at_once {BOMBS_AT_ONCE}{way_out}"

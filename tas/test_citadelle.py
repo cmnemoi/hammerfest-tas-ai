@@ -16,7 +16,7 @@ def seen(level, dimension=CITADELLE):
 def test_igor_goes_through_21_levels_then_to_the_room_of_the_end():
     levels, end_of_the_game = [seen(level) for level in range(21)], [seen(83, END)] * 24
 
-    frames = check_contree([*levels, seen(0, END), seen(0, END), *end_of_the_game], PLACES)
+    frames = check_contree([*levels, seen(1, END), seen(1, END), *end_of_the_game], PLACES)
 
     assert len(frames) == 22
     assert list(frames)[-2:] == ["level 20", "the end"]
@@ -25,7 +25,7 @@ def test_igor_goes_through_21_levels_then_to_the_room_of_the_end():
 
 def test_igor_who_waits_in_the_room_of_the_end_has_not_finished():
     with pytest.raises(ContreeMissed, match="stays in the end"):
-        check_contree([*(seen(level) for level in range(21)), seen(0, END)], PLACES)
+        check_contree([*(seen(level) for level in range(21)), seen(1, END)], PLACES)
 
 
 def test_the_enemies_of_a_level_have_english_names():
@@ -39,3 +39,7 @@ def test_the_fast_game_knows_that_igor_has_three_bombs():
 
     assert entrance.startswith("level citadelle-3 options boost igor 196.5 -201.0 ")
     assert entrance.endswith(" lives 16 bombs_at_once 3")
+
+
+def test_igor_leaves_the_last_level_through_its_portal():
+    assert describe_entrance_of_the_level(entered(level=20), options=()).endswith(" leaves_by portal")
