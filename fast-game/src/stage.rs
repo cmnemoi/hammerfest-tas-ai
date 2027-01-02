@@ -281,9 +281,14 @@ impl<'level> Stage<'level> {
             && self.tuberculoz.as_ref().is_none_or(|boss| boss.is_defeated)
     }
 
-    /// The game gives no more of them once the enemies of the level are dead.
+    /// The game gives no more of them once the enemies of the level are dead. It does when none has come yet.
     pub fn can_have_objects(&self) -> bool {
-        self.level.enemies().is_empty() || !self.is_clear()
+        !self.has_had_enemies() || !self.is_clear()
+    }
+
+    /// From the start, or brought later by a script.
+    fn has_had_enemies(&self) -> bool {
+        !self.level.enemies().is_empty() || !self.enemies.is_empty()
     }
 
     /// The platforms may move once the enemies are gone, or because of where Igor is.

@@ -351,6 +351,12 @@ fn a_cleared_level_gives_no_treasure() {
     replay_of("a_level_with_only_spears").is_exactly_like_the_real_game();
 }
 
+/// It starts without enemies, and a script brings them.
+#[test]
+fn a_cleared_level_gives_no_treasure_even_if_its_enemies_came_late() {
+    replay_of("a_cleared_level_whose_enemies_came_late").is_exactly_like_the_real_game();
+}
+
 #[test]
 fn a_cleared_level_gives_no_letter() {
     replay_of("a_cleared_level_at_the_time_of_a_letter").is_exactly_like_the_real_game();
