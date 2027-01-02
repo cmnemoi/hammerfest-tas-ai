@@ -188,6 +188,12 @@ fn a_frozen_crawler_lets_its_platform_go() {
     replay_of("a_frozen_crawler_falling").is_exactly_like_the_real_game_until_an_unknown_rule();
 }
 
+/// Then it comes a bit later, and misses a bomb.
+#[test]
+fn a_blue_bomb_makes_the_ball_of_fire_stumble_on_the_platforms() {
+    replay_of("a_blue_bomb_near_the_ball_of_fire").is_exactly_like_the_real_game();
+}
+
 #[test]
 fn a_raspberry_near_a_bomb_goes_elsewhere_in_pieces() {
     replay_of("a_raspberry_going_elsewhere_in_pieces").is_exactly_like_the_real_game();

@@ -336,6 +336,14 @@ impl Level {
         self.tile_at(cell) == Tile::Ground
     }
 
+    /// Going up.
+    pub fn first_free_cell_from(&self, mut cell: Cell) -> Cell {
+        while self.is_ground(cell) {
+            cell = cell.above();
+        }
+        cell
+    }
+
     pub fn is_solid(&self, cell: Cell) -> bool {
         self.tile_at(cell).is_solid()
     }

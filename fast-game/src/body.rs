@@ -293,11 +293,7 @@ impl Body {
     pub fn settle_on_the_ground(&mut self, stage: &Stage) {
         self.is_stable = true;
         self.velocity.y = 0.0;
-        let mut cell = self.position.cell();
-        while stage.level.is_ground(cell) {
-            cell = cell.above();
-        }
-        self.position.y = cell.standing_position().y;
+        self.position.y = stage.level.first_free_cell_from(self.position.cell()).standing_position().y;
     }
 
     fn is_moving(&self) -> bool {
