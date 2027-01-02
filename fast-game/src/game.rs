@@ -8,25 +8,24 @@ use crate::elevator::{self, Elevator};
 use crate::enemy::{Condition, Enemy, ball_game};
 use crate::entrance::Entrance;
 use crate::geometry::{Position, Velocity};
-use crate::gifts::{self, Gifts};
+use crate::gifts::Gifts;
 use crate::glasses::Glasses;
 use crate::glint::Glint;
-use crate::hurry_up::{self, HurryUps};
+use crate::hurry_up::HurryUps;
 use crate::igor::{Igor, UsefulKeys};
 use crate::inheritance::Inheritance;
 use crate::keys::Keys;
 use crate::level::Level;
-use crate::ninjutsu::{self, Ninjutsu};
+use crate::ninjutsu::Ninjutsu;
 use crate::particle::Particles;
 use crate::portal::{self, Gateway, WayOut};
 use crate::scripted_objects::{self, ScriptedObjects};
-use crate::special_object;
 use crate::stage::{Arrival, Birth, Stage};
 use crate::torch::Torch;
 use crate::treasure::{self, Treasure};
 use crate::tuberculoz::Tuberculoz;
 use crate::tuberculoz::trophies::Trophies;
-use crate::{bomb, letters, piece, shot, tuberculoz};
+use crate::{bomb, letters, tuberculoz};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Outcome {
@@ -109,21 +108,19 @@ impl<'level> Game<'level> {
     /// Plays one frame.
     pub fn play(&mut self, keys: Keys) {
         let stage = &mut self.stage;
-        stage.clock.tick();
-        stage.burn_the_lights();
-        stage.move_the_platforms();
-        if tuberculoz::lets_igor_out(stage) || elevator::takes_igor(stage) || portal::takes_igor(stage) {
+        stage.begin_the_frame();
+        if tuberculoz::lets_igor_out(stage) || elevator::takes_igor(stage) {
             self.outcome = Outcome::Left;
             return;
         }
+        if portal::takes_igor(stage) {
+            stage.go_on_while_the_portal_keeps_igor();
+            self.outcome = if stage.breaks_an_unknown_rule { Outcome::Unknown } else { Outcome::Left };
+            return;
+        }
         let keys = if stage.elevator == Elevator::Open { Keys::default() } else { keys };
-        scripted_objects::update(stage);
-        gifts::update(stage);
-        ninjutsu::mark_the_enemies(stage);
-        portal::sparkle(stage.level.portals() + usize::from(stage.gateway == Gateway::Open), &mut stage.dice);
-        hurry_up::update(stage);
         stage.breaks_an_unknown_rule |= stage.level.has_a_secret_near(stage.igor.body.position.cell());
-        bomb::forget_old_kicks(&mut stage.bombs, stage.clock.cycles_per_frame());
+        stage.prepare_the_turn_of_igor();
         let mut igor = stage.igor;
         igor.update(keys, stage);
         stage.igor = igor;
@@ -146,17 +143,7 @@ impl<'level> Game<'level> {
             stage.animate_the_pictures_while_the_level_goes_away();
             return;
         }
-        stage.update_everyone_from_the_eldest();
-        piece::update_all(stage);
-        ball_game::forget_those_who_left(&mut stage.enemies);
-        special_object::clean_up(&mut stage.special_objects);
-        stage.particles.wait_one_frame();
-        bomb::clean_up(&mut stage.bombs);
-        shot::clean_up(&mut stage.shots);
-        stage.shaking.shake(stage.clock.cycles_per_frame(), &mut stage.dice);
-        stage.particles.draw_the_new_drops(&mut stage.dice);
-        stage.wait_in_the_dark();
-        stage.dice.skip(stage.rolls_of_the_contree);
+        stage.finish_the_frame();
         if stage.igor.is_dead {
             self.outcome = Outcome::Died;
         } else if stage.breaks_an_unknown_rule {

@@ -244,6 +244,12 @@ impl Body {
         }
     }
 
+    /// Nothing stops it, and nothing slows it down.
+    pub fn float(&mut self, cycles: f64) {
+        self.position.x += self.velocity.x * cycles;
+        self.position.y += self.velocity.y * cycles;
+    }
+
     /// Tells whether the body has just been teleported.
     pub fn go_through_teleporters(&mut self, stage: &mut Stage) -> bool {
         let cell = self.position.cell();

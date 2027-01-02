@@ -15,7 +15,11 @@ const STRAWBERRIES_LEFT_WITH_THEIR_BALL: &str = "tests/recordings/strawberries_l
 const TORCHES_BURNING_WHILE_IGOR_LEAVES: &str = "tests/recordings/torches_burning_while_igor_leaves.json";
 /// Each level left another way than in the speedrun, then how Igor enters the next one.
 const PORTALS_TAKING_IGOR: &str = "tests/recordings/portals_taking_igor.json";
+/// The run that goes through a portal to a bonus room, where there is another one.
+const ANY_PERCENT: &str = "../tas/route_any.json";
 const LEVELS_LEFT_BY_A_PORTAL: [&str; 2] = ["97", CAVE_OF_NAUSEA];
+/// Igor touches it in the portal.
+const LEVEL_WITH_A_CRYSTAL: &str = "97";
 /// Igor leaves Tuberculoz, then the prison, by a door.
 const LEVELS_LEFT_BY_A_DOOR: [&str; 2] = ["101", "102"];
 
@@ -132,7 +136,7 @@ fn the_portals_of_the_next_level_change_the_dice_of_another_inheritance() {
 }
 
 #[test]
-fn a_portal_pulls_igor_into_the_next_level() {
+fn a_level_goes_on_while_a_portal_pulls_igor() {
     for left in played_levels_of(PORTALS_TAKING_IGOR).chunks(2) {
         let [played, next] = left else { panic!("a level without the next one") };
         igor_enters_as_in_the_real_game(played, next);
@@ -155,6 +159,11 @@ fn igor_enters_as_in_the_real_game(played: &PlayedLevel, next: &PlayedLevel) {
     let entrance = inheritance.entrance_instead_of(usual, usual_entrance, &level(&next.name));
 
     let real: Entrance = next.entrance.parse().unwrap();
+    assert_eq!(entrance.shaking, real.shaking, "after level {}", played.name);
+    if played.name != LEVEL_WITH_A_CRYSTAL {
+        let dice = inheritance.dice_at_the_start_of(&level(&next.name));
+        assert_eq!(dice, real.dice, "after level {}", played.name);
+    }
     assert_eq!(entrance.facing, real.facing, "after level {}", played.name);
     assert_eq!(entrance.locked_keys, real.locked_keys, "after level {}", played.name);
     let is_as_fast = (entrance.velocity.y - real.velocity.y).abs() < 1e-6;
@@ -163,4 +172,14 @@ fn igor_enters_as_in_the_real_game(played: &PlayedLevel, next: &PlayedLevel) {
         "after level {}: {:?} instead of {:?}",
         played.name, entrance.velocity, real.velocity
     );
+}
+
+#[test]
+fn the_portals_of_a_bonus_room_sparkle_before_igor_comes_out_of_one() {
+    let run = played_levels_of(ANY_PERCENT);
+    let (played, next) = run.iter().zip(&run[1..]).find(|(played, _)| played.name == "6").unwrap();
+
+    let inheritance = played.play_again(&level(&played.name)).inheritance();
+
+    assert_eq!(inheritance.dice_at_the_start_of(&level(&next.name)), read::<u32>(next, "dice"));
 }

@@ -6,18 +6,18 @@ use crate::combos::Combos;
 use crate::crowd::{self, LoneLook};
 use crate::dice::Dice;
 use crate::elevator::Elevator;
-use crate::enemy::{self, Enemy};
+use crate::enemy::{self, Enemy, ball_game};
 use crate::geometry::Position;
-use crate::gifts::Gifts;
+use crate::gifts::{self, Gifts};
 use crate::glasses::{self, Glasses};
 use crate::glint::Glint;
-use crate::hurry_up::HurryUps;
+use crate::hurry_up::{self, HurryUps};
 use crate::igor::Igor;
 use crate::level::Level;
 use crate::ninjutsu::{self, Ninjutsu};
 use crate::options::Options;
 use crate::particle::{self, Particles};
-use crate::piece::Piece;
+use crate::piece::{self, Piece};
 use crate::portal::{self, Gateway, WayOut};
 use crate::saw::Saw;
 use crate::scripted_objects::{self, ScriptedObjects};
@@ -99,6 +99,9 @@ pub struct Stage<'level> {
 /// The level that Igor leaves by the bottom stays on the screen until the next one pushes it away.
 const FRAMES_BEFORE_THE_LEVEL_GOES_AWAY: usize = 16;
 
+/// After the one where it takes him.
+const FRAMES_WHILE_A_PORTAL_KEEPS_IGOR: usize = 24;
+
 /// Whoever appeared first moves first.
 #[derive(Clone, Copy)]
 enum Turn {
@@ -111,6 +114,51 @@ enum Turn {
 }
 
 impl<'level> Stage<'level> {
+    pub fn begin_the_frame(&mut self) {
+        self.clock.tick();
+        self.burn_the_lights();
+        self.move_the_platforms();
+    }
+
+    pub fn prepare_the_turn_of_igor(&mut self) {
+        scripted_objects::update(self);
+        gifts::update(self);
+        ninjutsu::mark_the_enemies(self);
+        portal::sparkle(self.level.portals() + usize::from(self.gateway == Gateway::Open), &mut self.dice);
+        hurry_up::update(self);
+        bomb::forget_old_kicks(&mut self.bombs, self.clock.cycles_per_frame());
+    }
+
+    /// Once Igor has moved.
+    pub fn finish_the_frame(&mut self) {
+        self.update_everyone_from_the_eldest();
+        piece::update_all(self);
+        ball_game::forget_those_who_left(&mut self.enemies);
+        special_object::clean_up(&mut self.special_objects);
+        self.particles.wait_one_frame();
+        bomb::clean_up(&mut self.bombs);
+        shot::clean_up(&mut self.shots);
+        self.shaking.shake(self.clock.cycles_per_frame(), &mut self.dice);
+        self.particles.draw_the_new_drops(&mut self.dice);
+        self.wait_in_the_dark();
+        self.dice.skip(self.rolls_of_the_contree);
+    }
+
+    /// Igor floats in the portal, and nothing else has stopped yet.
+    pub fn go_on_while_the_portal_keeps_igor(&mut self) {
+        self.go_on_while_igor_floats();
+        for _ in 0..FRAMES_WHILE_A_PORTAL_KEEPS_IGOR {
+            self.begin_the_frame();
+            self.go_on_while_igor_floats();
+        }
+    }
+
+    fn go_on_while_igor_floats(&mut self) {
+        self.prepare_the_turn_of_igor();
+        self.igor.body.float(self.clock.cycles_per_frame());
+        self.finish_the_frame();
+    }
+
     /// Nobody touches the pictures of the walls, but they roll dice.
     pub fn burn_the_lights(&mut self) {
         if let Some(glint) = &mut self.glint {

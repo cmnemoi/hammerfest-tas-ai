@@ -6,7 +6,8 @@ use crate::level::Level;
 use crate::portal;
 use crate::shaking::Shaking;
 
-const FRAMES_WHILE_A_LEVEL_COMES: usize = 50;
+const FRAMES_WHILE_A_LEVEL_PUSHES_THE_ONE_ABOVE: usize = 50;
+const FRAMES_WHILE_A_LEVEL_APPEARS_BEHIND_A_PORTAL: usize = 16;
 const LAST_CYCLE_OF_A_SHIELD: f64 = 1.0;
 /// The real game writes fewer digits than it uses.
 const ROUNDING: f64 = 1e-6;
@@ -51,16 +52,23 @@ impl Inheritance {
             }
         }
         if let Some(pull) = self.pull_of_the_portal {
-            entrance.velocity.y = pull;
             entrance.facing = self.facing;
+            if self.pull_of_the_portal != usual.pull_of_the_portal {
+                entrance.velocity.y = pull;
+            }
         }
         entrance
     }
 
     /// The portals of the next level already sparkle while it comes on the screen.
     pub fn dice_at_the_start_of(&self, next: &Level) -> u32 {
+        let frames = if self.pull_of_the_portal.is_some() {
+            FRAMES_WHILE_A_LEVEL_APPEARS_BEHIND_A_PORTAL
+        } else {
+            FRAMES_WHILE_A_LEVEL_PUSHES_THE_ONE_ABOVE
+        };
         let mut dice = Dice::with_state(self.dice);
-        for _ in 0..FRAMES_WHILE_A_LEVEL_COMES {
+        for _ in 0..frames {
             portal::sparkle(next.portals(), &mut dice);
         }
         dice.state()
