@@ -6,9 +6,13 @@ from itertools import groupby, pairwise
 
 from levels import level_of
 from real_game import Picture
-from scene import IGOR, WATCHED_TO_KNOW_THE_LEVEL
+from scene import GAME, IGOR, WATCHED_TO_KNOW_THE_LEVEL
 
-WATCHED = WATCHED_TO_KNOW_THE_LEVEL | {"igor_is_dying": f"{IGOR}::fl_kill"}
+WATCHED = WATCHED_TO_KNOW_THE_LEVEL | {
+    "igor_is_dying": f"{IGOR}::fl_kill",
+    "saved_scores": f"{GAME}::savedScores::length",
+}
+OUT_OF_THE_GAME = (-1, -1)
 
 
 class ContreeMissed(Exception):
@@ -26,7 +30,8 @@ class Place:
 def check_contree(pictures: Sequence[Picture], places: Sequence[Place]) -> dict[str, int]:
     """How many frames Igor spends in each place, from the exit of the one before. He must not die.
 
-    A last portal that leads nowhere ends the game: the level before the portals shows up again.
+    The game is over when a last portal leads nowhere, which shows the level before the portals again, or when the
+    last room saves the score.
     """
     for frame, (before, after) in enumerate(pairwise(pictures), start=1):
         if after["igor_is_dying"] and not before["igor_is_dying"]:
@@ -53,7 +58,9 @@ def tell_contree(pictures: Sequence[Picture], places: Sequence[Place]) -> None:
 
 
 def _where_igor_goes(picture: Picture) -> tuple[int, int]:
-    """Igor has left a room as soon as a portal takes him."""
+    """Igor has left a room as soon as a portal takes him, or as soon as the game saves his score: it is over."""
+    if picture.get("saved_scores"):
+        return OUT_OF_THE_GAME
     behind_a_portal = picture.get("dimension_behind_the_portal")
     dimension = picture["dimension"] if behind_a_portal is None else behind_a_portal
     return int(dimension or 0), int(level_of(picture) or 0)

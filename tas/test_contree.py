@@ -25,6 +25,12 @@ def test_the_portal_takes_igor_away_before_the_next_level_is_there():
     assert check_contree([seen(CAVE), seen(HALL), seen(THRONE), leaving], PLACES)["the throne"] == 1
 
 
+def test_the_contree_is_finished_when_the_game_saves_the_score():
+    score_is_saved = seen(THRONE) | {"saved_scores": 1.0}
+
+    assert check_contree([seen(CAVE), seen(HALL), seen(THRONE), score_is_saved], PLACES)["the throne"] == 1
+
+
 def test_igor_has_to_take_the_last_portal():
     with pytest.raises(ContreeMissed, match="stays in the throne"):
         check_contree([seen(CAVE), seen(HALL), seen(THRONE)], PLACES)
