@@ -179,6 +179,11 @@ fn a_crawler_reaches_further_after_it_spat_fire() {
 }
 
 #[test]
+fn a_crawler_killed_while_it_crawls_slows_down_at_once() {
+    replay_of("a_crawler_killed_by_ice_while_it_crawls").is_exactly_like_the_real_game();
+}
+
+#[test]
 fn a_frozen_crawler_lets_its_platform_go() {
     replay_of("a_frozen_crawler_falling").is_exactly_like_the_real_game_until_an_unknown_rule();
 }

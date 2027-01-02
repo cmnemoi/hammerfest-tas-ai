@@ -320,7 +320,7 @@ impl Body {
         self.velocity.y += gravity * stage.clock.cycles_per_frame();
     }
 
-    fn undergo_friction(&mut self, stage: &Stage) {
+    pub fn undergo_friction(&mut self, stage: &Stage) {
         if !self.ignores_friction {
             if self.slides && self.is_stable {
                 self.velocity.x *= stage.clock.friction(self.ground_friction);

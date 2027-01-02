@@ -301,6 +301,9 @@ impl Enemy {
             self.meet_everyone(stage);
             self.follow_the_platform(stage);
         }
+        if !self.is_crawling() {
+            self.body.undergo_friction(stage);
+        }
     }
 
     fn remember_its_support(&mut self, level: &Level) {
