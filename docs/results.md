@@ -216,6 +216,6 @@ The run has the option `boost`. Without it, the first one took 478.2 seconds. Ig
 
 | | Frames | Seconds |
 |---|---|---|
-| Last portal taken, from the menu | 32375 | 809.4 |
+| Last portal taken, from the menu | 23421 | 585.5 |
 
-Igor loses no life. [How the contrée is finished](grotte-des-heros.md) tells the rest.
+The run has the option `boost`. Without it, the first one took 809.4 seconds. Igor loses no life. [How the contrée is finished](grotte-des-heros.md) tells the rest.
