@@ -24,19 +24,21 @@ Places are in tiles, from the top left corner. The rules that put the level back
 
 | Frame | What happens |
 |---|---|
-| 0-470 | Igor goes down. The kiwi and the first litchi reach the bottom on their own. |
-| 485 | The frozen kiwi slides to the left above the hole, and knocks the first litchi. |
-| 511 | The first litchi dies. The kiwi is safe on the left side. |
-| 905 | Igor freezes the kiwi again. The three other litchis are at the bottom, near the hole. |
-| 967 | She flies to the right above the hole, and knocks the second litchi. |
-| 971 | The same throw knocks the third litchi. |
-| 992 | The second litchi dies, and the kiwi knocks the last one. |
-| 1014 | The kiwi slides back into the hole, and dies third: ice falls faster than a litchi. |
-| 1016, 1018 | The last two litchis die, in order. |
-| 1027 | Igor, who climbed meanwhile, takes the crystal: 62,500 points. |
+| 0-400 | Igor goes down. The kiwi and the first litchi reach the bottom on their own. |
+| 401 | Igor freezes the kiwi above the hole. She knocks the first litchi at once. |
+| 433 | The first litchi dies. The kiwi stays out of the hole. |
+| 585 | The second litchi is knocked at the right of the hole. |
+| 627 | It dies. |
+| 656 | At the left of the hole, the third litchi is knocked. |
+| 671 | So is the last one, 19 pixels further. |
+| 695 | The kiwi falls out, and the third litchi right after her, in the same frame. |
+| 740 | The last litchi dies. |
+| 744 | Igor, who climbed meanwhile, takes the crystal: 62,500 points. |
 
 The second warning of the level comes near frame 1655, with a ball of fire. The order must end before.
 
 ## What is not known
 
-1027 frames is the quickest route found, not a proven best. It comes from 15 minutes of an earlier version of `tas/find_order.py`, on 4 cores. [`mise run shorten`](find-a-route.md#make-a-run-shorter-without-searching-it-again) then took 3 frames off. Igor waits for the litchis during most of the level: another way to use the dice may bring them to the hole sooner.
+744 frames is the quickest route found, not a proven best. The fast game found it from nothing in about a minute and a half on 4 cores, but with a lucky seed: most of the other seeds found slower orders, or none. [`mise run shorten`](find-a-route.md#make-a-run-shorter-without-searching-it-again) then took 2 frames off.
+
+The route before took 1027 frames. It waited until the three last litchis were near the hole, then knocked them all with one throw. Here they fall one after the other, as soon as each of them comes down.
