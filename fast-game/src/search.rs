@@ -60,6 +60,8 @@ const CHOICES: [&str; 14] = ["-", "L", "R", "U", "LU", "RU", "S", "LS", "RS", "L
 const FIRST_DICE: u32 = 20_190_610;
 const LARGEST_DICE: i32 = i32::MAX;
 const FEWEST_GAMES_KEPT_FROM_THE_ENTRANCE: usize = 4;
+/// Longer holds than in a fight: the routes are as good, and the explorations are quicker.
+const SHORTEST_HOLD: i32 = 6;
 /// Out of 100 tasks, once a route is known. The other ones go on from the middle of a route.
 const NEW_BEGINNINGS: i32 = 5;
 const POLISHINGS: i32 = 5;
@@ -256,7 +258,7 @@ impl<'level> Search<'level> {
         longest_route: usize,
         deadline: Deadline,
     ) -> Exploration<'level> {
-        let frames_between_choices = frames_between_choices(&mut self.dice);
+        let frames_between_choices = frames_between_choices(SHORTEST_HOLD, &mut self.dice);
         Exploration {
             paths: &self.paths[usize::from(self.jumps_only_from_the_ground())],
             taste: Taste::pick(self.effort.heuristics, &mut self.dice).choosing_every(frames_between_choices),

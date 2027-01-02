@@ -6,8 +6,6 @@ use crate::dice::Dice;
 
 const MOST_GAMES_KEPT: usize = 64;
 const FEWEST_GAMES_KEPT: usize = 2;
-/// Longer holds than in a fight: the routes are as good, and the explorations are quicker.
-const SHORTEST_HOLD: i32 = 6;
 const LONGEST_HOLD: i32 = 16;
 
 /// Keeping twice as many games takes twice the time, so it happens half as often: each size gets about as much
@@ -18,8 +16,9 @@ pub fn games_kept(dice: &mut Dice) -> usize {
     MOST_GAMES_KEPT >> drawn.ilog2()
 }
 
-pub fn frames_between_choices(dice: &mut Dice) -> usize {
-    (SHORTEST_HOLD + dice.roll(LONGEST_HOLD - SHORTEST_HOLD + 1)) as usize
+/// Long holds make quick explorations, but some deaths need short ones.
+pub fn frames_between_choices(shortest: i32, dice: &mut Dice) -> usize {
+    (shortest + dice.roll(LONGEST_HOLD - shortest + 1)) as usize
 }
 
 pub fn other_dice(dice: &mut Dice) -> Dice {
