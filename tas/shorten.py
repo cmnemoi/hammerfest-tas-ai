@@ -6,7 +6,10 @@ The fast game looks for shortcuts: quicker ways through a level that change neit
 afterwards, so that the keys of the next levels still work. The real game then plays the whole run from the menu. The
 route is written, with its libTAS movie and its text, only if it reaches its goal sooner.
 
-Usage: shorten.py RUN [--passes 2] [--searches 4] [--changes 10000] [--seed 0]
+Several machines can share the work: each one writes the shortcuts of its own seed in a file, and the real game does not
+play. One machine then puts all the files together, and the real game plays once.
+
+Usage: shorten.py RUN [--passes 2] [--searches 4] [--changes 10000] [--seed 0] [--shortcuts FILE...] [--only-write FILE]
 """
 
 import argparse
@@ -74,15 +77,20 @@ class ConfirmedRun:
     text: str
 
 
-def find_shortcuts(kept: KeptRun, run: Run, effort: Effort) -> list[Shortcut]:
+def find_shortcuts(kept: KeptRun, run: Run, effort: Effort, *, known: Sequence[Path] = ()) -> list[Shortcut]:
     described = described_to_the_fast_game(run, kept.level_file)
     if not described.strip():
         raise NothingToShorten("the fast game can play no level of this run")
-    numbers = (effort.passes, effort.searches, effort.changes_in_a_search, effort.seed)
-    command = [str(FIND_SHORTCUTS), *map(str, numbers), *(["crystal"] if kept.ends_with_a_crystal else [])]
+    command = command_of_the_search(effort, known=known, ends_with_a_crystal=kept.ends_with_a_crystal)
     return read_shortcuts(
         subprocess.run(command, input=described, stdout=subprocess.PIPE, text=True, check=True).stdout
     )
+
+
+def command_of_the_search(effort: Effort, *, known: Sequence[Path], ends_with_a_crystal: bool) -> list[str]:
+    numbers = (effort.passes, effort.searches, effort.changes_in_a_search, effort.seed)
+    goal = "crystal" if ends_with_a_crystal else "exit"
+    return [str(FIND_SHORTCUTS), *map(str, numbers), goal, *map(str, known)]
 
 
 def described_to_the_fast_game(run: Run, level_file: Callable[[Level], Path | None]) -> str:
@@ -93,9 +101,12 @@ def described_to_the_fast_game(run: Run, level_file: Callable[[Level], Path | No
         if file is None or not _can_be_played_by_the_fast_game(route):
             lines += ["", "", ""]
         else:
-            holds = " ".join(f"{hold.keys or '-'}*{hold.frames}" for hold in route.holds)
-            lines += [str(file), route.entrance, holds]
+            lines += [str(file), route.entrance, _written(route.holds)]
     return "".join(f"{line}\n" for line in lines)
+
+
+def _written(holds: Sequence[Hold]) -> str:
+    return " ".join(f"{hold.keys or '-'}*{hold.frames}" for hold in holds)
 
 
 def _can_be_played_by_the_fast_game(route: LevelRoute) -> bool:
@@ -107,6 +118,14 @@ def _can_be_played_by_the_fast_game(route: LevelRoute) -> bool:
 def read_shortcuts(text: str) -> list[Shortcut]:
     places = [int(line.split()[0]) for line in text.splitlines()]
     return [Shortcut(place, tuple(route)) for place, route in zip(places, read_routes(text), strict=True)]
+
+
+def written_shortcuts(shortcuts: Sequence[Shortcut]) -> str:
+    """Like the answer of the fast game."""
+    return "".join(
+        f"{shortcut.place} {sum(hold.frames for hold in shortcut.holds)} {_written(shortcut.holds)}\n"
+        for shortcut in shortcuts
+    )
 
 
 def with_shortcuts(run: Run, shortcuts: Sequence[Shortcut]) -> Run:
@@ -201,19 +220,24 @@ def find_a_quicker_end(kept: KeptRun, run: Run) -> list[Shortcut]:
     return [Shortcut(len(before), end)] if end else []
 
 
-def shorten(kept: KeptRun, effort: Effort) -> None:
+def write_shortcuts(kept: KeptRun, effort: Effort, file: Path, *, known: Sequence[Path] = ()) -> None:
+    run = read_run(kept.route)
+    started = monotonic()
+    shortcuts = find_shortcuts(kept, run, effort, known=known)
+    _tell_shortcuts(run, shortcuts, seconds=monotonic() - started)
+    file.write_text(written_shortcuts(shortcuts))
+
+
+def shorten(kept: KeptRun, effort: Effort, *, known: Sequence[Path] = ()) -> None:
     started = monotonic()
     run = read_run(kept.route)
     try:
-        shortcuts = find_shortcuts(kept, run, effort)
+        shortcuts = find_shortcuts(kept, run, effort, known=known)
     except NothingToShorten:
         if not kept.ends_with_a_crystal:
             raise
         shortcuts = find_a_quicker_end(kept, run)
-    for shortcut in shortcuts:
-        current, frames = run.levels[shortcut.place], sum(hold.frames for hold in shortcut.holds)
-        print(f"level {current.level}: {frames} frames instead of {current.frames}", flush=True)
-    print(f"{len(shortcuts)} shortcuts found in {monotonic() - started:.0f} seconds", flush=True)
+    _tell_shortcuts(run, shortcuts, seconds=monotonic() - started)
     current_frames = frames_to_beat(kept, run)
     confirmed = keep_what_works(
         run, shortcuts, lambda shorter: confirm_with_the_real_game(kept, shorter, current_frames)
@@ -229,6 +253,13 @@ def shorten(kept: KeptRun, effort: Effort) -> None:
     )
 
 
+def _tell_shortcuts(run: Run, shortcuts: Sequence[Shortcut], *, seconds: float) -> None:
+    for shortcut in shortcuts:
+        current, frames = run.levels[shortcut.place], sum(hold.frames for hold in shortcut.holds)
+        print(f"level {current.level}: {frames} frames instead of {current.frames}", flush=True)
+    print(f"{len(shortcuts)} shortcuts found in {seconds:.0f} seconds", flush=True)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("run", choices=RUNS)
@@ -238,10 +269,19 @@ def main() -> None:
     parser.add_argument("--searches", type=int, default=4, help="in each level, for each pass")
     parser.add_argument("--changes", type=int, default=10_000, help="how many changes of the keys a search tries")
     parser.add_argument("--seed", type=int, default=0, help="another one finds other shortcuts")
+    parser.add_argument(
+        "--shortcuts", type=Path, nargs="+", default=[], help="files of other machines: the search starts from them"
+    )
+    parser.add_argument(
+        "--only-write", type=Path, help="write the shortcuts in this file, without playing them in the real game"
+    )
     arguments = parser.parse_args()
     effort = Effort(arguments.passes, arguments.searches, arguments.changes, arguments.seed)
     try:
-        shorten(RUNS[arguments.run], effort)
+        if arguments.only_write:
+            write_shortcuts(RUNS[arguments.run], effort, arguments.only_write, known=arguments.shortcuts)
+        else:
+            shorten(RUNS[arguments.run], effort, known=arguments.shortcuts)
     except NothingToShorten as reason:
         raise SystemExit(f"{arguments.run} stays as it was: {reason}")
 

@@ -28,12 +28,32 @@ mise run shorten speedrun --passes 3 --seed 1
 | `--searches` | 4 | The searches in each level, on all the cores |
 | `--changes` | 10000 | How many changes of the keys each search tries |
 | `--seed` | 0 | Another one finds other shortcuts |
+| `--only-write` | | Writes the shortcuts in this file, and the real game does not play |
+| `--shortcuts` | | Files written with `--only-write`: the search starts from the run that they shorten |
 
 For the speedrun, count about half an hour on 4 cores. The real game needs about 5 minutes to play it, and plays it again for each shortcut that it refuses.
 
 An order has a single level, so give it more changes: `--changes 30000` takes less than a minute on 4 cores.
 
 A shortcut stays close to the recorded keys. When several seeds find nothing, search the levels again as below: only a new search finds another tactic.
+
+### Share the work between several machines
+
+Each machine needs the same commit, but only one of them needs the real game. Give each one its own seed, and a file for its shortcuts:
+
+```console
+mise run shorten speedrun --passes 3 --seed 1 --only-write shortcuts-1.txt
+```
+
+Bring all the files to the machine that has the real game. With no pass, it only puts them together, then the real game plays the run:
+
+```console
+mise run shorten speedrun --passes 0 --shortcuts shortcuts-1.txt shortcuts-2.txt shortcuts-3.txt
+```
+
+The fast game plays each shortcut again in the run of this machine, and leaves out those that do not work in it. So a file from an older route does no harm.
+
+Two machines often find the same shortcuts: twice as many machines do not save twice as many frames. To go on together, give all the files to each machine with `--shortcuts`, and another seed.
 
 ## For the speedrun
 
