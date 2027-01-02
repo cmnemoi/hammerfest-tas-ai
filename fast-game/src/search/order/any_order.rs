@@ -29,7 +29,8 @@ const LAST_CHANCE: f64 = ROWS as f64 * CELL_SIZE + 30.0;
 const MERIT_OF_A_DEATH: f64 = 300.0;
 const EXTRA_MERIT_OF_THE_DEATH_OF_A_LITCHI: f64 = 500.0;
 const SHARE_OF_THE_ONE_AFTER_THE_NEXT: f64 = 0.2;
-const COST_OF_IGOR_IN_A_HOLE: f64 = 200.0;
+const COST_OF_IGOR_IN_A_HOLE: f64 = 900.0;
+const COST_OF_A_FALL_TOO_EARLY: f64 = 400.0;
 const COST_OF_A_FRAME: f64 = 0.3;
 const COST_OF_A_FRAME_FROM_THE_ENTRANCE: f64 = 1.0;
 const COST_OF_A_FRAME_OF_THE_WAY: f64 = 0.7;
@@ -68,16 +69,16 @@ impl<'level> Map<'level> {
     /// Nothing can stop a fall any more.
     fn is_under_everything(&self, position: Position) -> bool {
         let cell = position.cell();
-        [cell, cell.left(), cell.right()].into_iter().all(|cell| self.is_above_the_void(cell))
-            && cell.row > ROWS as i32 / 2
-            && self.is_deep(cell)
+        cell.row > ROWS as i32 / 2
+            && self.is_above_the_void(cell)
+            && (-2..=2).all(|shift| !self.has_a_ledge_below(Cell { column: cell.column + shift, ..cell }))
     }
 
-    /// Under the platforms that are beside the hole.
-    fn is_deep(&self, cell: Cell) -> bool {
-        cell.row >= ROWS as i32
-            || (cell.row..ROWS as i32)
-                .all(|row| (-2..=2).all(|shift| self.is_open(Cell { column: cell.column + shift, row })))
+    /// The side of a wall stops nobody.
+    fn has_a_ledge_below(&self, cell: Cell) -> bool {
+        (cell.row..ROWS as i32)
+            .map(|row| Cell { row, ..cell })
+            .any(|ledge| !self.is_open(ledge) && self.is_open(ledge.above()))
     }
 
     /// From 0 to 1.
@@ -196,6 +197,8 @@ impl Map<'_> {
 const SPEED_OF_ICE_THAT_HURTS: f64 = 4.0;
 const SPEED_OF_ICE_THAT_ALMOST_HURTS: f64 = 2.0;
 const FARTHEST_ICE: f64 = 140.0;
+const REACH_OF_A_DANGEROUS_BOMB: f64 = 75.0;
+const SHARE_IN_DANGER: f64 = 0.3;
 const FARTHEST_BOMB: f64 = 150.0;
 const FUSE: f64 = 100.0;
 const SHARE_BEHIND_A_WALL: f64 = 0.1;
@@ -238,6 +241,11 @@ impl<'map, 'level> Fight<'map, 'level> {
     fn lost_ones(&self) -> Option<usize> {
         let dead = self.deaths.count();
         let lost = self.map.count_the_lost_ones(self.game.enemies(), dead)?;
+        // A blast can still take the peel off a litchi that falls.
+        let in_danger = (dead..lost).find(|&number| {
+            self.game.enemies().get(number).is_some_and(|enemy| self.is_about_to_lose_its_peel(enemy))
+        });
+        let lost = in_danger.unwrap_or(lost);
         // The last one that can be ice is still needed until it is dead.
         let last_ice = self.game.enemies().iter().rposition(|enemy| !enemy.has_a_peel());
         let is_still_needed = |ice: usize| {
@@ -245,6 +253,16 @@ impl<'map, 'level> Fight<'map, 'level> {
                 && self.last_victims(ice).any(|litchi| self.map.way_of(litchi) < Way::Knocked)
         };
         Some(last_ice.filter(|&ice| is_still_needed(ice)).unwrap_or(lost))
+    }
+
+    fn is_about_to_lose_its_peel(&self, enemy: &Enemy) -> bool {
+        enemy.has_a_peel()
+            && self.game.igor_bombs() != BombKind::Black
+            && enemy.position().is_some_and(|place| {
+                self.game.bombs_of_igor().any(|bomb| {
+                    !bomb.is_exploding() && bomb.position().distance_to(place) < REACH_OF_A_DANGEROUS_BOMB
+                })
+            })
     }
 
     /// Black bombs push a litchi without taking its peel off. Otherwise, only the ice of somebody else knocks it.
@@ -284,6 +302,13 @@ impl<'map, 'level> Fight<'map, 'level> {
         let cost_of_a_hole = if self.map.is_under_everything(igor) { COST_OF_IGOR_IN_A_HOLE } else { 0.0 };
         let deaths =
             MERIT_OF_A_DEATH * next as f64 + EXTRA_MERIT_OF_THE_DEATH_OF_A_LITCHI * lost_litchis as f64;
+        let too_early = enemies
+            .iter()
+            .skip(next + 1)
+            .filter(|enemy| enemy.position().is_some_and(|position| self.map.is_under_everything(position)))
+            .filter(|enemy| !enemy.holds_on_to_the_platforms())
+            .count();
+        let deaths = deaths - COST_OF_A_FALL_TOO_EARLY * too_early as f64;
         let Some(target) = enemies.get(next) else {
             let meeting = self.earliest_meeting(self.frames_since_the_last_death.unwrap_or(0));
             let crystal = if self.has_the_crystal() { MERIT_OF_THE_CRYSTAL } else { -(meeting as f64) };
@@ -308,7 +333,12 @@ impl<'map, 'level> Fight<'map, 'level> {
             let ice = if is_knocked(target) { 0.0 } else { self.ice_near(target, position) };
             let bomb = if has_black_bombs { self.bomb_near(position, true) } else { 0.0 };
             let share = 0.3 + 0.7 * self.map.closeness_to_the_void(position);
-            return self.map.merit_of_the_way(target) + 90.0 * share * ice + 90.0 * share * bomb;
+            let way = if is_knocked(target) && self.is_about_to_lose_its_peel(target) {
+                SHARE_IN_DANGER
+            } else {
+                1.0
+            };
+            return way * self.map.merit_of_the_way(target) + 90.0 * share * ice + 90.0 * share * bomb;
         }
         let ice =
             if is_frozen(target) { 60.0 + 120.0 * self.map.closeness_to_the_void(position) } else { 0.0 };
@@ -442,6 +472,7 @@ const PATIENCE: usize = 1_500;
 const LENGTHS: [usize; 3] = [200, 300, 420];
 const SHORTEST_GAME: usize = 30;
 const FRAMES_OF_A_KNOCK: usize = 90;
+const FRAMES_OF_A_FALL: usize = 50;
 const FRAMES_BETWEEN_BEGINNINGS: usize = 40;
 
 impl<'level> Beginning<'level> {
@@ -489,6 +520,36 @@ impl<'level> Beginning<'level> {
             });
         }
         left.into_iter()
+    }
+
+    /// Whatever Igor does next: he falls out himself, or a blast takes the peel off a litchi that falls.
+    fn is_doomed(&self, map: &Map<'level>) -> bool {
+        let falls = |position: Position| map.is_under_everything(position);
+        let igor_falls = falls(self.game.igor_position()) && !self.game.is_clear();
+        let falling: Vec<usize> = self
+            .game
+            .enemies()
+            .iter()
+            .filter(|enemy| enemy.has_a_peel() && enemy.position().is_some_and(falls))
+            .map(Enemy::number)
+            .collect();
+        if !igor_falls && falling.is_empty() {
+            return false;
+        }
+        let mut game = self.game.clone();
+        for _ in 0..FRAMES_OF_A_FALL {
+            game.play(Keys::default());
+            if falling
+                .iter()
+                .any(|&number| game.enemies().get(number).is_some_and(|enemy| enemy.child().is_some()))
+            {
+                return true;
+            }
+            if game.outcome() == Outcome::Died {
+                return igor_falls;
+            }
+        }
+        false
     }
 
     fn merit(&self, map: &Map<'level>) -> f64 {
@@ -664,7 +725,7 @@ pub fn find_orders<'level>(
                     eprintln!("ORDER {} at {:.1}", beginning.keys.len(), clock.elapsed().as_secs_f64());
                 }
                 orders.push(beginning.keys);
-            } else if Fight::from(&beginning, &map).lost_ones().is_some() {
+            } else if Fight::from(&beginning, &map).lost_ones().is_some() && !beginning.is_doomed(&map) {
                 beginnings.add(beginning, &map);
             }
         }
@@ -686,7 +747,54 @@ pub fn find_orders<'level>(
             }
         }
     }
+    tell_what_follows(&beginnings, &map);
     orders
+}
+
+/// Scratch: what happens after the best beginnings with a progress when Igor does nothing.
+fn tell_what_follows<'level>(beginnings: &Beginnings<'level>, map: &Map<'level>) {
+    if let Ok(wanted) = std::env::var("AFTER") {
+        for (progress, peers) in
+            beginnings.0.iter().filter(|(p, _)| format!("{}{:?}", p.lost, p.next_litchi) == wanted)
+        {
+            for peer in peers.iter().take(1) {
+                println!(
+                    "-- {progress:?} score {} frames {} tries {}",
+                    peer.score,
+                    peer.keys.len(),
+                    peer.tries
+                );
+                let mut now = peer.clone();
+                for frame in 0..90 {
+                    if frame % 3 == 0 && frame < 45 {
+                        let fight = Fight::from(&now, map);
+                        let tell = |e: &Enemy| {
+                            format!(
+                                "{}:{:?} {:?} v{:.0},{:.0}",
+                                e.number(),
+                                e.condition(),
+                                e.position().map(|p| (p.x as i64, p.y as i64)),
+                                e.body.velocity.x,
+                                e.body.velocity.y
+                            )
+                        };
+                        let some: Vec<String> =
+                            now.game.enemies().iter().skip(progress.lost).take(2).map(tell).collect();
+                        println!(
+                            "{frame} lost {:?} spoiled {} merit {:.0} igor {:?} {:?} {}",
+                            fight.lost_ones(),
+                            fight.is_spoiled(),
+                            fight.merit(),
+                            now.game.igor_position().cell(),
+                            now.game.outcome(),
+                            some.join(" | ")
+                        );
+                    }
+                    now.play(Keys::default());
+                }
+            }
+        }
+    }
 }
 
 /// Scratch: what the merit says along an order known.
