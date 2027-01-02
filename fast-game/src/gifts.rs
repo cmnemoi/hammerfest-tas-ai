@@ -19,12 +19,12 @@ pub struct Gifts {
     age_of_the_level: f64,
     treasure: Option<Treasure>,
     is_treasure_given: bool,
-    letters_given: u32,
+    letters_given_or_missed: u32,
 }
 
 impl Gifts {
     pub fn hiding(treasure: Option<Treasure>) -> Gifts {
-        Gifts { age_of_the_level: 0.0, treasure, is_treasure_given: false, letters_given: 0 }
+        Gifts { age_of_the_level: 0.0, treasure, is_treasure_given: false, letters_given_or_missed: 0 }
     }
 
     fn update(&mut self, stage: &mut Stage) {
@@ -38,9 +38,11 @@ impl Gifts {
             }
         }
         let letters_due = (self.age_of_the_level / CYCLES_BETWEEN_LETTERS) as u32;
-        if letters_due > self.letters_given && stage.can_have_objects() {
-            self.letters_given = letters_due;
-            stage.dice.skip(ROLLS_OF_A_LETTER);
+        if letters_due > self.letters_given_or_missed {
+            self.letters_given_or_missed = letters_due;
+            if !stage.is_clear() {
+                stage.dice.skip(ROLLS_OF_A_LETTER);
+            }
         }
     }
 

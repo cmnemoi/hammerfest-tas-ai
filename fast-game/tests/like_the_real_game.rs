@@ -352,6 +352,17 @@ fn a_cleared_level_gives_no_treasure() {
 }
 
 #[test]
+fn a_cleared_level_gives_no_letter() {
+    replay_of("a_cleared_level_at_the_time_of_a_letter").is_exactly_like_the_real_game();
+}
+
+/// Without enemies yet, the level counts as cleared. The letter that it misses does not come later.
+#[test]
+fn a_level_gives_no_letter_before_its_enemies_come() {
+    replay_of("enemies_coming_after_the_first_letter").is_exactly_like_the_real_game();
+}
+
+#[test]
 fn igor_gains_a_life_from_the_object_of_level_84() {
     replay_of("igor_gains_a_life").is_exactly_like_the_real_game();
 }
