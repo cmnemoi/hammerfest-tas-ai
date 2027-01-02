@@ -18,7 +18,7 @@ use crate::search::deadline::Deadline;
 use crate::search::history::History;
 use crate::search::paths::Paths;
 use crate::search::taste::{Taste, resemblance};
-use crate::search::{FIRST_DICE, Heuristics, Route, in_parallel};
+use crate::search::{FIRST_DICE, Heuristics, LONGEST_HOLD, Route, SHORTEST_HOLD, in_parallel};
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Milestone {
@@ -83,14 +83,18 @@ impl<'level> Mission<'level> {
     }
 
     fn find_route(&self, effort: MissionEffort, seed: u32) -> Option<Route> {
-        let taste = Taste::pick(Heuristics::PROVEN, &mut Dice::with_state(FIRST_DICE + seed));
+        let mut dice = Dice::with_state(FIRST_DICE + seed);
+        let frames_between_choices = SHORTEST_HOLD + dice.roll(LONGEST_HOLD - SHORTEST_HOLD + 1);
+        let taste =
+            Taste::pick(Heuristics::PROVEN, &mut dice).choosing_every(frames_between_choices as usize);
+        let mut coin = Some(dice);
         let explorations: Vec<Exploration> =
             self.legs.iter().map(|leg| leg.exploration(taste, effort)).collect();
         let mut crowds = self.nobody_yet(None);
         self.sort_in(Attempt { game: self.start.clone(), history: History::default() }, 0, &mut crowds);
         let mut choices_made = 0;
         while crowds.on_each_leg.iter().any(|crowd| !crowd.is_empty()) {
-            crowds = self.go_on(crowds, &explorations);
+            crowds = self.go_on(crowds, &explorations, &mut coin);
             for ((crowd, leg), exploration) in
                 crowds.on_each_leg.iter_mut().zip(&self.legs).zip(&explorations)
             {
@@ -102,7 +106,12 @@ impl<'level> Mission<'level> {
     }
 
     /// A game that can no longer be the quickest one stops.
-    fn go_on(&self, crowds: Crowds<'level>, explorations: &[Exploration]) -> Crowds<'level> {
+    fn go_on(
+        &self,
+        crowds: Crowds<'level>,
+        explorations: &[Exploration],
+        coin: &mut Option<Dice>,
+    ) -> Crowds<'level> {
         let Crowds { on_each_leg, quickest } = crowds;
         let mut next = self.nobody_yet(quickest);
         for (place, (crowd, exploration)) in on_each_leg.into_iter().zip(explorations).enumerate() {
@@ -112,9 +121,7 @@ impl<'level> Mission<'level> {
                 if attempt.history.frames() >= next.frames_to_beat().unwrap_or(longest_route) {
                     continue;
                 }
-                for longer in
-                    exploration.continuations(&attempt, &|game| milestone.is_reached(game), &mut None)
-                {
+                for longer in exploration.continuations(&attempt, &|game| milestone.is_reached(game), coin) {
                     self.sort_in(longer, place, &mut next);
                 }
             }
@@ -162,6 +169,7 @@ impl Leg {
             first_keys: Vec::new(),
             deadline: Deadline::NEVER,
             fills_the_archive: false,
+            // The legs share one.
             coin: None,
             resemblance,
         }
