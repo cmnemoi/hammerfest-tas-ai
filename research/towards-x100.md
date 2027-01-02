@@ -177,7 +177,7 @@ Le test : les quatre ordres connus, sans leur stratégie, avec des graines neuve
 
 Les stratégies restent plus sûres, à calcul égal : 3 graines sur 4 pour le 82.2, et 4 sur 4 pour le 54.6. Le vrai jeu confirme la meilleure route de chacun des trois ordres retrouvés.
 
-Ces règles ont été mises au point sur ces quatre ordres. Le tableau ne dit donc pas ce qu'elles valent sur un autre.
+Ces règles ont été mises au point sur ces quatre ordres. Le tableau ne dit donc pas ce qu'elles valent sur un autre : voir plus bas.
 
 Essayé sans gain net :
 
@@ -186,10 +186,33 @@ Essayé sans gain net :
 | Ne rien attendre de ce qui est sous la plateforme la plus basse | 54.12.1G.8 : 8 et 4 morts sur 18, avec deux graines |
 | Jeter les parties où l'ordre se casse tout seul en 25 frames | 54.12.1G.8 : 4 et 8 morts sur 18. 82.2 : 1 graine sur 4. 54.6 : 2 sur 4 |
 
+#### Des ordres jamais étudiés
+
+Le vrai test : sept autres ordres de la contrée, que le jeu rapide sait jouer et pour lesquels rien n'a été réglé. Deux graines par ordre, 10 minutes par essai, sur un seul cœur. Chaque entrée vient du vrai jeu, et chaque route trouvée y a été rejouée depuis le menu.
+
+| Ordre | Trouvé dans le jeu rapide | Confirmé par le vrai jeu | Meilleure route confirmée |
+|---|---:|---:|---:|
+| 2.3 | 2 sur 2 | 2 | 500 |
+| 2.6 | 2 sur 2 | 1 | 707 |
+| 23.3 | 2 sur 2 | 1 | 784 |
+| 54.5 | 2 sur 2 | 2 | 1023 |
+| 0.0.0.0.3 | 1 sur 2 | 1 | 1400 |
+| 15.11.0 | 0 sur 2 | | |
+| 86.0 | 0 sur 2 | | |
+
+Cinq ordres nouveaux sont donc faits sans qu'une stratégie ait été écrite. Leurs routes sont dans `research/new-orders/`, au format de celles de `tas/`.
+
+Le 15.11.0 et le 86.0 sont sortis 2 fois sur 2 dans le jeu rapide depuis une entrée approximative. Ils sont donc faisables pour cette recherche, mais pas encore depuis leur vraie entrée.
+
+Deux routes sont refusées par le vrai jeu : une du 2.6, où Igor ne prend pas le cristal, et une du 23.3, où l'ordre se casse à la frame 642. Le jeu rapide se trompe donc encore sur un détail de ces niveaux.
+
+Les sept autres ordres de la contrée ne sont pas essayés. Quatre ont de l'obscurité et trois un autre script, que le jeu rapide ne connaît pas encore.
+
 ## Ce qu'il faut en retenir
 
 1. Aucune piste seule ne donne 100 fois.
 2. Les petits objectifs sans route fonctionnent, mais ne valent pas leur complexité tant que rien ne s'en sert.
 3. Pour finir un niveau difficile, les idées de la recherche de routes marchent aussi : presque deux fois plus de niveaux finis dans le même temps.
-4. Le SIMD ne vaut le coup que si la recherche n'a plus de meilleure idée à essayer.
-5. L'ordre appris et le GPU sont à laisser de côté. Pour reprendre l'ordre appris, il faut d'abord l'entraîner sur des parties que l'estimation actuelle rejette.
+4. Une recherche générale fait des ordres nouveaux sans stratégie : cinq sur sept, confirmés par le vrai jeu.
+5. Le SIMD ne vaut le coup que si la recherche n'a plus de meilleure idée à essayer.
+6. L'ordre appris et le GPU sont à laisser de côté. Pour reprendre l'ordre appris, il faut d'abord l'entraîner sur des parties que l'estimation actuelle rejette.
