@@ -17,6 +17,8 @@ use crate::search::history::History;
 
 const TRIES_IN_A_PLACE: usize = 200;
 const MOST_MOVES: usize = 400_000;
+/// Going straight to the goal finds a way ten times sooner, and this way is hardly longer.
+const WEIGHT_OF_THE_FRAMES_LEFT: f64 = 5.0;
 
 pub struct Errand<'errand> {
     pub is_done: &'errand dyn Fn(&Game) -> bool,
@@ -52,7 +54,8 @@ impl Errand<'_> {
                 let tries = tries.entry(place_of(&next)).or_default();
                 if *tries < TRIES_IN_A_PLACE && walks.len() < MOST_MOVES {
                     *tries += 1;
-                    let estimate = history.frames() + (self.frames_left)(&next) as usize;
+                    let frames_left = WEIGHT_OF_THE_FRAMES_LEFT * (self.frames_left)(&next);
+                    let estimate = history.frames() + frames_left as usize;
                     to_visit.push(Reverse((estimate, walks.len())));
                     walks.push(Some((next, history)));
                 }
