@@ -126,9 +126,44 @@ Les 6 échecs sont aux niveaux 47 et 92. C'est la sortie qui bloque : `exit` seu
 
 Aucune de ces routes n'a été jouée dans le vrai jeu.
 
+## Objectifs macro : niveaux difficiles et ordres
+
+### Finir un niveau difficile
+
+`finish_level` tue les fruits un par un. Mesure sur La Grotte des Héros, en partant de zéro, sur un seul cœur, sans ruse. Le niveau 10 n'est pas compté : Igor ne fait qu'y tomber. Graines neuves, 120 s au plus par niveau :
+
+| | Graine 10 | Graine 11 | Temps total, 2 graines |
+|---|---:|---:|---:|
+| Avant | 7 sur 20 | 7 sur 20 | 3 997 s |
+| Après | 13 sur 20 | 12 sur 20 | 3 049 s |
+
+Les niveaux déjà finis avant le sont environ 1,8 fois plus vite. Trois changements :
+
+- **Détours plus directs.** Aller chercher des bombes prenait plus de la moitié du temps. Viser plus droit vers le rayon trouve un chemin souvent dix fois plus tôt.
+- **Petites explorations.** 96 explorations de 2 à 64 parties par étape, au lieu de 24 explorations de 80 parties.
+- **Touches tenues de 2 à 16 frames, un choix sur deux.** Avec 6 frames au moins, comme pour les routes, le niveau 9 n'était plus jamais trouvé. Il l'est maintenant avec une graine sur deux, et avant il l'était toujours.
+
+Les premières routes sont un peu plus longues qu'avant, car la recherche s'arrête plus tôt. Les niveaux 12, 15, 16, 17, 18 et 20 résistent toujours en 120 s.
+
+Essayé sans gain net : borner la taille des détours, ou les faire seulement après un échec.
+
+### Faire un ordre
+
+Cette recherche n'a pas d'explorations : elle change des touches au hasard, avec une stratégie écrite pour chaque ordre. Rien n'a été gardé :
+
+| Idée | Résultat |
+|---|---|
+| Partager les sauvegardes de parties au lieu de les copier | Aucun gain |
+| 64 recherches par tour au lieu de 16 | 19 à 72 % de calcul en plus par seconde, mais l'ordre 82.2 sort avec 1 graine sur 4 au lieu de 3, à calcul égal |
+| Recherches plus courtes ou plus longues | Trop peu d'essais pour conclure |
+| Garder 16 recherches en cours sans attendre la plus longue | Simulé : 1,3 fois plus de calcul, trop peu pour le code en plus |
+
+Le hasard domine : d'une graine à l'autre, le même ordre sort en 37 s, en 450 s ou jamais. Pour mesurer un petit gain, il faudrait des dizaines de graines.
+
 ## Ce qu'il faut en retenir
 
 1. Aucune piste seule ne donne 100 fois.
 2. Les petits objectifs sans route fonctionnent, mais ne valent pas leur complexité tant que rien ne s'en sert.
-3. Le SIMD ne vaut le coup que si la recherche n'a plus de meilleure idée à essayer.
-4. L'ordre appris et le GPU sont à laisser de côté. Pour reprendre l'ordre appris, il faut d'abord l'entraîner sur des parties que l'estimation actuelle rejette.
+3. Pour finir un niveau difficile, les idées de la recherche de routes marchent aussi : presque deux fois plus de niveaux finis dans le même temps.
+4. Le SIMD ne vaut le coup que si la recherche n'a plus de meilleure idée à essayer.
+5. L'ordre appris et le GPU sont à laisser de côté. Pour reprendre l'ordre appris, il faut d'abord l'entraîner sur des parties que l'estimation actuelle rejette.

@@ -83,6 +83,22 @@ Before a boss, try many states of the dice. This looks at 60 of them, then searc
 python tas/chain.py 37 40 12 5 tas/route_rng.json --arrivals-scouted 60
 ```
 
+## For a hard level
+
+When a level is too hard for the search above, [hunt its fruits one by one](how-it-works.md#how-the-fast-game-finishes-a-hard-level). Give the entrance on the input, as the route writes it, and ask for 20 passes and 4 routes:
+
+```console
+fast-game/target/release/finish_level games/grotte-des-heros/src/levels/adv_puits/04.lvl 20 4 < entrance.txt
+```
+
+It stops at the first pass that gives a route, and writes the progress of each pass. On one core, it finished 12 or 13 of the 20 levels of La Grotte des Héros that have fruits, in 2 minutes each at most. For the others, try these one after the other:
+
+- another seed, as a third number;
+- `--leaps`, when a ledge is out of reach: Igor learns to leap to it;
+- `--ambushes`, when a fruit outlives all the others: Igor waits for another one to come near it.
+
+The program only writes the routes: it does not play them in the real game. They are long, so search shorter ones afterwards.
+
 ## For an order
 
 Search the order 15.11.1 with 30 rounds and the seed 1:
