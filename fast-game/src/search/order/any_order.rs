@@ -487,6 +487,7 @@ const LENGTHS: [usize; 3] = [200, 300, 420];
 const SHORTEST_GAME: usize = 30;
 const FRAMES_OF_A_KNOCK: usize = 90;
 const FRAMES_OF_A_FALL: usize = 50;
+const FRAMES_TO_REACT: usize = 25;
 const SHORTEST_REWIND: i32 = 40;
 const LONGEST_REWIND: i32 = 240;
 const FRAMES_BETWEEN_BEGINNINGS: usize = 40;
@@ -538,8 +539,28 @@ impl<'level> Beginning<'level> {
         left.into_iter()
     }
 
+    /// It is too late to prevent it: even when Igor does nothing, somebody dies before its turn.
+    fn is_about_to_break_the_order(&self) -> bool {
+        let mut game = self.game.clone();
+        let mut deaths = self.deaths.clone();
+        for _ in 0..FRAMES_TO_REACT {
+            game.play(Keys::default());
+            deaths.look_at(&game);
+            if !deaths.are_in_order() {
+                return true;
+            }
+            if game.outcome() != Outcome::Playing {
+                break;
+            }
+        }
+        false
+    }
+
     /// Whatever Igor does next: he falls out himself, or a blast takes the peel off a litchi that falls.
     fn is_doomed(&self, map: &Map<'level>) -> bool {
+        if self.is_about_to_break_the_order() {
+            return true;
+        }
         let falls = |position: Position| map.is_under_everything(position);
         let igor_falls = falls(self.game.igor_position()) && !self.game.is_clear();
         let falling: Vec<usize> = self
@@ -859,15 +880,16 @@ pub fn tell_the_merit<'level>(level: &'level Level, entrance: Entrance, start: &
             best = merit;
             best_before = frame;
         }
-        if frame % 20 == 0 || fight.is_spoiled() {
+        if frame % 5 == 0 || fight.is_spoiled() {
             let p = now.progress(&map);
             println!(
-                "{frame} merit {merit:.0} best {best:.0}@{best_before} {}{:?}v{} spoiled {} crystal {} place {:?}",
+                "{frame} merit {merit:.0} best {best:.0}@{best_before} {}{:?}v{} spoiled {} crystal {} doomed {} place {:?}",
                 p.lost,
                 p.next_litchi,
                 p.victims_knocked,
                 fight.is_spoiled(),
                 fight.has_the_crystal(),
+                now.is_doomed(&map),
                 now.game.igor_position()
             );
         }
