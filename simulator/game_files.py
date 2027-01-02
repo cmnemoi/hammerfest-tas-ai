@@ -57,23 +57,14 @@ def _families_given_by(game: Mapping) -> tuple[int, ...]:
     return tuple(map(int, game["channels"]["active"]["build"]["families"].split(",")))
 
 
-_LES_DERNIERS_ORDRES = _read_game("derniers-ordres")
-DERNIERS_ORDRES = Contree(
-    name="derniers-ordres", mode="solo", families=_families_given_by(_LES_DERNIERS_ORDRES), game=_LES_DERNIERS_ORDRES
-)
+def _contree_of_the_players(name: str) -> Contree:
+    game = _read_game(name)
+    return Contree(name=name, mode="solo", families=_families_given_by(game), game=game)
 
-_LE_CENOTAPHE_DE_BYAKUREN = _read_game("cenotaphe-de-byakuren")
-CENOTAPHE_DE_BYAKUREN = Contree(
-    name="cenotaphe-de-byakuren",
-    mode="solo",
-    families=_families_given_by(_LE_CENOTAPHE_DE_BYAKUREN),
-    game=_LE_CENOTAPHE_DE_BYAKUREN,
-)
 
-_LA_GROTTE_DES_HEROS = _read_game("grotte-des-heros")
-GROTTE_DES_HEROS = Contree(
-    name="grotte-des-heros", mode="solo", families=_families_given_by(_LA_GROTTE_DES_HEROS), game=_LA_GROTTE_DES_HEROS
-)
+DERNIERS_ORDRES = _contree_of_the_players("derniers-ordres")
+CENOTAPHE_DE_BYAKUREN = _contree_of_the_players("cenotaphe-de-byakuren")
+GROTTE_DES_HEROS = _contree_of_the_players("grotte-des-heros")
 
 CONTREES = (HAMMERFEST_DELUXE, DERNIERS_ORDRES, CENOTAPHE_DE_BYAKUREN, GROTTE_DES_HEROS)
 
