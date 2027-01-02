@@ -37,3 +37,20 @@ Les durées comprennent la validation par Ruffle. Plusieurs runs tournaient en m
 
 - Chercher à nouveau le niveau suivant depuis sa nouvelle entrée, pour revenir au run : aucun succès en 40 essais.
 - Ruffle refuse parfois un raccourci : niveaux 83, 86 et 97.0 de la speedrun, niveau 100 de la speedrun avec objets, salle 3 du Cénotaphe. Le jeu rapide se trompe donc encore, loin des touches enregistrées. Chaque refus coûte un run entier dans Ruffle. Ces cas sont de bons exemples pour corriger le jeu rapide.
+
+## Cinq machines pour la speedrun
+
+Essai du 2 janvier 2027, à partir de la speedrun de 36336 frames. Chaque machine a 4 cœurs et sa graine, de 101 à 105, avec `--passes 3 --searches 14` : 39 millions de changements de touches par machine, en 15 à 29 minutes.
+
+| Graine | Niveaux raccourcis | Frames gagnées dans le jeu rapide |
+|---|---:|---:|
+| 101 | 8 | 38 |
+| 102 | 9 | 12 |
+| 103 | 10 | 36 |
+| 104 | 7 | 18 |
+| 105 | 9 | 36 |
+| Les cinq ensemble | 14 | 47 |
+
+Ruffle accepte 43 de ces 47 frames : la speedrun passe à 36293. Il refuse la route la plus rapide du niveau 83, puis accepte celle d'une autre machine. Il refuse aussi celles des niveaux 97 et 97.0.
+
+Cinq fois plus de calcul donne donc environ un quart de frames en plus que la meilleure machine seule. Les gains sont concentrés : 14 niveaux sur 95, et le niveau 83 fait plus de la moitié du total. Mieux choisir les niveaux semble plus utile que d'ajouter des machines. Ce n'est pas encore essayé.
