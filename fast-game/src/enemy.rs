@@ -123,6 +123,8 @@ pub struct Enemy {
     belongs_to_tuberculoz: bool,
     pub mark: Option<Mark>,
     pub is_gone: bool,
+    /// The game only takes it off its list of enemies at the end of the frame.
+    is_forgotten: bool,
 }
 
 /// An enemy looks around when it enters a cell.
@@ -222,6 +224,7 @@ impl Enemy {
             belongs_to_tuberculoz: false,
             mark: None,
             is_gone: false,
+            is_forgotten: false,
         }
     }
 
@@ -284,6 +287,10 @@ impl Enemy {
     /// Called before anyone moves.
     pub fn start_a_frame(&mut self) {
         self.look.start_a_frame();
+    }
+
+    pub fn end_a_frame(&mut self) {
+        self.is_forgotten = self.is_gone;
     }
 
     /// With ninjutsu, all the others vanish once it is killed.

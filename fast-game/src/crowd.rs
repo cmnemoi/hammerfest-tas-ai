@@ -54,6 +54,10 @@ pub fn start_a_frame(stage: &mut Stage) {
     stage.enemies.iter_mut().for_each(Enemy::start_a_frame);
 }
 
+pub fn end_a_frame(stage: &mut Stage) {
+    stage.enemies.iter_mut().for_each(Enemy::end_a_frame);
+}
+
 /// Makes the spears and the saws act that come just after that many enemies.
 pub fn update_those_after(enemies: usize, stage: &mut Stage) {
     let is_next = |look: &LoneLook| look.enemies_before_it == enemies;

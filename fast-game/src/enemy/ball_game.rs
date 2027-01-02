@@ -45,7 +45,7 @@ pub fn begin(enemies: &mut [Enemy]) {
 fn players(stage: &Stage) -> Vec<usize> {
     let is_playing = |number: &usize| {
         let enemy = &stage.enemies[*number];
-        enemy.ball_player.is_some() && !enemy.is_gone
+        enemy.ball_player.is_some() && !enemy.is_forgotten
     };
     (0..stage.enemies.len()).filter(is_playing).collect()
 }

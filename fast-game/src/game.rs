@@ -154,6 +154,7 @@ impl<'level> Game<'level> {
         piece::update_all(stage);
         special_object::clean_up(&mut stage.special_objects);
         stage.particles.wait_one_frame();
+        crowd::end_a_frame(stage);
         bomb::clean_up(&mut stage.bombs);
         shot::clean_up(&mut stage.shots);
         stage.shaking.shake(stage.clock.cycles_per_frame(), &mut stage.dice);

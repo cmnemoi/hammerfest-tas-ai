@@ -543,6 +543,11 @@ fn torches_hung_by_the_recent_editor_flicker_too() {
 }
 
 #[test]
+fn a_strawberry_that_has_just_died_still_keeps_the_last_one_from_aiming_at_igor() {
+    replay_of("a_strawberry_dies_in_front_of_the_last_one").is_exactly_like_the_real_game();
+}
+
+#[test]
 fn torches_hung_by_a_timer_start_to_burn_later() {
     replay_of("torches_hung_by_a_timer").is_exactly_like_the_real_game();
 }
