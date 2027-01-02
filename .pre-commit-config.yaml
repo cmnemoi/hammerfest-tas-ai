@@ -58,6 +58,14 @@ repos:
         language: system
         files: ^\.github/
         pass_filenames: false
+      # The notes of a release forget the commits of a branch that merged main.
+      - id: rebased-on-main
+        name: Refuse the branches that merge main instead of rebasing onto it
+        entry: bash -c 'merges=$(git log --merges --oneline origin/main..HEAD) && test -z "$merges" || { echo "Rebase onto origin/main to remove these merges:" "$merges"; exit 1; }'
+        language: system
+        stages: [pre-push]
+        always_run: true
+        pass_filenames: false
       - id: test
         name: Run the tests of the CI
         entry: "mise run test:python ::: test:fast-game"

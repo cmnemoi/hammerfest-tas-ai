@@ -2,6 +2,7 @@
 - Work in small batches.
 - Find the tiniest commit you can push in production ASAP.
 - Commit atomically, with [Conventional Commits](https://www.conventionalcommits.org). On `main`, a `feat`, `perf` or `fix` that changes a libTAS movie releases the films: see `docs/release.md`.
+- Rebase your branch onto `main`, never merge `main` into it: the notes of the release would forget your commits. A hook refuses these merges before a push.
 - For new behaviour, write the failing test before production code.
 - For refactoring, stay green and preserve behaviour.
 - Run the relevant tests and static analysis before and after each batch, and fix anything you broke before continuing.
