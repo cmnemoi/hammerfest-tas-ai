@@ -35,17 +35,17 @@ Un modèle a appris, sur 60 autres niveaux, à reconnaître les parties qui mèn
 
 Hors de la recherche, il semblait utile. La bonne partie est 12e sur 200 en médiane avec l'estimation actuelle, et 6e avec les deux ensemble.
 
-Dans la recherche, il ne rapporte rien :
+Dans la recherche, chaque partie a donc reçu la somme de ses deux rangs. Cela ne rapporte rien :
 
 | Ordre | Graines 1 et 2, 8 s | Graines 3 et 4, 8 s |
 |---|---:|---:|
 | Actuel | 0,76 | 0,73 |
-| Appris, dans toutes les explorations | 0,72 | 0,76 |
-| Appris, dans une exploration sur deux | 0,72 | |
+| Les deux ensemble, dans toutes les explorations | 0,72 | 0,76 |
+| Les deux ensemble, dans une exploration sur deux | 0,72 | |
 
 Le modèle n'a vu que des parties gardées par l'estimation actuelle. Une recherche complète ne perd pas la bonne partie en médiane, mais à son pire moment : elle y est 134e, et encore 97e avec les deux ordres ensemble.
 
-La branche `claude/confident-ride-lgrlac` a fait un essai séparé d'un modèle appris, et arrive à la même conclusion.
+La branche `claude/confident-ride-lgrlac` a essayé un modèle appris seul : il classe les parties aussi bien que l'estimation actuelle, pas mieux.
 
 Mettre du hasard dans l'ordre ne rapporte rien non plus : 0,76 et 0,73 avec un peu de hasard, 0,74 avec beaucoup.
 
