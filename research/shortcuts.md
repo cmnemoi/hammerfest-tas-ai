@@ -93,3 +93,9 @@ Le résultat dépend beaucoup de la graine : trois graines ne donnent qu'un ordr
 | 10 | 40 | 141 |
 
 Le programme garde 10 et 40. Insister sur ce qui vient de payer aide le plus. Le reste de l'écart peut venir du hasard.
+
+### Sur la speedrun de 36293 frames
+
+Deux graines, 301 et 302, avec `--searches 20` : 17 minutes de recherche sur 4 cœurs. Avec les raccourcis des essais précédents, le jeu rapide gagne 34 frames, sans compter les niveaux 97 et 97.0, déjà refusés par Ruffle.
+
+Ruffle en accepte 24, dans les niveaux 40, 50, 56, 71, 75 et 83 : la speedrun passe à 36269. Il refuse la route la plus rapide du niveau 83, en 522 frames, mais accepte celle en 529. Il refuse aussi le raccourci du niveau 86.
