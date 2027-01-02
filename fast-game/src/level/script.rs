@@ -43,7 +43,8 @@ pub struct Script {
     pub secrets_near: Vec<(Cell, f64)>,
     pub secrets_to_blow_up: Vec<Cell>,
     pub has_a_glint: bool,
-    pub torches: usize,
+    /// The cycles before each one is hung.
+    pub torches: Vec<f64>,
     pub floating_portal: Option<FloatingPortal>,
     /// The number of each pair, and where it appears.
     pub glasses: Vec<(u32, Cell)>,
@@ -114,7 +115,7 @@ impl Script {
         if let Some(rule) = contree.unwritten_actions.iter().find(|rule| calls::contain(&calls, rule)) {
             return Err(LevelError::NotSupported(format!("script {rule}")));
         }
-        let mut script = Script { torches: count_the_torches(&calls), ..Script::default() };
+        let mut script = Script { torches: read_torches(&calls)?, ..Script::default() };
         script.follow_calls(calls.iter(), contree)?;
         Ok(script)
     }
@@ -217,7 +218,7 @@ impl Script {
                 self.glasses.push((element.number("$i")? as u32, element.cell("$x", "$y")?));
             }
             _ if is_a_picture_of("$ting", element) => self.has_a_glint = true,
-            _ if is_a_picture_of("$torch", element) => self.torches += 1,
+            _ if is_a_picture_of("$torch", element) => self.torches.push(0.0),
             "$e_ctrigger" if TRIGGERS_TO_BE_SEEN_OR_HEARD.contains(&element.number("$id")?) => {}
             unknown => return Err(LevelError::NotSupported(format!("script {unknown}"))),
         }
@@ -243,9 +244,18 @@ impl Script {
     }
 }
 
-fn count_the_torches(triggers: &[Call]) -> usize {
-    let pictures = triggers.iter().filter(|trigger| trigger.name == "birth").flat_map(|birth| &birth.inside);
-    pictures.filter(|picture| picture.name == "mc" && picture.text("n") == Ok("$torch")).count()
+fn read_torches(triggers: &[Call]) -> Result<Vec<f64>, LevelError> {
+    let mut torches = Vec::new();
+    for trigger in triggers {
+        let cycles_before = match trigger.name {
+            "birth" => 0.0,
+            "timer" => trigger.number("t")?,
+            _ => continue,
+        };
+        let pictures = trigger.inside.iter().filter(|picture| picture.name == "mc");
+        torches.extend(pictures.filter(|picture| picture.text("n") == Ok("$torch")).map(|_| cycles_before));
+    }
+    Ok(torches)
 }
 
 fn loses_patience(call: &Call) -> bool {

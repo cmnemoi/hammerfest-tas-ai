@@ -543,6 +543,11 @@ fn torches_hung_by_the_recent_editor_flicker_too() {
 }
 
 #[test]
+fn torches_hung_by_a_timer_start_to_burn_later() {
+    replay_of("torches_hung_by_a_timer").is_exactly_like_the_real_game();
+}
+
+#[test]
 fn an_object_given_at_the_start_moves_before_the_enemies() {
     replay_of("an_object_given_before_the_enemies").is_exactly_like_the_real_game();
 }

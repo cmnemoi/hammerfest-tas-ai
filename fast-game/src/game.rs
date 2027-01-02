@@ -99,7 +99,7 @@ impl<'level> Game<'level> {
                 .then(|| Ninjutsu::in_level(entrance.level_of_the_main_dimension)),
             levels_skipped: None,
             way_out: entrance.way_out,
-            torches: vec![Torch::JUST_HUNG; level.torches()],
+            torches: level.torches().iter().copied().map(Torch::hung_after).collect(),
             breaks_an_unknown_rule: false,
         };
         scripted_objects::give_those_of_the_start(&mut stage);
@@ -114,7 +114,7 @@ impl<'level> Game<'level> {
             glint.burn(&mut stage.dice);
         }
         for torch in &mut stage.torches {
-            torch.burn(&mut stage.dice);
+            torch.burn(stage.clock.cycles_per_frame(), &mut stage.dice);
         }
         stage.move_the_platforms();
         if tuberculoz::lets_igor_out(stage) || elevator::takes_igor(stage) || portal::takes_igor(stage) {

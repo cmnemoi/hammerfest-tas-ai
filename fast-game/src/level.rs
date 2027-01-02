@@ -257,8 +257,9 @@ impl Level {
         self.script.prison.is_some_and(|prison| prison.standing_position().distance_to(center) <= radius)
     }
 
-    pub fn torches(&self) -> usize {
-        self.script.torches
+    /// The cycles before each one is hung.
+    pub fn torches(&self) -> &[f64] {
+        &self.script.torches
     }
 
     pub fn has_a_glint(&self) -> bool {
