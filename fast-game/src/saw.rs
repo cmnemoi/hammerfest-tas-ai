@@ -43,6 +43,8 @@ pub struct Saw {
     has_looked_for_igor: bool,
     /// In cycles.
     stun_left: f64,
+    /// Nothing stops the first stride of its new way, not even a blast.
+    has_just_turned: bool,
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -72,6 +74,7 @@ impl Saw {
             tilt: PROMPTNESS * course.support.tilt(),
             has_looked_for_igor: false,
             stun_left: 0.0,
+            has_just_turned: false,
         })
     }
 
@@ -111,7 +114,7 @@ impl Saw {
             stage.choose_igor();
             self.has_looked_for_igor = true;
         }
-        if !self.is_stunned() {
+        if !self.is_stunned() || self.has_just_turned {
             self.advance(stage);
         }
         if !self.is_stunned() {
@@ -135,6 +138,7 @@ impl Saw {
 
     /// The ice it runs into can stun it on its way.
     fn advance(&mut self, stage: &mut Stage) {
+        self.has_just_turned = false;
         let left = self.position.cell();
         let stride = SPEED * stage.clock.cycles_per_frame();
         self.position.x += f64::from(self.course.way.columns) * stride;
@@ -253,6 +257,7 @@ impl Saw {
         if let Some(course) = self.course.turn_in(cell, level) {
             self.course = course;
             self.position = cell.standing_position();
+            self.has_just_turned = true;
         }
     }
 

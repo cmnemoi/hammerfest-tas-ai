@@ -548,6 +548,11 @@ fn a_strawberry_that_has_just_died_still_keeps_the_last_one_from_aiming_at_igor(
 }
 
 #[test]
+fn a_blast_does_not_stop_a_saw_that_has_just_turned() {
+    replay_of("a_blast_reaching_a_saw_in_its_turn").is_exactly_like_the_real_game();
+}
+
+#[test]
 fn torches_hung_by_a_timer_start_to_burn_later() {
     replay_of("torches_hung_by_a_timer").is_exactly_like_the_real_game();
 }
