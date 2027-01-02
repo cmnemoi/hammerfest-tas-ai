@@ -226,6 +226,7 @@ fn explore_from<'level>(
         first_keys: keys.to_vec(),
         deadline: Deadline::NEVER,
         fills_the_archive: false,
+        coin: None,
     }
 }
 

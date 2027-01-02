@@ -4,8 +4,8 @@
 //! them, then keeps the most promising ones, taking care to keep games that differ from each other.
 //!
 //! No guess of what is promising suits every level, so each exploration has its own taste. The
-//! first ones start from the entrance, and the next ones from the middle of the best routes. The
-//! best routes are then improved frame by frame.
+//! first ones start from the entrance, and the next ones from the middle of the best routes. Many
+//! small explorations find more than a few large ones. The best routes are also improved frame by frame.
 
 mod archive;
 mod boss_fight;
@@ -16,6 +16,7 @@ mod foresight;
 mod heuristics;
 mod history;
 mod hunt;
+mod lineages;
 mod luck;
 mod order;
 mod paths;
@@ -41,6 +42,7 @@ use exploration::{Exploration, Findings};
 pub use finishes::finish_otherwise;
 pub use heuristics::Heuristics;
 use heuristics::Share;
+use lineages::{Lineages, Place};
 pub use luck::{LuckEffort, make_a_wish_come_true};
 pub use order::{KnownOrder, OrderEffort, UnknownOrder, find_order_routes};
 use paths::Paths;
@@ -50,19 +52,28 @@ pub use umbrella::{UmbrellaEffort, Wish, find_umbrella_routes};
 /// Each jump comes after the same keys without it.
 const CHOICES: [&str; 14] = ["-", "L", "R", "U", "LU", "RU", "S", "LS", "RS", "LUS", "RUS", "D", "LD", "RD"];
 const FIRST_DICE: u32 = 20_190_610;
-const ROLL_FOR_THE_JUMPS: u32 = 0x2545_f491;
-const ROLL_FOR_THE_ARCHIVE: u32 = 0x9e37_79b9;
 const LARGEST_DICE: i32 = i32::MAX;
-const PART_OF_THE_TIME_FOR_EXPLORING: f64 = 0.8;
-const IMPROVEMENTS_IN_A_ROW: usize = 100;
+/// Each size gets about as much time as the others: see `games_kept`.
+const MOST_GAMES_KEPT: usize = 64;
+const FEWEST_GAMES_KEPT: usize = 2;
+const FEWEST_GAMES_KEPT_FROM_THE_ENTRANCE: usize = 4;
+/// Longer holds than in a fight: the routes are as good, and the explorations are quicker.
+const SHORTEST_HOLD: i32 = 6;
+const LONGEST_HOLD: i32 = 16;
+/// Out of 100 tasks, once a route is known. The other ones go on from the middle of a route.
+const NEW_BEGINNINGS: i32 = 5;
+const POLISHINGS: i32 = 5;
+const IMPROVEMENTS_IN_A_ROW: usize = 200;
+/// A new lineage is worth it even if it is slow at first.
+const SLOWNESS_OF_A_NEW_LINEAGE: usize = 2;
 
 #[derive(Clone, Copy, Debug)]
 pub struct Effort {
-    /// How many games of an exploration go on after each choice.
-    pub games_kept: usize,
-    pub explorations_in_a_round: usize,
+    /// They are chosen before any of them is over.
+    pub tasks_in_a_round: usize,
     pub rounds: usize,
     pub longest_route: usize,
+    /// On each of the best routes, at the end.
     pub improvements_tried: usize,
     pub routes_wanted: usize,
     pub heuristics: Heuristics,
@@ -102,13 +113,12 @@ impl Route {
 
 /// The quickest routes found, from the quickest one. The same effort always finds the same ones.
 pub fn find_routes(level: &Level, entrance: Entrance, effort: Effort) -> Vec<Route> {
-    let way_out = entrance.way_out;
     let start = Game::start(level, entrance);
-    let paths = [false, true].map(|only_from_the_ground| Paths::of(level, way_out, only_from_the_ground));
+    let paths = all_paths(level, entrance);
     let mut search = Search::starting(&paths, effort);
     for _ in 0..effort.rounds {
-        let explorations = search.next_round(Deadline::NEVER);
-        search.learn(in_parallel(&explorations, |exploration| [exploration.run(&start)]));
+        let tasks = search.next_round(Deadline::NEVER);
+        search.learn(in_parallel(&tasks, |task| [task.carry_out(&start)]));
     }
     let changes: Vec<(Route, Dice)> = search
         .routes
@@ -131,22 +141,21 @@ pub fn find_routes_within(
     effort: Effort,
 ) -> Vec<Route> {
     let end = Deadline::after(computing);
-    let end_of_the_explorations = Deadline::after(computing.mul_f64(PART_OF_THE_TIME_FOR_EXPLORING));
-    let way_out = entrance.way_out;
     let start = Game::start(level, entrance);
-    let paths = [false, true].map(|only_from_the_ground| Paths::of(level, way_out, only_from_the_ground));
+    let paths = all_paths(level, entrance);
     let mut search = Search::starting(&paths, effort);
-    while !end_of_the_explorations.has_passed() {
-        let explorations = search.next_round(end_of_the_explorations);
-        search.learn(explorations.iter().map(|exploration| exploration.run(&start)));
+    while !end.has_passed() {
+        let tasks = search.next_round(end);
+        search.learn(
+            tasks.iter().take_while(|_| !end.has_passed()).map(|task| task.carry_out(&start)).collect(),
+        );
     }
-    while !search.routes.is_empty() && !end.has_passed() {
-        for route in &mut search.routes {
-            *route = polish::improve(route, &start, &mut search.dice, IMPROVEMENTS_IN_A_ROW);
-        }
-    }
-    keep_the_quickest(&mut search.routes, effort.routes_wanted);
     without_needless_bombs(search.routes, &start)
+}
+
+/// With jumps from anywhere, then only from the ground.
+fn all_paths(level: &Level, entrance: Entrance) -> [Paths; 2] {
+    [false, true].map(|only_from_the_ground| Paths::of(level, entrance.way_out, only_from_the_ground))
 }
 
 fn without_needless_bombs(routes: Vec<Route>, start: &Game) -> Vec<Route> {
@@ -157,70 +166,141 @@ fn without_needless_bombs(routes: Vec<Route>, start: &Game) -> Vec<Route> {
     cleaned
 }
 
-/// What is known so far, and what to explore next.
+/// What is known so far, and what to do next.
 struct Search<'level> {
     /// With jumps from anywhere, then only from the ground.
     paths: &'level [Paths; 2],
     effort: Effort,
     dice: Dice,
+    lineages: Lineages,
+    /// The quickest ones, even when they look like each other.
     routes: Vec<Route>,
     archive: Archive,
 }
 
+enum Task<'level> {
+    Begin(Exploration<'level>),
+    GoOn { lineage: Place, exploration: Exploration<'level> },
+    Polish { lineage: Place, route: Route, dice: Dice },
+}
+
+struct Discovery {
+    /// Nothing for a new beginning.
+    lineage: Option<Place>,
+    findings: Findings,
+}
+
+impl Task<'_> {
+    fn carry_out(&self, start: &Game) -> Discovery {
+        match self {
+            Task::Begin(exploration) => Discovery { lineage: None, findings: exploration.run(start) },
+            Task::GoOn { lineage, exploration } => {
+                Discovery { lineage: Some(*lineage), findings: exploration.run(start) }
+            }
+            Task::Polish { lineage, route, dice } => {
+                let improved = polish::improve(route, start, &mut dice.clone(), IMPROVEMENTS_IN_A_ROW);
+                let findings = Findings { routes: vec![improved], archive: Archive::default() };
+                Discovery { lineage: Some(*lineage), findings }
+            }
+        }
+    }
+}
+
 impl<'level> Search<'level> {
     fn starting(paths: &'level [Paths; 2], effort: Effort) -> Search<'level> {
-        let dice = Dice::with_state(FIRST_DICE + effort.seed);
-        Search { paths, effort, dice, routes: Vec::new(), archive: Archive::default() }
+        Search {
+            paths,
+            effort,
+            dice: Dice::with_state(FIRST_DICE + effort.seed),
+            lineages: Lineages::default(),
+            routes: Vec::new(),
+            archive: Archive::default(),
+        }
     }
 
-    fn next_round(&mut self, deadline: Deadline) -> Vec<Exploration<'level>> {
-        let Effort { heuristics, games_kept, longest_route, explorations_in_a_round, .. } = self.effort;
-        (0..explorations_in_a_round)
-            .map(|_| Exploration {
-                paths: &self.paths[usize::from(self.jumps_only_from_the_ground())],
-                taste: Taste::pick(heuristics, &mut self.dice),
-                games_kept,
-                longest_route: self.routes.first().map_or(longest_route, Route::frames),
-                first_keys: self.first_keys(),
-                deadline,
-                fills_the_archive: self.routes.is_empty() && heuristics.archive != Share::NONE,
-            })
-            .collect()
+    fn next_round(&mut self, deadline: Deadline) -> Vec<Task<'level>> {
+        (0..self.effort.tasks_in_a_round).map(|_| self.next_task(deadline)).collect()
     }
 
-    /// This roll is apart, so that the searches measured before this guess was written stay the same.
-    fn jumps_only_from_the_ground(&self) -> bool {
-        let mut dice = Dice::with_state(self.dice.state() ^ ROLL_FOR_THE_JUMPS);
-        self.effort.heuristics.jumps_from_the_ground.includes(dice.roll(100) + 1)
+    fn next_task(&mut self, deadline: Deadline) -> Task<'level> {
+        let drawn = self.dice.roll(100);
+        let chosen = self.lineages.choose(&mut self.dice).map(|(lineage, route)| (lineage, route.clone()));
+        let Some((lineage, route)) = chosen.filter(|_| drawn >= NEW_BEGINNINGS) else {
+            return Task::Begin(self.new_beginning(deadline));
+        };
+        if drawn < NEW_BEGINNINGS + POLISHINGS {
+            let dice = self.other_dice();
+            return Task::Polish { lineage, route, dice };
+        }
+        let beginning = route.keys[..self.dice.roll(route.frames() as i32) as usize].to_vec();
+        let games_kept = self.games_kept();
+        Task::GoOn { lineage, exploration: self.explore(beginning, games_kept, route.frames(), deadline) }
     }
 
-    fn learn(&mut self, all_findings: impl IntoIterator<Item = Findings>) {
-        for Findings { routes, archive } in all_findings {
+    fn new_beginning(&mut self, deadline: Deadline) -> Exploration<'level> {
+        let longest_route = self.lineages.quickest().map_or(self.effort.longest_route, |route| {
+            self.effort.longest_route.min(SLOWNESS_OF_A_NEW_LINEAGE * route.frames())
+        });
+        let first_keys = self.beginning_from_the_archive().unwrap_or_default();
+        let games_kept = self.games_kept().max(FEWEST_GAMES_KEPT_FROM_THE_ENTRANCE);
+        Exploration {
+            fills_the_archive: self.lineages.is_empty() && self.effort.heuristics.archive != Share::NONE,
+            ..self.explore(first_keys, games_kept, longest_route, deadline)
+        }
+    }
+
+    fn explore(
+        &mut self,
+        first_keys: Vec<Keys>,
+        games_kept: usize,
+        longest_route: usize,
+        deadline: Deadline,
+    ) -> Exploration<'level> {
+        let frames_between_choices = SHORTEST_HOLD + self.dice.roll(LONGEST_HOLD - SHORTEST_HOLD + 1);
+        Exploration {
+            paths: &self.paths[usize::from(self.jumps_only_from_the_ground())],
+            taste: Taste::pick(self.effort.heuristics, &mut self.dice)
+                .choosing_every(frames_between_choices as usize),
+            games_kept,
+            longest_route,
+            first_keys,
+            deadline,
+            fills_the_archive: false,
+            coin: Some(self.other_dice()),
+        }
+    }
+
+    /// Keeping twice as many games takes twice the time, so it happens half as often.
+    fn games_kept(&mut self) -> usize {
+        let sizes_weighted = (MOST_GAMES_KEPT / FEWEST_GAMES_KEPT * 2) as i32;
+        let drawn = 1 + self.dice.roll(sizes_weighted - 1);
+        MOST_GAMES_KEPT >> drawn.ilog2()
+    }
+
+    fn other_dice(&mut self) -> Dice {
+        Dice::with_state(self.dice.roll(LARGEST_DICE) as u32)
+    }
+
+    fn jumps_only_from_the_ground(&mut self) -> bool {
+        self.effort.heuristics.jumps_from_the_ground.includes(self.dice.roll(100) + 1)
+    }
+
+    fn learn(&mut self, discoveries: Vec<Discovery>) {
+        let mut best_of_each = Vec::with_capacity(discoveries.len());
+        for Discovery { lineage, findings: Findings { routes, archive } } in discoveries {
+            best_of_each
+                .extend(routes.iter().min_by_key(|route| route.rank()).map(|best| (lineage, best.clone())));
             self.routes.extend(routes);
             self.archive.learn(archive);
         }
+        self.lineages.learn(best_of_each);
         keep_the_quickest(&mut self.routes, self.effort.routes_wanted);
-    }
-
-    fn first_keys(&mut self) -> Vec<Keys> {
-        self.beginning_from_the_archive().unwrap_or_else(|| self.beginning_of_a_route())
     }
 
     /// Once a route is known, its own beginnings are better ones.
     fn beginning_from_the_archive(&mut self) -> Option<Vec<Keys>> {
-        let mut dice = Dice::with_state(self.dice.state() ^ ROLL_FOR_THE_ARCHIVE);
-        let is_wanted = self.routes.is_empty() && self.effort.heuristics.archive.includes(dice.roll(100) + 1);
-        let beginning = is_wanted.then(|| self.archive.pick(&mut dice)).flatten()?;
-        self.dice = dice;
-        Some(beginning)
-    }
-
-    fn beginning_of_a_route(&mut self) -> Vec<Keys> {
-        if self.routes.is_empty() {
-            return Vec::new();
-        }
-        let route = &self.routes[self.dice.roll(self.routes.len() as i32) as usize];
-        route.keys[..self.dice.roll(route.frames() as i32) as usize].to_vec()
+        let is_wanted = self.effort.heuristics.archive.includes(self.dice.roll(100) + 1);
+        if is_wanted && self.lineages.is_empty() { self.archive.pick(&mut self.dice) } else { None }
     }
 }
 
@@ -253,14 +333,12 @@ fn in_parallel<Input: Sync, Output: Send, Outputs: IntoIterator<Item = Output>>(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::portal::WayOut;
     use std::path::Path;
 
     const LEVEL_10: &str = "../hammerfest-tas/games/hammerfest-deluxe/src/levels/adventure/level010.lvl";
     const ENTRANCE: &str = "level 10 options nightmare,boost,noeffect igor 70.0 139.0 speed 0.0 0.0 facing 1.0 falling_from 380.0 shield 208.0 cycles 0.8 friction 0.8 dice 1662076203 letters 1 rolls 5 shake 0 0 0";
     const EFFORT: Effort = Effort {
-        games_kept: 2,
-        explorations_in_a_round: 1,
+        tasks_in_a_round: 1,
         rounds: 0,
         longest_route: 20,
         improvements_tried: 0,
@@ -269,20 +347,54 @@ mod tests {
         seed: 0,
     };
 
+    fn first_keys(tasks: &[Task]) -> Vec<Keys> {
+        match &tasks[0] {
+            Task::Begin(exploration) | Task::GoOn { exploration, .. } => exploration.first_keys.clone(),
+            Task::Polish { .. } => panic!("there is no route to polish yet"),
+        }
+    }
+
     #[test]
     fn an_exploration_goes_on_from_one_that_failed_until_a_route_is_known() {
         let level = Level::load(Path::new(LEVEL_10)).unwrap();
-        let start = Game::start(&level, ENTRANCE.parse().unwrap());
-        let paths =
-            [false, true].map(|only_from_the_ground| Paths::of(&level, WayOut::Bottom, only_from_the_ground));
+        let entrance = ENTRANCE.parse().unwrap();
+        let start = Game::start(&level, entrance);
+        let paths = all_paths(&level, entrance);
         let mut search = Search::starting(&paths, EFFORT);
         let first = search.next_round(Deadline::NEVER);
-        search.learn(first.iter().map(|exploration| exploration.run(&start)));
+        search.learn(first.iter().map(|task| task.carry_out(&start)).collect());
 
-        assert_eq!(first[0].first_keys, []);
-        assert_ne!(search.next_round(Deadline::NEVER)[0].first_keys, []);
+        assert_eq!(first_keys(&first), []);
+        assert_ne!(first_keys(&search.next_round(Deadline::NEVER)), []);
 
-        search.routes = vec![Route { keys: vec![Keys::default()], bombs_for_nothing: 0 }];
-        assert_eq!(search.next_round(Deadline::NEVER)[0].first_keys, []);
+        search.lineages.learn([(None, Route { keys: vec![Keys::default()], bombs_for_nothing: 0 })]);
+        assert_eq!(search.beginning_from_the_archive(), None);
+    }
+
+    #[test]
+    fn a_known_route_does_not_prevent_new_beginnings() {
+        let level = Level::load(Path::new(LEVEL_10)).unwrap();
+        let paths = all_paths(&level, ENTRANCE.parse().unwrap());
+        let mut search = Search::starting(&paths, Effort { tasks_in_a_round: 1000, ..EFFORT });
+        search.lineages.learn([(None, Route { keys: vec![Keys::default(); 10], bombs_for_nothing: 0 })]);
+
+        let tasks = search.next_round(Deadline::NEVER);
+
+        let count = |is_wanted: fn(&Task) -> bool| tasks.iter().filter(|task| is_wanted(task)).count();
+        assert!((20..100).contains(&count(|task| matches!(task, Task::Begin(_)))));
+        assert!((20..100).contains(&count(|task| matches!(task, Task::Polish { .. }))));
+    }
+
+    #[test]
+    fn each_size_of_exploration_keeps_about_as_many_games_as_the_others_in_all() {
+        let level = Level::load(Path::new(LEVEL_10)).unwrap();
+        let paths = all_paths(&level, ENTRANCE.parse().unwrap());
+        let mut search = Search::starting(&paths, EFFORT);
+        let sizes: Vec<usize> = (0..6400).map(|_| search.games_kept()).collect();
+
+        for size in [2, 4, 8, 16, 32, 64] {
+            let games: usize = sizes.iter().filter(|&&other| other == size).sum();
+            assert!((3200..12_800).contains(&games), "{games} games in the explorations of {size}");
+        }
     }
 }

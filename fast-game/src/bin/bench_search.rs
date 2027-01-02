@@ -1,6 +1,6 @@
 //! Measures what a guess of the search is worth, from fixed entrances recorded in the real game.
 //!
-//! Usage: `bench_search HEURISTICS SECONDS_PER_SEARCH FIRST_SEED LAST_SEED [GAMES_KEPT] < bench/entrances.txt`
+//! Usage: `bench_search HEURISTICS SECONDS_PER_SEARCH FIRST_SEED LAST_SEED < bench/entrances.txt`
 //!
 //! Every search has the same time to compute, whatever it does with it. One line per search: the
 //! level, the number of the entrance in the input, the seed, and the frames of the best route or `-`.
@@ -15,12 +15,8 @@ use fast_game::{Effort, Entrance, Heuristics, Level, find_routes_within};
 
 const LEVELS: &str =
     concat!(env!("CARGO_MANIFEST_DIR"), "/../hammerfest-tas/games/hammerfest-deluxe/src/levels/adventure");
-/// Far fewer than the 200 of the real searches: half a second is then enough to find a route most of the
-/// time. The verdicts on four ideas were the same with 200 of them, see research/first-results.md.
-const GAMES_KEPT: usize = 5;
 const EFFORT: Effort = Effort {
-    games_kept: GAMES_KEPT,
-    explorations_in_a_round: 4,
+    tasks_in_a_round: 16,
     rounds: 0,
     longest_route: 900,
     improvements_tried: 0,
@@ -38,15 +34,11 @@ struct Case {
 
 fn main() -> Result<(), Box<dyn Error>> {
     let arguments: Vec<String> = std::env::args().skip(1).collect();
-    let (required, games_kept) = arguments.split_at(arguments.len().min(4));
-    let ([heuristics, seconds, first_seed, last_seed], [] | [_]) = (required, games_kept) else {
-        return Err(
-            "usage: bench_search HEURISTICS SECONDS_PER_SEARCH FIRST_SEED LAST_SEED [GAMES_KEPT]".into()
-        );
+    let [heuristics, seconds, first_seed, last_seed] = &arguments[..] else {
+        return Err("usage: bench_search HEURISTICS SECONDS_PER_SEARCH FIRST_SEED LAST_SEED".into());
     };
-    let games_kept = games_kept.first().map_or(Ok(GAMES_KEPT), |count| count.parse())?;
     let computing = Duration::from_secs_f64(seconds.parse()?);
-    let effort = Effort { games_kept, heuristics: heuristics.parse()?, ..EFFORT };
+    let effort = Effort { heuristics: heuristics.parse()?, ..EFFORT };
     let mut cases = Vec::new();
     for (entrance_number, line) in std::io::stdin().lines().enumerate() {
         let line = line?;

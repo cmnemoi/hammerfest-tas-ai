@@ -20,7 +20,7 @@ To also enter each level from 3 other places, add `--other-entrances 3`. Each en
 python tas/chain.py 15 17 14 1 tas/route.json --other-entrances 3
 ```
 
-This took 1 minute and a half per level on the levels 20 to 29, and 3 minutes on the levels 60 to 69, on 4 cores. It found shorter routes than a single entrance on the long levels, but not on the short ones. It also has more chances to go on when the real game refuses the routes of one entrance.
+This took 1 minute and a half per level on the levels 20 to 29, and 3 minutes on the levels 60 to 69, on 4 cores, before the search became faster. It found shorter routes than a single entrance on the long levels, but not on the short ones. It also has more chances to go on when the real game refuses the routes of one entrance.
 
 To search several times from each entrance, add `--searches 3`. Each search takes as long again, but soon keeps to its first idea, so another one may find a much quicker route. On the level 36, two searches gave 462 and 394 frames. Prefer several whole searches to shorter ones: with the same work, three searches of 5 rounds beat one of 14 rounds only 6 times out of 16.
 

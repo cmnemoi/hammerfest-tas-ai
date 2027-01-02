@@ -16,9 +16,12 @@ use fast_game::{
     find_fights, find_routes, find_umbrella_routes, make_a_wish_come_true,
 };
 
-const GAMES_KEPT: usize = 200;
-const EXPLORATIONS_IN_A_ROUND: usize = 16;
-const IMPROVEMENTS_TRIED: usize = 5000;
+const TASKS_IN_A_ROUND: usize = 64;
+/// The search learns several times during each round of the command line.
+const LESSONS_IN_A_ROUND: usize = 10;
+const IMPROVEMENTS_TRIED: usize = 1000;
+const GAMES_KEPT_FOR_AN_UMBRELLA: usize = 200;
+const EXPLORATIONS_FOR_AN_UMBRELLA: usize = 16;
 const LONGEST_ROUTE: usize = 1500;
 /// A fight against Tuberculoz has ten steps: they share the explorations of a round.
 const EXPLORATIONS_FROM_A_STEP: usize = 60;
@@ -80,9 +83,8 @@ impl Search<'_> {
             return self.fights_from(entrance);
         }
         let mut effort = Effort {
-            games_kept: GAMES_KEPT,
-            explorations_in_a_round: EXPLORATIONS_IN_A_ROUND,
-            rounds: self.rounds,
+            tasks_in_a_round: TASKS_IN_A_ROUND,
+            rounds: LESSONS_IN_A_ROUND * self.rounds,
             longest_route: LONGEST_ROUTE,
             improvements_tried: IMPROVEMENTS_TRIED,
             routes_wanted: self.routes_wanted,
@@ -115,8 +117,8 @@ impl Search<'_> {
 
     fn umbrella_routes_from(&self, entrance: Entrance) -> Vec<Route> {
         let effort = UmbrellaEffort {
-            games_kept: GAMES_KEPT,
-            explorations_in_a_round: EXPLORATIONS_IN_A_ROUND,
+            games_kept: GAMES_KEPT_FOR_AN_UMBRELLA,
+            explorations_in_a_round: EXPLORATIONS_FOR_AN_UMBRELLA,
             rounds: self.rounds,
             routes_wanted: self.routes_wanted,
             seed: self.seed,
