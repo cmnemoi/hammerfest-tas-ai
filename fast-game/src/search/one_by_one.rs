@@ -17,6 +17,7 @@ use scouting::{Purpose, Scouting};
 
 use super::deadline::Deadline;
 use super::exploration::Exploration;
+use super::pace::{frames_between_choices, games_kept, other_dice};
 use super::paths::Paths;
 use super::taste::{Resemblance, Taste, resemblance};
 use super::{FIRST_DICE, Heuristics, Route, in_parallel, keep_the_quickest, without_needless_bombs};
@@ -39,14 +40,14 @@ const LAST_STEPS: usize = 2;
 const MOST_ATTEMPTS_AT_A_STEP: usize = 4;
 const ERRANDS_FROM_A_STEP: usize = 8;
 const PASSES_BEFORE_AN_AMBUSH: usize = 2;
+/// Some fruits only die by a quick dodge.
+const SHORTEST_HOLD: i32 = 2;
 
 #[derive(Clone, Copy, Debug)]
 pub struct HuntEffort {
     /// How many times to go from the entrance to the last fruit, unless a way out is found before that.
     pub passes: usize,
     pub explorations_from_a_step: usize,
-    /// How many games of an exploration go on after each choice.
-    pub games_kept: usize,
     /// For each number of fruits left.
     pub beginnings_kept: usize,
     /// In frames.
@@ -305,16 +306,17 @@ impl<'start, 'level> Hunt<'start, 'level> {
     }
 
     fn exploration_from(&mut self, first_keys: Vec<Keys>) -> Exploration<'start> {
-        let HuntEffort { games_kept, longest_step, longest_route, .. } = self.effort;
+        let HuntEffort { longest_step, longest_route, .. } = self.effort;
+        let frames_between_choices = frames_between_choices(SHORTEST_HOLD, &mut self.dice);
         Exploration {
             paths: &self.scouting.paths,
-            taste: Taste::pick(Heuristics::PROVEN, &mut self.dice),
-            games_kept,
+            taste: Taste::pick(Heuristics::PROVEN, &mut self.dice).choosing_every(frames_between_choices),
+            games_kept: games_kept(&mut self.dice),
             longest_route: longest_route.min(first_keys.len() + longest_step),
             first_keys,
             deadline: Deadline::NEVER,
             fills_the_archive: false,
-            coin: None,
+            coin: Some(other_dice(&mut self.dice)),
             resemblance: if self.dice.roll(2) == 0 { resemblance } else { resemblance_of_igor },
         }
     }
@@ -444,8 +446,7 @@ mod tests {
     const ENTRANCE: &str = "level 1 options - igor 70.0 139.0 speed 0.0 0.0 facing 1.0 falling_from - shield 0.0 cycles 0.8 friction 0.8 dice 1 letters 0 rolls 0 shake 0.0 0.0 0.0 bombs_at_once 3";
     const LITTLE_EFFORT: HuntEffort = HuntEffort {
         passes: 4,
-        explorations_from_a_step: 4,
-        games_kept: 30,
+        explorations_from_a_step: 16,
         beginnings_kept: 20,
         longest_step: 200,
         longest_route: 900,

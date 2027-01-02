@@ -1,6 +1,6 @@
 //! Looks for a way to finish a hard level, one fruit after the other.
 //!
-//! Usage: `finish_level [--leaps] [--ambushes] LEVEL_FILE PASSES ROUTES_WANTED [SEED [EXPLORATIONS [GAMES_KEPT]]]`
+//! Usage: `finish_level [--leaps] [--ambushes] LEVEL_FILE PASSES ROUTES_WANTED [SEED [EXPLORATIONS [BEGINNINGS_KEPT [LONGEST_STEP [LONGEST_ROUTE]]]]]`
 //!
 //! Some levels need more, which takes some time:
 //! - with `--leaps`, it learns to leap to the far ledges;
@@ -21,7 +21,7 @@ fn main() -> Result<(), Box<dyn Error>> {
     let tricks = Tricks { leaps_to_far_ledges: has_trick("--leaps"), ambushes: has_trick("--ambushes") };
     let [level, numbers @ ..] = &arguments[..] else {
         return Err(
-            "usage: finish_level [--leaps] [--ambushes] LEVEL_FILE PASSES ROUTES_WANTED [SEED [EXPLORATIONS [GAMES_KEPT]]]".into()
+            "usage: finish_level [--leaps] [--ambushes] LEVEL_FILE PASSES ROUTES_WANTED [SEED [EXPLORATIONS [BEGINNINGS_KEPT [LONGEST_STEP [LONGEST_ROUTE]]]]]".into()
         );
     };
     let numbers: Vec<usize> = numbers.iter().map(|number| number.parse()).collect::<Result<_, _>>()?;
@@ -30,11 +30,10 @@ fn main() -> Result<(), Box<dyn Error>> {
         passes: number(0, 3),
         routes_wanted: number(1, 24),
         seed: number(2, 0) as u32,
-        explorations_from_a_step: number(3, 24),
-        games_kept: number(4, 80),
-        beginnings_kept: number(5, 200),
-        longest_step: number(6, 400),
-        longest_route: number(7, 4000),
+        explorations_from_a_step: number(3, 96),
+        beginnings_kept: number(4, 200),
+        longest_step: number(5, 400),
+        longest_route: number(6, 4000),
         tricks,
     };
     let level = Level::load(Path::new(level))?;
