@@ -99,3 +99,14 @@ Le programme garde 10 et 40. Insister sur ce qui vient de payer aide le plus. Le
 Deux graines, 301 et 302, avec `--searches 20` : 17 minutes de recherche sur 4 cœurs. Avec les raccourcis des essais précédents, le jeu rapide gagne 34 frames, sans compter les niveaux 97 et 97.0, déjà refusés par Ruffle.
 
 Ruffle en accepte 24, dans les niveaux 40, 50, 56, 71, 75 et 83 : la speedrun passe à 36269. Il refuse la route la plus rapide du niveau 83, en 522 frames, mais accepte celle en 529. Il refuse aussi le raccourci du niveau 86.
+
+### Pourquoi Ruffle refusait ces raccourcis
+
+Chaque refus venait d'une règle que le jeu rapide ne connaissait pas. Le premier écart était presque toujours dans les dés, à la fin du niveau ou juste après la sortie.
+
+- **Niveau 83** : deux fraises sortent de l'écran sur la même frame. Celle qui a le ballon peut encore choisir l'autre, donc elle relance les dés.
+- **Niveau 86** : après la chute d'Igor, les torches du niveau quitté lancent encore des dés pendant 16 frames. La même règle explique les dés des niveaux 32, 33, 39 et 54.
+- **Niveau 97** : le niveau continue pendant 24 frames après l'entrée d'Igor dans le portail. Igor y touche le gros cristal, qui lance 91 dés.
+- **Niveau 97.0** : le portail attire Igor vers son milieu. Il garde cette vitesse et son orientation dans le niveau 99.
+
+Une fois ces règles ajoutées, le jeu rapide écarte lui-même les raccourcis refusés. Il l'a aussi prédit pour un essai nouveau : sur la speedrun de 36269 frames, il gardait la route en 205 frames du niveau 64 et écartait celle en 386 du niveau 86. Ruffle a fait le même choix.
