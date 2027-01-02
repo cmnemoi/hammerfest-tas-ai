@@ -10,6 +10,7 @@ use crate::keys::Direction;
 use crate::options::Options;
 use crate::particle::{Splinters, scatter};
 use crate::saw;
+use crate::spear::Spear;
 use crate::stage::{Birth, Stage};
 use crate::{elevator, portal, tuberculoz};
 
@@ -495,8 +496,15 @@ impl Bomb {
             }
         }
         saw::undergo_a_blast(self, kind, stage);
-        for _ in stage.level.spears().iter().filter(|spear| self.blows(spear.position())) {
+        let spears = stage.level.spears().iter().map(Spear::position);
+        let ball_of_fire = stage.ball_of_fire.map(|ball| ball.position());
+        for _ in spears.chain(ball_of_fire).filter(|&place| self.blows(place)) {
             kind.roll_for_the_leap_of_someone_who_stays(&mut stage.dice);
+        }
+        if kind == BombKind::Blue
+            && let Some(ball) = stage.ball_of_fire.as_mut().filter(|ball| self.blows(ball.position()))
+        {
+            ball.feel_the_platforms_below();
         }
         elevator::undergo_a_blast(self.body.position, BLAST_RADIUS, stage);
         portal::undergo_a_blast(self.body.position, BLAST_RADIUS, stage);

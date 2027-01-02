@@ -864,6 +864,7 @@ impl Enemy {
             self.stop_flying();
         }
         self.plan = None;
+        self.let_the_platform_go();
         self.crawl = None;
     }
 

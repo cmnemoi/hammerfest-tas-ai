@@ -48,6 +48,9 @@ pub struct Body {
     pub ends_its_travel: bool,
     /// The teleporter that the body has just come out of: it must leave it before entering again.
     pub last_teleporter: Option<Teleporter>,
+    /// The cells around the exit of a teleporter hold the body twice, until it enters another one: what comes
+    /// there meets it twice.
+    pub is_there_twice: bool,
     pub has_gone_through_a_bumper: bool,
     pub fall_start: Option<f64>,
 }
@@ -186,6 +189,7 @@ fn change_cell(
         stride.x = 0.0;
         traveller.hit_a_wall(stage);
     } else {
+        traveller.body().is_there_twice = false;
         traveller.enter_a_cell(stage);
     }
 }
@@ -221,6 +225,7 @@ impl Body {
             bumps_into_platform_sides: false,
             ends_its_travel: false,
             last_teleporter: None,
+            is_there_twice: false,
             has_gone_through_a_bumper: false,
             fall_start: None,
         }
@@ -252,6 +257,7 @@ impl Body {
         let Some(exit) = stage.level.exit_of(entrance, cell, &mut stage.dice) else { return false };
         self.position = exit.place;
         self.last_teleporter = Some(exit.teleporter);
+        self.is_there_twice = true;
         self.ends_its_travel = true;
         true
     }
@@ -293,11 +299,12 @@ impl Body {
     pub fn settle_on_the_ground(&mut self, stage: &Stage) {
         self.is_stable = true;
         self.velocity.y = 0.0;
-        let mut cell = self.position.cell();
-        while stage.level.is_ground(cell) {
-            cell = cell.above();
-        }
-        self.position.y = cell.standing_position().y;
+        self.position.y = stage.level.first_free_cell_from(self.position.cell()).standing_position().y;
+    }
+
+    /// How many times whoever enters a cell around it meets it.
+    pub fn meetings(&self) -> usize {
+        if self.is_there_twice { 2 } else { 1 }
     }
 
     fn is_moving(&self) -> bool {
@@ -320,7 +327,7 @@ impl Body {
         self.velocity.y += gravity * stage.clock.cycles_per_frame();
     }
 
-    fn undergo_friction(&mut self, stage: &Stage) {
+    pub fn undergo_friction(&mut self, stage: &Stage) {
         if !self.ignores_friction {
             if self.slides && self.is_stable {
                 self.velocity.x *= stage.clock.friction(self.ground_friction);

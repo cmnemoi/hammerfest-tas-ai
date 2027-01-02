@@ -32,6 +32,19 @@ Enemies move at random, and the game draws each number from the same dice. One m
 
 The seed comes from the clock, at the first roll. This is why a libTAS movie needs its own clock. Ruffle takes 100 ms to load the game, so the clock starts 100 ms before the seed.
 
+## How the fast game searches a level
+
+An exploration plays a few games side by side. It tries keys in each of them, holds them for 6 to 16 frames, then keeps the most promising games. To judge a game, it also looks at what happens next if Igor waits for 57 frames.
+
+These guesses are often wrong: two explorations from the same place rarely end at the same frame. So many small explorations find more than a few large ones, and the best of them become the start of the next ones:
+
+- **Lineages:** each new beginning starts a lineage, with one route. The quickest lineages get most of the work.
+- **Explorations:** most of them start from the middle of a route, at a random frame. They keep 2 to 64 games, and each size gets about as much time as the others.
+- **New beginnings:** 5 tasks out of 100 start again from the entrance, in case the first idea was a bad one.
+- **Polishing:** 5 tasks out of 100 change a few frames of a route at random, 200 times, and keep what is not slower.
+
+The search chooses 64 tasks at once, plays them on all the cores, then learns from them. So the same seed always gives the same routes, whatever the number of cores.
+
 ## How Igor always finds an umbrella
 
 Without the option `noeffect`, each level that is not a boss hides an object. It appears after 256 cycles, which is 320 frames. The game draws it with the dice, in the first frame of the level. Most objects help little. Three of them skip levels:

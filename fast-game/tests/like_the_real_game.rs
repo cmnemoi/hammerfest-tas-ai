@@ -172,9 +172,39 @@ fn a_crawler_goes_round_the_platforms_and_spits_fire() {
     replay_of("a_crawler_spitting_fire").is_exactly_like_the_real_game();
 }
 
+/// It keeps the last picture of its attack, which is a bit wider.
+#[test]
+fn a_crawler_reaches_further_after_it_spat_fire() {
+    replay_of("a_crawler_kills_after_it_spat_fire").is_exactly_like_the_real_game();
+}
+
+#[test]
+fn a_crawler_killed_while_it_crawls_slows_down_at_once() {
+    replay_of("a_crawler_killed_by_ice_while_it_crawls").is_exactly_like_the_real_game();
+}
+
 #[test]
 fn a_frozen_crawler_lets_its_platform_go() {
     replay_of("a_frozen_crawler_falling").is_exactly_like_the_real_game_until_an_unknown_rule();
+}
+
+/// Then it comes a bit later, and misses a bomb.
+#[test]
+fn a_blue_bomb_makes_the_ball_of_fire_stumble_on_the_platforms() {
+    replay_of("a_blue_bomb_near_the_ball_of_fire").is_exactly_like_the_real_game();
+}
+
+/// The sparks fly twice.
+#[test]
+fn a_saw_touches_twice_a_bomb_that_has_just_come_out_of_a_teleporter() {
+    replay_of("a_saw_near_a_teleported_bomb").is_exactly_like_the_real_game();
+}
+
+/// He is then wide enough to touch a saw when he lands. Later a crawler walks onto spears, and slows down as
+/// soon as it dies.
+#[test]
+fn a_ray_of_bombs_makes_igor_start_his_kick_again() {
+    replay_of("a_ray_of_bombs_during_a_kick").is_exactly_like_the_real_game();
 }
 
 #[test]
@@ -417,6 +447,12 @@ fn tuberculoz_raises_flames_then_the_wind_then_charges() {
 #[test]
 fn a_black_bomb_rolls_dice_for_each_spear_in_its_blast() {
     replay_of("a_black_bomb_among_spears").is_exactly_like_the_real_game();
+}
+
+/// It sets the bomb off, and nothing moves it.
+#[test]
+fn a_black_bomb_rolls_a_die_for_the_ball_of_fire_in_its_blast() {
+    replay_of("a_black_bomb_near_the_ball_of_fire").is_exactly_like_the_real_game();
 }
 
 #[test]

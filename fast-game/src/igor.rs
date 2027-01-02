@@ -417,12 +417,16 @@ impl Traveller for Igor {
         match stage.level.tile_at(cell) {
             Tile::Ray(Ray::Disarmament) => {
                 self.is_disarmed = true;
+                self.look.start_again();
                 stage.dice.skip(ROLLS_OF_THE_SHINE_AROUND_NEW_BOMBS);
             }
-            Tile::Ray(Ray::Bombs(kind)) if kind != self.bombs || self.is_disarmed => {
+            Tile::Ray(Ray::Bombs(kind)) => {
+                if kind != self.bombs || self.is_disarmed {
+                    stage.dice.skip(ROLLS_OF_THE_SHINE_AROUND_NEW_BOMBS);
+                }
                 self.bombs = kind;
                 self.is_disarmed = false;
-                stage.dice.skip(ROLLS_OF_THE_SHINE_AROUND_NEW_BOMBS);
+                self.look.start_again();
             }
             Tile::Ray(Ray::Portal) => stage.breaks_an_unknown_rule = true,
             _ => {}

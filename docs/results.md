@@ -211,3 +211,11 @@ Igor loses no life. [How the order is done](order-54.12.1G.8.md) tells the rest.
 | Last portal taken, from the menu | 19127 | 478.2 |
 
 Igor has no life to lose. [How the contrée is finished](cenotaphe-de-byakuren.md) tells the rest.
+
+## La Grotte des Héros
+
+| | Frames | Seconds |
+|---|---|---|
+| Last portal taken, from the menu | 32375 | 809.4 |
+
+Igor loses no life. [How the contrée is finished](grotte-des-heros.md) tells the rest.

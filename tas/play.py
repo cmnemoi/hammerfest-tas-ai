@@ -11,10 +11,11 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import cenotaph
+import grotte
 import run as speedrun
 from contree import WATCHED as WATCHED_IN_A_CONTREE
 from entrance import Entrance, describe_entrance
-from game_files import CENOTAPHE_DE_BYAKUREN, DERNIERS_ORDRES, HAMMERFEST_DELUXE, Contree, prepare
+from game_files import CENOTAPHE_DE_BYAKUREN, DERNIERS_ORDRES, GROTTE_DES_HEROS, HAMMERFEST_DELUXE, Contree, prepare
 from levels import Level, level_file
 from order import ORDERS, Order, check_order, describe_entrance_of_the_order, tell_order
 from real_game import Picture, RealGame
@@ -86,12 +87,25 @@ def _of_the_cenotaph() -> KeptRun:
     )
 
 
+def _of_the_grotte() -> KeptRun:
+    return KeptRun(
+        grotte.ROUTE,
+        GROTTE_DES_HEROS,
+        watched=WATCHED_IN_A_CONTREE,
+        check=grotte.tell_grotte,
+        describe_entrance=grotte.describe_entrance_of_the_level,
+        level_file=grotte.level_file,
+        frames_until_the_goal=lambda run, _: speedrun.frames_until_the_last_exit(run.levels),
+    )
+
+
 RUNS = {
     "speedrun": _through_the_levels(speedrun.ROUTE),
     "speedrun_rng": _through_the_levels(speedrun.ROUTE_WITH_OBJECTS),
     "speedrun_any": _through_the_levels(speedrun.ROUTE_THROUGH_DIFFILAND),
     **{order.route.stem: _of_order(order) for order in ORDERS.values() if order.route.exists()},
     "cenotaphe_de_byakuren": _of_the_cenotaph(),
+    "grotte_des_heros": _of_the_grotte(),
 }
 
 
