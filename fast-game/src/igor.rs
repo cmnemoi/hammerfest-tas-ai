@@ -119,11 +119,15 @@ impl Igor {
         self.look.animate(stage.clock.cycles_per_frame(), self.body.is_stable);
         self.wear_out_the_shield(stage);
         advance(self, stage);
+        self.look_as_if_falling();
+        self.body.stay_inside_the_borders();
+        self.get_bored(stage);
+    }
+
+    fn look_as_if_falling(&mut self) {
         if !self.body.is_stable && self.body.velocity.y >= 0.0 {
             self.look.fall();
         }
-        self.body.stay_inside_the_borders();
-        self.get_bored(stage);
     }
 
     /// A motionless Igor ends up playing with his bombs, which rolls dice.
@@ -380,6 +384,11 @@ impl Igor {
 impl Traveller for Igor {
     fn body(&mut self) -> &mut Body {
         &mut self.body
+    }
+
+    /// Whoever he meets on his way already sees him fall.
+    fn think(&mut self, _: &mut Stage) {
+        self.look_as_if_falling();
     }
 
     fn land(&mut self, fallen_height: f64, stage: &mut Stage) {

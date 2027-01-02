@@ -553,6 +553,11 @@ fn a_blast_does_not_stop_a_saw_that_has_just_turned() {
 }
 
 #[test]
+fn a_saw_meets_an_igor_who_already_looks_as_if_he_fell() {
+    replay_of("igor_falls_past_a_saw").is_exactly_like_the_real_game();
+}
+
+#[test]
 fn torches_hung_by_a_timer_start_to_burn_later() {
     replay_of("torches_hung_by_a_timer").is_exactly_like_the_real_game();
 }
