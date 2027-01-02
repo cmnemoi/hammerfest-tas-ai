@@ -419,6 +419,12 @@ fn a_black_bomb_rolls_dice_for_each_spear_in_its_blast() {
     replay_of("a_black_bomb_among_spears").is_exactly_like_the_real_game();
 }
 
+/// It sets the bomb off, and nothing moves it.
+#[test]
+fn a_black_bomb_rolls_a_die_for_the_ball_of_fire_in_its_blast() {
+    replay_of("a_black_bomb_near_the_ball_of_fire").is_exactly_like_the_real_game();
+}
+
 #[test]
 fn a_bomb_enemy_hit_as_it_was_about_to_jump_down_still_goes_through_the_platform() {
     replay_of("a_bomb_enemy_hit_as_it_was_about_to_jump_down").is_exactly_like_the_real_game();
