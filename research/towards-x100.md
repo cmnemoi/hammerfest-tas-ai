@@ -76,7 +76,7 @@ Un gain de 100 fois n'est donc pas attesté pour ce type de jeu. Il faudrait ré
 
 ## Petits objectifs sans route : ça marche, mais rien ne s'en sert
 
-La branche `recherche/objectifs-sans-route` cherche des objectifs composables : atteindre une case, geler des ennemis, ouvrir un portail, sortir. Ce prototype a été mesuré et corrigé, puis retiré : ces objectifs sont trop petits. Aucune recherche de speedrun, d'ordre ou de niveau difficile ne s'en sert. Le code corrigé est dans le commit `ba7a6ac`.
+La branche `recherche/objectifs-sans-route` cherche des objectifs composables : atteindre une case, geler des ennemis, ouvrir un portail, sortir. Ce prototype a été mesuré et corrigé, puis retiré : ces objectifs sont trop petits. Aucune recherche de speedrun, d'ordre ou de niveau difficile ne s'en sert. Le code corrigé est resté hors de `main`, sur la branche `claude/kind-ramanujan-xxkizy` (commit `ba7a6ac`).
 
 ### Commencer étroit
 
@@ -137,7 +137,7 @@ Aucune de ces routes n'a été jouée dans le vrai jeu.
 | Avant | 7 sur 20 | 7 sur 20 | 3 997 s |
 | Après | 13 sur 20 | 12 sur 20 | 3 049 s |
 
-Les niveaux déjà finis avant le sont environ 1,8 fois plus vite. Trois changements :
+Les niveaux finis avant et après le sont environ 2 fois plus vite. Trois changements :
 
 - **Détours plus directs.** Aller chercher des bombes prenait plus de la moitié du temps. Viser plus droit vers le rayon trouve un chemin souvent dix fois plus tôt.
 - **Petites explorations.** 96 explorations de 2 à 64 parties par étape, au lieu de 24 explorations de 80 parties.
@@ -157,6 +157,8 @@ Cette recherche n'a pas d'explorations : elle change des touches au hasard, avec
 | 64 recherches par tour au lieu de 16 | 19 à 72 % de calcul en plus par seconde, mais l'ordre 82.2 sort avec 1 graine sur 4 au lieu de 3, à calcul égal |
 | Recherches plus courtes ou plus longues | Trop peu d'essais pour conclure |
 | Garder 16 recherches en cours sans attendre la plus longue | Simulé : 1,3 fois plus de calcul, trop peu pour le code en plus |
+
+Une de ces mesures a quand même trouvé l'ordre 82.2 en 746 frames au lieu de 1027, avec 64 recherches par tour et la graine 2. C'est un coup de chance, pas une preuve pour ce réglage.
 
 Le hasard domine : d'une graine à l'autre, le même ordre sort en 37 s, en 450 s ou jamais. Pour mesurer un petit gain, il faudrait des dizaines de graines.
 
